@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>דמו – הטבה בלעדית לארט LS2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .demo-bar{position:sticky;top:0;z-index:50;background:#0A2A66;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+  .demo-bar b{color:#FFD400;margin-inline-end:auto}
+  .demo-bar button,.demo-bar a{font:inherit;font-weight:700;border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;text-decoration:none}
+  .demo-bar button.on{background:#FFD400;color:#0A2A66}
+  .demo-bar a{background:#FFD400;color:#0A2A66}
+  .note{max-width:430px;margin:0 auto;padding:12px 16px;font-size:12.5px;line-height:1.6;color:#3A4C7A;background:#FFF8CC;border-bottom:1px solid #F0E08A}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:18px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <b>דמו · לארט LS2 · האוהד</b>
+  <button type="button" data-now="2026-12-02T12:00" class="on">2.12 – עולה</button>
+  <button type="button" data-now="2026-12-14T12:00">14.12 – יומיים לסוף</button>
+  <button type="button" data-member="1" class="on">חבר מחובר</button>
+  <button type="button" data-member="0">אורח</button>
+  <button type="button" id="skip30">⏩ עברה חצי שעה</button>
+  <button type="button" id="reset">איפוס</button>
+  <a href="ls2-store-demo.html" target="_blank" rel="noopener">לדף של החנות ←</a>
+</div>
+<div class="note">
+  דמו בלבד – לא נשמר בשום מקום ודף הבית האמיתי לא השתנה. התמונות עוד לא נבחרו (בינתיים תמונת השער מהכרטיס).
+  <b>לנסות:</b> פותחים את הגיליון ← "לקוד לקנייה בחנות" ← פותחים את "לדף של החנות" בלשונית אחרת ומזינים שם את הקוד. אם החנות לא הזינה סכום – "⏩ עברה חצי שעה" מראה מה האוהד יקבל.
+</div>
+
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p class="sub">לוחצים על התיבה הצהובה כדי לפתוח את הגיליון.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="weekly-render-ls2.js?v=816"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2026-12-02T12:00';
+  window.WK_DEMO_MEMBER = true;
+  window.WK_DEMO_FAN = 'דני כהן';
+  window.openBiz = function () { toast('כאן נפתח כרטיס העסק של לארט'); };
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+
+  var FB = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2F';
+  var LOGO = FB + 'logo_1787478298078_thumb?alt=media&token=5b3e81be-4fe8-47f6-9c08-ff1167611d06';
+  var COVER = FB + 'coverPhoto_1787503388457?alt=media&token=556cedd0-5f80-4f71-85c3-402d96a626be';
+  var BEN = {
+    start: '2026-12-02', end: '2026-12-15',
+    badge: 'הטבה בלעדית', tag2: 'באתר ובחנויות',
+    slideTitle: '40% הנחה',
+    slideHint: 'באתר ובשתי החנויות בתל אביב',
+    titleBottom: true, slidePrice: 'על הכול · במקום 30% הקבועים', sizeExtra: '', more: 'לפרטים',
+    prices: [], options: [], after: '', img: '', heroImg: '', bg: '',
+    heroWide: COVER,
+    title: '40% הנחה בלארט אופנועים – LS2',
+    hint: 'על הכול · באתר ובשתי החנויות',
+    intro: 'לארט – היבואנים של LS2, Kovix ו-Coocase. קסדות, מעילים, כפפות, מיגון, מעמדים לטלפון, מנעולים ועוד – וגם קסדות לאופניים חשמליים. החורף מתחיל, זה הזמן להצטייד. לחברי Yellow Zone, לזמן מוגבל:',
+    gifts: [{ big: '40%', line: 'הנחה על הכול', sub: 'במקום 30% הקבועים' }],
+    cycNote: 'ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.',
+    whereTitle: 'איפה מממשים · באתר',
+    biz: [{ id: 'Tk69An2mwkpNMSjZYVEa', name: 'לארט אופנועים - LS2', area: 'תל אביב · 2 סניפים', logo: LOGO }],
+    coupon: {
+      code: 'MTA40', url: 'https://www.laret.co.il/', siteLabel: 'לאתר', btn: 'לקבלת קוד הקופון לאתר',
+      note: 'מזינים את הקוד בקופה באתר – 40% יורדים. משלוח עד הבית או איסוף עצמי מהחנות.',
+      guestLine: 'הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.'
+    },
+    store: {
+      name: 'לארט', title: 'איפה מממשים · בחנות', btn: 'לקוד לקנייה בחנות',
+      hours: 'א–ה 09:00–18:00 · ו 09:00–14:00 · שבת סגור',
+      branches: [{ c: 'תל אביב', a: 'דרך שלמה 93' }, { c: 'תל אביב', a: 'יצחק שדה 26' }]
+    },
+    howTitle: 'איך זה עובד',
+    how: '• באתר: לוחצים "לקבלת קוד הקופון", ובקופה באתר מזינים MTA40\n• בחנות: לוחצים "לקוד לקנייה בחנות" ומקריאים לעובד את 4 הספרות\n• 40% על הכול, בתוקף עד {end}'
+  };
+  function render() { WK.mount(document.getElementById('wkRoot'), WK.merge({ ben: BEN })); }
+  render();
+  WK.onLike(function () {});
+
+  var K = 'ls2Demo1';
+  function get() { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } }
+  document.getElementById('skip30').onclick = function () {
+    var st = get();
+    if (!st.redeemedAt) { toast('קודם צריך שהחנות תאשר קוד'); return; }
+    if (st.amount) { toast('החנות כבר הזינה סכום – לא שואלים את האוהד'); return; }
+    st.askFan = true; localStorage.setItem(K, JSON.stringify(st)); WK.storePaint();
+    toast('האוהד מקבל פוש: "כמה יצא בלארט?"');
+  };
+  document.getElementById('reset').onclick = function () { localStorage.removeItem(K); localStorage.removeItem('ls2DemoLog'); WK.storeReset(); WK.couponReset(); toast('אופס'); };
+  document.querySelectorAll('[data-now]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-now]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      window.WK_DEMO_NOW = b.getAttribute('data-now'); render();
+    };
+  });
+  document.querySelectorAll('[data-member]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-member]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      window.WK_DEMO_MEMBER = b.getAttribute('data-member') === '1'; WK.couponReset(); WK.storeReset();
+    };
+  });
+})();
+</script>
+</body>
+</html>

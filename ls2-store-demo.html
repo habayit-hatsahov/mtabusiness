@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>דמו – אימות הטבה בחנות · לארט</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .demo-bar{background:#0A2A66;color:#fff;padding:9px 14px;font-size:12.5px;line-height:1.5}
+  .demo-bar b{color:#FFD400}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:0 0 40px}
+  .top{background:#FFD400;padding:18px 16px 16px;display:flex;align-items:center;gap:12px}
+  .top img{width:52px;height:52px;border-radius:12px;background:#fff;object-fit:contain;border:1px solid rgba(10,42,102,.15)}
+  .top h1{margin:0;font-size:19px;font-weight:900;line-height:1.2}
+  .top small{display:block;font-size:13px;font-weight:600;color:#25407A;margin-top:3px}
+  .card{margin:16px;padding:18px 16px;border:1.5px solid #DCE3F0;border-radius:18px}
+  .card h2{margin:0 0 6px;font-size:18px;font-weight:800}
+  .card p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#3A4C7A}
+  .code{width:100%;font:inherit;font-size:40px;font-weight:900;letter-spacing:.35em;text-align:center;padding:12px 0 12px .35em;border:2px solid #0A2A66;border-radius:14px;color:#0A2A66;background:#FFFBEA}
+  .code:focus,.amt input:focus{outline:3px solid #FFD400;outline-offset:1px}
+  .btn{width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px;background:#0A2A66;color:#FFD400;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .link{display:block;margin:12px auto 0;background:none;border:0;color:#0A2A66;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer}
+  .err{margin-top:12px;padding:12px;border-radius:12px;background:#FFF4CC;border:1.5px solid #F2C200;font-size:14px;line-height:1.5;font-weight:600}
+  .ok{text-align:center;padding:16px 12px;border-radius:14px;background:#EEF3FB;border:1.5px solid #0A2A66;margin-bottom:16px}
+  .ok b{display:block;font-size:22px;font-weight:900}
+  .ok .nm{display:block;font-size:20px;font-weight:800;margin-top:6px}
+  .ok small{display:block;font-size:13px;color:#3A4C7A;margin-top:4px}
+  .lbl{display:block;font-size:15px;font-weight:800;margin:4px 0 8px}
+  .br{display:flex;gap:8px}
+  .br button{flex:1;font:inherit;font-size:15px;font-weight:700;padding:13px 6px;border-radius:12px;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;cursor:pointer}
+  .br button.on{background:#0A2A66;color:#FFD400}
+  .amt{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .amt input{flex:1;min-width:0;font:inherit;font-size:26px;font-weight:800;text-align:center;padding:10px;border:1.5px solid #0A2A66;border-radius:12px;color:#0A2A66}
+  .amt span{font-size:22px;font-weight:800}
+  .hint{font-size:12.5px;color:#6B7A9B;margin-top:6px}
+  .done{text-align:center}
+  .done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+  .log h3{margin:22px 16px 8px;font-size:15px;font-weight:800}
+  .row{margin:0 16px;padding:10px 2px;border-top:1px solid #E6EBF4;display:flex;gap:10px;font-size:14px;align-items:baseline}
+  .row .t{color:#6B7A9B;font-size:13px;min-width:40px}
+  .row .m{flex:1}
+  .row .m small{display:block;color:#6B7A9B;font-size:12.5px}
+  .row .s{font-weight:800;white-space:nowrap}
+  .row .s.no{font-weight:600;color:#6B7A9B;font-size:12.5px;white-space:normal;text-align:left;max-width:110px}
+  .empty{margin:0 16px;font-size:13px;color:#6B7A9B}
+</style>
+</head>
+<body>
+<div class="demo-bar"><b>דמו · הקישור לעובדי לארט</b> – לא נשמר בשום מקום. <span id="demoCode"></span></div>
+<div class="wrap">
+  <div class="top">
+    <img src="https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2Flogo_1787478298078_thumb?alt=media&token=5b3e81be-4fe8-47f6-9c08-ff1167611d06" alt="">
+    <div><h1>אימות הטבה · Yellow Zone</h1><small>לארט אופנועים · 40% הנחה על הכול · עד 15.12</small></div>
+  </div>
+  <div id="main"></div>
+  <div class="log"><h3>מימושים מהקישור הזה</h3><div id="log"></div></div>
+</div>
+<script>
+(function () {
+  var K = 'ls2Demo1', LOGK = 'ls2DemoLog';
+  var BR = ['דרך שלמה 93', 'יצחק שדה 26'];
+  var view = 'code', err = '', cur = null, branch = '';
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
+
+  function render() {
+    var m = document.getElementById('main'), h = '';
+    if (view === 'code') {
+      h = '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד מקריא קוד בן 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להנחה.</p>' +
+        '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="––––" dir="ltr">' +
+        '<button class="btn" id="check" type="button" disabled>בדיקה</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
+    } else if (view === 'ok') {
+      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.name) + '</span><small>חבר Yellow Zone מאושר · 40% הנחה על הכול</small></div>' +
+        '<span class="lbl">איפה העסקה?</span><div class="br">' + BR.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
+        '<span class="lbl" style="margin-top:16px">כמה שולם בקופה? (אחרי ההנחה)</span>' +
+        '<div class="amt"><input id="amt" type="number" inputmode="numeric" min="1" placeholder="0"><span>₪</span></div>' +
+        '<div class="hint">אם אין סכום עכשיו – אפשר לסיים בלי, ונשאל את האוהד.</div>' +
+        '<button class="btn" id="save" type="button">שמירה</button>' +
+        '<button class="link" id="nosum" type="button">סיום בלי סכום</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
+    } else {
+      h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(cur.name) + ' · ' + esc(branch) + (cur.amount ? ' · ' + money(cur.amount) : ' · בלי סכום – נשאל את האוהד') + '</p>' +
+        '<button class="btn" id="next" type="button">לאוהד הבא</button></div>';
+    }
+    m.innerHTML = h;
+    bind();
+    renderLog();
+    var st = get(K) || {};
+    document.getElementById('demoCode').textContent = st.code && !st.redeemedAt && st.exp > Date.now() ? 'הקוד שמופיע עכשיו אצל האוהד בדמו: ' + st.code : 'כדי לקבל קוד – בדמו של האוהד לוחצים "לקוד לקנייה בחנות".';
+  }
+  function bind() {
+    var c = document.getElementById('code');
+    if (c) {
+      c.oninput = function () { c.value = c.value.replace(/\D/g, '').slice(0, 4); document.getElementById('check').disabled = c.value.length !== 4; };
+      c.onkeydown = function (e) { if (e.key === 'Enter' && c.value.length === 4) check(c.value); };
+      document.getElementById('check').onclick = function () { check(c.value); };
+      c.focus();
+    }
+    document.querySelectorAll('[data-br]').forEach(function (b) { b.onclick = function () { branch = b.getAttribute('data-br'); err = ''; var v = (document.getElementById('amt') || {}).value; render(); if (v) document.getElementById('amt').value = v; }; });
+    var s = document.getElementById('save'); if (s) s.onclick = function () { finish(true); };
+    var n = document.getElementById('nosum'); if (n) n.onclick = function () { finish(false); };
+    var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
+  }
+  function check(code) {
+    var st = get(K) || {};
+    err = '';
+    if (st.code === code && st.redeemedAt) err = 'הקוד הזה כבר שומש היום ב-' + hm(st.redeemedAt) + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".';
+    else if (st.code !== code || !(st.exp > Date.now())) err = 'הקוד לא נמצא או שתוקפו נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".';
+    if (err) { render(); return; }
+    // האימות עצמו נרשם מיד – גם אם העובד לא ימשיך לסכום
+    st.redeemedAt = Date.now(); st.branch = ''; set(K, st);
+    cur = { name: st.name, at: st.redeemedAt }; branch = ''; view = 'ok'; render();
+  }
+  function finish(withSum) {
+    var v = parseInt((document.getElementById('amt') || {}).value, 10);
+    if (!branch) { err = 'בוחרים באיזה סניף העסקה.'; var keep = (document.getElementById('amt') || {}).value; render(); if (keep) document.getElementById('amt').value = keep; return; }
+    if (withSum && !(v > 0)) { err = 'מזינים סכום, או "סיום בלי סכום".'; render(); return; }
+    var st = get(K) || {};
+    st.branch = branch; if (withSum) st.amount = v; else st.askFan = true; set(K, st);
+    cur.amount = withSum ? v : 0;
+    var log = get(LOGK) || []; log.unshift({ at: cur.at, name: cur.name, branch: branch, amount: cur.amount }); set(LOGK, log.slice(0, 20));
+    err = ''; view = 'done'; render();
+  }
+  function renderLog() {
+    var log = get(LOGK) || [], el = document.getElementById('log');
+    el.innerHTML = log.length ? log.map(function (r) {
+      return '<div class="row"><span class="t">' + hm(r.at) + '</span><span class="m">' + esc(r.name) + '<small>' + esc(r.branch) + '</small></span>' +
+        (r.amount ? '<span class="s">' + money(r.amount) + '</span>' : '<span class="s no">בלי סכום – נשאל את האוהד</span>') + '</div>';
+    }).join('') : '<p class="empty">עוד אין מימושים.</p>';
+  }
+  window.addEventListener('storage', function (e) {
+    if ((e.key !== K && e.key !== LOGK && e.key !== null) || view !== 'code') return;
+    var c = document.getElementById('code'), v = c ? c.value : '';
+    render();
+    if (v) { c = document.getElementById('code'); c.value = v; document.getElementById('check').disabled = v.length !== 4; }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
