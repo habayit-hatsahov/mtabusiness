@@ -53,7 +53,7 @@ export function entriesFromCarousel(car) {
       site: (b.shop && SITES[b.shop.site]) ? b.shop.site : '', store: !!b.store, coupon: !!b.coupon });
   }
   const fn = f.fan;
-  if (fn && fn.start && fn.end && fn.bizId) out.push({ kind: 'fan', bizId: fn.bizId, start: fn.start, end: fn.end, label: fn.name || '', multi: false, site: '', store: false, coupon: false });
+  if (fn && fn.start && fn.end && fn.bizId) out.push({ kind: 'fan', bizId: fn.bizId, start: fn.start, end: fn.end, label: fn.owner || fn.name || '', multi: false, site: '', store: false, coupon: false });
   return out;
 }
 
