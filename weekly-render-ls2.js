@@ -545,7 +545,7 @@
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt="">' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
         blogo(b, 30, ' big') + '</div><div class="t">' + esc(b.title) + '</div>' +
-        (b.hint ? '<div class="tag">' + esc(b.hint) + '</div>' : '') + '</div></div>'
+        (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
     // §775 (רמי, 13.11) השורה של העסק = "כניסה לאתר" עם הכתובת – ישר לאתר (בלי כפתור כרטיס ובלי כפתור אתר כפול)
@@ -694,7 +694,7 @@
     if (!shopList().length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
     return '<div class="wk-sec wk-shop" id="wkShop"><h3>' + esc(b.shop.title || 'מהחנות') + '</h3>' +
       (tabs.length ? '<div class="wk-gs-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t === cur ? 'on' : '') + '" onclick="WK.shopTab(this.textContent)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div></div>';
+      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + (b.shop.foot ? '<p class="wk-shop-ft">' + esc(b.shop.foot) + '</p>' : '') + '</div>';
   }
   function shopTab(t) {
     shop.tab = t; var row = document.getElementById('wkShopRow'); if (!row || !state.d) return;
@@ -1202,6 +1202,8 @@
     '.wk-logo.wk-ig{display:flex;align-items:center;justify-content:center;background:#0A2A66;border:0}',
     '.wk-cp-box + .wk-row-site{margin-top:12px}',
     '.wk-gift-was{background:#F2F4F8;border-color:#DCE3F0}.wk-gift-was span{text-decoration:line-through;text-decoration-thickness:3px;color:#8A97B5}.wk-gift-was b{color:#8A97B5}',
+    '.wk-wide-txt .tag.big{font-size:21px;font-weight:900;line-height:1.25;color:#0A2A66;opacity:1;margin-top:8px}',
+    '.wk-shop-ft{margin:8px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
     '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pre{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:#3A4C7A;text-align:center}',

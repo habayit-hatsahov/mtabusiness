@@ -55,7 +55,7 @@
 <div class="wrap">
   <div class="top">
     <img src="https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2Flogo_1787478298078_thumb?alt=media&token=5b3e81be-4fe8-47f6-9c08-ff1167611d06" alt="">
-    <div><h1>אימות הטבה · Yellow Zone</h1><small>לארט - LS2 · 40% בלעדי על הכול · עד 15.12</small></div>
+    <div><h1>אימות הטבה · Yellow Zone</h1><small>לארט - LS2 · 40% על הכול חוץ מדיבוריות · עד 15.12</small></div>
   </div>
   <div id="main"></div>
   <div class="log"><h3>מימושים מהקישור הזה</h3><div id="log"></div></div>
@@ -78,7 +78,7 @@
         '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="––––" dir="ltr">' +
         '<button class="btn" id="check" type="button" disabled>בדיקה</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
     } else if (view === 'ok') {
-      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.name) + '</span><small>חבר Yellow Zone מאושר · 40% הנחה על הכול</small></div>' +
+      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.name) + '</span><small>חבר Yellow Zone מאושר · 40% על הכול חוץ מדיבוריות</small></div>' +
         '<span class="lbl">איפה העסקה?</span><div class="br">' + BR.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
         '<span class="lbl" style="margin-top:16px">כמה שולם בקופה? (אחרי ההנחה)</span>' +
         '<div class="amt"><input id="amt" type="number" inputmode="numeric" min="1" placeholder="0"><span>₪</span></div>' +
