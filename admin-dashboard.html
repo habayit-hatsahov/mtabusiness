@@ -11766,14 +11766,33 @@ window.bulkSetBizStatus = async function(status) {
         await approveBizWithMemberBatch(b);
       }));
     } else {
-      await Promise.all(ids.map(id => {
+      const done = [];
+      await Promise.all(ids.map(async id => {
         const b = bizById(id);
-        if (!b || b.status !== 'pending') return Promise.resolve();
-        return setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp() }, 'rejected');   // §661
+        if (!b || b.status !== 'pending') return;
+        await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp() }, 'rejected');   // §661
+        b.status = 'rejected';   // §819ד – שהשאלה תעבוד מיד, לפני שה-onSnapshot מגיע
+        done.push(b);
       }));
+      ownerKeepFanBulkAsk(done);   // §819ד
     }
   } catch (e) { console.error(e); alert('שגיאה בפעולה גורפת: ' + e.message); }
 };
+// §819ד – רמי: "כל פעם שאני ידחה יקפוץ לי השאלה הזאת לא משנה מאיפה דחיתי?" – גם בדחייה גורפת.
+// בעלים ממתין נדחה עם העסק (§661); רק בעלים *מאושר* נשאל – שורה לכל אחד, עם אותם שני הכפתורים.
+function ownerKeepFanBulkAsk(list) {
+  const rows = (list || []).map(b => ({ b, f: ownerFanOfBiz(b) })).filter(x => x.f && x.f.status === 'approved');
+  if (!rows.length) return;
+  _bn = { mode: 'ownerKeepFanBulk' };
+  bnEl().innerHTML = `<div style="background:var(--card-bg,#fff);color:var(--text,#0A2A66);border-radius:16px;width:560px;max-width:100%;max-height:92vh;overflow:auto;padding:18px;box-sizing:border-box">
+    <div style="font-size:18px;font-weight:900">✅ נדחו ${list.length} עסקים</div>
+    <div style="font-size:13.5px;margin-top:6px">${rows.length === 1 ? 'בעל עסק אחד מהם מאושר' : rows.length + ' מבעלי העסקים מאושרים'} כחבר מועדון. ${rows.length === 1 ? 'להשאיר אותו כאוהד?' : 'להשאיר אותם כאוהדים?'}</div>
+    ${rows.map(({ b, f }) => `<div id="okf_${esc(b.id)}" style="margin-top:10px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 <b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} · ${esc(b.name || '')}${ownerKeepFanBtnsHtml(b.id)}</div>`).join('')}
+    <div style="font-size:12px;color:var(--text-muted,#5B6B8C);margin-top:10px">מי שלא תחליט עליו עכשיו – השאלה נשארת בראש הכרטיס של העסק.</div>
+    <div style="margin-top:12px"><button class="qj-btn primary" onclick="bnClose()">סגירה</button></div>
+  </div>`;
+  bnEl().style.display = 'flex';
+}
 
 function bizBulkBarHtml() {
   const count = selectedBizIds.size;
@@ -14988,7 +15007,7 @@ window.keepOwnerAsFan = async function(bizId) {
     Object.assign(b, { ownerMemberId: null, formerOwnerMemberId: f.id });
     logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק הושאר כאוהד', detail: `"${f.name}" נותק מהעסק שנדחה וממשיך כאוהד`, field: 'ownerMemberId', before: f.id, after: null });
     logActivity('members', f.id, { type: 'status', title: 'הושאר כאוהד אחרי דחיית העסק', detail: `"${b.name || ''}" נדחה – ${f.name} נשאר חבר מאושר`, field: 'isBusinessOwner', before: true, after: false });
-    ownerKeepFanDoneUi(`✅ ${f.name} נשאר אוהד.`);
+    ownerKeepFanDoneUi(`✅ ${f.name} נשאר אוהד.`, b.id);
     renderMain();
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
 };
@@ -15005,7 +15024,7 @@ window.rejectOwnerWithBiz = async function(bizId) {
     });
     f.status = 'rejected';
     logActivity('members', f.id, { type: 'status', title: 'נדחה יחד עם העסק (לאחר אישור)', detail: `"${f.name}" – ${b.name || ''}`, field: 'status', before: 'approved', after: 'rejected' });
-    ownerKeepFanDoneUi(`✗ ${f.name} נדחה יחד עם העסק.`);
+    ownerKeepFanDoneUi(`✗ ${f.name} נדחה יחד עם העסק.`, b.id);
     renderMain();
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
 };
@@ -15019,9 +15038,8 @@ function ownerKeepFanQjHtml(b) {
   return `<div style="margin:10px 14px 0;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 העסק נדחה, ו<b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>`;
 }
 // במסך שאחרי "סיכום ושליחה" – מחליף את השאלה בתשובה (בכרטיס זה מתרנדר מחדש לבד)
-function ownerKeepFanDoneUi(msg) {
-  const box = document.getElementById('bsOwnerKeepFan');
-  if (box) box.innerHTML = `<b>${esc(msg)}</b>`;
+function ownerKeepFanDoneUi(msg, bizId) {
+  [document.getElementById('bsOwnerKeepFan'), bizId && document.getElementById('okf_' + bizId)].forEach(box => { if (box) box.innerHTML = `<b>${esc(msg)}</b>`; });   // §819ד – גם שורה בחלון הדחייה הגורפת
 }
 
 // אישור עסק אחד + החבר שמאחוריו, בכתיבה אטומית אחת. כל הקריאות האיטיות
