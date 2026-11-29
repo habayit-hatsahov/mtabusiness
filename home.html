@@ -3719,7 +3719,7 @@ function renderSheetShop(b) {
 }
 function _ssCards(b) {
   const j = _ss.data[b.id], T = j.tabs.find(t => t.t === _ss.cur[b.id]) || j.tabs[0];
-  const cards = T.products.map((p, i) => `<a class="ss-pr" href="${_ssEsc(p.url)}" target="_blank" rel="noopener" onclick="_hbLink('shop')"><span class="im"><img src="${_ssEsc(p.img)}" alt=""${i < 6 ? '' : ' loading="lazy"'}></span><span class="nm">${_ssEsc(p.n)}</span><span class="pp"><b>${_ssFmt(p.p)} ₪</b>${p.w > p.p ? `<s>${_ssFmt(p.w)} ₪</s>` : ''}</span></a>`).join('');
+  const cards = T.products.map((p, i) => `<a class="ss-pr" href="${_ssEsc(p.url)}" target="_blank" rel="noopener" onclick="_hbLink('shop')"><span class="im"><img src="${_ssEsc(p.img)}" referrerpolicy="no-referrer" alt=""${i < 6 ? '' : ' loading="lazy"'}></span><span class="nm">${_ssEsc(p.n)}</span><span class="pp"><b>${_ssFmt(p.p)} ₪</b>${p.w > p.p ? `<s>${_ssFmt(p.w)} ₪</s>` : ''}</span></a>`).join('');
   const more = T.count > T.products.length ? 'לכל המוצרים' : 'לכל החנות';   // (23.11) רמי: בלי כמויות
   return cards + `<a class="ss-pr more" href="${_ssEsc(T.url || j.base)}" target="_blank" rel="noopener" onclick="_hbLink('shopMore')"><span>${more}</span><small>באתר ${_ssEsc(b.name)}</small></a>`;
 }

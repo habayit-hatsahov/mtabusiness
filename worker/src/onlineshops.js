@@ -224,15 +224,17 @@ export async function buildBizShop(shop) {
   const total = shop.products || 0;
   const cat = id => cats.find(c => c.id === id);
   const plan = [];   // { k, t, cat?, sale?, url, count }
+  // §814 – hideCats: קטגוריות שרמי הסתיר (למשל "כל רחבי הארץ" בהר המתנות – קטגוריית משלוח, לא מוצרים). לא עולות כלשונית בשום מצב.
+  const hideC = new Set((shop.hideCats || []).map(Number).filter(Number.isFinite));
   if (!auto) {
-    for (const c of shop.shopCats.map(x => cat(x.id)).filter(Boolean).slice(0, TABS_MAX)) plan.push({ k: 'c' + c.id, t: dec(c.name), cat: c, url: c.permalink || base, count: c.count, sale: SALE_RX.test(dec(c.name)) });
+    for (const c of shop.shopCats.map(x => cat(x.id)).filter(c => c && !hideC.has(c.id)).slice(0, TABS_MAX)) plan.push({ k: 'c' + c.id, t: dec(c.name), cat: c, url: c.permalink || base, count: c.count, sale: SALE_RX.test(dec(c.name)) });
   } else {
     plan.push({ k: 'top', t: 'הכי נמכרים', url: base, count: total });
     const freq = {};
     for (const p of topR || []) for (const c of p.categories || []) freq[c.id] = (freq[c.id] || 0) + 1;
     // קטגוריה בשם "הכי נמכרים…" של האתר היא כפילות של הלשונית שלנו (נמדד ב-Glory: "הכי נמכרים החודש")
-    const ok = c => c && c.count >= 3 && !JUNK_CAT.test(dec(c.name).trim()) && !SALE_RX.test(dec(c.name)) && !/הכי נמכר|נמכרים ביותר|best ?sell/i.test(dec(c.name)) && !(total && c.count > total * 0.8);
-    const sale = cats.filter(c => c.count >= 3 && SALE_RX.test(dec(c.name)) && !JUNK_CAT.test(dec(c.name))).sort((a, b) => b.count - a.count)[0];
+    const ok = c => c && !hideC.has(c.id) && c.count >= 3 && !JUNK_CAT.test(dec(c.name).trim()) && !SALE_RX.test(dec(c.name)) && !/הכי נמכר|נמכרים ביותר|best ?sell/i.test(dec(c.name)) && !(total && c.count > total * 0.8);
+    const sale = cats.filter(c => !hideC.has(c.id) && c.count >= 3 && SALE_RX.test(dec(c.name)) && !JUNK_CAT.test(dec(c.name))).sort((a, b) => b.count - a.count)[0];
     const want = TABS_MAX - 1 - (sale ? 1 : 0);
     const chosen = Object.keys(freq).map(Number).map(cat).filter(ok).sort((a, b) => freq[b.id] - freq[a.id] || b.count - a.count).slice(0, want);
     if (chosen.length < want) chosen.push(...cats.filter(c => ok(c) && !chosen.includes(c)).sort((a, b) => b.count - a.count).slice(0, want - chosen.length));
@@ -605,10 +607,11 @@ export async function handleOnlineShops(body, env) {
       .map(p => ({ id: Math.trunc(+p.id), n: String(p.n || '').slice(0, 120), img: String(p.img || '').slice(0, 400) })).filter(p => p.id > 0);
     if ('hidden' in body) f.hidden = cleanShopFields({ hidden: body.hidden }).hidden;
     if ('tabPins' in body) Object.assign(f, cleanShopFields({ tabPins: body.tabPins }));
+    if ('hideCats' in body) f.hideCats = [].concat(body.hideCats || []).map(x => Math.trunc(+x)).filter(x => x > 0).slice(0, 50);   // §814 – מנהל בלבד
     if (!Object.keys(f).length) return { error: 'nothing' };
     f.updatedAt = new Date(); f.updatedBy = by;
     await firestorePatch(env, at, path, f);
-    if ('shopMode' in f || 'shopCats' in f || 'pinned' in f || 'hidden' in f || 'tabPins' in f) {
+    if ('shopMode' in f || 'shopCats' in f || 'pinned' in f || 'hidden' in f || 'tabPins' in f || 'hideCats' in f) {
       try { await bizShopFresh(env, at, bizId, true); } catch (e) { return { ok: true, rebuild: err(e) }; }
     }
     return { ok: true };
