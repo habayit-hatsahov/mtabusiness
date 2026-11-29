@@ -544,7 +544,7 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt="">' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, 30, ' big') + '</div><div class="t">' + esc(b.title) + '</div>' +
+        blogo(b, 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + '</div>' +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
@@ -562,7 +562,7 @@
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
       // §776 (רמי, 16.11) הקופון מתחת ל-50 ₪, מתחתיו הכניסה לאתר, ואז המבצעים באתר
-      '<div class="wk-sec wk-cp"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' +
+      '<div class="wk-sec wk-cp"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' + (b.whereSub ? '<div class="wk-where-sub">' + esc(b.whereSub) + '</div>' : '') +
         '<div class="wk-cp-box" id="wkCouponBox">' + couponBoxInner(b, ctx) + '</div>' + row + igRow + '</div>' +
       (b.store ? storeSecHtml(b, ctx) : '') +
       (b.promo ? '<div class="wk-rot wk-promo"><b>' + esc(b.promo.title || '') + '</b>' + paraHtml(b.promo.text || '') +
@@ -1204,6 +1204,10 @@
     '.wk-gift-was{background:#F2F4F8;border-color:#DCE3F0}.wk-gift-was span{text-decoration:line-through;text-decoration-thickness:3px;color:#8A97B5}.wk-gift-was b{color:#8A97B5}',
     '.wk-wide-txt .tag.big{font-size:21px;font-weight:900;line-height:1.25;color:#0A2A66;opacity:1;margin-top:8px}',
     '.wk-shop-ft{margin:8px 2px 0;font-size:12.5px;color:#6B7A9B}',
+    '.wk-wide-txt .t.deal{font-size:32px;font-weight:900;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}',
+    '.wk-wide-txt .t.deal .was{font-size:22px;font-weight:800;color:rgba(10,42,102,.5);text-decoration:line-through;text-decoration-thickness:3px}',
+    '.wk-where-sub{display:flex;align-items:center;gap:8px;margin:-2px 2px 10px;font-size:14px;font-weight:700;color:#0A2A66}',
+    '.wk-price .wk-gift{flex-direction:column;gap:2px;padding:12px 8px}.wk-price .wk-gift span{font-size:34px;line-height:1}.wk-price .wk-gift b{font-size:15px;margin-top:4px}.wk-price .wk-gift small{margin-top:2px}',
     '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
     '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pre{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:#3A4C7A;text-align:center}',
