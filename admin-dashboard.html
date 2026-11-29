@@ -15009,6 +15009,15 @@ window.rejectOwnerWithBiz = async function(bizId) {
     renderMain();
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
 };
+// §819ב – רמי: "כרגע אין לי בבי לובי שאלה כזאת". השאלה הייתה רק בלשונית "בעל העסק"; עכשיו גם בשיפוט המהיר,
+// מתחת לכפתורי ההחלטה – אותו מקום שבו לוחצים "דחה". כל כפתורי "דחה" עוברים ב"סיכום ושליחה" (rejectBiz/rejectApprovedBiz → bsOpen),
+// ולכן השאלה מופיעה גם מיד אחרי הדחייה (bsDone) – מסלול אחד.
+function ownerKeepFanQjHtml(b) {
+  if (!b || b.status !== 'rejected') return '';
+  const f = ownerFanOfBiz(b);
+  if (!f || f.status !== 'approved') return '';
+  return `<div style="margin:10px 14px 0;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 העסק נדחה, ו<b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>`;
+}
 // במסך שאחרי "סיכום ושליחה" – מחליף את השאלה בתשובה (בכרטיס זה מתרנדר מחדש לבד)
 function ownerKeepFanDoneUi(msg) {
   const box = document.getElementById('bsOwnerKeepFan');
@@ -17216,6 +17225,7 @@ function quickJudgmentHtml(b) {
         </div>` : ''}
         <div class="qj-hint">${hint}</div>
       </div>
+      ${ownerKeepFanQjHtml(b)}
       ${''/* §682 – הסל מוצג בפס בראש הכרטיס (bizWaitBannerHtml); bsBarHtml נשאר לשימוש חוזר */}
       ${(showApproveApp || b.status === 'rejected') ? bizApprovalSectionsHtml(b) : ''}
       ${(hasBody && isOpen) ? `<div class="qj-body">${proposalRow}${followRow}${draftRow}${ownerPreRow}${decidedRow}${bizInqRow}${brokenLinkRows}${items.map(rowHtml).join('')}${noteRow}</div>` : ''}
