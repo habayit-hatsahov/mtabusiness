@@ -212,9 +212,11 @@ const codeOnline = r => !!r.code && r.redeem.includes('online');
 // §796טז – "לטיפול" נשאר עד שבעל העסק מילא את הקישור (ownerSetAt; השמירה בקישור מחייבת חיבור אתר). אין הוצאה ידנית.
 // §817 – רמי: "אני עדיין רואה את הפינס ואת הר המתנות וגלורי ברשימה" – מי שעלה לכרטיס יוצא מ"לטיפול" ומהקבוצות הרגילות לקבוצה מקופלת בתחתית.
 const inLive = r => !!shopOf(r).showProducts;
-const inFocus = r => !!(shopOf(r).focus && !shopOf(r).ownerSetAt && !inLive(r));
-// §796יז – "הושלם – מחכה לאישור": בעל העסק מילא את הקישור ועוד לא סימנת "מאושר לעלות". לקבוצה הרגילה רק אחרי האישור.
-const inDone = r => !!(shopOf(r).ownerSetAt && !shopOf(r).showProducts);
+// §818 – רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול". הטיפול נגמר בחיבור (מפתח שעבר בדיקה / חיבור במייל),
+// לא במילוי הקישור. חיבור שעבר בדיקה מעלה לכרטיס לבד (בוורקר, autoLive). "מחובר – לא עלה" = מחובר אבל אין מה להציג / הסימון בוטל ידנית.
+const isConn = r => { const s = shopOf(r); return !!(r.legacyKey || (s.connMode === 'mail' && s.mailKey) || (s.key && !s.key.partial && !(s.test && s.test.ok === false))); };
+const inFocus = r => !!(shopOf(r).focus && !isConn(r) && !inLive(r));
+const inDone = r => isConn(r) && !inLive(r);
 const groupOf = r => !r.shop || !r.shop.scannedAt ? 'unscanned' : !isShop(r) ? 'rest' : codeOnline(r) ? 'g1' : 'g2';
 const hasKey = r => r.legacyKey || !!(shopOf(r).key);
 const waPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d.length >= 11 ? d : ''; };
@@ -310,7 +312,7 @@ function rowHtml(r, g) {
       ${g === 'g1' ? `<button data-a="key" data-id="${id}">🔑 הזנת פרטי אינטגרציה</button>` : ''}
       ${(s.platform === 'woocommerce' && s.open) || (s.platform === 'shopify' && (s.open || s.platformManual === 'shopify')) ? `<button data-a="shop" data-id="${id}">🛍️ מה מוצג בכרטיס${s.shopMode === 'manual' ? ' · ידני' : ''}${pinCount(s) ? ' · 📌' + pinCount(s) : ''}</button>
       <a class="btn" href="biz-shop-demo.html?biz=${id}" target="_blank" rel="noopener">👀 תצוגה</a>` : ''}
-      ${inFocus(r) ? '<span class="pill warn">📞 בטיפול – עד שימלא את הקישור</span>' : s.ownerSetAt ? '' : `<button data-a="focus" data-id="${id}">📞 לטיפול</button>`}
+      ${inFocus(r) ? '<span class="pill warn">📞 בטיפול – עד שיחבר את האתר</span>' : isConn(r) ? '' : `<button data-a="focus" data-id="${id}">📞 לטיפול</button>`}
       <button data-a="note" data-id="${id}">📝 הערה${s.note ? ' •' : ''}</button>
       <button data-a="mailconn" data-id="${id}" title="חנות בלי חיבור API: ההתראה על הזמנה בקוד מגיעה לכתובת אישית שלנו (§804)">📧 ${s.connMode === 'mail' ? 'מחובר במייל · ' + esc(s.mailKey || '') : 'חיבור במייל'}</button>
       <select data-a="platman" data-id="${id}" title="מערכת (כשהסריקה לא מזהה)" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;background:#fff"><option value="">מערכת: לפי הסריקה</option>${['woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].map(v => `<option value="${v}"${s.platformManual === v ? ' selected' : ''}>${esc(PLAT[v] || v)}</option>`).join('')}</select>
@@ -428,11 +430,11 @@ function render() {
   sortG(by.g1); sortG(by.g2);
   const all = { g1: ROWS.filter(r => groupOf(r) === 'g1'), g2: ROWS.filter(r => groupOf(r) === 'g2') };
   $('kpis').innerHTML = [[all.g1.length, 'קבוצה 1'], [all.g2.length, 'קבוצה 2'], [all.g1.filter(hasKey).length, 'עם פרטי אינטגרציה'],
-    [ROWS.filter(inFocus).length, 'לטיפול'], [ROWS.filter(inDone).length, 'הושלם – לאישור'], [ROWS.filter(r => shopOf(r).showProducts).length, 'מאושרים לעלות'], [ROWS.filter(r => groupOf(r) === 'unscanned').length, 'לא נסרקו']]
+    [ROWS.filter(inFocus).length, 'לטיפול'], [ROWS.filter(inDone).length, 'מחובר – לא עלה'], [ROWS.filter(r => shopOf(r).showProducts).length, 'מאושרים לעלות'], [ROWS.filter(r => groupOf(r) === 'unscanned').length, 'לא נסרקו']]
     .map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
   let h = '';
-  if (focus.length) h += `<div class="grp" style="border-color:var(--cta);box-shadow:0 0 0 2px #FFE9A3"><div class="grp-h" style="background:#FFF8D6"><h2>📞 לטיפול <span class="cnt">${focus.length}</span></h2><div class="why">העסקים שסימנת לטיפול. כל עסק נשאר כאן <b>עד שבעל העסק ממלא את הקישור</b> (מחבר את האתר ושומר את הבחירה) – ואז עובר ל"הושלם – מחכה לאישור שלך".</div></div>${focus.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
-  if (done.length) h += `<div class="grp" style="border-color:#ABEFC6"><div class="grp-h" style="background:var(--green-bg)"><h2>✓ הושלם – מחכה לאישור שלך <span class="cnt">${done.length}</span></h2><div class="why">בעל העסק מילא את הקישור – לא צריך לטפל בו יותר. נשאר רק לבדוק ("👀 תצוגה") ולסמן <b>"מאושר לעלות לכרטיס"</b> – ואז הוא עובר ל"✅ עלו לכרטיס" בתחתית.</div></div>${done.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
+  if (focus.length) h += `<div class="grp" style="border-color:var(--cta);box-shadow:0 0 0 2px #FFE9A3"><div class="grp-h" style="background:#FFF8D6"><h2>📞 לטיפול <span class="cnt">${focus.length}</span></h2><div class="why">העסקים שסימנת לטיפול. כל עסק נשאר כאן <b>עד שהאתר מחובר</b> (פרטי אינטגרציה שעברו בדיקה, או חיבור במייל) – ואז עולה לכרטיס לבד ועובר ל"✅ עלו לכרטיס". הבחירה של הקטגוריות והמוצרים אוטומטית, ובעל העסק יכול לשנות אותה מתי שירצה מהאזור האישי.</div></div>${focus.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
+  if (done.length) h += `<div class="grp" style="border-color:#ABEFC6"><div class="grp-h" style="background:var(--green-bg)"><h2>🔑 מחובר – לא עלה לכרטיס <span class="cnt">${done.length}</span></h2><div class="why">האתר מחובר, אבל העסק לא עלה לכרטיס לבד: אין מוצרים שאפשר להציג (למשל חנות שמחוברת רק במייל), או שביטלת ידנית את <b>"מאושר לעלות לכרטיס"</b>. סימון התיבה מעלה אותו.</div></div>${done.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
   if (by.unscanned.length) h += `<div class="grp"><div class="grp-h"><h2>לא נסרקו עדיין <span class="cnt">${by.unscanned.length}</span></h2><div class="why">לחיצה על "סריקת האתרים" למעלה בודקת כל אתר: איזו פלטפורמה, כמה מוצרים, כמה במבצע. עד שהסריקה לא רצה, לא ידוע מי חנות.</div></div>${by.unscanned.map(restRow).join('')}</div>`;
   for (const g of ['g1', 'g2']) {
     const G = GROUPS[g];

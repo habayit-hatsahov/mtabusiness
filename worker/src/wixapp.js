@@ -163,6 +163,8 @@ export async function connectBiz(env, at, bizId, instanceId, siteUrl) {
   const cur = await firestoreGetDoc(env, at, 'onlineShops/' + bizId);
   const f = { key: { platform: 'wix', hint: 'אפליקציית Wix', savedAt: new Date(), partial: false }, test, updatedAt: new Date(), updatedBy: 'wix-app' };
   if (!cur || !cur.fields.stage || cur.fields.stage === 'todo' || cur.fields.stage === 'sent') f.stage = 'got';
+  // §818 – חיבור שעבר בדיקה = עולה לכרטיס לבד (כמו autoLive ב-onlineshops.js)
+  if (test && test.ok === true && cur && cur.fields.isShop !== false && cur.fields.showProducts == null && cur.fields.stage !== 'no') { f.showProducts = true; f.stage = 'live'; }
   await firestorePatch(env, at, 'onlineShops/' + bizId, f);
   return test;
 }

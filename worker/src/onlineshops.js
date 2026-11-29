@@ -373,6 +373,9 @@ async function currentShop(env, at, id) {
   try { const j = JSON.parse(await bizShopFresh(env, at, id, false)); return { tabs: (j.tabs || []).map(t => ({ k: t.k, t: t.t, pinned: t.pinned || 0, products: t.products })) }; } catch (e) { return null; }
 }
 // §796יג – האם האתר מחובר לספירת הקופון: מפתח שנבדק ועבד, או סוד ותיק בוורקר (Glory, SITES ב-benefitsales.js)
+// §818 – רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול; הבחירה אוטומטית ותמיד יכול מהאזור האישי".
+// חיבור שעבר בדיקה = עולה לכרטיס לבד (showProducts + stage live). לא דורס: עסק ש"לא מעוניין", או שסימון "מאושר לעלות" בוטל ידנית (false מפורש).
+const autoLive = (s, f) => { if (s.showProducts === false || s.stage === 'no' || s.showProducts === true) return; if (!shopOk(Object.assign({}, s, f))) return; f.showProducts = true; f.stage = 'live'; };
 function keyState(env, s) {
   const host = u => { try { return new URL(u).hostname.replace(/^www./, ''); } catch (e) { return ''; } };
   const legacy = s.base && Object.values(SITES).some(x => env[x.key] && env[x.secret] && host(x.base) === host(s.base));
@@ -425,6 +428,7 @@ export async function handleShopOwner(body, env) {
       await firestorePatch(env, at, 'shopKeys/' + biz, k);
       const f = { key: { platform: plat, hint: pc.hint, savedAt: new Date(), partial: false }, test, updatedAt: new Date(), updatedBy: 'owner-link' };
       if (!s.stage || s.stage === 'todo' || s.stage === 'sent') f.stage = 'got';
+      autoLive(s, f);   // §818
       await firestorePatch(env, at, 'onlineShops/' + biz, f);
       return { ok: true, key: { connected: true, hint: pc.hint, found: test.found } };
     }
@@ -609,6 +613,7 @@ export async function handleOnlineShops(body, env) {
     if ('tabPins' in body) Object.assign(f, cleanShopFields({ tabPins: body.tabPins }));
     if ('hideCats' in body) f.hideCats = [].concat(body.hideCats || []).map(x => Math.trunc(+x)).filter(x => x > 0).slice(0, 50);   // §814 – מנהל בלבד
     if (!Object.keys(f).length) return { error: 'nothing' };
+    if (f.connMode === 'mail' && f.mailKey && !('showProducts' in f)) { const cd = await firestoreGetDoc(env, at, path); if (cd) autoLive(cd.fields, f); }   // §818 – חיבור במייל = חיבור
     f.updatedAt = new Date(); f.updatedBy = by;
     await firestorePatch(env, at, path, f);
     if ('shopMode' in f || 'shopCats' in f || 'pinned' in f || 'hidden' in f || 'tabPins' in f || 'hideCats' in f) {
@@ -664,8 +669,9 @@ export async function handleOnlineShops(body, env) {
     const key = { platform, hint: p.hint, savedAt: new Date(), partial: !!p.partial };
     const f = { key, test, updatedAt: new Date(), updatedBy: by };
     if (!cur || !cur.fields.stage || cur.fields.stage === 'todo' || cur.fields.stage === 'sent') f.stage = 'got';
+    if (test.ok === true && cur) autoLive(cur.fields, f);   // §818
     await firestorePatch(env, at, path, f);
-    return { ok: true, key, test, stage: f.stage };
+    return { ok: true, key, test, stage: f.stage, live: f.showProducts === true };
   }
   if (action === 'test') {
     const kd = await firestoreGetDoc(env, at, 'shopKeys/' + bizId);
