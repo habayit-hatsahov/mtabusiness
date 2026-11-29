@@ -547,7 +547,7 @@
         blogo(b, 30, ' big') + '</div><div class="t">' + esc(b.title) + '</div>' +
         (b.hint ? '<div class="tag">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
-    var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
+    var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
     // §775 (רמי, 13.11) השורה של העסק = "כניסה לאתר" עם הכתובת – ישר לאתר (בלי כפתור כרטיס ובלי כפתור אתר כפול)
     var host = c.url ? String(c.url).replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') : '';
     var logo = inf.logo ? '<img class="wk-logo" src="' + esc(inf.logo) + '" alt="">' : x.name ? '<div class="wk-logo wk-logo-l">' + esc(x.name.charAt(0)) + '</div>' : '';
@@ -684,7 +684,7 @@
         '<span class="im"><img src="' + esc(p.img) + '" alt="" loading="lazy"></span><span class="nm">' + esc(p.n) + '</span>' +
         '<span class="pp"><b>' + p.p + ' ₪</b>' + (p.w > p.p ? '<s>' + p.w + ' ₪</s>' : '') + '</span></a>';
     }).join('');
-    var more = '<a class="wk-pr wk-pr-more" href="' + esc(b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (list.length > max ? 'עוד ' + (list.length - max) + ' חולצות' : 'לכל החנות') + '</span><small>באתר Glory Street</small></a>';
+    var more = '<a class="wk-pr wk-pr-more" href="' + esc(b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (list.length > max ? 'עוד ' + (list.length - max) + ' ' + esc(b.shop.unit || 'מוצרים') : 'לכל החנות') + '</span><small>' + esc(b.shop.siteName || 'באתר Glory Street') + '</small></a>';
     return cards + more;
   }
   function shopHtml(b) {
@@ -1201,6 +1201,7 @@
     '.wk-row-ig{margin-top:8px}',
     '.wk-logo.wk-ig{display:flex;align-items:center;justify-content:center;background:#0A2A66;border:0}',
     '.wk-cp-box + .wk-row-site{margin-top:12px}',
+    '.wk-gift-was{background:#F2F4F8;border-color:#DCE3F0}.wk-gift-was span{text-decoration:line-through;text-decoration-thickness:3px;color:#8A97B5}.wk-gift-was b{color:#8A97B5}',
     '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
     '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pre{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:#3A4C7A;text-align:center}',
