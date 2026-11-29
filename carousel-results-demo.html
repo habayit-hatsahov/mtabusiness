@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>דמו – התוצאות בקרוסלה לבעל העסק</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<!-- §816ט – דמו בלבד: מה בעל עסק שהיה בקרוסלה (הטבה בלעדית / האוהד שמאחורי העסק) יראה באזור העסק שלו.
+     המספרים – אמיתיים מ-events (29.11, אוהדים שונים, בלי מנהלים ובלי בעל העסק), מוטמעים בדף. -->
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .bar{position:sticky;top:0;z-index:5;background:#0A2A66;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+  .bar b{color:#FFD400;margin-inline-end:auto}
+  .bar button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+  .bar button.on{background:#FFD400;color:#0A2A66}
+  .note{max-width:430px;margin:0 auto;padding:12px 16px;font-size:12.5px;line-height:1.6;color:#3A4C7A;background:#FFF8CC;border-bottom:1px solid #F0E08A}
+  .wrap{max-width:430px;margin:0 auto;background:#F6F7FB;min-height:100vh;padding:16px 14px 40px}
+  .crumb{font-size:13px;font-weight:700;color:#6B7A9B;margin:0 2px 10px}
+  .card{background:#fff;border:1px solid #E4E8F2;border-radius:18px;margin-bottom:12px;overflow:hidden}
+  .card summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;font-weight:800}
+  .card summary::-webkit-details-marker{display:none}
+  .card summary small{display:block;font-size:12.5px;font-weight:600;color:#6B7A9B;margin-top:2px}
+  .card summary i{font-style:normal;font-size:18px;color:#6B7A9B;transition:transform .2s}
+  .card[open] summary i{transform:rotate(180deg)}
+  .body{padding:0 16px 14px}
+  .hero{background:#FFD400;border-radius:14px;padding:14px;margin-bottom:6px;display:flex;align-items:center;gap:12px}
+  .hero .big{font-size:38px;font-weight:900;line-height:1}
+  .hero .l{font-size:14px;font-weight:700;line-height:1.35}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #EEF1F7}
+  .row:last-of-type{border-bottom:0}
+  .n{font-size:22px;font-weight:900;min-width:52px}
+  .l{font-size:14px;font-weight:600;line-height:1.4;flex:1}
+  .l small{display:block;font-size:12px;color:#6B7A9B;font-weight:500}
+  .pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:#EEF3FB;color:#0A2A66;margin-inline-start:6px}
+  .ft{font-size:12.5px;color:#6B7A9B;line-height:1.6;margin-top:8px}
+  .share{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;padding:12px;background:#0A2A66;color:#FFD400;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+  .muted{opacity:.55}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>דמו · התוצאות לבעל העסק</b>
+  <button type="button" data-v="ben" class="on">Glory – הטבה בלעדית</button>
+  <button type="button" data-v="fan">מאמא שושה – הסיפור של עופר</button>
+  <button type="button" data-v="store">לרט – עם קנייה בחנות</button>
+</div>
+<div class="note">דמו בלבד. המספרים של Glory ומאמא שושה אמיתיים (נכון ל-29.11 בערב, אוהדים שונים, בלי מנהלים ובלי בעל העסק). של לרט – דוגמה, כי ההטבה עולה ב-2.12. הכרטיס יופיע באזור העסק לכל עסק שהיה בהטבה או בסיפור, וגם אחרי שהתקופה נגמרת.</div>
+<div class="wrap">
+  <div class="crumb">האזור שלי · העסק שלי</div>
+  <div id="slot"></div>
+  <details class="card muted"><summary><span>📊 השבוע אצלך<small>החשיפות, הכניסות והפניות של השבוע (קיים היום)</small></span><i>⌄</i></summary></details>
+</div>
+<script>
+(function () {
+  var V = {
+    ben: { icon: '🏆', title: 'ההטבה הבלעדית שלך בדף הבית', when: '16.11 – 1.12 · נשארו יומיים',
+      hero: [744, 'אוהדים ראו את ההטבה שלך בראש דף הבית'],
+      rows: [[232, 'פתחו את ההטבה לפרטים'], [76, 'לקחו את קוד הקופון', 'MTA50'], [102, 'עברו לאתר שלך מההטבה'], [45, 'דפדפו בחולצות שלך בתוך ההטבה'], [15, 'נכנסו לאינסטגרם שלך'], [16, 'פירגנו לך בלב 💛']],
+      foot: 'כמה מהם קנו בפועל – לפי ההזמנות עם הקוד באתר שלך.' },
+    fan: { icon: '💛', title: 'הסיפור שלך בדף הבית', when: '"האוהד שמאחורי העסק" · עופר · 16.11 – 1.12',
+      hero: [490, 'אוהדים ראו את הסיפור שלך בראש דף הבית'],
+      rows: [[100, 'פתחו את הסיפור'], [49, 'קראו אותו עד הסוף'], [23, 'פירגנו לך בלב 💛'], [5, 'נכנסו מהסיפור לכרטיס של מאמא שושה']],
+      foot: '' },
+    store: { icon: '🏆', title: 'ההטבה הבלעדית שלך בדף הבית', when: '2.12 – 15.12 · דוגמה',
+      hero: [820, 'אוהדים ראו את ההטבה שלך בראש דף הבית'],
+      rows: [[260, 'פתחו את ההטבה לפרטים'], [70, 'לקחו את קוד הקופון לאתר', 'MTA40'], [95, 'עברו לאתר שלך מההטבה'], [18, 'מימשו בחנות בקוד אישי', '12,480 ₪'], [14, 'פירגנו לך בלב 💛']],
+      foot: 'המימושים בחנות – לפי הקודים שהעובדים שלך אישרו בקישור, והסכומים שהוזנו.' }
+  };
+  function render(k) {
+    var v = V[k];
+    document.getElementById('slot').innerHTML = '<details class="card" open><summary><span>' + v.icon + ' ' + v.title + '<small>' + v.when + '</small></span><i>⌄</i></summary><div class="body">' +
+      '<div class="hero"><span class="big">' + v.hero[0].toLocaleString('he-IL') + '</span><span class="l">' + v.hero[1] + '</span></div>' +
+      v.rows.map(function (r) { return '<div class="row"><span class="n">' + r[0].toLocaleString('he-IL') + '</span><span class="l">' + r[1] + (r[2] ? '<span class="pill">' + r[2] + '</span>' : '') + '</span></div>'; }).join('') +
+      '<p class="ft">' + (v.foot ? v.foot + ' ' : '') + 'נספרים אוהדים שונים – כל אוהד פעם אחת, בלי הצוות ובלי אותך.</p></div></details>';
+  }
+  document.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { document.querySelectorAll('[data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); render(b.getAttribute('data-v')); }; });
+  render('ben');
+})();
+</script>
+</body>
+</html>
