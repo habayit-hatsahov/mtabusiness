@@ -544,10 +544,10 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt="">' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, 30, ' big') + '</div><div class="t">' + esc(b.title) + '</div>' +
-        (b.hint ? '<div class="tag">' + esc(b.hint) + '</div>' : '') + '</div></div>'
+        blogo(b, 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + '</div>' +
+        (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
-    var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
+    var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
     // §775 (רמי, 13.11) השורה של העסק = "כניסה לאתר" עם הכתובת – ישר לאתר (בלי כפתור כרטיס ובלי כפתור אתר כפול)
     var host = c.url ? String(c.url).replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') : '';
     var logo = inf.logo ? '<img class="wk-logo" src="' + esc(inf.logo) + '" alt="">' : x.name ? '<div class="wk-logo wk-logo-l">' + esc(x.name.charAt(0)) + '</div>' : '';
@@ -562,8 +562,9 @@
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
       // §776 (רמי, 16.11) הקופון מתחת ל-50 ₪, מתחתיו הכניסה לאתר, ואז המבצעים באתר
-      '<div class="wk-sec wk-cp"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' +
+      '<div class="wk-sec wk-cp"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' + (b.whereSub ? '<div class="wk-where-sub">' + esc(b.whereSub) + '</div>' : '') +
         '<div class="wk-cp-box" id="wkCouponBox">' + couponBoxInner(b, ctx) + '</div>' + row + igRow + '</div>' +
+      (b.store ? storeSecHtml(b, ctx) : '') +   // §816
       (b.promo ? '<div class="wk-rot wk-promo"><b>' + esc(b.promo.title || '') + '</b>' + paraHtml(b.promo.text || '') +
         // §775 "כמה שווה לקנות": כמות · מחיר באתר · מה משלמים · לחולצה
         ((b.promo.rows || []).length ? '<div class="wk-worth"><div class="h"><span>קונים</span><span>במקום</span><span>משלמים</span></div>' + b.promo.rows.map(function (r) {
@@ -574,6 +575,138 @@
       // (רמי, 12.11) ההסבר על ההטבה המתחלפת – לא בקובייה למעלה אלא משפט קצר מתחת למד
       cycHtml(t).slice(0, -6) + (b.cycNote ? '<p class="wk-cyc-note">' + esc(tok(b.cycNote, t)) + '</p>' : '') + '</div></div>';
   }
+  // ── §816 – קנייה בחנות בקוד אישי (ben.store): האוהד מקבל 4 ספרות מהוורקר (/store-code, 15 דק', לקנייה אחת),
+  // מקריא לעובד, והעובד מזין בקישור של החנות (store-redeem.html). כאן: הצגת הקוד, בדיקה כל 4 שנ' אם אושר
+  // (/store-status), ואם החנות לא הזינה סכום – "כמה יצא?" (/store-fan-amount). המצב נשמר במכשיר לפי עסק+תקופה.
+  function storeSecHtml(b, ctx) {
+    var s = b.store;
+    var rows = (s.branches || []).map(function (br) {
+      var q = encodeURIComponent(br.a + ' ' + br.c);
+      return '<a class="wk-row wk-row-site" href="https://waze.com/ul?q=' + q + '&navigate=yes" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'waze\')"') + '>' +
+        '<div class="wk-logo wk-st-pin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFD400" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>' +
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(br.a) + '</div><div class="wk-row-sub">' + esc(br.c) + ' · ניווט ב-Waze</div></div>' + GO + '</a>';
+    }).join('');
+    return '<div class="wk-sec wk-cp"><h3>' + esc(s.title || 'איפה מממשים · בחנות') + '</h3>' +
+      '<div class="wk-cp-box" id="wkStoreBox">' + storeBoxInner(b, ctx) + '</div>' + rows +
+      (s.hours ? '<p class="wk-st-hours">' + esc(s.hours) + '</p>' : '') + '</div>';
+  }
+  var store = { open: false, busy: false, err: '', res: null, polling: false };
+  function stBizId(b) { return ((b.biz || [])[0] || {}).id || ''; }
+  function stKey(b) { return 'hb_storeCode_' + stBizId(b); }
+  function stGet(b) {
+    try { var o = JSON.parse(localStorage.getItem(stKey(b)) || 'null'); return o && o.start === b.start ? o : {}; } catch (e) { return {}; }
+  }
+  function stSet(b, o) { try { o.start = b.start; localStorage.setItem(stKey(b), JSON.stringify(o)); } catch (e) {} }
+  function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
+  function storeBtn(s, ctx, label) {
+    return '<button type="button" class="wk-cp-btn"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.storeCode(1)"') + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'רגע…' : esc(label || s.btn || 'לקוד לקנייה בחנות')) + '</button>';
+  }
+  function storeBoxInner(b, ctx) {
+    var s = b.store;
+    if (ctx.preview) return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות – והוא מאשר את ההנחה.</p>';
+    if (isGuest()) return store.open ? '<div class="wk-cp-guest"><p>הקוד לחנות לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.</p><a class="wk-cp-site" href="welcome.html">להתחברות / הרשמה</a></div>' : storeBtn(s, ctx);
+    var st = stGet(b), now = Date.now(), err = store.err ? '<p class="wk-st-err">' + esc(store.err) + '</p>' : '';
+    if (st.rid) {
+      var r = store.res && store.res.rid === st.rid ? store.res : null;
+      if (!r) { if (!store.fails || Date.now() - (store.lastTry || 0) > 5000) storeStatus(b); return '<div class="wk-cp-guest"><p>' + (store.fails > 1 ? 'לא הצלחנו לבדוק את הקנייה – מנסים שוב…' : 'רגע…') + '</p></div>'; }
+      if (Date.now() - (store.resAt || 0) > 60000) storeStatus(b);   // נפתח שוב אחרי זמן – אולי עברה חצי שעה / החנות הזינה
+      var head = '<div class="wk-st-ok"><b>✓ ההטבה אושרה ב' + esc(s.name || 'חנות') + '</b><span>' + esc(r.branch ? r.branch + ' · ' : '') + hm(r.at) + '</span>';
+      var again = '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קנייה נוספת – קוד חדש</button>';
+      if (r.amount) return head + '<div class="wk-st-sum">נרשם בקופה: <b>' + money(r.amount) + '</b></div><p>תודה שקניתם מאוהדים 💛</p>' + again + err + '</div>';
+      if (r.fanAmount) return head + '<div class="wk-st-sum">רשמתם: <b>' + money(r.fanAmount) + '</b></div><p>תודה! זה עוזר לנו להביא עוד הטבות כאלה 💛</p>' + again + err + '</div>';
+      if (r.ask) return head + '<div class="wk-st-ask"><label for="wkStAmt">כמה יצא בסוף? (אחרי ההנחה)</label>' +
+        '<div class="wk-st-in"><input id="wkStAmt" type="number" inputmode="numeric" min="1" placeholder="0"><span>₪</span></div>' +
+        '<button type="button" class="wk-cp-btn" onclick="WK.storeFanAmount()"' + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'שומר…' : 'שמירה') + '</button>' +
+        '<p>רק כדי שנדע כמה ההטבה עזרה. לא מוצג לאף אחד.</p>' + err + '</div>' + again + '</div>';
+      return head + '<p>החנות מזינה עכשיו את הסכום. אם לא תזין – נשאל אתכם כאן בעוד חצי שעה.</p>' + again + err + '</div>';
+    }
+    if (st.code && st.exp > now) {
+      var left = Math.max(0, Math.round((st.exp - now) / 1000));
+      storePoll(b);
+      return '<div class="wk-cp-code wk-st-code"><small>הקוד שלך לחנות</small><b dir="ltr">' + esc(String(st.code).split('').join(' ')) + '</b>' +
+        '<p class="wk-st-say">מקריאים את הקוד לעובד בקופה</p>' +
+        '<div class="wk-st-timer">בתוקף עוד <b id="wkStLeft" dir="ltr">' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + '</b> · לקנייה אחת</div>' +
+        '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קוד חדש</button>' + err + '</div>';
+    }
+    if (st.code) return '<div class="wk-cp-guest"><p>תוקף הקוד נגמר.</p>' + storeBtn(s, ctx, 'לקוד חדש') + err + '</div>';
+    return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות – והוא מאשר את ההנחה.</p>' + err;
+  }
+  function storePaint() {
+    var el = document.getElementById('wkStoreBox'); if (!el || !state.d || !state.d.ben || !state.d.ben.store) return;
+    var inp = document.getElementById('wkStAmt'), keep = inp && inp.value;
+    el.innerHTML = storeBoxInner(state.d.ben, {});
+    if (keep) { var n = document.getElementById('wkStAmt'); if (n) n.value = keep; }
+  }
+  // POST לוורקר עם idToken של החבר – אותם שני מארחים כמו /benefit-shop, 8 שנ' לכל אחד
+  function storeApi(path, body) {
+    var a = window._auth, u = a && a.currentUser;
+    var tok = u && u.getIdToken ? u.getIdToken() : Promise.reject(new Error('no_auth'));
+    return Promise.resolve(tok).then(function (idToken) {
+      var i = 0, payload = JSON.stringify(Object.assign({ idToken: idToken }, body));
+      var next = function () {
+        if (i >= API_HOSTS.length) return Promise.reject(new Error('network'));
+        var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 8000);
+        return fetch(API_HOSTS[i++] + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ac ? ac.signal : undefined })
+          .then(function (r) { clearTimeout(tm); return r.json(); }, function () { clearTimeout(tm); return next(); });
+      };
+      return next();
+    });
+  }
+  var STORE_ERR = { not_live: 'ההטבה לא בתוקף כרגע.', not_member: 'הקוד לחברי Yellow Zone מאושרים בלבד.', not_signed_in: 'צריך להתחבר מחדש כדי לקבל קוד.', too_many_attempts: 'יותר מדי בקשות – נסו שוב בעוד כמה דקות.' };
+  function storeCode() {
+    var b = state.d && state.d.ben; if (!b || !b.store) return;
+    store.open = true; store.err = '';
+    if (isGuest()) { storePaint(); return; }
+    if (store.busy) return;
+    store.busy = true; storePaint();
+    storeApi('/store-code', { bizId: stBizId(b) }).then(function (j) {
+      store.busy = false;
+      if (j && j.ok) { stSet(b, { code: j.code, exp: j.exp }); store.res = null; track('ben', 'storeCode'); }
+      else store.err = STORE_ERR[j && j.error] || 'לא הצלחנו להביא קוד – נסו שוב.';
+      storePaint();
+    }, function () { store.busy = false; store.err = 'אין חיבור כרגע – נסו שוב.'; storePaint(); });
+  }
+  function storeStatus(b) {
+    if (store.polling) return;
+    var st = stGet(b); if (!st.rid && !st.code) return;
+    store.polling = true; store.lastTry = Date.now();
+    storeApi('/store-status', st.rid ? { rid: st.rid } : { bizId: stBizId(b), code: st.code }).then(function (j) {
+      store.polling = false;
+      var cur = stGet(b);
+      if (!j || (cur.rid && j.state !== 'redeemed' && j.state !== 'none')) { store.fails = (store.fails || 0) + 1; storePaint(); return; }
+      store.fails = 0;
+      if (j.state === 'redeemed') {
+        if (!cur.rid) track('ben', 'storeRedeemed');
+        cur.rid = j.rid; stSet(b, cur); store.res = j; store.resAt = Date.now(); storePaint();
+      } else if (j.state === 'none' && cur.rid) { try { localStorage.removeItem(stKey(b)); } catch (e) {} store.res = null; storePaint(); }
+    }, function () { store.polling = false; store.fails = (store.fails || 0) + 1; storePaint(); });
+  }
+  var stPollAt = 0;
+  function storePoll(b) { if (Date.now() - stPollAt > 4000) { stPollAt = Date.now(); storeStatus(b); } }
+  function storeFanAmount() {
+    var b = state.d && state.d.ben, st = b && stGet(b), i = document.getElementById('wkStAmt'), v = parseInt(i && i.value, 10);
+    if (!st || !st.rid) return;
+    if (!(v > 0)) { if (i) i.focus(); return; }
+    store.busy = true; store.err = ''; storePaint();
+    storeApi('/store-fan-amount', { rid: st.rid, amount: v }).then(function (j) {
+      store.busy = false;
+      if (j && j.ok) { track('ben', 'storeFanAmount'); store.res = null; } else store.err = 'לא נשמר – נסו שוב.';
+      storePaint();
+    }, function () { store.busy = false; store.err = 'אין חיבור כרגע – נסו שוב.'; storePaint(); });
+  }
+  if (typeof window !== 'undefined') setInterval(function () {
+    var el = document.getElementById('wkStoreBox'); if (!el || !state.d || !state.d.ben || !state.d.ben.store) return;
+    var b = state.d.ben, st = stGet(b);
+    // קנייה שאושרה ועוד לא נטען המצב שלה (רשת נפלה) – ניסיון חוזר כל 5 שנ'
+    if (st.rid && !(store.res && store.res.rid === st.rid) && !store.polling && Date.now() - (store.lastTry || 0) > 5000) storeStatus(b);
+    if (st.code && !st.rid) {
+      if (!(st.exp > Date.now())) { storePaint(); return; }
+      storePoll(b);
+      var lf = document.getElementById('wkStLeft'), left = Math.round((st.exp - Date.now()) / 1000);
+      if (lf) lf.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+    }
+  }, 1000);
   // §775 – "חנות קטנה": לשוניות לפי קטגוריה + שורה נגללת של כרטיסי חולצה (תמונה, שם, מחיר) – כל כרטיס לדף המוצר באתר.
   // הנתונים מ-window.GS_PRODUCTS (בדמו: תמונת מצב מה-Store API הציבורי של האתר)
   var shop = { tab: '', data: null, loading: false, failed: false };
@@ -607,7 +740,7 @@
         '<span class="im"><img src="' + esc(p.img) + '" alt="" loading="lazy"></span><span class="nm">' + esc(p.n) + '</span>' +
         '<span class="pp"><b>' + p.p + ' ₪</b>' + (p.w > p.p ? '<s>' + p.w + ' ₪</s>' : '') + '</span></a>';
     }).join('');
-    var more = '<a class="wk-pr wk-pr-more" href="' + esc(b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (list.length > max ? 'עוד ' + (list.length - max) + ' חולצות' : 'לכל החנות') + '</span><small>באתר Glory Street</small></a>';
+    var more = '<a class="wk-pr wk-pr-more" href="' + esc(b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (list.length > max ? 'עוד ' + (list.length - max) + ' ' + esc(b.shop.unit || 'חולצות') : 'לכל החנות') + '</span><small>' + esc(b.shop.siteName || 'באתר Glory Street') + '</small></a>';
     return cards + more;
   }
   function shopHtml(b) {
@@ -617,7 +750,7 @@
     if (!shopList().length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
     return '<div class="wk-sec wk-shop" id="wkShop"><h3>' + esc(b.shop.title || 'מהחנות') + '</h3>' +
       (tabs.length ? '<div class="wk-gs-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t === cur ? 'on' : '') + '" onclick="WK.shopTab(this.textContent)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div></div>';
+      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + (b.shop.foot ? '<p class="wk-shop-ft">' + esc(b.shop.foot) + '</p>' : '') + '</div>';
   }
   function shopTab(t) {
     shop.tab = t; var row = document.getElementById('wkShopRow'); if (!row || !state.d) return;
@@ -1124,6 +1257,33 @@
     '.wk-row-ig{margin-top:8px}',
     '.wk-logo.wk-ig{display:flex;align-items:center;justify-content:center;background:#0A2A66;border:0}',
     '.wk-cp-box + .wk-row-site{margin-top:12px}',
+    // §816 – כותרת 30%→40%, קובייה מחוקה, שורת משלוחים, הערה מתחת לחנות, וקנייה בחנות בקוד אישי
+    '.wk-wide-txt .t.deal{font-size:32px;font-weight:900;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}',
+    '.wk-wide-txt .t.deal .was{font-size:22px;font-weight:800;color:rgba(10,42,102,.5);text-decoration:line-through;text-decoration-thickness:3px}',
+    '.wk-wide-txt .tag.big{font-size:21px;font-weight:900;line-height:1.25;color:#0A2A66;opacity:1;margin-top:8px}',
+    '.wk-gift-was{background:#F2F4F8;border-color:#DCE3F0}.wk-gift-was span{text-decoration:line-through;text-decoration-thickness:3px;color:#8A97B5}.wk-gift-was b{color:#8A97B5}',
+    '.wk-price .wk-gift{flex-direction:column;gap:2px;padding:12px 8px}.wk-price .wk-gift span{font-size:34px;line-height:1}.wk-price .wk-gift b{font-size:15px;margin-top:4px}.wk-price .wk-gift small{margin-top:2px}',
+    '.wk-where-sub{display:flex;align-items:center;gap:8px;margin:-2px 2px 10px;font-size:14px;font-weight:700;color:#0A2A66}',
+    '.wk-shop-ft{margin:8px 2px 0;font-size:12.5px;color:#6B7A9B}',
+    '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
+    '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
+    '.wk-st-pre{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:#3A4C7A;text-align:center}',
+    '.wk-st-err{margin:10px 0 0;font-size:13px;font-weight:700;color:#0A2A66;text-align:center}',
+    '.wk-st-code > b{font-size:44px;letter-spacing:.12em;margin:4px 0 2px}',
+    '.wk-st-code .wk-st-say{margin:0 0 8px;font-size:14px;font-weight:700;color:#0A2A66}',
+    '.wk-st-timer{font-size:13px;color:#3A4C7A}',
+    '.wk-st-new{display:block;margin:10px auto 0;background:none;border:0;color:#0A2A66;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer}',
+    '.wk-st-ok{background:#EEF3FB;border:1.5px solid #0A2A66;border-radius:14px;padding:14px;text-align:center;color:#0A2A66}',
+    '.wk-st-ok > b{display:block;font-size:17px;font-weight:800}',
+    '.wk-st-ok > span{display:block;font-size:13px;color:#3A4C7A;margin-top:2px}',
+    '.wk-st-ok p{margin:10px 0 0;font-size:13px;line-height:1.5;color:#3A4C7A}',
+    '.wk-st-sum{margin-top:10px;font-size:15px}',
+    '.wk-st-sum b{font-size:20px;font-weight:900}',
+    '.wk-st-ask{margin-top:12px;text-align:center}',
+    '.wk-st-ask label{display:block;font-size:15px;font-weight:800;margin-bottom:8px}',
+    '.wk-st-in{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px}',
+    '.wk-st-in input{width:130px;font:inherit;font-size:22px;font-weight:800;text-align:center;padding:10px;border:1.5px solid #0A2A66;border-radius:12px;color:#0A2A66;background:#fff}',
+    '.wk-st-in span{font-size:20px;font-weight:800}',
     '.wk-ct{position:fixed;left:50%;top:42%;z-index:100000;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;background:#0A2A66;color:#fff;border-radius:18px;padding:18px 22px;text-align:center;font-family:Rubik,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.3);min-width:230px}',
     '.wk-ct.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.wk-ct b{display:block;font-size:17px;font-weight:800;color:#7CE0A0}.wk-ct .c{display:inline-block;margin:8px 0 6px;font-size:28px;font-weight:900;letter-spacing:2px;background:#FFD400;color:#0A2A66;border-radius:10px;padding:2px 16px}.wk-ct small{display:block;font-size:13px;opacity:.9}',
     '.wk-sc-sub{margin-top:3px;font-size:12px;font-weight:700;color:#0A2A66;text-align:right}.wk-sc-sub b{background:#FFD400;border-radius:6px;padding:1px 7px;font-weight:900;letter-spacing:.5px}',
@@ -1354,6 +1514,7 @@
     mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,
     // §625 – הלב: likeKey() = מזהה העסק, setLike(key, count, mine) מ-home.html, onLike(fn) – fn(bizId) מבצע את הלחיצה
     coupon: couponReveal, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
+    storeCode: storeCode, storeFanAmount: storeFanAmount, storePaint: storePaint,   // §816
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };

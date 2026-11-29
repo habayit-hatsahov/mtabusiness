@@ -86,6 +86,13 @@ export async function handleBenefitSales(body, env) {
 // מידע ציבורי (אותו דבר שבאתר שלו), ולכן Access-Control-Allow-Origin: *.
 const SHOP = {
   glory: { base: 'https://glory-street.com', tabs: [['הכי נמכרים החודש', 'הכי נמכרים'], ['חולצות שחקני כדורגל', 'כדורגל'], ['חולצות שחקני כדורסל', 'כדורסל'], ['חולצות UFC ואיגרוף', 'UFC ואיגרוף'], ['חולצות היפ הופ', 'היפ הופ'], ['חולצות אייקוניות', 'אייקוניות'], ['OUTLET', 'אאוטלט']], solo: ['OUTLET'] },
+  // §816 – לרט: לשוניות לפי מזהי קטגוריה (שמות כמו 'קסדות'/'מעילים' חוזרים בכמה ענפים באתר שלהם). דיבוריות לא בהטבה (רמי, 29.11) –
+  //    כל מוצר בקטגוריית דיבוריות (147/354) או עם 'דיבורית' בשם לא נכנס לשום לשונית. בלי Visor/חלקים.
+  laret: { base: 'https://laret.co.il', byId: true, tabs: [
+    ['קסדות', [64, 66, 68, 65, 69, 67, 546, 551, 79, 82, 98, 101, 115, 122, 139, 142]], ['מעילים', [162, 348, 163, 185, 188, 187, 190]],
+    ['ציוד חורף', [150, 369, 151, 160, 198, 153, 155, 157, 185, 204]], ['כפפות', [351, 153, 155, 157, 159, 206, 158, 518, 211, 204]],
+    ['מיגון', [216, 355, 519, 217]], ['מנעולים', [161, 356]], ['ארגזים ותיקים', [146, 357, 499]]],
+    excludeIds: [147, 354], excludeRe: /דיבורית|intercom|airide/i },
 };
 const SHOP_TTL = 6 * 3600;
 const dec = s => String(s || '').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'");
@@ -104,6 +111,16 @@ async function buildShop(cfg) {
   for (const p of all) {
     if (!p.is_in_stock || !p.images || !p.images[0]) continue;
     const cn = (p.categories || []).map(c => dec(c.name));
+    if (cfg.byId) {   // §816
+      const ids = (p.categories || []).map(c => c.id);
+      if ((cfg.excludeIds || []).some(i => ids.includes(i)) || (cfg.excludeRe && cfg.excludeRe.test(dec(p.name)))) continue;
+      const c = cfg.tabs.filter(t => t[1].some(i => ids.includes(i))).map(t => t[0]);
+      if (!c.length) continue;
+      const pr = p.prices || {}, div = Math.pow(10, pr.currency_minor_unit || 0);
+      if (!(Number(pr.price) > 0)) continue;   // מוצר בלי מחיר ("צרו קשר") – לא בכרטיסים
+      products.push({ n: dec(p.name), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: p.images[0].thumbnail || p.images[0].src, url: p.permalink, c });
+      continue;
+    }
     // §775 (רמי, 13.11) אאוטלט – לשונית אחרונה; מוצר אאוטלט מופיע רק בה (לא גם בכדורגל וכו', כי המחיר והמידות שונים)
     const solo = (cfg.solo || []).find(x => cn.includes(x));
     const c = solo ? cfg.tabs.filter(t => t[0] === solo).map(t => t[1]) : cfg.tabs.filter(t => cn.includes(t[0])).map(t => t[1]);
@@ -111,7 +128,8 @@ async function buildShop(cfg) {
     const pr = p.prices || {}, div = Math.pow(10, pr.currency_minor_unit || 0);
     products.push({ n: dec(p.name).replace(/\s*–\s*חולצת גרפיקס$/, '').replace(/\s*–\s*מחיר OUTLET$/i, ''), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: p.images[0].thumbnail || p.images[0].src, url: p.permalink, c });
   }
-  return { tabs: cfg.tabs.map(t => t[1]), products, at: new Date().toISOString() };
+  const tabs = cfg.byId ? cfg.tabs.map(t => t[0]).filter(t => products.some(x => x.c.includes(t))) : cfg.tabs.map(t => t[1]);
+  return { tabs, products, at: new Date().toISOString() };
 }
 
 // ⚡ (13.11) בנייה מהאתר שלו לוקחת ~12 שנ' (4 עמודים של 100), יותר מגבול 8 השנ' בגיליון. לכן הרשימה נשמרת ב-KV

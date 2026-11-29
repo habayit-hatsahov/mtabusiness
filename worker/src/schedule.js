@@ -92,6 +92,96 @@ export const GLORY_BEN = {
   "bizNoun": "עסקים"
 };
 
+// §816 — לרט LS2 (2.12–15.12): 40% על הכול חוץ מדיבוריות – באתר בקוד MTA40 ובשתי החנויות בקוד אישי (storecode.js).
+//   הקוד MTA40 לא במסמך הקרוסלה (ציבורי) – נכנס לכרטיס העסק (discountCode) → bizCodes, לחברים בלבד. הכרטיס עצמו
+//   נשאר "30%" ו-discountRedeemMode נשאר ['physical'] (ולכן הקוד לא משנה את התצוגה בכרטיס). ב-16.12 הקוד חוזר.
+//   התמונות – בהמשך (רמי, 29.11): heroWide = תמונת השער מהכרטיס; התיבה בחוץ = השור של ברירת המחדל.
+const LARET = 'Tk69An2mwkpNMSjZYVEa';
+const LARET_CARD = { discountCode: 'MTA40' };
+export const LARET_BEN = {
+  "start": "2026-12-02",
+  "end": "2026-12-15",
+  "badge": "הטבה בלעדית",
+  "tag2": "באתר או בחנות",
+  "slideTitle": "40% בלעדי",
+  "slideHint": "לרט - LS2 · ציוד ואביזרים לאופנועים",
+  "titleBottom": true,
+  "slidePrice": "במקום 30% קבוע",
+  "sizeExtra": "",
+  "more": "לפרטים",
+  "prices": [],
+  "options": [],
+  "after": "",
+  "img": "",
+  "heroImg": "",
+  "bg": "",
+  "heroWide": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2FcoverPhoto_1787503388457?alt=media&token=556cedd0-5f80-4f71-85c3-402d96a626be",
+  "title": "40% הנחה",
+  "titleWas": "30%",
+  "hint": "לרט - LS2 · ציוד ואביזרים לאופנועים",
+  "hintBig": true,
+  "intro": "לרט - LS2 – היבואנים של LS2, Kovix ו-Coocase. קסדות, מעילים, כפפות, מיגון, מעמדים לטלפון, מנעולים ועוד – וגם קסדות לאופניים חשמליים. החורף מתחיל, זה הזמן להצטייד. משלוחים לכל הארץ. לחברי Yellow Zone, לזמן מוגבל:",
+  "gifts": [
+    {
+      "big": "30%",
+      "line": "ההטבה הקבועה",
+      "sub": "לחברי Yellow Zone",
+      "was": true
+    },
+    {
+      "big": "40%",
+      "line": "לשבועיים הקרובים",
+      "sub": "חוץ מדיבוריות"
+    }
+  ],
+  "shop": {
+    "title": "מה יש בחנות",
+    "url": "https://laret.co.il/",
+    "max": 16,
+    "site": "laret",
+    "unit": "מוצרים",
+    "siteName": "באתר לרט",
+    "foot": "*המחירים כאן הם המחירים באתר, כבר אחרי המבצע שלהם – ועליהם יורדים עוד 40%"
+  },
+  "cycNote": "ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.",
+  "whereTitle": "איפה מממשים · באתר",
+  "whereSub": "משלוחים לכל הארץ · או איסוף עצמי מהחנות",
+  "biz": [
+    {
+      "id": "Tk69An2mwkpNMSjZYVEa",
+      "name": "לרט - LS2",
+      "area": "תל אביב · 2 סניפים",
+      "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2Flogo_1787478298078_thumb?alt=media&token=5b3e81be-4fe8-47f6-9c08-ff1167611d06"
+    }
+  ],
+  "coupon": {
+    "url": "https://laret.co.il/",
+    "siteLabel": "לאתר",
+    "btn": "לקבלת קוד הקופון לאתר",
+    "note": "מזינים את הקוד בקופה באתר – 40% יורדים.",
+    "guestLine": "הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד."
+  },
+  "store": {
+    "name": "לרט",
+    "title": "איפה מממשים · בחנות",
+    "btn": "לקוד לקנייה בחנות",
+    "hours": "א–ה 09:00–18:00 · ו 09:00–14:00 · שבת סגור",
+    "branches": [
+      {
+        "c": "תל אביב",
+        "a": "דרך שלמה 93"
+      },
+      {
+        "c": "תל אביב",
+        "a": "יצחק שדה 26"
+      }
+    ]
+  },
+  "howTitle": "איך זה עובד",
+  "how": "• באתר: לוחצים \"לקבלת קוד הקופון לאתר\" ומזינים אותו בקופה באתר\n• בחנות: לוחצים \"לקוד לקנייה בחנות\" ומקריאים לעובד את 4 הספרות\n• 40% על הכול חוץ מדיבוריות, במקום 30% הקבועים, בתוקף עד {end}",
+  "bizNoun": "עסקים"
+};
+
 const pick = (f, keys) => Object.fromEntries(keys.map(k => [k, typeof f[k] === 'string' ? f[k] : '']));
 
 export const JOBS = [
@@ -111,6 +201,24 @@ export const JOBS = [
     const restore = {}, kept = [];
     for (const k of Object.keys(GLORY_CARD)) { if (b && b.fields[k] === GLORY_CARD[k]) restore[k] = before[k] || ''; else kept.push(k); }
     if (Object.keys(restore).length) await firestorePatch(env, t, `businesses/${GLORY}`, restore);
+    return { restored: Object.keys(restore), kept };
+  } },
+  { id: 'laret-0212-start', day: '2026-12-02', until: '2026-12-06', async run(env, t) {
+    const b = await firestoreGetDoc(env, t, `businesses/${LARET}`);
+    if (!b) throw new Error('laret_missing');
+    const before = pick(b.fields, Object.keys(LARET_CARD));
+    await firestorePatch(env, t, 'homeCarousel/current', { ben: LARET_BEN, updatedAt: new Date(), updatedBy: 'schedule:laret-0212' });
+    await firestorePatch(env, t, `businesses/${LARET}`, LARET_CARD);
+    return { before };
+  } },
+  { id: 'laret-1612-end', day: '2026-12-16', until: '2026-12-20', async run(env, t) {
+    const st = await firestoreGetDoc(env, t, 'scheduledJobs/laret-0212-start');
+    const before = st && st.fields && st.fields.before;
+    if (!before) return { skipped: 'no_backup' };
+    const b = await firestoreGetDoc(env, t, `businesses/${LARET}`);
+    const restore = {}, kept = [];
+    for (const k of Object.keys(LARET_CARD)) { if (b && b.fields[k] === LARET_CARD[k]) restore[k] = before[k] || ''; else kept.push(k); }
+    if (Object.keys(restore).length) await firestorePatch(env, t, `businesses/${LARET}`, restore);
     return { restored: Object.keys(restore), kept };
   } },
 ];

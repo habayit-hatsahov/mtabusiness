@@ -184,6 +184,7 @@
 <div class="wk-boot" id="wkBoot">טוען…</div>
 <div class="wrap">
   <div class="crumb"><a href="admin-dashboard.html" style="color:inherit">← מרכז הניהול</a> / הקרוסלה בדף הבית</div>
+  <div id="storeAdmin"></div><!-- §816 – הקישור לעובדי החנות (קנייה בחנות בקוד אישי) + המימושים -->
   <div class="head">
     <div class="title alert" id="pageTitle"></div>
     <div class="kpis">
@@ -341,7 +342,8 @@ window.xpCopy = function (b) {
   else prompt('להעתקה:', t);
 };
 </script>
-<script src="weekly-render.js?v=793"></script>
+<script src="weekly-render.js?v=816"></script>
+<script src="store-admin.js?v=816"></script>
 <script>
 // §610 – מתחיל רק אחרי שהמודול למטה אימת מנהל וטען את המסמך (D) ואת העסקים מ-bizPublic (BIZ).
 // saveRemote(D) → Promise: כותב את כל המסמך ל-homeCarousel/current.
@@ -778,6 +780,8 @@ try {
   if (!cs.exists()) document.getElementById('liveBar').innerHTML = 'עוד לא נשמר כלום – דף הבית מציג את הנוסח המאושר מהקוד. השמירה הראשונה יוצרת את המסמך. · <a href="admin-dashboard.html">חזרה למרכז הניהול ›</a>';
   const saveRemote = out => setDoc(doc(db, 'homeCarousel', 'current'), Object.assign({}, out, { updatedAt: serverTimestamp(), updatedBy: user.uid }));
   window.startEditor(D, BIZ, saveRemote);
+  // §816 – הקישורים לעובדי החנויות + המימושים (דרך הוורקר, מנהל בלבד)
+  try { window.YZStoreAdmin && window.YZStoreAdmin.mountAll(document.getElementById('storeAdmin'), () => user.getIdToken()); } catch (e) { console.error('storeAdmin', e); }
 } catch (e) {
   boot('הטעינה נכשלה: ' + (e && e.message || e) + ' – רעננו את הדף');
 }

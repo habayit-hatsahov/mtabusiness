@@ -17,6 +17,7 @@
 <script src="hours.js?v=773"></script>
 <script src="social-links.js"></script>
 <script src="sections-policy.js?v=662"></script>
+<script src="store-admin.js?v=816"></script><!-- §816 – קנייה בחנות בקוד אישי: הקישור לעובדים + המימושים -->
 <style>
 :root {
   /* שלב 8, §18+נספח במפרט — פלטת המותג (כחול+צהוב), מחליפה את הניטרלי הקודם.
@@ -3821,6 +3822,7 @@ function hydrateFan(id, raw) {
     hasProofPhoto: !!BIZ_PROOFS[id],   // §385 — מקור אחד, ר' ownerProofPhotoUrl למעלה
     isBusinessOwner: !!raw.isBusinessOwner,
     linkedBusinessId: raw.linkedBusinessId || null,
+    formerBusinessId: raw.formerBusinessId || null,   // §819 – עסק שנדחה, והוא הושאר כאוהד
     reviewFlag: raw.reviewFlag || null,
     duplicateOfId: raw.duplicateOfId || null,
     adminVerified: !!raw.adminVerified, // עדיין לא נשמר בפועל — שדה חדש שהדמו הציע, לא קיים ב-Firestore
@@ -6133,6 +6135,15 @@ function bizShopInfoHtml(i) {
   return `<div class="id-dash-h">🛍️ אונליין</div><div style="font-size:12px;line-height:1.6">${pills.join(' · ')}</div>` +
     // §803 – רמי: "שלוחצים פתיחה זה פותח את הדשבורד" – שני זוגות כפתורים זהים ("העתקה / פתיחה") התבלבלו; כאן שם מפורש
     (i.url ? `<div class="identity-actions-row" style="margin-top:4px"><a href="${esc(i.url)}" target="_blank" rel="noopener" class="btn-id-dash">🛍️ פתיחת דף הבחירה ↗</a><button type="button" class="btn-id-dash" onclick="copyBizShopLink(this,'${esc(i.url)}')">📋 העתקת קישור הבחירה</button></div>` : '');
+}
+// §816 – רמי: "שיהיה לי לינק… גם בדף העסק של לרט" – הקישור לעובדי החנות + המימושים, רק לעסק שיש לו קישור (store-admin.js).
+function bizStoreSlot(b) {
+  if (!b || !window.YZStoreAdmin) return '';
+  const id = b.id;
+  const h = window.YZStoreAdmin.bizHtml(id, () => auth.currentUser.getIdToken(), (html) => {
+    document.querySelectorAll('[data-storeadmin="' + id + '"]').forEach(el => { el.innerHTML = html; el.hidden = !html; window.YZStoreAdmin.bindCopy(el); });
+  });
+  return `<div class="id-dash-link" data-storeadmin="${esc(id)}"${h ? '' : ' hidden'}>${h}</div>`;
 }
 function bizShopInfoSlot(b) {
   if (!b || !String(b.website || '').trim()) return '';
@@ -10005,6 +10016,7 @@ function bizFullDetailHtml(id, opts) {
           ${(idWaBtn || idMailBtn) ? `<div class="identity-actions-row">${idWaBtn}${idMailBtn}</div>` : ''}
           ${idDashBtn}
           ${bizShopInfoSlot(b)}
+          ${bizStoreSlot(b)}
           ${idAreaBtn}
           <button type="button" class="btn-id-dash" onclick="openBizNoteFree('${b.id}')">💬 הודעה לבעל העסק</button>
         </div>
@@ -11303,6 +11315,7 @@ function bizOwnerCandidates(b) {
 }
 function bizOwnerLinkBoxHtml(b) {
   if (b.ownerMemberId && findFan(b.ownerMemberId)) return '';
+  if (!b.ownerMemberId && b.formerOwnerMemberId) return '';   // §819 – הבעלים שוחרר בכוונה (הושאר כאוהד), לא להציע לחבר בחזרה
   const cands = bizOwnerCandidates(b);
   const head = b.ownerMemberId ? 'הבעלים המקושר לא קיים יותר' : 'העסק לא מחובר לחשבון אוהד';
   const body = cands.length
@@ -12485,6 +12498,10 @@ function fanFullDetailHtml(id, opts) {
   // ב-bizFullDetailHtml (§206).
   const idEmailNote = fanLoginEmailNoteHtml(f);   // §661 — משותף עם כרטיס "בעל העסק כחבר מועדון"
   const idBroadcastNote = broadcastNoteHtml(f);   // §415
+  // §819 – בעל עסק לשעבר שהושאר כאוהד אחרי דחיית העסק
+  const formerBiz = !f.isBusinessOwner && f.formerBusinessId ? findBiz(f.formerBusinessId) : null;
+  const idFormerBizNote = f.formerBusinessId && !f.isBusinessOwner
+    ? `<div class="identity-note neutral"><div class="identity-note-h">בעל עסק לשעבר</div><div class="identity-note-v">${formerBiz ? `"${esc(formerBiz.name || '')}" נדחה` : 'העסק שלו נדחה'} – הושאר כאוהד.${formerBiz ? `<br><button type="button" class="act-btn approve tiny" style="margin-top:8px" onclick="openBizFromFan('${esc(formerBiz.id)}')">לכרטיס העסק</button>` : ''}</div></div>` : '';
   const identityCardHtml = `
     <div class="dcard identity-card">
       <div class="identity-top">
@@ -12509,7 +12526,7 @@ function fanFullDetailHtml(id, opts) {
            למטה"*. שתיהן היו שכפול של כרטיס האימות שמתחת, וכפילות בכרטיס-הזהות גובה מחיר
            אמיתי: היא דוחפת למטה את מה שכן ייחודי לו (בעל-עסק מקושר, מצב מייל-הקוד).
            נשארות רק קוביות שאין להן מקום אחר. -->
-      <div class="identity-notes">${emailWarnNote(f.email)}${idBizNote}${googleLinkNoteHtml(f)}${appleLinkNoteHtml(f)}${signupSourceNoteHtml(f)}${idEmailNote}${idBroadcastNote}</div>
+      <div class="identity-notes">${emailWarnNote(f.email)}${idBizNote}${idFormerBizNote}${googleLinkNoteHtml(f)}${appleLinkNoteHtml(f)}${signupSourceNoteHtml(f)}${idEmailNote}${idBroadcastNote}</div>
     </div>`;
 
   // כרטיס "פרטי ההרשמה" נפרד (2026-08-04, תואם-handoff — קודם היה טקסט-חופשי בתוך approve-card, לא
@@ -14861,6 +14878,8 @@ function ownerMismatch(b, f) {
   if (b.status === 'approved' && f.status !== 'approved') return { warn: true, to: 'approved', text: 'העסק מאושר, אבל בעל העסק לא מאושר כחבר – הוא לא יכול להיכנס לאפליקציה.', btn: '✅ לאשר אותו כחבר (כמו באישור העסק)' };
   if (b.status === 'rejected' && f.status === 'pending') return { warn: true, to: 'rejected', text: 'העסק נדחה, ובעל העסק עדיין ממתין כחבר.', btn: '✗ לדחות אותו יחד עם העסק' };
   if (b.status === 'pending' && f.status === 'rejected') return { warn: true, to: 'pending', text: 'העסק ממתין, ובעל העסק נדחה כחבר.', btn: '↩️ להחזיר אותו לממתין' };
+  // §819 – רמי (בי לובי): "עסק שנסגר אבל האוהד רוצה להמשיך". העסק נדחה והבעלים מאושר → שאלה: להשאיר אותו כאוהד?
+  if (b.status === 'rejected' && f.status === 'approved') return { warn: true, keepFan: true, text: `העסק נדחה, ו${f.name} מאושר כחבר מועדון. להשאיר אותו כאוהד?` };
   if (b.status !== 'approved' && f.status === 'approved') return { warn: false, text: `אושר כחבר לפני העסק${f.approvedAt ? ' · ' + fmtDateTime(f.approvedAt) : ''}. נשאר מאושר גם אם העסק יידחה – החלטה על החברות שלו רק ידנית.` };
   return null;
 }
@@ -14885,12 +14904,16 @@ function bizOwnerTabNeedsLook(b) {
 function ownerMemberCardHtml(b) {
   const f = ownerFanOfBiz(b);
   if (f && f.status === 'approved') needMemberCode(f.id);   // §739
+  if (!f && b.formerOwnerMemberId) {   // §819 – שוחרר מהעסק והמשיך כאוהד
+    const ff = findFan(b.formerOwnerMemberId);
+    return `<div class="dcard identity-card"><div class="identity-top"><div style="flex:1"><div class="identity-name" style="font-size:16px">👤 בעל העסק לשעבר${ff ? ' · ' + esc(ff.name) : ''}</div><div class="identity-dates">העסק נדחה, ובעל העסק הושאר כאוהד – כבר לא מקושר לעסק. יש לו כרטיס אוהד רגיל.</div>${ff ? `<button type="button" class="act-btn approve tiny" style="margin-top:8px" onclick="openFanFullCard('${esc(ff.id)}')">לכרטיס האוהד</button>` : ''}</div></div></div>`;
+  }
   if (!f) return `<div class="dcard identity-card"><div class="identity-top"><div style="flex:1"><div class="identity-name" style="font-size:16px">👤 בעל העסק כחבר מועדון</div><div class="identity-dates">אין רשומת חבר מקושרת לעסק – בעל העסק לא יוכל להיכנס לאפליקציה כחבר.</div></div></div></div>`;
   const stBadge = f.status === 'approved' ? `<span class="class-badge lg neutral">חבר מאושר${f.memberNumber ? ' · #' + esc(String(f.memberNumber)) : ''}</span>`
     : f.status === 'rejected' ? `<span class="class-badge lg">✗ נדחה${f.rejectedAt ? ' · ' + fmtDate(f.rejectedAt) : ''}</span>`
     : `<span class="class-badge lg">ממתין יחד עם העסק</span>`;
   const mm = ownerMismatch(b, f);
-  const mmHtml = mm ? `<div class="identity-note ${mm.warn ? 'warn' : 'neutral'}" style="grid-column:1/-1"><div class="identity-note-h">${mm.warn ? '⚠️ העסק והחבר לא באותו מצב' : 'לידיעה'}</div><div class="identity-note-v">${esc(mm.text)}${mm.to ? `<br><button type="button" class="act-btn approve tiny" style="margin-top:8px" onclick="alignOwnerToBiz('${b.id}')">${esc(mm.btn)}</button>` : ''}</div></div>` : '';
+  const mmHtml = mm ? `<div class="identity-note ${mm.warn ? 'warn' : 'neutral'}" style="grid-column:1/-1"><div class="identity-note-h">${mm.warn ? '⚠️ העסק והחבר לא באותו מצב' : 'לידיעה'}</div><div class="identity-note-v">${esc(mm.text)}${mm.to ? `<br><button type="button" class="act-btn approve tiny" style="margin-top:8px" onclick="alignOwnerToBiz('${b.id}')">${esc(mm.btn)}</button>` : ''}${mm.keepFan ? ownerKeepFanBtnsHtml(b.id) : ''}</div></div>` : '';
   const dates = [
     f.registeredAt ? `נרשם ${fmtDate(f.registeredAt)}` : '',
     f.status === 'approved' ? fanVisitLine(f) : (f.status === 'pending' ? 'קוד כניסה ייווצר ויישלח באישור העסק' : ''),
@@ -14934,6 +14957,63 @@ window.alignOwnerToBiz = async function(bizId) {
     logActivity('members', f.id, { type: 'status', title: 'יושר לפי העסק', detail: `"${f.name}" – ${b.name || ''}`, field: 'status', before: f.status, after: mm.to });
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
 };
+
+// ══ §819 — עסק נדחה (נסגר), בעל העסק מאושר: להשאיר אותו כאוהד? ══════════════════════════════
+// רמי: "תן לי את האופציה לדחות עסק ואחר כך תשאל אותי האם להשאיר את האוהד כאוהד".
+// "להשאיר" = לנתק את הקישור משני הצדדים (isBusinessOwner/linkedBusinessId על החבר, ownerMemberId על העסק).
+// 🔑 חייבים את שני הצדדים: הוורקר מוצא "העסק שלי" לפי ownerMemberId (index.js), והאפליקציה לפי linkedBusinessId
+// (home/profile/web-gate). formerOwnerMemberId/formerBusinessId נשמרים להיסטוריה, וחוסמים את הצעת "חיבור בעלים"
+// לפי מייל/טלפון (bizOwnerLinkBoxHtml) – אחרת המסך היה מציע לחבר אותו בחזרה.
+// "לא" = דחייה סופית של החבר, בלי מייל דחייה (הוא כבר היה מאושר; ההודעה על העסק יוצאת מ"סיכום ושליחה").
+function ownerKeepFanBtnsHtml(bizId) {
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button type="button" class="act-btn approve tiny" onclick="keepOwnerAsFan('${esc(bizId)}')">✅ כן, להשאיר אותו כאוהד</button>
+    <button type="button" class="act-btn reject tiny" onclick="rejectOwnerWithBiz('${esc(bizId)}')">✗ לא, לדחות גם אותו</button></div>`;
+}
+function ownerKeepFanTarget(bizId) {
+  const b = findBiz(bizId), f = b && ownerFanOfBiz(b);
+  if (!b || !f || b.status !== 'rejected' || f.status !== 'approved') { alert('המצב השתנה – העסק כבר לא נדחה או שבעל העסק לא מאושר. רענן את הכרטיס.'); return null; }
+  return { b, f };
+}
+window.keepOwnerAsFan = async function(bizId) {
+  const t = ownerKeepFanTarget(bizId); if (!t) return;
+  const { b, f } = t;
+  if (!confirm(`להשאיר את ${f.name} כאוהד?\n\nהוא ממשיך להיכנס לאפליקציה עם אותו קוד ואותו מספר חבר, אבל כבר לא מקושר ל"${b.name || ''}". הוא יופיע ברשימת האוהדים עם כרטיס אוהד רגיל.`)) return;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', f.id), { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id, ownerReleasedAt: serverTimestamp() });
+    batch.update(doc(db, 'businesses', b.id), { ownerMemberId: null, formerOwnerMemberId: f.id });
+    await batch.commit();
+    Object.assign(f, { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id });
+    Object.assign(b, { ownerMemberId: null, formerOwnerMemberId: f.id });
+    logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק הושאר כאוהד', detail: `"${f.name}" נותק מהעסק שנדחה וממשיך כאוהד`, field: 'ownerMemberId', before: f.id, after: null });
+    logActivity('members', f.id, { type: 'status', title: 'הושאר כאוהד אחרי דחיית העסק', detail: `"${b.name || ''}" נדחה – ${f.name} נשאר חבר מאושר`, field: 'isBusinessOwner', before: true, after: false });
+    ownerKeepFanDoneUi(`✅ ${f.name} נשאר אוהד.`);
+    renderMain();
+  } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
+};
+window.rejectOwnerWithBiz = async function(bizId) {
+  const t = ownerKeepFanTarget(bizId); if (!t) return;
+  const { b, f } = t;
+  if (!confirm(`לדחות גם את ${f.name}?\n\nהוא לא יוכל יותר להיכנס לאפליקציה. לא יישלח לו מייל דחייה.`)) return;
+  try {
+    const note = 'העסק "' + (b.name || '') + '" נדחה';
+    await updateDoc(doc(db, 'members', f.id), {
+      status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, rejectKind: 'final', retryAllowed: false, retryNote: '',
+      rejectEmailStatus: 'skipped', rejectReasons: [], rejectNote: note,
+      rejectHistory: arrayUnion({ at: new Date().toISOString(), kind: 'final', reasons: [], note, by: CURRENT_ADMIN.name || '' }),
+    });
+    f.status = 'rejected';
+    logActivity('members', f.id, { type: 'status', title: 'נדחה יחד עם העסק (לאחר אישור)', detail: `"${f.name}" – ${b.name || ''}`, field: 'status', before: 'approved', after: 'rejected' });
+    ownerKeepFanDoneUi(`✗ ${f.name} נדחה יחד עם העסק.`);
+    renderMain();
+  } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
+};
+// במסך שאחרי "סיכום ושליחה" – מחליף את השאלה בתשובה (בכרטיס זה מתרנדר מחדש לבד)
+function ownerKeepFanDoneUi(msg) {
+  const box = document.getElementById('bsOwnerKeepFan');
+  if (box) box.innerHTML = `<b>${esc(msg)}</b>`;
+}
 
 // אישור עסק אחד + החבר שמאחוריו, בכתיבה אטומית אחת. כל הקריאות האיטיות
 // (getDoc/allocateMemberNumber/generateLoginCode) קורות *לפני* ה-batch, כדי שה-commit עצמו
@@ -18145,9 +18225,14 @@ function bsDone(b, out, res, waText) {
   const wa = waText ? waLink(b.ownerPhone, applyBizTpl('היי {name} 👋\nכאן רמי מ-Yellow Zone 💛\n\n', b.ownerFirst, b.name, '') + waText
     + (b.accessToken ? '\n\n💻 הקישור האישי לעריכת העסק – שמרו אותו ואל תעבירו הלאה:\n' + bizDashUrl(b.accessToken) : '') + '\n\nקונים כחול-צהוב\nרמי') : '';
   _bn = { bizId: b.id, mode: 'summaryDone' };
+  // §819 – דחייה של עסק שבעליו מאושר כחבר: השאלה "להשאיר אותו כאוהד?" כאן, מיד אחרי הדחייה
+  const own = out === 'reject' ? ownerFanOfBiz(b) : null;
+  const keepQ = own && own.status === 'approved'
+    ? `<div id="bsOwnerKeepFan" style="margin-top:12px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 <b>${esc(own.name)}</b> מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>` : '';
   bnEl().innerHTML = `<div style="background:var(--card-bg,#fff);color:var(--text,#0A2A66);border-radius:16px;width:520px;max-width:100%;padding:18px;box-sizing:border-box">
     <div style="font-size:18px;font-weight:900">✅ ${esc(BS_OUT[out][0])} · ${esc(b.name)}</div>
     <div style="font-size:13.5px;margin-top:8px;white-space:pre-line;line-height:1.7">${esc(res || 'לא נשלחה הודעה.')}</div>
+    ${keepQ}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
       ${wa ? `<a class="qj-btn primary" href="${esc(wa)}" target="_blank" rel="noopener" onclick="bsWaSent('${b.id}')">💬 פתיחת וואטסאפ עם ההודעה</a>` : ''}
       <button class="qj-btn${wa ? '' : ' primary'}" onclick="bnClose()">סגירה</button>
