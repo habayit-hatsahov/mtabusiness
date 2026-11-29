@@ -49,6 +49,19 @@ export async function legacyCouponTotals(siteId, code, env) {
   return { found: true, usage: num(c.usage_count), orders: num(t.orders_count), revenue: num(t.net_revenue), list };
 }
 
+// §816י – רכישות בקוד בתקופה, לבעל העסק (התוצאות בקרוסלה): רק מספר הזמנות וסכום. בלי פרטי לקוחות. null = אין חיבור.
+export async function couponSalesRange(siteId, code, from, to, env) {
+  const site = SITES[siteId];
+  if (!site || !env[site.key] || !env[site.secret] || !code || !ymd(from) || !ymd(to)) return null;
+  const cs = await wc(site, env, '/wp-json/wc/v3/coupons?code=' + encodeURIComponent(String(code).toLowerCase()));
+  const c = Array.isArray(cs) && cs[0];
+  if (!c) return { orders: 0, revenue: 0 };
+  const end = new Date(to + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + 1);
+  const st = await wc(site, env, '/wp-json/wc-analytics/reports/orders/stats?coupon_includes=' + c.id + '&after=' + from + 'T00:00:00&before=' + end.toISOString().slice(0, 10) + 'T00:00:00&interval=year');
+  const t = (st && st.totals) || {};
+  return { orders: num(t.orders_count), revenue: num(t.net_revenue) };
+}
+
 export async function handleBenefitSales(body, env) {
   const { idToken, site: siteId, code, from, to } = body || {};
   try { await verifyAdminIdToken(env, idToken); } catch (e) { return { error: 'not_admin' }; }

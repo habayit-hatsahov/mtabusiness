@@ -42,7 +42,8 @@ import { runScheduledJobs } from './schedule.js';   // §775
 import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink } from './onlineshops.js';   // §796
 import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
-import { handleStoreCode, handleStoreStatus, handleStoreFanAmount, handleStoreInfo, handleStoreVerify, handleStoreAmount, handleStoreAdmin, runStoreAsks } from './storecode.js';   // §816 – קוד אישי לקנייה בחנות   // §804 – מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
+import { handleStoreCode, handleStoreStatus, handleStoreFanAmount, handleStoreInfo, handleStoreVerify, handleStoreAmount, handleStoreAdmin, runStoreAsks } from './storecode.js';
+import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י – התוצאות בקרוסלה לבעל העסק   // §816 – קוד אישי לקנייה בחנות   // §804 – מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
 const SITE_BASE = 'https://yellowzone.co.il/';
 
@@ -293,6 +294,11 @@ export default {
           return json(await H[0](await request.json().catch(() => ({})), env), env, request);
         }
       }
+      // §816י – התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק. אימות בעלים כמו /biz-weekly-stats
+      if (request.method === 'POST' && url.pathname === '/biz-carousel-stats') {
+        if (memQuota('carstats', clientIp(request, env), 60, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
+        return json(await handleBizCarouselStats(await request.json().catch(() => ({})), env), env, request);
+      }
       if (request.method === 'POST' && url.pathname === '/biz-weekly-stats') {
         return json(await handleBizWeeklyStats(await request.json(), env), env, request);
       }
@@ -381,6 +387,12 @@ export default {
         .then((r) => { if (r.sent) console.log('bizRequestAlerts', JSON.stringify(r)); })
         .catch((e) => console.error('bizRequestAlerts failed', String(e))));
       // §816 – מימוש בחנות בלי סכום, 30 דק' אחרי האימות → פוש לאוהד "כמה יצא?"
+      // §816י – פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
+      if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
+        ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))
+          .then((n) => { if (n) console.log('carouselHistory +', n); })
+          .catch((e) => console.error('carousel snapshot failed', String(e))));
+      }
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStoreAsks(env, t))
         .then((r) => { if (r.checked) console.log('storeAsks', JSON.stringify(r)); })
         .catch((e) => console.error('storeAsks failed', String(e))));
