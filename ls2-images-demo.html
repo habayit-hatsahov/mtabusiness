@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>בחירת תמונות – לרט</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<!-- §816 – דף בחירה: אותו מנוע של דף הבית (weekly-render.js) עם ההטבה של לרט כפי שתעלה ב-2.12, ובחירת תמונה
+     לראש הגיליון ולתיבה בחוץ. לא נשמר כלום – רק מראה. התמונות: הגלריה שלהם אצלנו + האתר שלהם. -->
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .bar{position:sticky;top:0;z-index:50;background:#0A2A66;color:#fff;padding:10px 12px;font-size:13px}
+  .bar b{color:#FFD400;display:block;margin-bottom:6px}
+  .row{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px}
+  .row span{flex:none;font-weight:700;padding:6px 2px;color:#C9D3EA}
+  .row button{flex:none;font:inherit;font-weight:700;border:0;border-radius:10px;padding:4px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .row button img{width:44px;height:34px;object-fit:cover;border-radius:6px;display:block}
+  .row button.on{background:#FFD400;color:#0A2A66}
+  .row button em{font-style:normal;padding-inline-end:6px}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;padding:16px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap p{margin:12px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>לרט · בחירת תמונות (לוחצים על התיבה הצהובה כדי לראות את הגיליון)</b>
+  <div class="row" id="rHero"><span>ראש הגיליון:</span></div>
+  <div class="row" id="rBox"><span>התיבה בחוץ:</span></div>
+</div>
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p>דף בחירה בלבד – לא נשמר ולא משנה את דף הבית. ההטבה עצמה עולה לבד ב-2.12.</p>
+</div>
+<script src="ls2-ben-data.js?v=816"></script>
+<script src="weekly-render.js?v=816"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2026-12-02T12:00';
+  window.WK_DEMO_MEMBER = false;
+  window.openBiz = function () {};
+  var G = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTk69An2mwkpNMSjZYVEa%2F';
+  var IMG = {
+    1: { n: 'רוכבים בכביש', src: 'images/weekly/ls2-riders.jpg' },
+    2: { n: 'כפפות וגשם', src: G + 'gallery_1787500559844_3?alt=media&token=b86ca492-c7ac-42dc-a2d9-0b7c01796fb9' },
+    3: { n: 'חורף – כיסוי פנים', src: G + 'gallery_1787500561422_4?alt=media&token=b6968ab4-362b-4703-828f-0de029b78e9e' },
+    4: { n: 'קסדה לאופניים', src: G + 'gallery_1787500557483_2?alt=media&token=79be3acf-6d1c-472c-a71a-bc8662d1f113' },
+    5: { n: 'רוכב בכביש', src: G + 'gallery_1787500553241_0?alt=media&token=0d8e5233-6022-42a7-a161-da803a5467a6' },
+    6: { n: 'קסדה אפורה', src: G + 'gallery_1787500554859_1?alt=media&token=926ea312-fce3-4366-a47f-114ce9f0607f' },
+    7: { n: 'תמונת השער', src: window.LARET_BEN.heroWide }
+  };
+  var pick = { hero: 1, box: 0 };
+  function btns(id, key, withBull) {
+    var r = document.getElementById(id), h = r.innerHTML;
+    if (withBull) h += '<button type="button" data-k="' + key + '" data-v="0"><em>השור (כמו היום)</em></button>';
+    Object.keys(IMG).forEach(function (k) { h += '<button type="button" data-k="' + key + '" data-v="' + k + '"><img src="' + IMG[k].src + '" alt=""><em>' + k + '</em></button>'; });
+    r.innerHTML = h;
+  }
+  btns('rHero', 'hero'); btns('rBox', 'box', true);
+  function render() {
+    var b = JSON.parse(JSON.stringify(window.LARET_BEN));
+    b.heroWide = IMG[pick.hero].src;
+    if (pick.box) { b.photo = IMG[pick.box].src; b.photoBg = '#FFD205'; b.photoH = 262; b.photoTop = 0; b.photoLeft = -60; b.photoFadeBottom = 0; b.slidePhoto = { photoH: 262, photoTop: 0, photoLeft: -60, photoFadeBottom: 0 }; }
+    var wasOpen = document.querySelector('.wk-sheet.on, .wk-ov.on');
+    WK.mount(document.getElementById('wkRoot'), WK.merge({ ben: b }));
+    document.querySelectorAll('[data-k]').forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-v') === pick[x.getAttribute('data-k')]); });
+  }
+  document.querySelectorAll('[data-k]').forEach(function (x) {
+    x.onclick = function () { pick[x.getAttribute('data-k')] = +x.getAttribute('data-v'); render(); if (x.getAttribute('data-k') === 'hero') WK.open('ben'); };
+  });
+  render();
+})();
+</script>
+</body>
+</html>
