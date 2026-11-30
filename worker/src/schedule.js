@@ -103,7 +103,7 @@ export const LARET_BEN = {
   "end": "2026-12-15",
   "badge": "הטבה בלעדית",
   "tag2": "באתר או בחנות",
-  "slideTitle": "40% בלעדי",
+  "slideTitle": "40% הנחה",
   "brandLine": "לרט - LS2",
   "slideHint": "ציוד ואביזרים לאופנועים",
   "titleBottom": true,
