@@ -50,6 +50,16 @@
   .row .s{font-weight:800;white-space:nowrap}
   .row .add{font:inherit;font-size:13px;font-weight:700;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap}
   .empty{margin:0 16px;font-size:13px;color:#6B7A9B}
+  .how{margin:16px;border:1.5px solid #DCE3F0;border-radius:18px;background:#F7F9FD}
+  .how summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .how summary::-webkit-details-marker{display:none}
+  .how summary::after{content:"▾";margin-inline-start:auto;font-size:14px;transition:transform .2s}
+  .how[open] summary::after{transform:rotate(180deg)}
+  .how ol{margin:0;padding:0 16px 6px 16px;list-style:none;counter-reset:s}
+  .how li{counter-increment:s;position:relative;padding:0 34px 12px 0;font-size:14px;line-height:1.55;color:#3A4C7A}
+  .how li::before{content:counter(s);position:absolute;right:0;top:0;width:24px;height:24px;border-radius:50%;background:#0A2A66;color:#FFD400;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .how li b{color:#0A2A66}
+  .how .fam{margin:0 16px 16px;padding:12px 14px;border-radius:12px;background:#FFF8CC;border:1px solid #F0E08A;font-size:14px;line-height:1.55;font-weight:600}
 </style>
 </head>
 <body>
@@ -60,6 +70,15 @@
   </div>
   <div id="note"></div>
   <div id="main"></div>
+  <details class="how" id="how" open hidden>
+    <summary>איך מממשים – הסבר לעובדים</summary>
+    <ol>
+      <li><b>צריך רק את הקוד.</b> לא תעודה, לא צילום מסך ולא מספר חבר – רק 4 הספרות שהאוהד מקריא מהאפליקציה של Yellow Zone (בהטבה, בכפתור "לקוד לקנייה בחנות").</li>
+      <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> לכן האוהד פותח אותו כשהוא כבר בחנות, ליד הקופה – והאפליקציה צריכה להיות מחוברת לאינטרנט. קוד שפג או שכבר שומש – האוהד לוחץ "קוד חדש".</li>
+      <li><b>מזינים את הקוד כאן</b> ← מופיע "✓ זכאי להטבה" עם השם ← בוחרים סניף ← מזינים כמה שולם בקופה אחרי ההנחה. אין סכום כרגע? "סיום בלי סכום", ואפשר להוסיף אחר כך מהרשימה למטה.</li>
+    </ol>
+    <div class="fam">אוהד שהעביר את הקוד לבן משפחה או לחבר – זה בסדר, אנחנו מפרגנים. מכבדים את הקוד כרגיל, גם אם השם שמופיע הוא של האוהד ולא של מי שקונה.</div>
+  </details>
   <div class="log" id="logWrap" hidden><h3>מימושים היום מהקישור הזה</h3><div id="log"></div></div>
 </div>
 <script>
@@ -87,6 +106,7 @@
     return api('/store-info').then(function (j) {
       if (!j || j.error) { info = null; document.getElementById('sub').textContent = ''; document.getElementById('main').innerHTML = '<div class="card"><h2>הקישור לא תקין</h2><p>בקשו מ-Yellow Zone קישור חדש.</p></div>'; return; }
       info = j;
+      document.getElementById("how").hidden = false;
       var lg = document.getElementById('logo'); if (j.logo) { lg.src = j.logo; lg.hidden = false; }
       document.getElementById('sub').textContent = [j.bizName, j.label, j.ben ? 'עד ' + dm(j.ben.end) : ''].filter(Boolean).join(' · ');
       document.getElementById('note').innerHTML = j.live ? '' : '<div class="note">' + (j.ben && j.ben.start ? 'ההטבה מתחילה ב-' + dm(j.ben.start) + '. עד אז לאוהדים אין קוד.' : 'ההטבה לא פעילה כרגע.') + '</div>';

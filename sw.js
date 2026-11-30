@@ -590,7 +590,8 @@
 // §816ח — v701 (דף בחירת תמונות ללרט: ls2-images-demo.html + ls2-ben-data.js + images/weekly/ls2-riders.jpg).
 // §816ט — v704 (דמו: carousel-results-demo.html – התוצאות בקרוסלה לבעל העסק).
 // §816י — v705 (business-dashboard: biz-carousel.js – התוצאות בקרוסלה לבעל העסק).
-const CACHE_NAME = 'yz-shell-v706';
+// §816יא — v707 (store-redeem.html: "איך מממשים – הסבר לעובדים" – רק קוד, 15 דק' ולקנייה אחת, בן משפחה/חבר בסדר; תמונות לרט bull-ls2 / bull-ls2-four).
+const CACHE_NAME = 'yz-shell-v707';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
