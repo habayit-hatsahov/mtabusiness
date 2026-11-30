@@ -153,6 +153,68 @@ async function testKey(k, code, env) {
   } catch (e) { return { ok: false, err: err(e), at }; }
 }
 
+// §821 – רמי: "אצל כולם שיהיה ככה תמיד סכום". testKey סופר רק שימושים; כאן – הזמנות בקוד, סכום, ורשימה (תאריך · סכום ·
+// שם החיוב בלבד, לשיוך לאוהד כמו ב-Glory). רק לטבלת המימושים במרכז הנתונים – לא נשמר ב-onlineShops.test.
+// Wix כבר מחזיר sum מ-testWix. מחזיר { ok, orders, revenue, list } או { ok:false, err } (אז מוצג למה אין סכום).
+const num2 = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+const BAD_ST = /refunded|cancel|failed|closed/i;
+export async function couponSales(k, code, bizId) {
+  const key = id => 'k:' + bizId + ':' + id;
+  try {
+    if (k.platform === 'woocommerce') {
+      const H = { Authorization: 'Basic ' + btoa(k.creds.ck + ':' + k.creds.cs) };
+      const { j: cs } = await getJson(`${k.base}/wp-json/wc/v3/coupons?code=${encodeURIComponent(code.toLowerCase())}`, H);
+      const c = Array.isArray(cs) && cs[0];
+      if (!c) return { ok: true, orders: 0, revenue: 0, list: [] };
+      const tm = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), rng = `coupon_includes=${c.id}&after=2020-01-01T00:00:00&before=${tm}T00:00:00`;
+      const { j: st } = await getJson(`${k.base}/wp-json/wc-analytics/reports/orders/stats?${rng}&interval=year`, H);
+      const t = (st && st.totals) || {};
+      let list = [];
+      try {
+        const { j: os } = await getJson(`${k.base}/wp-json/wc-analytics/reports/orders?${rng}&per_page=100&orderby=date&order=desc`, H);
+        list = (Array.isArray(os) ? os : []).filter(o => !BAD_ST.test(String(o.status || ''))).map(o => ({ id: o.order_id, at: String(o.date_created || o.date || ''), amount: num2(o.net_total), customer: '' }));
+        const ids = list.map(x => x.id).filter(Boolean).slice(0, 100);
+        if (ids.length) {
+          const { j: od } = await getJson(`${k.base}/wp-json/wc/v3/orders?include=${ids.join(',')}&per_page=${ids.length}&_fields=id,billing`, H);
+          const nm = {}; (Array.isArray(od) ? od : []).forEach(o => { const b = o.billing || {}; nm[o.id] = [b.first_name, b.last_name].filter(Boolean).join(' ').trim().slice(0, 60); });
+          list.forEach(x => { x.customer = nm[x.id] || ''; });
+        }
+      } catch (e) { /* רשימה ושמות לא חובה – הסיכום נשאר */ }
+      list.forEach(x => { x.key = key(x.id); delete x.id; });
+      return { ok: true, orders: num2(t.orders_count), revenue: num2(t.net_revenue), list };
+    }
+    if (k.platform === 'magento') {
+      const H = { Authorization: 'Bearer ' + k.creds.token, Accept: 'application/json' };
+      const f = 'searchCriteria[filterGroups][0][filters][0][field]=coupon_code&searchCriteria[filterGroups][0][filters][0][value]=' + encodeURIComponent(code) + '&searchCriteria[filterGroups][0][filters][0][conditionType]=eq&searchCriteria[pageSize]=100';
+      const r = await get(`${k.base}/rest/V1/orders?${f}&fields=items[entity_id,created_at,grand_total,status,customer_firstname,customer_lastname]`, H);
+      if (r.status === 401 || r.status === 403) return { ok: false, err: 'אין הרשאה לקריאת הזמנות (Sales) בטוקן' };
+      if (!r.ok) return { ok: false, err: 'קריאת ההזמנות נכשלה (' + r.status + ')' };
+      const j = await r.json();
+      const list = ((j && j.items) || []).filter(o => !BAD_ST.test(String(o.status || ''))).map(o => ({ key: key(o.entity_id), at: String(o.created_at || ''), amount: num2(o.grand_total), customer: [o.customer_firstname, o.customer_lastname].filter(Boolean).join(' ').trim().slice(0, 60) }));
+      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list };
+    }
+    if (k.platform === 'shopify') {
+      const tr = await fetch(`https://${k.creds.shop}/admin/oauth/access_token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: new URLSearchParams({ grant_type: 'client_credentials', client_id: k.creds.clientId, client_secret: k.creds.clientSecret }), signal: AbortSignal.timeout(T),
+      });
+      if (!tr.ok) return { ok: false, err: 'Shopify לא נתן טוקן (' + tr.status + ')' };
+      const { access_token } = await tr.json();
+      const gq = await fetch(`https://${k.creds.shop}/admin/api/2025-10/graphql.json`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': access_token },
+        body: JSON.stringify({ query: 'query($q:String!){orders(first:100,query:$q,sortKey:CREATED_AT,reverse:true){nodes{legacyResourceId createdAt cancelledAt displayFinancialStatus currentTotalPriceSet{shopMoney{amount}} billingAddress{firstName lastName}}}}', variables: { q: 'discount_code:' + JSON.stringify(String(code)) } }),
+        signal: AbortSignal.timeout(T),
+      });
+      const j = await gq.json();
+      if (j.errors) return { ok: false, err: 'חסרה הרשאה לקריאת הזמנות (read_orders) באפליקציה' };
+      const list = (((j.data || {}).orders || {}).nodes || []).filter(o => !o.cancelledAt && !/REFUNDED|VOIDED/.test(String(o.displayFinancialStatus || '')))
+        .map(o => { const b = o.billingAddress || {}; return { key: key(o.legacyResourceId), at: String(o.createdAt || ''), amount: num2(o.currentTotalPriceSet && o.currentTotalPriceSet.shopMoney && o.currentTotalPriceSet.shopMoney.amount), customer: [b.firstName, b.lastName].filter(Boolean).join(' ').trim().slice(0, 60) }; });
+      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list };
+    }
+    return { ok: false, err: 'למערכת הזאת עוד אין קריאת סכום' };
+  } catch (e) { return { ok: false, err: 'קריאת הסכום נכשלה (' + err(e) + ')' }; }
+}
+
 // ── קלט המפתח לפי פלטפורמה. מחזיר { creds, hint } או { error } ─────────────────────────────────────
 function parseCreds(platform, c) {
   const s = v => String(v || '').trim();
@@ -530,7 +592,15 @@ export async function handleOnlineShops(body, env) {
         } else {
           const kd = await firestoreGetDoc(env, at, 'shopKeys/' + d.id);
           const t = kd ? await testKey(kd.fields, code, env) : null;
-          if (t && t.ok) { r.orders = t.usage ?? null; r.revenue = t.sum ?? null; if (t.found === false) r.err = 'הקוד לא נמצא באתר'; await firestorePatch(env, at, 'onlineShops/' + d.id, { test: t }); }
+          if (t && t.ok) {
+            r.orders = t.usage ?? null; r.revenue = t.sum ?? null; if (t.found === false) r.err = 'הקוד לא נמצא באתר'; await firestorePatch(env, at, 'onlineShops/' + d.id, { test: t });
+            // §821 – סכום לכולם: הבדיקה לא החזירה סכום (Woo / Magento / Shopify) → קריאת ההזמנות בקוד
+            if (r.revenue == null && code) {
+              const sl = await couponSales(kd.fields, code, d.id);
+              if (sl.ok) { r.revenue = sl.revenue; r.list = sl.list; if (sl.orders > (r.orders || 0)) r.orders = sl.orders; }
+              else r.amountErr = sl.err;
+            }
+          }
           else r.err = (t && t.err) || 'אין מפתח שמור';
           r.last = (t && t.at) || null;
         }
@@ -565,7 +635,7 @@ export async function handleOnlineShops(body, env) {
   // §812 – שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
   if (action === 'setBuyer') {
     const key = String(body.key || '');
-    if (!/^(m:[A-Za-z0-9]{10,40}|wc:[a-z0-9_-]{1,30}:\d{1,12})$/.test(key)) return { error: 'bad_key' };
+    if (!/^(m:[A-Za-z0-9]{10,40}|wc:[a-z0-9_-]{1,30}:\d{1,12}|k:[A-Za-z0-9]{10,40}:\d{1,15})$/.test(key)) return { error: 'bad_key' };
     const docId = key.replace(/[/]/g, '_');
     const mid = String(body.memberId || '');
     if (!mid) { await firestoreDeleteDoc(env, at, 'couponBuyers/' + docId).catch(() => {}); return { ok: true, cleared: true }; }

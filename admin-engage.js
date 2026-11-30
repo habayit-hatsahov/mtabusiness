@@ -388,7 +388,7 @@ function couponHtml() {
   const allBox = `<style>.yze-ct td,.yze-ct th{padding-top:5px!important;padding-bottom:5px!important}</style><div class="yzu-box yzu-tw"><h3>כל הרכישות – ${f(all.length)}</h3>${all.length ? `<table class="yze-ct"><tr><th>מתי</th><th>עסק</th><th class="n">סכום</th><th>לקוח</th></tr>
     ${all.slice(0, 300).map(x => `<tr><td>${dt(x.at)}</td><td><b>${short(x.name)}</b></td><td class="n"><b>${amt(x.amount)}</b></td><td>${who(x)}</td></tr>`).join('')}</table>`
       : '<p class="yzu-note">עוד אין רכישות ברשימה.</p>'}
-    <p class="yzu-note">ברשימה: חנויות שמחוברות במייל (כל התראה = רכישה) ו-Glory (מדוח ההזמנות). חנויות עם מפתח או אפליקציה מחזירות רק כמה פעמים השתמשו בקוד – הן בטבלה למטה. "זה הוא?" = יש אוהד בדיוק בשם שבהזמנה – מאשרים, או בוחרים אוהד אחר. אחרי אישור – לחיצה על השם פותחת את כרטיס האוהד.</p></div>`;
+    <p class="yzu-note">ברשימה: חנויות שמחוברות במייל (כל התראה = רכישה) וחנויות עם מפתח (מההזמנות באתר – תאריך, סכום ושם החיוב). "זה הוא?" = יש אוהד בדיוק בשם שבהזמנה – מאשרים, או בוחרים אוהד אחר. אחרי אישור – לחיצה על השם פותחת את כרטיס האוהד.</p></div>`;
   // לפי חנות – לחיצה על שורה פותחת את הרכישות שלה לפי תאריך (§808)
   const lastOf = r => (r.list || []).map(x => x.at).filter(Boolean).sort().pop() || (r.conn === 'mail' ? r.last : null);
   const tot = rows.reduce((a2, r) => a2 + (r.orders || 0), 0), totM = rows.reduce((a2, r) => a2 + (r.revenue || 0), 0);
@@ -396,7 +396,7 @@ function couponHtml() {
     const L = (r.list || []).slice().sort((x, y) => String(y.at).localeCompare(String(x.at))), open = S.cOpen === r.id && L.length;
     const head = `<tr${L.length ? ` style="cursor:pointer" onclick="yzeSet('cOpen','${open ? '' : r.id}')"` : ''}><td>${L.length ? (open ? '▾ ' : '◂ ') : ''}<b>${U.esc(r.name)}</b><div class="yzu-note">${U.esc(PLAT_L[r.platform] || r.platform || '')}${r.conn ? ' · ' + (CONN_L[r.conn] || r.conn) : ''}</div>${r.err ? `<div class="yzu-note">⚠️ ${U.esc(r.err)}</div>` : ''}</td>
       <td class="n"><b>${r.orders == null ? '–' : f(r.orders)}</b></td>
-      <td class="n">${r.revenue == null ? '<span class="yzu-note">האתר לא מחזיר סכום</span>' : f(Math.round(r.revenue)) + ' ₪'}${r.noAmount ? `<div class="yzu-note">${f(r.noAmount)} בלי סכום</div>` : ''}</td>
+      <td class="n">${r.revenue == null ? `<span class="yzu-note">${U.esc(r.amountErr || 'הסכום לא נקרא')}</span>` : f(Math.round(r.revenue)) + ' ₪'}${r.noAmount ? `<div class="yzu-note">${f(r.noAmount)} בלי סכום</div>` : ''}</td>
       <td>${dt(lastOf(r))}</td></tr>`;
     const sub = open ? L.map(x => `<tr style="background:var(--yzu-soft,#FAFAF5)"><td style="padding-inline-start:22px">${dt(x.at)}</td><td class="n">1</td><td class="n">${amt(x.amount)}</td><td>${who(x)}</td></tr>`).join('') : '';
     return head + sub;
