@@ -20,13 +20,23 @@
   if (!hasApp) return;
 
   // §501 — גם /open?conv=<id> (הכפתור במייל "הצוות ענה לך") → השיחה בלשונית "הודעות".
+  // §820 – גם /go (קישור-הגשר מאינסטגרם, go.html), ?wk=<תיבה> (הקרוסלה), והסכמה של Google באייפון
+  // (com.googleusercontent.apps…://open?…) – הדרך היחידה לפתוח את אפליקציית ה-iOS מתוך הדפדפן של
+  // אינסטגרם בלי גרסה חדשה. כתובת של הכניסה עם Google עצמה (בלי host "open") לא נוגעים בה.
+  var IOS_SCHEME = 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473:';
   function targetFrom(url) {
     try {
       var u = new URL(url);
-      if (!/^(www\.)?yellowzone\.co\.il$/.test(u.hostname)) return '';
-      if (!/^\/open(\.html)?\/?$/.test(u.pathname)) return '';
+      if (u.protocol === IOS_SCHEME) {
+        if (u.hostname !== 'open') return '';
+      } else {
+        if (!/^(www\.)?yellowzone\.co\.il$/.test(u.hostname)) return '';
+        if (!/^\/(open|go)(\.html)?\/?$/.test(u.pathname)) return '';
+      }
       var conv = u.searchParams.get('conv') || '';
       if (conv) return 'profile.html?conv=' + encodeURIComponent(conv);
+      var wk = (u.searchParams.get('wk') || '').toLowerCase();
+      if (/^[a-z]{2,12}$/.test(wk)) return 'home.html?wk=' + wk;
       var biz = u.searchParams.get('biz') || '';
       return biz ? 'home.html?biz=' + encodeURIComponent(biz) : '';
     } catch (e) { return ''; }

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="theme-color" content="#FFD400"/>
+<title>Yellow Zone</title>
+<!-- §820 – /go: קישור-גשר מאינסטגרם (מדבקת קישור בסטורי) ישר למקום באפליקציה. בלי שום תוכן ציבורי.
+     הבעיה: אינסטגרם פותח קישורים בדפדפן הפנימי שלו, לא באפליקציה – גם כשהיא מותקנת – והאתר סגור לאוהדים
+     (§497), אז home.html?wk=fan נחת בדף הנחיתה.
+       • /go?wk=fan  – הסיפור של האוהד בקרוסלה · /go?wk=ben – ההטבה · /go?biz=<id|slug> – כרטיס עסק
+       • באפליקציה / מחובר בדפדפן (מנהל, בעל עסק) → ישר ל-home.html?...
+       • אנדרואיד → intent:// אל https://yellowzone.co.il/open?... (App Link קיים מ-§496) עם החבילה;
+         האפליקציה נפתחת ו-app-links.js קופץ ליעד. אין אפליקציה → download.html (החנות).
+       • אייפון → הסכמה של הכניסה עם Google (CFBundleURLSchemes ב-1.0.2) – הסכמה היחידה שהאפליקציה רשומה
+         עליה בלי גרסה חדשה. iOS שואל "לפתוח ב-Yellow Zone?", ו-app-links.js קופץ ליעד. אין אפליקציה →
+         הכפתורים נשארים (בלי הפניה אוטומטית לחנות, כדי לא לדרוס את חלון האישור של iOS).
+         גרסה 1.0.3 תוסיף yellowzone:// משלנו – אז להחליף כאן. -->
+<script>
+  (function () {
+    var IOS_SCHEME = 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473';
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { q = { get: function () { return ''; } }; }
+    var wk = (q.get('wk') || '').toLowerCase();
+    var biz = (q.get('biz') || '').slice(0, 120);
+    if (!/^[a-z]{2,12}$/.test(wk)) wk = '';
+    var qs = wk ? 'wk=' + wk : (biz ? 'biz=' + encodeURIComponent(biz) : '');
+    var src = 'go' + (wk ? '_' + wk : (biz ? '_biz' : ''));
+    var dl = 'download.html?src=' + src;
+    if (!qs) { location.replace(dl); return; }
+
+    var appPath = 'home.html?' + qs;
+    var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
+    var member = false; try { member = !!localStorage.getItem('hb_memberId'); } catch (e) {}
+    if (inApp || member) { location.replace(appPath); return; }
+
+    var ua = navigator.userAgent || '';
+    var os = /android/i.test(ua) ? 'android'
+      : (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) ? 'ios' : 'other';
+    if (os === 'other') { location.replace(dl); return; }
+
+    var dlAbs = 'https://yellowzone.co.il/' + dl;
+    var appUrl = os === 'android'
+      ? 'intent://yellowzone.co.il/open?' + qs + '#Intent;scheme=https;package=il.co.yellowzone.app;S.browser_fallback_url=' + encodeURIComponent(dlAbs) + ';end'
+      : IOS_SCHEME + '://open?' + qs;
+    window.__yzGo = { os: os, appUrl: appUrl, dl: dl };
+
+    // ניסיון אוטומטי אחד. אנדרואיד – אם עוד כאן אחרי 2.5 שניות (אין אפליקציה / הדפדפן התעלם) → החנות.
+    var left = false;
+    function gone() { left = true; }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) gone(); });
+    window.addEventListener('pagehide', gone);
+    window.addEventListener('blur', gone);
+    setTimeout(function () { try { location.href = appUrl; } catch (e) {} }, 60);
+    if (os === 'android') {
+      setTimeout(function () { if (!left && !document.hidden) location.replace(dl); }, 2500);
+    }
+  })();
+</script>
+<link rel="icon" href="icons/favicon-32.png"/>
+<style>
+  :root { --yellow: #FFD400; --navy: #0A2A66; --bg: #F6F6F2; --muted: #6B7A9B; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--navy); min-height: 100vh;
+    font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 24px 16px; text-align: center;
+  }
+  .wrap { width: 100%; max-width: 360px; }
+  .brand img { height: 40px; margin-bottom: 22px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 18px; }
+  .btn { display: block; text-decoration: none; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 16px; margin: 0 0 12px; }
+  .open { background: var(--navy); color: #fff; }
+  .get { background: var(--yellow); color: var(--navy); }
+  p { font-size: 13.5px; color: var(--muted); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
+    <h1>פותחים את Yellow Zone…</h1>
+    <a class="btn open" id="open" href="#">פתיחה באפליקציה</a>
+    <a class="btn get" id="get" href="download.html">אין לכם את האפליקציה? להורדה</a>
+    <p>Yellow Zone – רק לאוהדי מכבי תל אביב</p>
+  </div>
+<script>
+  (function () {
+    var g = window.__yzGo; if (!g) return;
+    document.getElementById('open').href = g.appUrl;
+    document.getElementById('get').href = g.dl;
+  })();
+</script>
+</body>
+</html>

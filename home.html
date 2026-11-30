@@ -57,9 +57,14 @@
       // §499 — קישור-שיתוף ישן (home.html?biz=) בדפדפן → כרטיס-הטיזר של העסק (open.html), לא
       // welcome→דף הנחיתה בלי העסק. באפליקציה — welcome (מסך הכניסה) כרגיל, והעסק נשמר למעלה.
       var _hbInApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
+      // §820 – home.html?wk= (קרוסלה) בדפדפן, למשל מאינסטגרם → קישור-הגשר שפותח את האפליקציה, לא דף הנחיתה
+      var _hbWk = '';
+      try { _hbWk = (new URLSearchParams(location.search).get('wk') || '').toLowerCase(); } catch (e) {}
       location.href = (_hbSharedBiz && !_hbInApp && window.top === window)
         ? 'open.html?biz=' + encodeURIComponent(_hbSharedBiz)
-        : 'welcome.html';
+        : (/^[a-z]{2,12}$/.test(_hbWk) && !_hbInApp && window.top === window)
+          ? 'go.html?wk=' + _hbWk
+          : 'welcome.html';
     }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     // כל כניסה לדף הבית מתחילה מלמעלה — בין אם טעינה טרייה, חזרה מ-history.back() (bfcache
@@ -139,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=785" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
