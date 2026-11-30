@@ -308,7 +308,7 @@ window.yzeBuyer = async (key, memberId) => {
   } catch (e) { alert('השיוך נכשל: ' + (e.message || e)); }
 };
 window.yzeQ = (v) => { S.q = v; clearTimeout(window.__yzeQT); window.__yzeQT = setTimeout(() => { U.C.rerender(); const i = document.querySelector('.yzu-chips input[type=text]'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 350); };
-window.yzeReload = () => { E = null; MSG.key = ''; RED.data = null; RED.err = ''; for (const k in SALES) delete SALES[k]; load(true); U.C.rerender(); };
+window.yzeReload = () => { E = null; MSG.key = ''; RED.data = null; RED.err = ''; for (const k in SALES) delete SALES[k]; for (const k in CAR) delete CAR[k]; load(true); U.C.rerender(); };
 // ── §775 הטבות בלעדיות: לכל הטבה – הקרוסלה, העסקים שבה, ומכירות בקוד (WooCommerce) ─────────────────
 // בתאריכים של ההטבה עצמה (לא לפי "תקופה" שלמעלה). רמי: "תחבר לי את זה עם הנתונים על הקרוסלה ביחד על
 // הכרטיס של ההטבה" + "תתן היסטוריה של הטבה קודמת … את כל הנתונים של הקרוסלה שם".
@@ -406,6 +406,23 @@ function couponHtml() {
     <p class="yzu-note">לחיצה על חנות פותחת את הרכישות שלה לפי תאריך. מפתח ואפליקציה – נבדק עכשיו מול האתר. מייל – כל התראה שהגיעה לכתובת האישית של החנות = מימוש אחד.${RED.data.unmatched ? ` · ${f(RED.data.unmatched)} מיילים הגיעו לכתובת שלא שייכת לחנות.` : ''}</p></div>`;
   return h2 + allBox + sumBox;
 }
+// §823 – הכרטיס של ההטבה = בדיוק מה שבעל העסק רואה (אותה קריאה לוורקר, /biz-carousel-stats כמנהל). פעם אחת לכל טעינה
+const CAR = {};
+function benCard(b) {
+  if (!U.C.api || !window.YZBizCarousel) return '';
+  const st = CAR[b.id];
+  if (!st) {
+    CAR[b.id] = { loading: true };
+    U.C.api('/biz-carousel-stats', { admin: true, bizId: b.biz[0] })
+      .then(r => { CAR[b.id] = r && r.ok ? { items: (r.items || []).filter(x => x.kind === 'ben' && x.start === b.start) } : { err: (r && r.error) || 'שגיאה' }; })
+      .catch(e => { CAR[b.id] = { err: e.message }; }).then(() => U.C.rerender());
+    return '<p class="yzu-note">טוען את הנתונים של ההטבה…</p>';
+  }
+  if (st.loading) return '<p class="yzu-note">טוען את הנתונים של ההטבה…</p>';
+  if (st.err) return `<div class="yzu-how">⚠️ הנתונים לא נטענו: ${U.esc(st.err)}</div>`;
+  if (!st.items.length) return '<p class="yzu-note">אין עדיין נתונים להטבה הזו.</p>';
+  return window.YZBizCarousel.adminHtml(st.items) + (b.biz.length > 1 ? '<p class="yzu-note">"נכנסו מההטבה לכרטיס" – של ' + U.esc(bizName(b.biz[0])) + '. שאר העסקים – בטבלה למטה.</p>' : '');
+}
 const BEN_ERR = { no_key: 'המפתח של WooCommerce עוד לא נשמר בוורקר', not_admin: 'אין הרשאת מנהל', unknown_site: 'האתר לא מוגדר בוורקר', not_found: 'הקוד לא נמצא באתר של העסק' };
 function benHtml() {
   const b = benCur(), st = benStatus(b), { a, z, T } = benSum(b), c = T.car.ben || {};
@@ -415,24 +432,6 @@ function benHtml() {
   const S2 = benSales(b), W = S2 && S2.data && S2.data.totals;
   const pill = { live: `<span class="yze-pill live">באוויר · עד ${U.short(b.end)}</span>`, past: '<span class="yze-pill">הסתיימה</span>', soon: `<span class="yze-pill">עולה ב-${U.short(b.start)}</span>` }[st];
   const chips = BENEFITS.map(x => `<button class="${x.id === b.id ? 'on' : ''}" onclick="yzeSet('ben','${x.id}')">${U.esc(x.title)} · ${U.short(x.start)}–${U.short(x.end)}</button>`).join('');
-  // המשפך: מהתיבה ועד הקנייה. שלב בלי נתונים בהטבה הזו (למשל "לקחו קוד" בהטבת הקעקועים) – לא מוצג
-  const steps = [
-    ['ראו את התיבה', viewOk ? c.view || 0 : null, viewOk ? 'בדף הבית' : '"ראו" נמדד נכון רק מ-1.11'],
-    ['פתחו את ההטבה', c.open || 0, 'לחצו על התיבה'],
-    ['קראו עד הסוף', c.readEnd || 0, ''],
-    ...(b.coupon ? [['לקחו קוד', c.coupon || 0, 'לחצו "לקבלת קוד הקופון"'], ['העתיקו את הקוד', c.copy || 0, ''], ['עברו לאתר', (c.site || 0) + (c.siteBtn || 0) + prodN, 'מ"לאתר", משורת האתר או מחולצה בחנות']]
-      : [['לחצו על עסק', c.bizClick || 0, 'מתוך הרשימה בהטבה']]),
-  ];
-  if (b.coupon) steps.push(['קנו בקוד ' + b.coupon.code, W ? W.orders : null, 'הזמנות באתר של העסק', 1]);
-  const mx = Math.max(1, ...steps.map(x => x[1] || 0));
-  const fun = steps.map((x, i) => {
-    // אחוז: "פתחו" מתוך "ראו"; השלבים בתוך ההטבה – מתוך מי שפתחו; הקנייה – מתוך מי שלקחו קוד
-    const base = i === 1 ? steps[0][1] : x[3] ? (steps.find(y => y[0] === 'לקחו קוד') || [])[1] : i > 1 ? steps[1][1] : null;
-    const baseL = i === 1 ? 'ממי שראו' : x[3] ? 'ממי שלקחו קוד' : 'ממי שפתחו';
-    return `<div class="yze-fs${x[3] ? ' wc' : ''}"><div class="l">${x[0]}<span class="src">${x[3] ? 'WooCommerce' : 'אפליקציה'}</span>${x[2] ? `<small>${x[2]}</small>` : ''}</div>
-      <div class="yzu-tr"><i class="${x[3] ? 'ok' : ''}" style="width:${x[1] == null ? 0 : U.W(x[1], mx)}%"></i></div>
-      <div class="v">${x[1] == null ? '–' : f(x[1])}<small>${i && x[1] != null && base ? pc(x[1], base) + ' ' + baseL : '&nbsp;'}</small></div></div>`;
-  }).join('');
   // מכירות
   let sales = '';
   if (b.coupon) {
@@ -461,17 +460,18 @@ function benHtml() {
   // לפי יום
   const wDay = {}; ((S2 && S2.data && S2.data.days) || []).forEach(x => { wDay[x.d] = x; });
   const days = a <= z ? U.dayList(a, z) : [];
-  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th><th class="n">הזמנות</th><th class="n">מכירות</th>' : '<th class="n">לחצו על עסק</th>'}</tr>
+  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><p class="yzu-note">ביקורים בכל יום (אוהד שחזר ביום אחר נספר שוב באותו יום).</p><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th><th class="n">הזמנות</th><th class="n">מכירות</th>' : '<th class="n">לחצו על עסק</th>'}</tr>
     ${days.slice().reverse().map(k2 => { const d = E.days[k2], cb = (d && d.car && d.car.ben) || {}, w = wDay[k2] || {};
       const site = (cb.site || 0) + (cb.siteBtn || 0) + Object.entries(cb).filter(([q]) => q.startsWith('p:') || q === 'product').reduce((s2, [, v]) => s2 + v, 0);
       return `<tr><td>${U.short(k2)}${d ? '' : ' ⚠️'}</td>${viewOk ? `<td class="n">${f(cb.view || 0)}</td>` : ''}<td class="n">${f(cb.open || 0)}</td>${b.coupon ? `<td class="n">${f(cb.coupon || 0)}</td><td class="n">${f(site)}</td><td class="n"><b>${f(w.o || 0)}</b></td><td class="n">${f(Math.round(w.r || 0))} ₪</td>` : `<td class="n">${f(cb.bizClick || 0)}</td>`}</tr>`; }).join('')}</table></div>` : '';
-  return `<h2>הטבות בלעדיות</h2><p class="yzu-def">כל הטבה בתאריכים שלה – בלי קשר לתקופה שנבחרה למעלה. כל פעולה בתיבה נספרת פעם אחת לביקור, בלי מנהלים.</p>
+  // §823 (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק") – למעלה הכרטיס של בעל העסק, אחד לאחד.
+  // המשפך הישן (ביקורים) הוסר; מתחת – פירוט נוסף שרק אצלנו (מכירות מהאתר, מוצרים, עסקים, לפי יום)
+  return `<h2>הטבות בלעדיות</h2><p class="yzu-def">כל הטבה בתאריכים שלה – בלי קשר לתקופה שנבחרה למעלה. הכרטיס למעלה – בדיוק מה שבעל העסק רואה: המספר הגדול = אוהדים שונים, מתחתיו = לחיצות. בלי מנהלים ובלי בעל העסק.</p>
     <div class="yzu-pbar yze-bens">${chips}</div>
-    <div class="yze-bhead"><b>${U.esc(b.title)}</b> ${pill}<div class="yzu-note">${U.esc(b.sub || '')} · ${U.short(b.start)}–${U.short(b.end)}${st === 'live' ? ` · נכון ל-${U.short(z)}` : ''}</div></div>
-    ${sales}
-    <div class="yzu-box"><h3>מהתיבה ועד ${b.coupon ? 'הקנייה' : 'העסק'}</h3><div class="yze-fun">${fun}</div>
-      ${b.coupon ? '<p class="yzu-note">"קנו בקוד" = כל ההזמנות עם הקוד באתר של העסק – גם של מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p>' : ''}</div>
-    <div class="yzu-cols">${prodBox || ''}${b.coupon ? '' : ''}</div>
+    <div class="yze-bhead"><b>${U.esc(b.title)}</b> ${pill}<div class="yzu-note">${U.esc(b.sub || '')} · ${U.short(b.start)}–${U.short(b.end)}</div></div>
+    ${benCard(b)}
+    ${b.coupon ? `<div class="yzu-box"><h3>עוד מהאתר של העסק – עכשיו</h3>${sales}<p class="yzu-note">נקרא עכשיו מהאתר (בכרטיס – מתעדכן כמה פעמים ביום). כולל מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p></div>` : ''}
+    <div class="yzu-cols">${prodBox || ''}</div>
     ${bizT}${dayT}`;
 }
 

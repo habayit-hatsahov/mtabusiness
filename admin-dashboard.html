@@ -18,6 +18,7 @@
 <script src="social-links.js"></script>
 <script src="sections-policy.js?v=662"></script>
 <script src="store-admin.js?v=816b"></script><!-- §816 – קנייה בחנות בקוד אישי: הקישור לעובדים + המימושים -->
+<script src="biz-carousel.js?v=823"></script><!-- §823 – אותו כרטיס תוצאות ההטבה כמו אצל בעל העסק (מעורבות › הטבות בלעדיות) -->
 <style>
 :root {
   /* שלב 8, §18+נספח במפרט — פלטת המותג (כחול+צהוב), מחליפה את הניטרלי הקודם.
@@ -24644,7 +24645,7 @@ function renderMainInnerRest(wrap) {
     dcUsageEnsure();   // המעקבים והמעורבות נשענים על הנתונים של "אפליקציה ושימוש" (היום, החברים)
     if (dcHub === 'trackers' && !window.YZT && !dcTrackersImport) dcTrackersImport = import('./admin-trackers.js?v=794').then((m) => { window.YZT = m; renderMain(); }).catch((e) => { console.error(e); dcTrackersImport = null; });
     if (dcHub === 'engage') {
-      if (!window.YZE && !dcEngageImport) dcEngageImport = import('./admin-engage.js?v=821').then((m) => { window.YZE = m; renderMain(); }).catch((e) => { console.error(e); dcEngageImport = null; });
+      if (!window.YZE && !dcEngageImport) dcEngageImport = import('./admin-engage.js?v=823').then((m) => { window.YZE = m; renderMain(); }).catch((e) => { console.error(e); dcEngageImport = null; });
       else if (window.YZE && ready) window.YZE.load();
     }
     return;

@@ -70,4 +70,28 @@ const NOW = Date.parse('2026-11-29T20:00:00+02:00');
   ok('תקופה שנגמרה נשארת אצל בעל העסק, חישוב אחרון אחד ואז מהמטמון'); }
 { const st = computeStats({ kind: 'ben', multi: true, bizId: 'x' }, [{ blockId: 'ben', channel: 'bizClick', bizId: 'x', memberId: 'm' }, { blockId: 'ben', channel: 'bizClick', bizId: 'y', memberId: 'n' }], new Set(), {});
   assert.equal(st.card, 1); ok('הטבה עם כמה עסקים: "נכנסו לכרטיס שלך" רק לחיצות על העסק הזה'); }
-console.log(`\n${n}/5 עברו`);
+// §823 – אוהדים + לחיצות, לב לפי המצב בסוף, siteCopy לא לחיצה נוספת
+{ const E = [
+    { blockId: 'ben', channel: 'like', memberId: 'r', at: '2026-11-20T10:00:00Z' }, { blockId: 'ben', channel: 'unlike', memberId: 'r', at: '2026-11-20T10:01:00Z' }, { blockId: 'ben', channel: 'like', memberId: 'r', at: '2026-11-20T10:02:00Z' },
+    { blockId: 'ben', channel: 'like', memberId: 'q', at: '2026-11-21T10:00:00Z' }, { blockId: 'ben', channel: 'unlike', memberId: 'q', at: '2026-11-21T10:05:00Z' },
+    { blockId: 'ben', channel: 'siteBtn', memberId: 'r' }, { blockId: 'ben', channel: 'siteCopy', memberId: 'r' }, { blockId: 'ben', channel: 'p:x', memberId: 'r' }, { blockId: 'ben', channel: 'siteCopy', memberId: 'r' },
+    { blockId: 'ben', channel: 'open', memberId: 'r' }, { blockId: 'ben', channel: 'open', memberId: 'r' }, { blockId: 'ben', channel: 'readEnd', memberId: 'q' }];
+  const st = computeStats({ kind: 'ben' }, E.slice().reverse(), new Set(), {});   // הפוך – כמו השאילתה (DESC)
+  assert.equal(st.hearts, 1); assert.equal(st.clk.hearts, 3);
+  assert.equal(st.site, 1); assert.equal(st.clk.site, 2);
+  assert.equal(st.code, 1); assert.equal(st.clk.code, 2);
+  assert.deepEqual([st.opened, st.clk.opened, st.readEnd, st.v], [1, 2, 1, 2]);
+  ok('לב לפי המצב בסוף (הוריד ונתן שוב = נספר), מעבר לאתר בלי לחיצה כפולה, אוהדים + לחיצות'); }
+// §823 – מרכז הנתונים: אותו חישוב, רק למנהל; מטמון בגרסה ישנה מחושב מחדש
+{ const now = { t: NOW }, { d, docs, calls } = mkDb(now);
+  d.verifyAdmin = async (env, tok) => { if (tok !== 'admTok') throw new Error('no'); };
+  assert.equal((await handleBizCarouselStats({ admin: true, idToken: 'x', bizId: GLORY }, env, d)).error, 'not_admin');
+  const o = await handleBizCarouselStats({ accessToken: 'tokG' }, env, d);
+  const a = await handleBizCarouselStats({ admin: true, idToken: 'admTok', bizId: GLORY }, env, d);
+  assert.deepEqual(a.items, o.items);
+  docs.set('carouselStats/ben_2026-11-16_' + GLORY, { json: JSON.stringify({ seen: 99 }), at: new Date(NOW).toISOString() });
+  const before = calls().evCalls;
+  const r = await handleBizCarouselStats({ accessToken: 'tokG' }, env, d);
+  assert.equal(r.items[0].stats.seen, 3); assert.equal(calls().evCalls, before + 1);
+  ok('מנהל רואה בדיוק מה שבעל העסק רואה; מטמון בגרסה ישנה מחושב מחדש'); }
+console.log(`\n${n}/7 עברו`);

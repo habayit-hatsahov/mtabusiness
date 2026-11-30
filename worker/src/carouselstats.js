@@ -8,7 +8,7 @@
 //   ובלי בעל העסק), רכישות בקוד מ-WooCommerce (אם מחובר), מימושים בחנות (storeRedemptions). מחושב מחדש כל 3 שעות בזמן שבאוויר,
 //   ופעם אחרונה אחרי שהתקופה נגמרה – אחר כך נקרא בלבד (שאילתת events בתקופה = אלפי קריאות; לא בכל פתיחה של האזור).
 // • שני האוספים בלי חוקים = סגורים לכל לקוח. POST /biz-carousel-stats – אימות בעלים כמו /biz-weekly-stats.
-import { getGoogleAccessToken, uidFromIdToken } from './jwt.js';
+import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDocWithId, firestoreRunQuery, bizIdFromToken } from './firestore.js';
 import { SITES, couponSalesRange } from './benefitsales.js';
 
@@ -20,7 +20,7 @@ export const histId = (kind, start, bizId) => `${kind}_${start}_${bizId}`;
 
 const D = {
   getToken: getGoogleAccessToken, uid: uidFromIdToken, get: firestoreGetDoc, patch: firestorePatch, createWithId: firestoreCreateDocWithId,
-  query: firestoreRunQuery, bizFromToken: bizIdFromToken, now: () => Date.now(),
+  query: firestoreRunQuery, bizFromToken: bizIdFromToken, now: () => Date.now(), verifyAdmin: verifyAdminIdToken,
   events: eventsInRange, sales: (site, code, from, to, env) => couponSalesRange(site, code, from, to, env),
 };
 
@@ -34,12 +34,12 @@ async function eventsInRange(env, t, fromMs, toMs) {
         { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: new Date(fromMs).toISOString() } } },
         { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { timestampValue: new Date(toMs).toISOString() } } }] } },
       orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],   // האינדקס type ASC + createdAt DESC (§586ג)
-      select: { fields: [{ fieldPath: 'blockId' }, { fieldPath: 'channel' }, { fieldPath: 'memberId' }, { fieldPath: 'sessionId' }, { fieldPath: 'bizId' }] },
+      select: { fields: [{ fieldPath: 'blockId' }, { fieldPath: 'channel' }, { fieldPath: 'memberId' }, { fieldPath: 'sessionId' }, { fieldPath: 'bizId' }, { fieldPath: 'createdAt' }] },
       limit: 40000 } }),
   });
   if (!r.ok) throw new Error('events_query_failed: ' + (await r.text()).slice(0, 200));
-  const S = (f, k) => (f && f[k] && f[k].stringValue) || '';
-  return (await r.json()).filter((x) => x.document).map((x) => { const f = x.document.fields || {}; return { blockId: S(f, 'blockId'), channel: S(f, 'channel'), memberId: S(f, 'memberId'), sessionId: S(f, 'sessionId'), bizId: S(f, 'bizId') }; });
+  const S = (f, k) => (f && f[k] && (f[k].stringValue || f[k].timestampValue)) || '';
+  return (await r.json()).filter((x) => x.document).map((x) => { const f = x.document.fields || {}; return { blockId: S(f, 'blockId'), channel: S(f, 'channel'), memberId: S(f, 'memberId'), sessionId: S(f, 'sessionId'), bizId: S(f, 'bizId'), at: S(f, 'createdAt') }; });
 }
 
 // ── מהמסמך החי של הקרוסלה: התקופות הנוכחיות (לכל עסק בהטבה, ולעסק של האוהד) ────────────────────────
@@ -71,34 +71,48 @@ export async function snapshotCarousel(env, t, d = D) {
   return made;
 }
 
+// §823 – אותם נתונים לבעל העסק ולמרכז הנתונים (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק… שיהיה קבוע").
+// כל שורה: מספר = אוהדים שונים (memberId / sessionId), clk[שורה] = כמה לחיצות בסך הכול. STATS_V – גרסת החישוב במטמון.
+export const STATS_V = 2;
 const uniq = (rows) => { const s = new Set(); for (const r of rows) { const k = r.memberId || r.sessionId; if (k) s.add(k); } return s.size; };
 const has = (chs) => (r) => chs.some((c) => (c instanceof RegExp ? c.test(r.channel) : r.channel === c));
 
 export function computeStats(h, events, skip, extra) {
   const ev = events.filter((r) => r.blockId === h.kind && !(r.memberId && skip.has(r.memberId)));
-  const likes = new Set(), unl = new Set();
-  for (const r of ev) { const k = r.memberId || r.sessionId; if (!k) continue; if (r.channel === 'like') likes.add(k); if (r.channel === 'unlike') unl.add(k); }
-  // §695: view של התיבה נספר חסר עד 31.10 – "ראו" לא יכול להיות פחות מ"פתחו"
-  const s = { seen: Math.max(uniq(ev.filter(has(['view']))), uniq(ev.filter(has(['open'])))), opened: uniq(ev.filter(has(['open']))), hearts: [...likes].filter((k) => !unl.has(k)).length };
-  if (h.kind === 'ben') {
-    s.code = uniq(ev.filter(has(['coupon', 'copy', 'siteCopy'])));
-    s.site = uniq(ev.filter(has(['siteCopy', 'siteBtn', 'site', 'product', /^p:/])));
-    s.shop = uniq(ev.filter(has(['shopTab', 'product', /^p:/])));
-    s.instagram = uniq(ev.filter(has(['instagram'])));
-    s.storeCode = uniq(ev.filter(has(['storeCode'])));
-    if (h.multi) s.card = uniq(ev.filter((r) => r.channel === 'bizClick' && r.bizId === h.bizId));
-  } else {
-    s.readEnd = uniq(ev.filter(has(['readEnd'])));
-    s.card = uniq(ev.filter(has(['bizClick'])));
+  const s = {}, clk = {};
+  const put = (k, rows, clicks) => { s[k] = uniq(rows); clk[k] = clicks == null ? rows.length : clicks; };
+  // לב – לפי המצב בסוף (מי שהוריד ונתן שוב – נספר). האירועים לפי הזמן, מהישן לחדש
+  const lk = {}; let likeN = 0;
+  for (const r of ev.slice().sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')))) {
+    const k = r.memberId || r.sessionId; if (!k) continue;
+    if (r.channel === 'like') { lk[k] = 1; likeN++; } else if (r.channel === 'unlike') lk[k] = 0;
   }
-  return Object.assign(s, extra || {});
+  put('seen', ev.filter(has(['view']))); put('opened', ev.filter(has(['open'])));
+  // §695: view של התיבה נספר חסר עד 31.10 – "ראו" לא יכול להיות פחות מ"פתחו"
+  if (s.seen < s.opened) s.seen = s.opened;
+  put('readEnd', ev.filter(has(['readEnd'])));
+  s.hearts = Object.values(lk).filter(Boolean).length; clk.hearts = likeN;
+  if (h.kind === 'ben') {
+    put('code', ev.filter(has(['coupon', 'copy', 'siteCopy'])));
+    // siteCopy נרשם יחד עם הכפתור שנלחץ (siteGo ב-weekly-render) – נספר באוהדים, לא כלחיצה נוספת
+    const site = ev.filter(has(['siteCopy', 'siteBtn', 'site', 'product', /^p:/]));
+    put('site', site, site.filter((r) => r.channel !== 'siteCopy').length);
+    put('shop', ev.filter(has(['shopTab', 'product', /^p:/])));
+    put('instagram', ev.filter(has(['instagram'])));
+    put('storeCode', ev.filter(has(['storeCode'])));
+    if (h.multi) put('card', ev.filter((r) => r.channel === 'bizClick' && r.bizId === h.bizId));
+  } else {
+    put('card', ev.filter(has(['bizClick'])));
+  }
+  return Object.assign(s, { clk, v: STATS_V }, extra || {});
 }
 
 async function statsFor(env, t, h, skip, d) {
   const now = d.now(), cacheId = h.id, fromMs = dayStartIL(h.start), endMs = dayStartIL(nextDay(h.end));
   const c = await d.get(env, t, `carouselStats/${cacheId}`);
   const at = c ? new Date(c.fields.at).getTime() : 0, ended = now >= endMs;
-  if (c && c.fields.json && ((ended && at >= endMs) || (!ended && now - at < LIVE_TTL_MS))) return JSON.parse(c.fields.json);
+  const cached = c && c.fields.json ? JSON.parse(c.fields.json) : null;
+  if (cached && cached.v === STATS_V && ((ended && at >= endMs) || (!ended && now - at < LIVE_TTL_MS))) return cached;
   const events = await d.events(env, t, fromMs, Math.min(now, endMs));
   const extra = {};
   if (h.site && h.code) {
@@ -114,10 +128,16 @@ async function statsFor(env, t, h, skip, d) {
 }
 
 export async function handleBizCarouselStats(body, env, d = D) {
-  const { accessToken: bizToken, idToken, bizId: reqBizId } = body || {};
+  const { accessToken: bizToken, idToken, bizId: reqBizId, admin } = body || {};
   const t = await d.getToken(env);
   let bizId = null;
-  if (bizToken) bizId = await d.bizFromToken(env, t, bizToken);
+  // §823 – מרכז הנתונים קורא את אותו חישוב בדיוק (מנהל + bizId)
+  if (admin) {
+    try { await d.verifyAdmin(env, idToken); } catch (e) { return { error: 'not_admin' }; }
+    const b = reqBizId ? await d.get(env, t, `businesses/${encodeURIComponent(reqBizId)}`) : null;
+    if (!b) return { error: 'not_found' };
+    bizId = b.id;
+  } else if (bizToken) bizId = await d.bizFromToken(env, t, bizToken);
   else if (idToken && reqBizId) {
     let uid = null;
     try { uid = await d.uid(env, idToken); } catch (e) { return { error: 'invalid_id_token' }; }
