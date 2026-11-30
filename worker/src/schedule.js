@@ -105,6 +105,9 @@ export const LARET_BEN = {
   "tag2": "באתר או בחנות",
   "slideTitle": "40% בלעדי",
   "slideHint": "לרט - LS2 · ציוד ואביזרים לאופנועים",
+  "noSlideHint": true,
+  "brandLine": "לרט - LS2",
+  "slideSub": "ציוד ואביזרים לאופנועים",
   "titleBottom": true,
   "slidePrice": "במקום 30% קבוע",
   "sizeExtra": "",
@@ -124,7 +127,7 @@ export const LARET_BEN = {
   "slidePhoto": {
     "photoH": 262,
     "photoTop": 2,
-    "photoLeft": -22,
+    "photoLeft": 0,
     "photoFadeBottom": 0
   },
   "heroWide": "images/weekly/bull-ls2-four.jpg",
