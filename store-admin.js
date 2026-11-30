@@ -5,7 +5,6 @@
   var HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
   var SITE = 'https://yellowzone.co.il/store-redeem.html?t=';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(n) { return Math.round(Number(n) || 0).toLocaleString('he-IL') + ' ₪'; }
   function day(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
   function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function post(path, body) {
@@ -29,7 +28,7 @@
   function injectCss() { if (document.getElementById('yzSaCss')) return; var s = document.createElement('style'); s.id = 'yzSaCss'; s.textContent = CSS; document.head.appendChild(s); }
   function linkHtml(l, rows) {
     var url = SITE + l.t;
-    var wa = 'https://wa.me/?text=' + encodeURIComponent('הקישור לאימות הטבת Yellow Zone ב' + (l.bizName || 'חנות') + ':\n' + url + '\nהאוהד מקריא קוד בן 4 ספרות מהאפליקציה – מזינים אותו כאן, בוחרים סניף ומזינים את הסכום ששולם.');
+    var wa = 'https://wa.me/?text=' + encodeURIComponent('הקישור לאימות הטבת Yellow Zone ב' + (l.bizName || 'חנות') + ':\n' + url + '\nהאוהד מקריא קוד בן 4 ספרות מהאפליקציה – מזינים אותו כאן ובוחרים סניף. לא צריך להזין סכום.');
     var h = '<div class="yz-sa"><h4>🏪 קנייה בחנות – הקישור לעובדי ' + esc(l.bizName || '') + '</h4>' +
       '<div class="s">קישור אחד לכל הסניפים (' + esc((l.branches || []).join(' · ')) + '). מפיצים לעובדים – מי שיש לו את הקישור יכול לאשר קודים.</div>' +
       '<div class="u">' + esc(url) + '</div>' +
@@ -39,19 +38,14 @@
   }
   function rowsHtml(rows) {
     if (!rows.length) return '<div class="s">עוד אין מימושים בחנות.</div>';
-    var store = rows.filter(function (r) { return r.amount; }), fan = rows.filter(function (r) { return !r.amount && r.fanAmount; });
-    var sum = function (a, k) { return a.reduce(function (x, r) { return x + (r[k] || 0); }, 0); };
     var byBr = {}; rows.forEach(function (r) { var k = r.branch || 'בלי סניף'; byBr[k] = (byBr[k] || 0) + 1; });
     var perDay = {}; rows.forEach(function (r) { var k = r.memberId + '|' + day(r.at); perDay[k] = perDay[k] || { name: r.name, d: day(r.at), n: 0 }; perDay[k].n++; });
     var many = Object.keys(perDay).map(function (k) { return perDay[k]; }).filter(function (x) { return x.n > 1; });
-    var h = '<div class="s"><b>' + rows.length + ' מימושים</b> · סכום מהחנות: <b>' + money(sum(store, 'amount')) + '</b> (' + store.length + ')' +
-      (fan.length ? ' · מהאוהדים: <b>' + money(sum(fan, 'fanAmount')) + '</b> (' + fan.length + ')' : '') +
-      ' · בלי סכום: ' + (rows.length - store.length - fan.length) + '</div>' +
+    var h = '<div class="s"><b>' + rows.length + ' מימושים</b> · הסכומים – מהאינטגרציה</div>' +
       '<div class="s">לפי סניף: ' + Object.keys(byBr).map(function (k) { return esc(k) + ' ' + byBr[k]; }).join(' · ') + '</div>' +
       (many.length ? '<div class="w">⚠️ אותו אוהד כמה פעמים באותו יום: ' + many.map(function (x) { return esc(x.name) + ' (' + x.n + ', ' + x.d + ')'; }).join(' · ') + '</div>' : '');
     h += '<details><summary>כל המימושים</summary>' + rows.map(function (r) {
-      var a = r.amount ? money(r.amount) : r.fanAmount ? money(r.fanAmount) + ' <small>(האוהד)</small>' : r.askPush ? 'נשאל – עוד לא ענה' : 'עוד אין סכום';
-      return '<div class="r"><span class="t">' + day(r.at) + ' ' + hm(r.at) + '</span><span class="m">' + esc(r.name) + ' · ' + esc(r.branch || 'בלי סניף') + '</span><span class="a">' + a + '</span></div>';
+      return '<div class="r"><span class="t">' + day(r.at) + ' ' + hm(r.at) + '</span><span class="m">' + esc(r.name) + '</span><span class="a">' + esc(r.branch || 'בלי סניף') + '</span></div>';
     }).join('') + '</details>';
     return h;
   }

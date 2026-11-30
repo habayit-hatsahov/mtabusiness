@@ -8,7 +8,8 @@
 <title>אימות הטבה · Yellow Zone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<!-- §816 – הקישור לעובדי החנות: קוד מהאוהד ← "זכאי" + שם ← סניף (בכל עסקה מחדש) ← סכום / בלי סכום.
+<!-- §816 – הקישור לעובדי החנות: קוד מהאוהד ← "זכאי" + שם ← סניף (בכל עסקה מחדש; לחיצה = נשמר).
+     §816יז (רמי): בלי סכום – לא מהחנות ולא מהאוהד; הסכומים מגיעים מהאינטגרציה.
      הטוקן ב-?t= הוא הסוד (storeLinks/{t} ב-Firestore, לא בריפו). כל הנתונים דרך הוורקר (/store-*). -->
 <style>
   *{box-sizing:border-box}
@@ -22,7 +23,7 @@
   .card h2{margin:0 0 6px;font-size:18px;font-weight:800}
   .card p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#3A4C7A}
   .code{width:100%;font:inherit;font-size:40px;font-weight:900;letter-spacing:.35em;text-align:center;padding:12px 0 12px .35em;border:2px solid #0A2A66;border-radius:14px;color:#0A2A66;background:#FFFBEA}
-  .code:focus,.amt input:focus{outline:3px solid #FFD400;outline-offset:1px}
+  .code:focus{outline:3px solid #FFD400;outline-offset:1px}
   .btn{width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px;background:#0A2A66;color:#FFD400;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
   .btn[disabled]{opacity:.45;cursor:default}
   .link{display:block;margin:12px auto 0;background:none;border:0;color:#0A2A66;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer}
@@ -36,10 +37,6 @@
   .br{display:flex;gap:8px}
   .br button{flex:1;font:inherit;font-size:15px;font-weight:700;padding:13px 6px;border-radius:12px;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;cursor:pointer}
   .br button.on{background:#0A2A66;color:#FFD400}
-  .amt{display:flex;align-items:center;gap:8px;margin-top:4px}
-  .amt input{flex:1;min-width:0;font:inherit;font-size:26px;font-weight:800;text-align:center;padding:10px;border:1.5px solid #0A2A66;border-radius:12px;color:#0A2A66}
-  .amt span{font-size:22px;font-weight:800}
-  .hint{font-size:12.5px;color:#6B7A9B;margin-top:6px}
   .done{text-align:center}
   .done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
   .log h3{margin:22px 16px 8px;font-size:15px;font-weight:800}
@@ -47,9 +44,10 @@
   .row .t{color:#6B7A9B;font-size:13px;min-width:40px}
   .row .m{flex:1}
   .row .m small{display:block;color:#6B7A9B;font-size:12.5px}
-  .row .s{font-weight:800;white-space:nowrap}
   .row .add{font:inherit;font-size:13px;font-weight:700;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap}
   .empty{margin:0 16px;font-size:13px;color:#6B7A9B}
+  .hint2{margin-top:10px;font-size:14px;font-weight:700;color:#3A4C7A;text-align:center}
+  .br button[disabled]{opacity:.5;cursor:default}
   .how{margin:16px;border:1.5px solid #DCE3F0;border-radius:18px;background:#F7F9FD}
   .how summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
   .how summary::-webkit-details-marker{display:none}
@@ -75,7 +73,7 @@
     <ol>
       <li><b>צריך רק את הקוד.</b> לא תעודה, לא צילום מסך ולא מספר חבר – רק 4 הספרות שהאוהד מקריא מהאפליקציה של Yellow Zone (בהטבה, בכפתור "לקוד לקנייה בחנות").</li>
       <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> לכן האוהד פותח אותו כשהוא כבר בחנות, ליד הקופה – והאפליקציה צריכה להיות מחוברת לאינטרנט. קוד שפג או שכבר שומש – האוהד לוחץ "קוד חדש".</li>
-      <li><b>מזינים את הקוד כאן</b> ← מופיע "✓ זכאי להטבה" עם השם ← בוחרים סניף ← מזינים כמה שולם בקופה אחרי ההנחה. אין סכום כרגע? "סיום בלי סכום", ואפשר להוסיף אחר כך מהרשימה למטה.</li>
+      <li><b>מזינים את הקוד כאן</b> ← מופיע "✓ זכאי להטבה" עם השם ← לוחצים על הסניף – וזהו, נותנים את ההנחה. לא צריך להזין סכום.</li>
     </ol>
     <div class="fam">אוהד שהעביר את הקוד לבן משפחה או לחבר – זה בסדר, אנחנו מפרגנים. מכבדים את הקוד כרגיל, גם אם השם שמופיע הוא של האוהד ולא של מי שקונה.</div>
   </details>
@@ -89,7 +87,6 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dm(s) { var p = String(s || '').split('-'); return p.length === 3 ? (+p[2]) + '.' + (+p[1]) : ''; }
-  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   function api(path, body) {
     var i = 0, payload = JSON.stringify(Object.assign({ t: T }, body || {}));
     function next() {
@@ -125,21 +122,17 @@
         '<button class="btn" id="check" type="button" disabled>' + (busy ? 'בודק…' : 'בדיקה') + '</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
     } else if (view === 'ok') {
       h = '<div class="card">' + (cur.fresh ? '<div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.name) + '</span><small>חבר Yellow Zone מאושר' + (info.label ? ' · ' + esc(info.label) : '') + '</small></div>'
-          : '<div class="ok"><b>הוספת סכום</b><span class="nm">' + esc(cur.name) + '</span><small>אושר ב-' + hm(cur.at) + '</small></div>') +
-        '<span class="lbl">איפה העסקה?</span><div class="br">' + br.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
-        '<span class="lbl" style="margin-top:16px">כמה שולם בקופה? (אחרי ההנחה)</span>' +
-        '<div class="amt"><input id="amt" type="number" inputmode="numeric" min="1" placeholder="0"><span>₪</span></div>' +
-        (cur.fresh ? '<div class="hint">אם אין סכום עכשיו – אפשר לסיים בלי, ונשאל את האוהד.</div>' : '') +
-        '<button class="btn" id="save" type="button"' + (busy ? ' disabled' : '') + '>' + (busy ? 'שומר…' : 'שמירה') + '</button>' +
-        '<button class="link" id="nosum" type="button">' + (cur.fresh ? 'סיום בלי סכום' : 'ביטול') + '</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
+          : '<div class="ok"><b>בחירת סניף</b><span class="nm">' + esc(cur.name) + '</span><small>אושר ב-' + hm(cur.at) + '</small></div>') +
+        '<span class="lbl">באיזה סניף?</span><div class="br">' + br.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '"' + (busy ? ' disabled' : '') + '>' + esc(b) + '</button>'; }).join('') + '</div>' +
+        (busy ? '<div class="hint2">שומר…</div>' : '') +
+        (cur.fresh ? '' : '<button class="link" id="cancel" type="button">ביטול</button>') + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
     } else {
-      h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(cur.name) + ' · ' + esc(branch) + (cur.amount ? ' · ' + money(cur.amount) : ' · בלי סכום – נשאל את האוהד') + '</p>' +
+      h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(cur.name) + ' · ' + esc(branch) + '</p><p>נותנים את ההנחה בקופה.</p>' +
         '<button class="btn" id="next" type="button">לאוהד הבא</button></div>';
     }
     m.innerHTML = h;
     bind();
   }
-  function keepAmt(fn) { var v = (document.getElementById('amt') || {}).value; fn(); var a = document.getElementById('amt'); if (v && a) a.value = v; }
   function bind() {
     var c = document.getElementById('code');
     if (c) {
@@ -149,9 +142,8 @@
       chk.onclick = function () { check(c.value); };
       c.focus();
     }
-    document.querySelectorAll('[data-br]').forEach(function (b) { b.onclick = function () { branch = b.getAttribute('data-br'); err = ''; keepAmt(render); }; });
-    var s = document.getElementById('save'); if (s) s.onclick = function () { finish(true); };
-    var n = document.getElementById('nosum'); if (n) n.onclick = function () { if (cur.fresh) finish(false); else { view = 'code'; cur = null; err = ''; render(); } };
+    document.querySelectorAll('[data-br]').forEach(function (b) { b.onclick = function () { if (busy) return; branch = b.getAttribute('data-br'); err = ''; finish(); }; });
+    var n = document.getElementById('cancel'); if (n) n.onclick = function () { view = 'code'; cur = null; err = ''; render(); };
     var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
   }
   var ERR = { bad_code: 'הקוד לא נמצא או שתוקפו נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".', too_many_attempts: 'יותר מדי ניסיונות – חכו כמה דקות ונסו שוב.', bad_link: 'הקישור לא תקין – בקשו מ-Yellow Zone קישור חדש.' };
@@ -165,28 +157,25 @@
       render(); var c = document.getElementById('code'); if (c) { c.value = code; document.getElementById('check').disabled = false; }
     }, function () { busy = false; err = NET; render(); });
   }
-  function finish(withSum) {
-    var v = parseInt((document.getElementById('amt') || {}).value, 10);
-    if (!branch) { err = 'בוחרים באיזה סניף העסקה.'; keepAmt(render); return; }
-    if (withSum && !(v > 0)) { err = 'מזינים סכום' + (cur.fresh ? ', או "סיום בלי סכום".' : '.'); render(); return; }
-    busy = true; err = ''; keepAmt(render);
-    api('/store-amount', withSum ? { rid: cur.rid, branch: branch, amount: v } : { rid: cur.rid, branch: branch, none: true }).then(function (j) {
+  function finish() {
+    busy = true; err = ''; render();
+    api('/store-branch', { rid: cur.rid, branch: branch }).then(function (j) {
       busy = false;
-      if (j && j.ok) { cur.amount = withSum ? v : 0; view = 'done'; render(); load(); return; }
-      err = j && j.error === 'bad_amount' ? 'הסכום לא תקין.' : 'לא נשמר – נסו שוב.'; keepAmt(render);
-    }, function () { busy = false; err = NET; keepAmt(render); });
+      if (j && j.ok) { view = 'done'; render(); load(); return; }
+      err = j && j.error === 'bad_branch' ? 'הסניף לא נמצא – נסו שוב.' : 'לא נשמר – נסו שוב.'; render();
+    }, function () { busy = false; err = NET; render(); });
   }
   function renderLog() {
     var rows = (info && info.rows) || [], el = document.getElementById('log');
     document.getElementById('logWrap').hidden = !info;
     el.innerHTML = rows.length ? rows.map(function (r) {
       return '<div class="row"><span class="t">' + hm(r.at) + '</span><span class="m">' + esc(r.name) + '<small>' + esc(r.branch || 'בלי סניף') + '</small></span>' +
-        (r.amount ? '<span class="s">' + money(r.amount) + '</span>' : '<button class="add" type="button" data-add="' + esc(r.rid) + '">הוספת סכום</button>') + '</div>';
+        (r.branch ? '' : '<button class="add" type="button" data-add="' + esc(r.rid) + '">בחירת סניף</button>') + '</div>';
     }).join('') : '<p class="empty">עוד אין מימושים היום.</p>';
     el.querySelectorAll('[data-add]').forEach(function (b) {
       b.onclick = function () {
         var r = rows.filter(function (x) { return x.rid === b.getAttribute('data-add'); })[0]; if (!r) return;
-        cur = { rid: r.rid, name: r.name, fresh: false, at: r.at }; branch = r.branch || ''; err = ''; view = 'ok'; render(); window.scrollTo(0, 0);
+        cur = { rid: r.rid, name: r.name, fresh: false, at: r.at }; branch = ''; err = ''; view = 'ok'; render(); window.scrollTo(0, 0);
       };
     });
   }

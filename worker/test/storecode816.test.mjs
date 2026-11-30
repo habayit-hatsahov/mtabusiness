@@ -1,11 +1,11 @@
 // §816 – קוד אישי לקנייה בחנות. הוורקר האמיתי (storecode.js) מול Firestore בזיכרון.
 // הרצה: node worker/test/storecode816.test.mjs
 import assert from 'node:assert/strict';
-import { handleStoreCode, handleStoreStatus, handleStoreFanAmount, handleStoreInfo, handleStoreVerify, handleStoreAmount, handleStoreAdmin, runStoreAsks, CODE_TTL_MS, ASK_AFTER_MS } from '../src/storecode.js';
+import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin, CODE_TTL_MS } from '../src/storecode.js';
 
 const BIZ = 'Tk69An2mwkpNMSjZYVEa', TOK = 'tok_abcdefghijklmnop';
 function mkDb(nowRef) {
-  const docs = new Map(); let auto = 0; const pushes = [];
+  const docs = new Map(); let auto = 0;
   const iso = (v) => (v instanceof Date ? v.toISOString() : v);
   const norm = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, iso(v)]));
   docs.set('members/fan1', { status: 'approved', firstName: 'דני', lastName: 'כהן', nativePushTokens: { a: { token: 'x' } } });
@@ -21,10 +21,9 @@ function mkDb(nowRef) {
     create: async (env, t, col, f) => { const id = 'r' + (++auto); docs.set(`${col}/${id}`, norm(f)); return id; },
     createWithId: async (env, t, col, id, f) => { const p = `${col}/${id}`; if (docs.has(p)) return false; docs.set(p, norm(f)); return true; },
     query: async (env, t, col, field, val) => [...docs.entries()].filter(([p, v]) => p.startsWith(col + '/') && v[field] === val).map(([p, v]) => ({ id: p.split('/').pop(), fields: { ...v } })),
-    push: async (env, t, tokens, payload) => { pushes.push(payload); return { sent: 1, failed: 0, deadKeys: [] }; },
     now: () => nowRef.t, rand: () => codes.shift() ?? 9999,
   };
-  return { d, docs, pushes };
+  return { d, docs };
 }
 const env = {};
 let n = 0; const ok = (m) => { n++; console.log('✓', m); };
@@ -40,11 +39,10 @@ const T0 = Date.parse('2026-12-02T10:00:00+02:00');
   assert.equal((await handleStoreCode({ idToken: 'demo_x', bizId: BIZ }, env, d)).error, 'not_member');
   ok('קוד רק לחבר מאושר, רק כשההטבה של העסק באוויר');
 }
-{ // מסלול מלא: קוד → אימות → סכום מהחנות → האוהד לא נשאל
-  const now = { t: T0 }, { d, docs, pushes } = mkDb(now);
+{ // מסלול מלא: קוד → אימות → סניף (בלי סכום – §816יז)
+  const now = { t: T0 }, { d, docs } = mkDb(now);
   const c = await handleStoreCode({ idToken: 'fan1', bizId: BIZ }, env, d);
   assert.equal(c.code, '1234'); assert.equal(c.exp, T0 + CODE_TTL_MS);
-  // קוד שני לאוהד אחר מקבל מספר אחר (1234 תפוס)
   const c2 = await handleStoreCode({ idToken: 'fan1', bizId: BIZ }, env, d);
   assert.equal(c2.code, '5678');
   assert.equal((await handleStoreStatus({ idToken: 'fan1', bizId: BIZ, code: '1234' }, env, d)).state, 'waiting');
@@ -54,42 +52,21 @@ const T0 = Date.parse('2026-12-02T10:00:00+02:00');
   const v = await handleStoreVerify({ t: TOK, code: '1234' }, env, d);
   assert.equal(v.ok, true); assert.equal(v.name, 'דני כהן'); assert.deepEqual(v.branches, ['דרך שלמה 93', 'יצחק שדה 26']);
   assert.equal((await handleStoreVerify({ t: TOK, code: '1234' }, env, d)).error, 'used');
-  const st = await handleStoreStatus({ idToken: 'fan1', bizId: BIZ, code: '1234' }, env, d);
-  assert.equal(st.state, 'redeemed'); assert.equal(st.ask, false); assert.equal(st.rid, v.rid);
-  assert.equal((await handleStoreAmount({ t: TOK, rid: v.rid, amount: 640 }, env, d)).error, 'bad_branch');
-  assert.equal((await handleStoreAmount({ t: TOK, rid: v.rid, branch: 'רחוב אחר', amount: 640 }, env, d)).error, 'bad_branch');
-  assert.equal((await handleStoreAmount({ t: TOK, rid: v.rid, branch: 'דרך שלמה 93', amount: 0 }, env, d)).error, 'bad_amount');
-  assert.equal((await handleStoreAmount({ t: TOK, rid: v.rid, branch: 'דרך שלמה 93', amount: 640 }, env, d)).ok, true);
-  const r = docs.get(`storeRedemptions/${v.rid}`);
-  assert.equal(r.amount, 640); assert.equal(r.branch, 'דרך שלמה 93'); assert.equal(r.pendingAsk, false);
-  // האוהד מנסה להזין – לא דורס
-  assert.equal((await handleStoreFanAmount({ idToken: 'fan1', rid: v.rid, amount: 999 }, env, d)).kept, 'store');
-  assert.equal(docs.get(`storeRedemptions/${v.rid}`).fanAmount, 0);
-  now.t = T0 + ASK_AFTER_MS + 60000;
-  const a = await runStoreAsks(env, 't', d);
-  assert.equal(a.pushed, 0); assert.equal(pushes.length, 0);
+  const r0 = docs.get('storeRedemptions/' + v.rid);
+  assert.equal('amount' in r0, false); assert.equal('pendingAsk' in r0, false);
+  let st = await handleStoreStatus({ idToken: 'fan1', bizId: BIZ, code: '1234' }, env, d);
+  assert.deepEqual(Object.keys(st).sort(), ['at', 'branch', 'rid', 'state']); assert.equal(st.state, 'redeemed'); assert.equal(st.rid, v.rid);
+  assert.equal((await handleStoreBranch({ t: TOK, rid: v.rid }, env, d)).error, 'bad_branch');
+  assert.equal((await handleStoreBranch({ t: TOK, rid: v.rid, branch: 'רחוב אחר' }, env, d)).error, 'bad_branch');
+  assert.equal((await handleStoreBranch({ t: 'tok_wrongwrongwrong', rid: v.rid, branch: 'דרך שלמה 93' }, env, d)).error, 'bad_link');
+  assert.equal((await handleStoreBranch({ t: TOK, rid: v.rid, branch: 'דרך שלמה 93' }, env, d)).ok, true);
+  assert.equal(docs.get('storeRedemptions/' + v.rid).branch, 'דרך שלמה 93');
+  st = await handleStoreStatus({ idToken: 'fan1', rid: v.rid }, env, d);
+  assert.equal(st.branch, 'דרך שלמה 93');
+  assert.equal((await handleStoreStatus({ idToken: 'fan2', rid: v.rid }, env, d)).state, 'none');
   const info = await handleStoreInfo({ t: TOK }, env, d);
-  assert.equal(info.live, true); assert.equal(info.rows.length, 1); assert.equal(info.rows[0].amount, 640);
-  ok('קוד → זכאי + שם → סניף + סכום; קוד משומש נדחה; האוהד לא נשאל ולא דורס');
-}
-{ // בלי סכום מהחנות: "סיום בלי סכום" → האוהד נשאל מיד בגיליון; פוש אחרי 30 דק'; האוהד מזין
-  const now = { t: T0 }, { d, docs, pushes } = mkDb(now);
-  const c = await handleStoreCode({ idToken: 'fan1', bizId: BIZ }, env, d);
-  const v = await handleStoreVerify({ t: TOK, code: c.code }, env, d);
-  assert.equal((await handleStoreStatus({ idToken: 'fan1', rid: v.rid }, env, d)).ask, false);
-  await handleStoreAmount({ t: TOK, rid: v.rid, branch: 'יצחק שדה 26', none: true }, env, d);
-  assert.equal((await handleStoreStatus({ idToken: 'fan1', rid: v.rid }, env, d)).ask, true);
-  now.t = T0 + 10 * 60000;
-  assert.equal((await runStoreAsks(env, 't', d)).pushed, 0);   // עוד לא 30 דק'
-  now.t = T0 + ASK_AFTER_MS + 1000;
-  assert.equal((await runStoreAsks(env, 't', d)).pushed, 1);
-  assert.match(pushes[0].title, /לרט/); assert.match(pushes[0].body, /^דני, /); assert.equal(pushes[0].data.link, '/home.html?wk=ben');
-  assert.equal((await runStoreAsks(env, 't', d)).pushed, 0);   // פעם אחת בלבד
-  assert.equal((await handleStoreFanAmount({ idToken: 'fan2', rid: v.rid, amount: 500 }, env, d)).error, 'not_found');
-  assert.equal((await handleStoreFanAmount({ idToken: 'fan1', rid: v.rid, amount: 720 }, env, d)).ok, true);
-  const st = await handleStoreStatus({ idToken: 'fan1', rid: v.rid }, env, d);
-  assert.equal(st.fanAmount, 720); assert.equal(st.ask, false);
-  ok('בלי סכום מהחנות – האוהד נשאל (גיליון מיד, פוש אחרי 30 דק\' פעם אחת) ומזין');
+  assert.equal(info.live, true); assert.equal(info.rows.length, 1); assert.equal(info.rows[0].branch, 'דרך שלמה 93'); assert.equal('amount' in info.rows[0], false);
+  ok('קוד → זכאי + שם → סניף; קוד משומש נדחה; אין סכום בשום שלב');
 }
 { // קוד שפג: לא מתקבל; המספר ממוחזר לאוהד הבא
   const now = { t: T0 }, { d } = mkDb(now);
@@ -109,10 +86,10 @@ const T0 = Date.parse('2026-12-02T10:00:00+02:00');
   d.list = async (env, t, col) => [...docs.entries()].filter(([p]) => p.startsWith(col + '/')).map(([p, v]) => ({ id: p.split('/').pop(), fields: { ...v } }));
   const c = await handleStoreCode({ idToken: 'fan1', bizId: BIZ }, env, d);
   const v = await handleStoreVerify({ t: TOK, code: c.code }, env, d);
-  await handleStoreAmount({ t: TOK, rid: v.rid, branch: 'דרך שלמה 93', amount: 300 }, env, d);
+  await handleStoreBranch({ t: TOK, rid: v.rid, branch: 'דרך שלמה 93' }, env, d);
   assert.equal((await handleStoreAdmin({ idToken: 'fan1', bizId: BIZ }, env, d)).error, 'not_admin');
   const a = await handleStoreAdmin({ idToken: 'admin', bizId: BIZ }, env, d);
-  assert.equal(a.links[0].t, TOK); assert.equal(a.rows.length, 1); assert.equal(a.rows[0].amount, 300); assert.equal(a.rows[0].memberId, 'fan1');
+  assert.equal(a.links[0].t, TOK); assert.equal(a.rows.length, 1); assert.equal(a.rows[0].branch, 'דרך שלמה 93'); assert.equal(a.rows[0].memberId, 'fan1'); assert.equal('amount' in a.rows[0], false);
   ok('מרכז הניהול: רק מנהל; הקישור והמימושים');
 }
-console.log(`\n${n}/5 עברו`);
+console.log(`\n${n}/4 עברו`);

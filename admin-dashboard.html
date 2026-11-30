@@ -17,7 +17,7 @@
 <script src="hours.js?v=773"></script>
 <script src="social-links.js"></script>
 <script src="sections-policy.js?v=662"></script>
-<script src="store-admin.js?v=816"></script><!-- §816 – קנייה בחנות בקוד אישי: הקישור לעובדים + המימושים -->
+<script src="store-admin.js?v=816b"></script><!-- §816 – קנייה בחנות בקוד אישי: הקישור לעובדים + המימושים -->
 <style>
 :root {
   /* שלב 8, §18+נספח במפרט — פלטת המותג (כחול+צהוב), מחליפה את הניטרלי הקודם.
@@ -14999,14 +14999,7 @@ window.keepOwnerAsFan = async function(bizId) {
   const { b, f } = t;
   if (!confirm(`להשאיר את ${f.name} כאוהד?\n\nהוא ממשיך להיכנס לאפליקציה עם אותו קוד ואותו מספר חבר, אבל כבר לא מקושר ל"${b.name || ''}". הוא יופיע ברשימת האוהדים עם כרטיס אוהד רגיל.`)) return;
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'members', f.id), { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id, ownerReleasedAt: serverTimestamp() });
-    batch.update(doc(db, 'businesses', b.id), { ownerMemberId: null, formerOwnerMemberId: f.id });
-    await batch.commit();
-    Object.assign(f, { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id });
-    Object.assign(b, { ownerMemberId: null, formerOwnerMemberId: f.id });
-    logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק הושאר כאוהד', detail: `"${f.name}" נותק מהעסק שנדחה וממשיך כאוהד`, field: 'ownerMemberId', before: f.id, after: null });
-    logActivity('members', f.id, { type: 'status', title: 'הושאר כאוהד אחרי דחיית העסק', detail: `"${b.name || ''}" נדחה – ${f.name} נשאר חבר מאושר`, field: 'isBusinessOwner', before: true, after: false });
+    await doKeepOwnerAsFan(b, f);
     ownerKeepFanDoneUi(`✅ ${f.name} נשאר אוהד.`, b.id);
     renderMain();
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
@@ -15016,18 +15009,33 @@ window.rejectOwnerWithBiz = async function(bizId) {
   const { b, f } = t;
   if (!confirm(`לדחות גם את ${f.name}?\n\nהוא לא יוכל יותר להיכנס לאפליקציה. לא יישלח לו מייל דחייה.`)) return;
   try {
-    const note = 'העסק "' + (b.name || '') + '" נדחה';
-    await updateDoc(doc(db, 'members', f.id), {
-      status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, rejectKind: 'final', retryAllowed: false, retryNote: '',
-      rejectEmailStatus: 'skipped', rejectReasons: [], rejectNote: note,
-      rejectHistory: arrayUnion({ at: new Date().toISOString(), kind: 'final', reasons: [], note, by: CURRENT_ADMIN.name || '' }),
-    });
-    f.status = 'rejected';
-    logActivity('members', f.id, { type: 'status', title: 'נדחה יחד עם העסק (לאחר אישור)', detail: `"${f.name}" – ${b.name || ''}`, field: 'status', before: 'approved', after: 'rejected' });
+    await doRejectOwnerWithBiz(b, f);
     ownerKeepFanDoneUi(`✗ ${f.name} נדחה יחד עם העסק.`, b.id);
     renderMain();
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
 };
+// §822 – הליבה של שתי התשובות, בלי confirm: משמשת גם את הכפתורים למעלה וגם את חלון הדחייה (bsGo),
+// שבו רמי עונה על השאלה *לפני* הלחיצה על הדחייה, והתשובה מתבצעת מיד אחריה.
+async function doKeepOwnerAsFan(b, f) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'members', f.id), { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id, ownerReleasedAt: serverTimestamp() });
+  batch.update(doc(db, 'businesses', b.id), { ownerMemberId: null, formerOwnerMemberId: f.id });
+  await batch.commit();
+  Object.assign(f, { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id });
+  Object.assign(b, { ownerMemberId: null, formerOwnerMemberId: f.id });
+  logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק הושאר כאוהד', detail: `"${f.name}" נותק מהעסק שנדחה וממשיך כאוהד`, field: 'ownerMemberId', before: f.id, after: null });
+  logActivity('members', f.id, { type: 'status', title: 'הושאר כאוהד אחרי דחיית העסק', detail: `"${b.name || ''}" נדחה – ${f.name} נשאר חבר מאושר`, field: 'isBusinessOwner', before: true, after: false });
+}
+async function doRejectOwnerWithBiz(b, f) {
+  const note = 'העסק "' + (b.name || '') + '" נדחה';
+  await updateDoc(doc(db, 'members', f.id), {
+    status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, rejectKind: 'final', retryAllowed: false, retryNote: '',
+    rejectEmailStatus: 'skipped', rejectReasons: [], rejectNote: note,
+    rejectHistory: arrayUnion({ at: new Date().toISOString(), kind: 'final', reasons: [], note, by: CURRENT_ADMIN.name || '' }),
+  });
+  f.status = 'rejected';
+  logActivity('members', f.id, { type: 'status', title: 'נדחה יחד עם העסק (לאחר אישור)', detail: `"${f.name}" – ${b.name || ''}`, field: 'status', before: 'approved', after: 'rejected' });
+}
 // §819ב – רמי: "כרגע אין לי בבי לובי שאלה כזאת". השאלה הייתה רק בלשונית "בעל העסק"; עכשיו גם בשיפוט המהיר,
 // מתחת לכפתורי ההחלטה – אותו מקום שבו לוחצים "דחה". כל כפתורי "דחה" עוברים ב"סיכום ושליחה" (rejectBiz/rejectApprovedBiz → bsOpen),
 // ולכן השאלה מופיעה גם מיד אחרי הדחייה (bsDone) – מסלול אחד.
@@ -18025,6 +18033,11 @@ window.bsOpen = function(id, outcome) {
     wa: !!b.ownerPhone };
   bsRender();
 };
+// §822 – בעל העסק ששואלים עליו בחלון הדחייה: חבר מאושר שמקושר לעסק (חבר ממתין נדחה איתו לבד – §661)
+function bsOwnerToAsk(b) {
+  const f = b && ownerFanOfBiz(b);
+  return f && f.status === 'approved' ? f : null;
+}
 function bsRender() {
   const o = _bn, b = o && findBiz(o.bizId);
   if (!b) return;
@@ -18042,6 +18055,18 @@ function bsRender() {
       ${bsMissItems(o).length ? '' : '<div style="margin-top:6px;font-size:13px;color:#B42318">אין כלום ברשימה – "+ להוסיף נקודה", או הערה על שלב בכרטיס.</div>'}
       <button type="button" class="qj-btn" style="margin-top:8px" onclick="bsAddItem()">+ להוסיף נקודה</button>
     </div>` : '';
+  // §822 – רמי: "לא קפצה לי שאלה האם להשאיר אותו כאוהד" (פיני גולדברג). השאלה הופיעה רק *אחרי* הדחייה (bsDone /
+  // הכרטיס) ונסגרה בקלות; עכשיו היא בתוך חלון הדחייה, חובה לענות לפני הכפתור, והתשובה מתבצעת מיד אחרי הדחייה.
+  const ownQ = o.outcome === 'reject' ? bsOwnerToAsk(b) : null;
+  const ownOpt = (k, lbl, sub) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid ${o.ownerKeep === k ? '#7F56D9' : 'var(--border-md,#ddd)'};background:${o.ownerKeep === k ? '#F4F0FD' : '#fff'};border-radius:10px;margin-top:6px;cursor:pointer">
+      <input type="radio" name="bsOwnerKeep" value="${k}" ${o.ownerKeep === k ? 'checked' : ''} onchange="bsSet('ownerKeep',this.value)" style="margin-top:3px">
+      <span><b>${lbl}</b><span style="display:block;color:var(--text-muted,#5B6B8C);font-size:12px">${sub}</span></span></label>`;
+  const ownHtml = ownQ ? `
+    <div style="border:2px solid var(--yellow,#FFD400);background:#FFF6D6;color:#0A2A66;border-radius:12px;padding:10px 12px;margin-top:6px">
+      <div style="font-weight:800;font-size:14px">👤 ${esc(ownQ.name)}${ownQ.memberNumber ? ' (#' + esc(String(ownQ.memberNumber)) + ')' : ''} מאושר כחבר מועדון. להשאיר אותו כאוהד?</div>
+      ${ownOpt('keep', '✅ כן, להשאיר אותו כאוהד', 'ממשיך להיכנס עם אותו קוד ואותו מספר חבר, ומנותק מהעסק')}
+      ${ownOpt('reject', '✗ לא, לדחות גם אותו', 'לא יוכל יותר להיכנס לאפליקציה. לא יישלח לו מייל דחייה')}
+    </div>` : '';
   const ch = bnChannels(b, o.outcome === 'approve');
   // §686 – רמי: "עסק ממתין גם יקבל את זה במסך ההתחברות כאשר ייכנס לאפליקציה" – "העסק שלך אצלנו" (welcome, §664/§666) מציג את "מה חסר"
   if (bsIsFix(o.outcome) && b.status === 'pending' && !b.fixHidden) ch.login = true;
@@ -18051,7 +18076,7 @@ function bsRender() {
     <div style="font-size:13px;color:var(--text-muted,#5B6B8C);margin:4px 0 12px">${dec.length || staged ? `בסל: ${dec.length} החלטות והערות${staged ? ` (${staged} שינויים עוד לא נשמרו בעסק)` : ''}. ` : ''}שום דבר לא נשמר ולא נשלח עד הכפתור למטה.</div>
     <div style="font-weight:800;font-size:14px;margin-bottom:6px">מה עושים עם העסק?</div>
     ${bsOutcomes(b).map(optHtml).join('')}
-    ${fixHtml}
+    ${fixHtml}${ownHtml}
     <div style="border:2px solid var(--yellow,#FFD400);background:#FFF7DB;border-radius:14px;padding:12px;margin-top:12px">
       <div style="font-weight:800;font-size:15px">📨 ההודעה לבעל העסק <span style="font-weight:400;font-size:12px;color:var(--text-muted,#5B6B8C)">– נשלחת פעם אחת (מייל / פוש / באפליקציה). הרשימה שלמעלה נכנסת אליה לבד</span></div>
       <div style="font-size:12.5px;color:var(--text-muted,#5B6B8C);margin:2px 0 8px">נבנתה מהסל – אפשר לערוך. ריק = לא נשלח כלום.</div>
@@ -18082,7 +18107,7 @@ window.bsSet = function(k, v) {
     return;
   }
   o[k] = v;
-  if (k === 'outcome') bsRender();
+  if (k === 'outcome' || k === 'ownerKeep') bsRender();   // §822
   else if (!o.dirty) { const ta = document.getElementById('bnText'); if (ta) ta.value = bsBuildText(findBiz(o.bizId), o.outcome, o.reasons, o.other); }
 };
 // §675ג – רמי: "למה שזה לא יגזור ממה שלחצתי?" – אין תיבות לסימון: הרשימה נבנית לבד, ו-✕ מוריד שורה
@@ -18177,6 +18202,8 @@ window.bsGo = async function() {
   const decSnap = (QJ_DECIDED[b.id] || []).map(d => ({ label: String(d.label || '').slice(0, 200), decision: d.decision, ...(d.note ? { note: String(d.note).slice(0, 600) } : {}) }));   // §685
   if (fix && !o.reasons.length && !other) { err.textContent = 'אין כלום ברשימת "מה חסר לנו" – "+ להוסיף נקודה" או הערה על שלב בכרטיס.'; return; }
   if (text && !title) { err.textContent = 'חסרה כותרת (היא שורת הפוש ונושא המייל).'; document.getElementById('bnTitle').focus(); return; }
+  const ownQ = out === 'reject' && !o.mainDone ? bsOwnerToAsk(b) : null;   // §822
+  if (ownQ && !o.ownerKeep) { err.textContent = `חסרה תשובה: להשאיר את ${ownQ.name} כאוהד?`; return; }
   if (out === 'approve' && !o.mainDone) {
     const reviewed = bizReviewedCount(b), reviewTotal = BIZ_REVIEW_SECTIONS.length;
     // תזכורת רכה, לא חסימה — כמו ב-approveBiz עד עכשיו
@@ -18216,6 +18243,13 @@ window.bsGo = async function() {
         await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, ...clearFix }, 'rejected', { mail: !text });   // §661
         Object.assign(b, { status: 'rejected' }, clearFix);
         logActivity('businesses', b.id, { type: 'status', title: before === 'approved' ? 'העסק נדחה (לאחר אישור)' : 'העסק נדחה', detail: `"${b.name}" נדחה`, field: 'status', before, after: 'rejected' });
+        // §822 – התשובה על בעל העסק מהחלון. כשל כאן לא מבטל את הדחייה: bsDone מציג אז את השאלה עם הכפתורים
+        if (ownQ) {
+          try {
+            if (o.ownerKeep === 'keep') { await doKeepOwnerAsFan(b, ownQ); o.ownerResult = `✅ ${ownQ.name} נשאר אוהד.`; }
+            else { await doRejectOwnerWithBiz(b, ownQ); o.ownerResult = `✗ ${ownQ.name} נדחה יחד עם העסק.`; }
+          } catch (e) { console.error('owner keep/reject failed', e); o.ownerResult = ''; o.ownerErr = 'ההחלטה על בעל העסק לא נשמרה: ' + (e.message || e); }
+        }
       }
       o.mainDone = true;
     }
@@ -18252,11 +18286,15 @@ function bsDone(b, out, res, waText) {
   bsClearDraft(b.id);   // §684 – נשלח: הטיוטה כבר לא רלוונטית
   const wa = waText ? waLink(b.ownerPhone, applyBizTpl('היי {name} 👋\nכאן רמי מ-Yellow Zone 💛\n\n', b.ownerFirst, b.name, '') + waText
     + (b.accessToken ? '\n\n💻 הקישור האישי לעריכת העסק – שמרו אותו ואל תעבירו הלאה:\n' + bizDashUrl(b.accessToken) : '') + '\n\nקונים כחול-צהוב\nרמי') : '';
+  const prev = _bn || {};
   _bn = { bizId: b.id, mode: 'summaryDone' };
-  // §819 – דחייה של עסק שבעליו מאושר כחבר: השאלה "להשאיר אותו כאוהד?" כאן, מיד אחרי הדחייה
+  // §819 – דחייה של עסק שבעליו מאושר כחבר: השאלה "להשאיר אותו כאוהד?" כאן, מיד אחרי הדחייה.
+  // §822 – בדרך כלל כבר נענתה בחלון ובוצעה → כאן רק התוצאה. השאלה עם הכפתורים נשארת כגיבוי (כשל בביצוע).
   const own = out === 'reject' ? ownerFanOfBiz(b) : null;
-  const keepQ = own && own.status === 'approved'
-    ? `<div id="bsOwnerKeepFan" style="margin-top:12px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 <b>${esc(own.name)}</b> מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>` : '';
+  const boxCss = 'margin-top:12px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6';
+  const keepQ = prev.ownerResult ? `<div style="${boxCss}">👤 <b>${esc(prev.ownerResult)}</b></div>`
+    : own && own.status === 'approved'
+    ? `<div id="bsOwnerKeepFan" style="${boxCss}">${prev.ownerErr ? esc(prev.ownerErr) + '<br>' : ''}👤 <b>${esc(own.name)}</b> מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>` : '';
   bnEl().innerHTML = `<div style="background:var(--card-bg,#fff);color:var(--text,#0A2A66);border-radius:16px;width:520px;max-width:100%;padding:18px;box-sizing:border-box">
     <div style="font-size:18px;font-weight:900">✅ ${esc(BS_OUT[out][0])} · ${esc(b.name)}</div>
     <div style="font-size:13.5px;margin-top:8px;white-space:pre-line;line-height:1.7">${esc(res || 'לא נשלחה הודעה.')}</div>

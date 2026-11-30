@@ -42,7 +42,7 @@ import { runScheduledJobs } from './schedule.js';   // §775
 import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink } from './onlineshops.js';   // §796
 import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
-import { handleStoreCode, handleStoreStatus, handleStoreFanAmount, handleStoreInfo, handleStoreVerify, handleStoreAmount, handleStoreAdmin, runStoreAsks } from './storecode.js';
+import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
 import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י – התוצאות בקרוסלה לבעל העסק   // §816 – קוד אישי לקנייה בחנות   // §804 – מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
 const SITE_BASE = 'https://yellowzone.co.il/';
@@ -287,8 +287,8 @@ export default {
       //    דרך הקישור חסום ב-60 ניסיונות ל-15 דק' לכתובת (וקוד חי 15 דק' בלבד).
       if (request.method === 'POST' && url.pathname.startsWith('/store-')) {
         const p = url.pathname;
-        const H = { '/store-code': [handleStoreCode, 30], '/store-status': [handleStoreStatus, 600], '/store-fan-amount': [handleStoreFanAmount, 30],
-          '/store-info': [handleStoreInfo, 200], '/store-verify': [handleStoreVerify, 60], '/store-amount': [handleStoreAmount, 120], '/store-admin': [handleStoreAdmin, 120] }[p];
+        const H = { '/store-code': [handleStoreCode, 30], '/store-status': [handleStoreStatus, 600],
+          '/store-info': [handleStoreInfo, 200], '/store-verify': [handleStoreVerify, 60], '/store-branch': [handleStoreBranch, 120], '/store-admin': [handleStoreAdmin, 120] }[p];
         if (H) {
           if (memQuota(p, clientIp(request, env), H[1], 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
           return json(await H[0](await request.json().catch(() => ({})), env), env, request);
@@ -386,16 +386,13 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runBizRequestAlerts(env, t))
         .then((r) => { if (r.sent) console.log('bizRequestAlerts', JSON.stringify(r)); })
         .catch((e) => console.error('bizRequestAlerts failed', String(e))));
-      // §816 – מימוש בחנות בלי סכום, 30 דק' אחרי האימות → פוש לאוהד "כמה יצא?"
       // §816י – פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
       if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
         ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))
           .then((n) => { if (n) console.log('carouselHistory +', n); })
           .catch((e) => console.error('carousel snapshot failed', String(e))));
       }
-      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStoreAsks(env, t))
-        .then((r) => { if (r.checked) console.log('storeAsks', JSON.stringify(r)); })
-        .catch((e) => console.error('storeAsks failed', String(e))));
+      // §816יז – הפוש לאוהד "כמה יצא?" (runStoreAsks) הוסר: הסכום מגיע מהאינטגרציה, לא מהחנות ולא מהאוהד
     }
     // §517ב — העתק ציבורי של העסקים (bizPublic) + קודים לחברים (bizCodes). כשל כאן לא נוגע במיילים.
     // §649 – רק המאושרים; פעם בחצי שעה (ובהפעלה בלי זמן מתוזמן) השוואה מלאה מול ההעתקים.

@@ -106,7 +106,7 @@ async function statsFor(env, t, h, skip, d) {
   }
   if (h.store) {
     const rs = (await d.query(env, t, 'storeRedemptions', 'bizId', h.bizId, 2000)).map((r) => r.fields).filter((r) => r.benStart === h.start);
-    extra.store = { n: rs.length, sum: rs.reduce((a, r) => a + (r.amount || r.fanAmount || 0), 0), withSum: rs.filter((r) => r.amount || r.fanAmount).length };
+    extra.store = { n: rs.length };   // §816יז – בלי סכומים מהחנות/מהאוהד (מגיעים מהאינטגרציה)
   }
   const st = computeStats(h, events, skip, extra);
   await d.patch(env, t, `carouselStats/${cacheId}`, { json: JSON.stringify(st), at: new Date(now) });

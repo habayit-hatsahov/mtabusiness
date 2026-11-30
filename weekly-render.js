@@ -577,7 +577,7 @@
   }
   // ── §816 – קנייה בחנות בקוד אישי (ben.store): האוהד מקבל 4 ספרות מהוורקר (/store-code, 15 דק', לקנייה אחת),
   // מקריא לעובד, והעובד מזין בקישור של החנות (store-redeem.html). כאן: הצגת הקוד, בדיקה כל 4 שנ' אם אושר
-  // (/store-status), ואם החנות לא הזינה סכום – "כמה יצא?" (/store-fan-amount). המצב נשמר במכשיר לפי עסק+תקופה.
+  // (/store-status). §816יז – בלי סכום (לא מהחנות ולא מהאוהד; מגיע מהאינטגרציה). המצב נשמר במכשיר לפי עסק+תקופה.
   function storeSecHtml(b, ctx) {
     var s = b.store;
     var rows = (s.branches || []).map(function (br) {
@@ -598,7 +598,6 @@
   }
   function stSet(b, o) { try { o.start = b.start; localStorage.setItem(stKey(b), JSON.stringify(o)); } catch (e) {} }
   function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   function storeBtn(s, ctx, label) {
     return '<button type="button" class="wk-cp-btn"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.storeCode(1)"') + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'רגע…' : esc(label || s.btn || 'לקוד לקנייה בחנות')) + '</button>';
   }
@@ -610,16 +609,10 @@
     if (st.rid) {
       var r = store.res && store.res.rid === st.rid ? store.res : null;
       if (!r) { if (!store.fails || Date.now() - (store.lastTry || 0) > 5000) storeStatus(b); return '<div class="wk-cp-guest"><p>' + (store.fails > 1 ? 'לא הצלחנו לבדוק את הקנייה – מנסים שוב…' : 'רגע…') + '</p></div>'; }
-      if (Date.now() - (store.resAt || 0) > 60000) storeStatus(b);   // נפתח שוב אחרי זמן – אולי עברה חצי שעה / החנות הזינה
+      if (!r.branch && Date.now() - (store.resAt || 0) > 60000) storeStatus(b);   // העובד בוחר סניף אחרי האימות
       var head = '<div class="wk-st-ok"><b>✓ ההטבה אושרה ב' + esc(s.name || 'חנות') + '</b><span>' + esc(r.branch ? r.branch + ' · ' : '') + hm(r.at) + '</span>';
       var again = '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קנייה נוספת – קוד חדש</button>';
-      if (r.amount) return head + '<div class="wk-st-sum">נרשם בקופה: <b>' + money(r.amount) + '</b></div><p>תודה שקניתם מאוהדים 💛</p>' + again + err + '</div>';
-      if (r.fanAmount) return head + '<div class="wk-st-sum">רשמתם: <b>' + money(r.fanAmount) + '</b></div><p>תודה! זה עוזר לנו להביא עוד הטבות כאלה 💛</p>' + again + err + '</div>';
-      if (r.ask) return head + '<div class="wk-st-ask"><label for="wkStAmt">כמה יצא בסוף? (אחרי ההנחה)</label>' +
-        '<div class="wk-st-in"><input id="wkStAmt" type="number" inputmode="numeric" min="1" placeholder="0"><span>₪</span></div>' +
-        '<button type="button" class="wk-cp-btn" onclick="WK.storeFanAmount()"' + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'שומר…' : 'שמירה') + '</button>' +
-        '<p>רק כדי שנדע כמה ההטבה עזרה. לא מוצג לאף אחד.</p>' + err + '</div>' + again + '</div>';
-      return head + '<p>החנות מזינה עכשיו את הסכום. אם לא תזין – נשאל אתכם כאן בעוד חצי שעה.</p>' + again + err + '</div>';
+      return head + '<p>תודה שקניתם מאוהדים 💛</p>' + again + err + '</div>';
     }
     if (st.code && st.exp > now) {
       var left = Math.max(0, Math.round((st.exp - now) / 1000));
@@ -634,9 +627,7 @@
   }
   function storePaint() {
     var el = document.getElementById('wkStoreBox'); if (!el || !state.d || !state.d.ben || !state.d.ben.store) return;
-    var inp = document.getElementById('wkStAmt'), keep = inp && inp.value;
     el.innerHTML = storeBoxInner(state.d.ben, {});
-    if (keep) { var n = document.getElementById('wkStAmt'); if (n) n.value = keep; }
   }
   // POST לוורקר עם idToken של החבר – אותם שני מארחים כמו /benefit-shop, 8 שנ' לכל אחד
   function storeApi(path, body) {
@@ -684,17 +675,6 @@
   }
   var stPollAt = 0;
   function storePoll(b) { if (Date.now() - stPollAt > 4000) { stPollAt = Date.now(); storeStatus(b); } }
-  function storeFanAmount() {
-    var b = state.d && state.d.ben, st = b && stGet(b), i = document.getElementById('wkStAmt'), v = parseInt(i && i.value, 10);
-    if (!st || !st.rid) return;
-    if (!(v > 0)) { if (i) i.focus(); return; }
-    store.busy = true; store.err = ''; storePaint();
-    storeApi('/store-fan-amount', { rid: st.rid, amount: v }).then(function (j) {
-      store.busy = false;
-      if (j && j.ok) { track('ben', 'storeFanAmount'); store.res = null; } else store.err = 'לא נשמר – נסו שוב.';
-      storePaint();
-    }, function () { store.busy = false; store.err = 'אין חיבור כרגע – נסו שוב.'; storePaint(); });
-  }
   if (typeof window !== 'undefined') setInterval(function () {
     var el = document.getElementById('wkStoreBox'); if (!el || !state.d || !state.d.ben || !state.d.ben.store) return;
     var b = state.d.ben, st = stGet(b);
@@ -1515,7 +1495,7 @@
     mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,
     // §625 – הלב: likeKey() = מזהה העסק, setLike(key, count, mine) מ-home.html, onLike(fn) – fn(bizId) מבצע את הלחיצה
     coupon: couponReveal, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
-    storeCode: storeCode, storeFanAmount: storeFanAmount, storePaint: storePaint,   // §816
+    storeCode: storeCode, storePaint: storePaint,   // §816
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };

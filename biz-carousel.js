@@ -38,7 +38,7 @@
       add(s.shop, 'דפדפו במוצרים שלך בתוך ההטבה');
       add(s.instagram, 'נכנסו לאינסטגרם שלך');
       add(s.storeCode, 'לקחו קוד לקנייה בחנות');
-      if (s.store && s.store.n) r.push([s.store.n, 'מימשו בחנות בקוד אישי', s.store.sum ? fmt(s.store.sum) + ' ₪' : '']);
+      if (s.store && s.store.n) r.push([s.store.n, 'מימשו בחנות בקוד אישי', '']);
       add(s.card, 'נכנסו מההטבה לכרטיס שלך');
       add(s.hearts, 'פירגנו לך בלב 💛');
     } else {
@@ -56,7 +56,7 @@
     var rows = rowsOf(it).map(function (r) { return '<div class="bc-row"><span class="bc-n">' + fmt(r[0]) + '</span><span class="bc-l">' + esc(r[1]) + (r[2] ? '<span class="bc-pill">' + esc(r[2]) + '</span>' : '') + '</span></div>'; }).join('');
     var notes = [];
     if (ben && s.sales) notes.push('ההזמנות – מהאתר שלך, לפי הקוד ' + esc(it.code) + ' בתאריכי ההטבה.');
-    if (ben && s.store && s.store.n) notes.push('המימושים בחנות – לפי הקודים שהעובדים שלך אישרו בקישור, והסכומים שהוזנו.');
+    if (ben && s.store && s.store.n) notes.push('המימושים בחנות – לפי הקודים שהעובדים שלך אישרו בקישור.');
     notes.push('נספרים אוהדים שונים – כל אוהד פעם אחת, בלי הצוות ובלי אותך.' + (it.live ? ' מתעדכן כמה פעמים ביום.' : ''));
     return '<details class="bg-card"' + (i === 0 && it.live ? ' open' : '') + '><summary><span>' + title + '<small class="bc-sum">' + when + '</small></span></summary>' +
       '<div class="bg-body"><div class="bc-hero"><b>' + fmt(s.seen) + '</b><span>אוהדים ראו את ' + (ben ? 'ההטבה' : 'הסיפור') + ' שלך בראש דף הבית</span></div>' +
