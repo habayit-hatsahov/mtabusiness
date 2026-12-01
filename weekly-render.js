@@ -769,7 +769,7 @@
     var ex = '';
     if (sh.pct) {
       var p = shopList().filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
-      if (p && p.p) ex = '<span class="wk-shop-ex">לדוגמה: <s>' + p.p + ' ₪</s> ← <b>' + Math.round(p.p * (100 - sh.pct) / 100) + ' ₪</b> אחרי ה-' + sh.pct + '%</span>';
+      if (p && p.p) ex = '<span class="wk-shop-ex">לדוגמה: מוצר שמוצג כאן ב-' + p.p + ' ₪ - אחרי ה-' + sh.pct + '% משלמים <b>' + Math.round(p.p * (100 - sh.pct) / 100) + ' ₪</b></span>';   // §828ג (רמי) בלי מחיר מחוק – התבלבל עם המחיר המחוק בכרטיסי המוצרים
     }
     if (!sh.footTitle) return '<p class="wk-shop-ft">' + esc(sh.foot) + '</p>';
     return '<div class="wk-shop-note"><b>' + esc(sh.footTitle) + '</b>' + (sh.foot ? '<span>' + esc(sh.foot) + '</span>' : '') + ex + '</div>';

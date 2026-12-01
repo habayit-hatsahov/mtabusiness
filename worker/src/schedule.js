@@ -109,7 +109,7 @@ export const LARET_BEN = {
   "brandLogoH": 56,
   "slideHint": "ציוד ואביזרים לאופנועים",
   "titleBottom": true,
-  "slidePrice": "במקום 30% קבוע\nבאתר או בחנויות",
+  "slidePrice": "במקום 30% קבוע",
   "sizeExtra": "",
   "more": "לפרטים",
   "prices": [],
