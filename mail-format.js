@@ -55,9 +55,9 @@ export function applyVars(text, vars) {
 // ריבוע צהוב עם קוד הכניסה. אין ולא יכול להיות "כפתור העתקה" במייל — Gmail/Outlook מסירים
 // JavaScript לפני שהמייל מוצג. הקוד עצמו הוא הממשק: גופן גדול ומרווח, בלי שום דבר שמתחרה בו.
 // 🔴 §588 — צילום מ-walla (אור אמגר, 21.10): הריבוע הצהוב הוצג **ריק, וכל המייל שאחריו נעלם**.
-// הקוד ישב ב-<div> עם `direction:ltr;unicode-bidi:isolate` – ערך CSS חריג שמסנני-דואר לא תמיד
+// הקוד ישב ב-<div> עם `direction:ltr;unicode-bidi:isolate` - ערך CSS חריג שמסנני-דואר לא תמיד
 // מכירים. עכשיו: הקוד ישירות בתא, הכיוון כמאפיין `dir` (HTML רגיל שכל לקוח מכיר) ו-`bgcolor`
-// כגיבוי לרקע. ⚠️ לא להחזיר CSS כיווני לבלוקים של מייל – רק `dir`.
+// כגיבוי לרקע. ⚠️ לא להחזיר CSS כיווני לבלוקים של מייל - רק `dir`.
 export function codeBoxHtml(code) {
   return `
     <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:20px auto">
@@ -127,7 +127,7 @@ export function loginBlockHtml(vars) {
     // שלא אומרת לו כלום, ונוסח שמשתנה לפי ספק הוא בדיוק הפיצול שהמשתמש ביקש להימנע ממנו.
     return button
       + p('font-size:15px;line-height:1.6;color:#0A2A66',
-          'באפליקציה, במסך הכניסה, לחצו על <b>Google</b> או על <b>Apple</b> – לפי החשבון שאיתו נרשמתם – בלי קוד.<br>מאותו רגע האפליקציה זוכרת אתכם.')
+          'באפליקציה, במסך הכניסה, לחצו על <b>Google</b> או על <b>Apple</b> - לפי החשבון שאיתו נרשמתם - בלי קוד.<br>מאותו רגע האפליקציה זוכרת אתכם.')
       // ⚠️ משני בגודל ובמיקום — **לא בצבע**. אפור (#888) נדחה: "שיהיה לפחות בצבע שחור שיראו את זה".
       + (code ? p('font-size:14px;line-height:1.6;color:#16130a',
           `מעדיפים קוד? קוד הכניסה: <b dir="ltr" style="letter-spacing:2px;color:#000">${escapeHtml(code)}</b>, יחד עם מספר הטלפון שאיתו נרשמתם.`) : '');
@@ -176,7 +176,7 @@ export function footerHtml(bodyHtml) {
   const socialInBody = String(bodyHtml || '').includes('data-social-row');
   const personal = String(bodyHtml || '').includes('data-personal-letter');
   return (socialInBody || personal ? '' : socialRowHtml()) + `<div style="text-align:center;color:#999;font-size:11px;margin-top:20px;line-height:1.6">
-    אם המייל הזה נחת בתיקיית הספאם/קידומים, נשמח שתסמנו אותו כ"לא ספאם" – כך מיילים עתידיים יגיעו ישר לתיבה הראשית.<br>
+    אם המייל הזה נחת בתיקיית הספאם/קידומים, נשמח שתסמנו אותו כ"לא ספאם" - כך מיילים עתידיים יגיעו ישר לתיבה הראשית.<br>
     Yellow Zone · תל אביב, ישראל
   </div>`;
 }
@@ -336,7 +336,7 @@ export function richBodyHtml(bodyTemplate, vars, linkLabel, personal = false) {
 // המכתב השלם (בלי הפוטר — הוא נוסף ריכוזית ב-sendBrevoEmail, ובתצוגה המקדימה בנפרד).
 // lineHeight נשאר פרמטר ולא ערך-קבוע כדי לא לשנות בדרך-אגב את מרווח-השורות של המיילים
 // האוטומטיים הקיימים (רק השידור ההמוני משתמש ב-1.7 מאז ומתמיד).
-// §560 — personal: "מכתב אישי" – בלי לוגו, {link} כקישור טקסט ולא כפתור, ובלי שורת הרשתות בפוטר
+// §560 — personal: "מכתב אישי" - בלי לוגו, {link} כקישור טקסט ולא כפתור, ובלי שורת הרשתות בפוטר
 // (footerHtml מזהה את data-personal-letter). נשלח בשם "רמי מ-Yellow Zone" (ר' sendBroadcastEmail).
 export function renderMailHtml(body, vars, opts = {}) {
   const { linkLabel, lineHeight, padding = '24px', extraStyle = '', personal = false } = opts;

@@ -1,20 +1,20 @@
 // ══ §556 — "הורדות לפי מקור": משיכה יומית מהחנויות ל-Firestore (storeDownloads/{YYYY-MM-DD}) ══════════
 //
 // המקור בקישור (?src=) עובר לחנות (§553): אפל ct=<src>, גוגל referrer=utm_source=<src>. כאן אוספים חזרה
-// כמה **הורדות** הגיעו מכל מקור, לכל יום ולכל חנות. לא הרשמות – החנויות לא מוסרות מי הוריד (§553).
+// כמה **הורדות** הגיעו מכל מקור, לכל יום ולכל חנות. לא הרשמות - החנויות לא מוסרות מי הוריד (§553).
 //
-// 🍏 אפל – Analytics Reports API (§554): בקשת דוח ONGOING כבר קיימת (ASC_REPORT_REQUEST_ID). הדוח
+// 🍏 אפל - Analytics Reports API (§554): בקשת דוח ONGOING כבר קיימת (ASC_REPORT_REQUEST_ID). הדוח
 //    "App Downloads Detailed": מופעים יומיים → קטעים (TSV מכווץ) → שורות עם Date / Download Type / Campaign / Counts.
 //    נספרות רק "First-time download". Campaign ריק = בלי קישור שלנו (חיפוש / דפדוף / ישיר).
 //    המפתח: Sales and Reports, סוד ASC_API_KEY_P8. JWT ES256, עד 20 דקות.
-// 🤖 גוגל – הקובץ החודשי store_performance_<pkg>_<YYYYMM>_traffic_source.csv בדלי pubsite_prod_<dev>
+// 🤖 גוגל - הקובץ החודשי store_performance_<pkg>_<YYYYMM>_traffic_source.csv בדלי pubsite_prod_<dev>
 //    (UTF-16). עמודות (אומתו בקובץ האמיתי, §554): Date, Package name, Traffic source, Search term, UTM source,
 //    UTM campaign, Store listing acquisitions, Store listing visitors, Store listing conversion rate.
 //    ⚠️ "Store listing acquisitions" = התקנות דרך דף החנות, לא כל ההתקנות. חשבון השירות של הוורקר מוזמן
 //    ב-Play Console לקריאת דוחות בלבד.
 //
 // 🔑 המפתחות במפה: src נקי ([\w-], עד 40). "direct" = בלי קישור שלנו; "hidden" = החנות הסתירה (גוגל:
-//    UTM "Other" בהפניה חיצונית – מעט מדי לפרטיות). כל חנות כותבת רק את השדה שלה (ios / android),
+//    UTM "Other" בהפניה חיצונית - מעט מדי לפרטיות). כל חנות כותבת רק את השדה שלה (ios / android),
 //    כך שכשל באחת לא מוחק את השנייה. מצב אחרון לכל חנות: storeDownloads/_status.
 
 import { getGoogleAccessToken } from './jwt.js';
@@ -45,7 +45,7 @@ async function ascJwt(env) {
   const now = Math.floor(Date.now() / 1000);
   const u = b64urlStr(JSON.stringify({ alg: 'ES256', kid: env.ASC_KEY_ID, typ: 'JWT' })) + '.' +
     b64urlStr(JSON.stringify({ iss: env.ASC_ISSUER_ID, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' }));
-  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(u));   // r||s – בדיוק מה ש-JWT צריך
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(u));   // r||s - בדיוק מה ש-JWT צריך
   return u + '.' + b64url(sig);
 }
 async function ascGet(jwt, pathOrUrl) {
@@ -154,7 +154,7 @@ export async function runStoreDownloadsSync(env) {
       status[store] = { ok: false, at, error: String(e && e.message || e).slice(0, 300) };
     }
   }
-  // כל חנות בשדה משלה – כשל באחת לא דורס את "עודכן לאחרונה" של השנייה
+  // כל חנות בשדה משלה - כשל באחת לא דורס את "עודכן לאחרונה" של השנייה
   await firestorePatch(env, accessToken, 'storeDownloads/_status', status);
   return status;
 }

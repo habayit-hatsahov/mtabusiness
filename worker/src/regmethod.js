@@ -1,15 +1,15 @@
 // ══ §665 — "כבר נרשמת" שאומר איך ═══════════════════════════════════════════════════════════
 // עץ אורן (28.10): נרשם עם קוד מטופס העסק, פתח את האפליקציה, מילא את טופס האוהד, קיבל "כבר נרשמת"
-// בלי שום פרט – וניסה Apple פעמיים (כי דקה קודם השתמש ב-Apple בתוך הטופס). 9 דקות עד שמצא את הקוד.
+// בלי שום פרט - וניסה Apple פעמיים (כי דקה קודם השתמש ב-Apple בתוך הטופס). 9 דקות עד שמצא את הקוד.
 // /check-member-exists מחזיר עכשיו `how` = איך הוא נכנס: קוד / Google / Apple, המייל (מוסתר חלקית),
 // שם העסק אם הוא בעל עסק, ומצב הבקשה.
 // 🔑 הנתיב פתוח לכל אחד. לכן `how` מוחזר רק כשההתאמה חזקה: טלפון **וגם** מייל, או אחד מהם **וגם**
-//    שם פרטי + שם משפחה זהים. מי שמקליד טלפון של אחר בלי לדעת את שמו – מקבל רק את ה"כבר רשום" של היום.
+//    שם פרטי + שם משפחה זהים. מי שמקליד טלפון של אחר בלי לדעת את שמו - מקבל רק את ה"כבר רשום" של היום.
 import { normalizePhoneDigits } from './phone.js';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 
-// "da•••@gmail.com" – שתי אותיות ראשונות ושם הדומיין. כתובת קצרה מאוד – אות אחת.
+// "da•••@gmail.com" - שתי אותיות ראשונות ושם הדומיין. כתובת קצרה מאוד - אות אחת.
 export function maskEmail(email) {
   const e = String(email || '').trim();
   const at = e.lastIndexOf('@');
@@ -27,7 +27,7 @@ export function isStrongMatch(fields, { phone, email, firstName, lastName }) {
 }
 
 // הדרך שעובדת אצלו: הספק שאיתו נרשם, אם הוא מחובר לרשומה; אחרת ספק מחובר אחר; אחרת קוד.
-// (חבר מאושר תמיד מקבל קוד – גם מי שנרשם עם Google/Apple.)
+// (חבר מאושר תמיד מקבל קוד - גם מי שנרשם עם Google/Apple.)
 export function loginMethodOf(f) {
   const google = !!f.googleSub, apple = !!f.appleSub;
   if (f.signupMethod === 'apple' && apple) return 'apple';
@@ -48,7 +48,7 @@ export function describeRegistration(fields, bizName) {
     return out;
   }
   out.method = loginMethodOf(f);
-  // Apple – בלי מייל: כתובת-ממסר מוסתרת לא אומרת לו כלום, והכניסה היא לפי ה-Apple ID
+  // Apple - בלי מייל: כתובת-ממסר מוסתרת לא אומרת לו כלום, והכניסה היא לפי ה-Apple ID
   if (out.method === 'google') out.mail = maskEmail(f.googleEmail || f.email);
   else if (out.method === 'code') out.mail = maskEmail(f.email);
   return out;

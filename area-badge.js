@@ -59,11 +59,11 @@
   function set(n) {
     n = Math.max(0, n | 0);
     var cs = document.querySelectorAll('.yz-menu-count');
-    for (var i = 0; i < cs.length; i++) { cs[i].hidden = !n; cs[i].textContent = n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות'; }   // §785 – היה "חדש אחד" / "N חדשים"
+    for (var i = 0; i < cs.length; i++) { cs[i].hidden = !n; cs[i].textContent = n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות'; }   // §785 - היה "חדש אחד" / "N חדשים"
     var d = document.querySelector('.yz-hbg-dot'); if (d) d.hidden = !n;
     var b = document.querySelector('.yz-bell-n'); if (b) { b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }
     var bell = document.getElementById('yzBell');
-    if (bell) bell.setAttribute('aria-label', n ? 'עדכונים – ' + (n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות') : 'עדכונים');
+    if (bell) bell.setAttribute('aria-label', n ? 'עדכונים - ' + (n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות') : 'עדכונים');
   }
 
   async function load() {

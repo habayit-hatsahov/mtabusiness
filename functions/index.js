@@ -1,7 +1,7 @@
 // ── §374 — הכתובת השלישית: מתווך דק אצל גוגל ────────────────────────────────────────────
 //
 // **למה זה קיים.** §364 העביר את ה-API מ-`*.workers.dev` ל-`api.yellowzone.co.il` והשאיר את
-// הישנה כגיבוי. שתיהן על קלאודפלייר. שובל צרפתי (2.9, 10:31–10:32) נכשל בשתיהן באותה דקה —
+// הישנה כגיבוי. שתיהן על קלאודפלייר. שובל צרפתי (2.9, 10:31-10:32) נכשל בשתיהן באותה דקה —
 // שלוש שורות `loginFail` שכולן נשאו `fb`, כלומר הגיבוי פעל **וגם הוא נפל**. באותן שניות
 // בדיוק המכשיר שלו כתב את שורות-הכשל האלה ל-Firestore ונטען את האתר מ-GitHub Pages.
 //
@@ -93,7 +93,7 @@ exports.yzApiProxy = onRequest(
     const origin = req.get('origin');
     if (origin) headers['Origin'] = origin;
     // §519 — טוקן App Check חייב לעבור לוורקר, אחרת כל בקשה דרך נתיב-הגיבוי תיראה "בלי טוקן"
-    // (ואחרי האכיפה – תיחסם). זה בדיוק הנתיב של מי שקלאודפלייר חסום אצלו.
+    // (ואחרי האכיפה - תיחסם). זה בדיוק הנתיב של מי שקלאודפלייר חסום אצלו.
     const appCheck = req.get('x-firebase-appcheck');
     if (appCheck) headers['X-Firebase-AppCheck'] = appCheck;
 
@@ -128,7 +128,7 @@ exports.yzApiProxy = onRequest(
       }
     }
 
-    console.error('§374 proxy – כל כתובות הוורקר נכשלו', last);
+    console.error('§374 proxy - כל כתובות הוורקר נכשלו', last);
     res.status(502).json({ error: 'upstream_unreachable' });
   }
 );

@@ -1,14 +1,14 @@
 // ══ §517ב — העתק ציבורי של העסקים (bizPublic) + קודי הקופון לחברים בלבד (bizCodes) ══════════
-// 🔴 למה: מסמך עסק מאושר היה קריא לכל אחד בלי התחברות **במלואו** – טלפון ומייל של הבעלים (65/65),
+// 🔴 למה: מסמך עסק מאושר היה קריא לכל אחד בלי התחברות **במלואו** - טלפון ומייל של הבעלים (65/65),
 //    מספר מנוי (47/65), פרטי מושב ואימות, שדות מעקב מייל, וקודי הקופון שאמורים להיות לחברים בלבד.
-//    חוקי Firestore לא יכולים להסתיר שדות בתוך מסמך – רק מסמכים שלמים.
-// 🔑 הפתרון: `businesses/{id}` נשאר המסמך המלא (מנהל, בעלים, וורקר – בלי שינוי בקוד שלהם), ו**העתק**
+//    חוקי Firestore לא יכולים להסתיר שדות בתוך מסמך - רק מסמכים שלמים.
+// 🔑 הפתרון: `businesses/{id}` נשאר המסמך המלא (מנהל, בעלים, וורקר - בלי שינוי בקוד שלהם), ו**העתק**
 //    עם השדות הציבוריים בלבד נכתב כאן ל-`bizPublic/{id}`. הדפים הציבוריים (home/landing/welcome/open)
-//    קוראים רק אותו. הקודים – ל-`bizCodes/{id}`, שחוקי Firestore פותחים רק לחבר רשום.
+//    קוראים רק אותו. הקודים - ל-`bizCodes/{id}`, שחוקי Firestore פותחים רק לחבר רשום.
 // ⚠️ **רשימת-היתר, לא רשימת-חסימה:** שדה חדש שיתווסף למסמך העסק **לא** ייחשף עד שיתווסף כאן במפורש.
-// ⚠️ הערכים מועתקים **בטיפוס המקורי של Firestore** (timestamp נשאר timestamp) – בלי המרה.
+// ⚠️ הערכים מועתקים **בטיפוס המקורי של Firestore** (timestamp נשאר timestamp) - בלי המרה.
 // ⚠️ likedBy/clicks: home.html כותב אותם לשני המסמכים באותו batch (תגובה מיידית בלב); כאן הם מועתקים
-//    מהמסמך המלא – שניהם זהים. likesOverride מגיע לציבורי תוך דקה; תיקון clicks – רק בשינוי הבא (§649).
+//    מהמסמך המלא - שניהם זהים. likesOverride מגיע לציבורי תוך דקה; תיקון clicks - רק בשינוי הבא (§649).
 
 const BASE = (projectId) => `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
 
@@ -21,14 +21,14 @@ export const PUBLIC_FIELDS = [
   'approvedAt', 'isNew', 'newUntil', 'isFeatured', 'featuredUntil', 'sectionDeals', 'sectionTurn', 'sectionQueuePos',
   'exposurePriority', 'isSubscriber', 'ownerFirst',
   'clicks', 'likedBy', 'likesOverride', 'likesOverrideUntil',
-  'kosher',   // §643 – כשר/לא כשר (מנהל או הרשמה)
-  // §710 – "איך מקבלים את השירות": התשובה (toClient/atMine/remote – רק נותן שירות שנענה) ומיקום השורה בכרטיס
-  // שהמנהל קבע ידנית ('tags' / 'deal'; ריק = אוטומטי). serviceSetBy/serviceOwnerAckAt/serviceMsgAt – פנימיים, לא כאן.
+  'kosher',   // §643 - כשר/לא כשר (מנהל או הרשמה)
+  // §710 - "איך מקבלים את השירות": התשובה (toClient/atMine/remote - רק נותן שירות שנענה) ומיקום השורה בכרטיס
+  // שהמנהל קבע ידנית ('tags' / 'deal'; ריק = אוטומטי). serviceSetBy/serviceOwnerAckAt/serviceMsgAt - פנימיים, לא כאן.
   'serviceModes', 'servicePlace', 'serviceHide',
-  'branchGeo',   // §762ב – נקודה לכל סניף ({c,a,lat,lng,ap?}) למפה ול"לידי" – כותב: bizgeo.js (פעם בשעה)
+  'branchGeo',   // §762ב - נקודה לכל סניף ({c,a,lat,lng,ap?}) למפה ול"לידי" - כותב: bizgeo.js (פעם בשעה)
 ];
 
-// additionalDiscounts – בלי `code`; במקומו hasCode (home.html מחשב לפיו את אופני המימוש).
+// additionalDiscounts - בלי `code`; במקומו hasCode (home.html מחשב לפיו את אופני המימוש).
 function publicExtras(v) {
   const vals = (v && v.arrayValue && v.arrayValue.values) || [];
   return { arrayValue: { values: vals.map((x) => {
@@ -112,16 +112,16 @@ async function delDoc(env, accessToken, path) {
 // סנכרון: כותב רק מה שהשתנה, ומוחק העתקים של עסקים שכבר לא מאושרים/נמחקו.
 // ⚠️ **תקציב קריאות:** הפעלת וורקר מוגבלת ל-50 קריאות-משנה (כולל KV), והסריקה של המיילים רצה באותה
 //    הפעלה. נמדד 13.10: חתימה ב-KV לכל עסק (65 קריאות) תקעה את הסנכרון על 26 עסקים. לכן: **מפת
-//    חתימות אחת** (get+put יחיד), ו**עד MAX_WRITES כתיבות להפעלה** – השאר בדקה הבאה.
+//    חתימות אחת** (get+put יחיד), ו**עד MAX_WRITES כתיבות להפעלה** - השאר בדקה הבאה.
 const MAX_WRITES = 16;
 const HASH_KEY = 'bizpub:v2:hashes';
 
 // §649 — 💸 **עלות קריאות:** הריצה המלאה קראה כל דקה את כל businesses+bizPublic+bizCodes (148+93+9 נמדד
-//    28.10) = כ-360 אלף קריאות ביום, גם בלילה בלי אף משתמש – רוב הבסיס החודשי של Firestore.
+//    28.10) = כ-360 אלף קריאות ביום, גם בלילה בלי אף משתמש - רוב הבסיס החודשי של Firestore.
 //    לכן שני מסלולים:
 //    • **מהיר (כל 5 דקות מ-§738, היה כל דקה):** רק העסקים המאושרים (שאילתה אחת). מה שקיים בהעתק נלקח ממפת החתימות ב-KV
-//      במקום מרשימת bizPublic/bizCodes – `hashes[id]` = נכתב ל-bizPublic, `hashes['c:'+id]` = נכתב ל-bizCodes.
-//    • **מלא (כל 30 דק', `full`):** ההתנהגות הקודמת – משווה מול הרשימות עצמן ותופס העתק שנמחק ידנית,
+//      במקום מרשימת bizPublic/bizCodes - `hashes[id]` = נכתב ל-bizPublic, `hashes['c:'+id]` = נכתב ל-bizCodes.
+//    • **מלא (כל 30 דק', `full`):** ההתנהגות הקודמת - משווה מול הרשימות עצמן ותופס העתק שנמחק ידנית,
 //      bizCodes יתום, ומפה ישנה בלי מפתחות c:. ⚠️ עד הריצה המלאה הבאה מסלול מהיר לא ימחק bizCodes
 //      שאינו מסומן במפה (קוד שהוסר יישאר גלוי לחברים עד 30 דק').
 export async function syncBizPublic(env, accessToken, { force = false, full = true } = {}) {
@@ -153,7 +153,7 @@ export async function syncBizPublic(env, accessToken, { force = false, full = tr
     //    ⚠️ תיקון ידני של clicks ע"י מנהל יגיע להעתק רק בשינוי הבא בעסק (likesOverride כן בחתימה).
     const { clicks: _c, likedBy: _l, ...stable } = p;
     const h = await sha(JSON.stringify(canon(stable)) + '|' + JSON.stringify(canon(c)));
-    // ההעתק חסר (נמחק ידנית / ריצה ראשונה) – תמיד נכתב, גם כשהחתימה תואמת
+    // ההעתק חסר (נמחק ידנית / ריצה ראשונה) - תמיד נכתב, גם כשהחתימה תואמת
     const missing = !pubIds.has(id) || (!!c !== codeIds.has(id));
     if (!force && !missing && hashes[id] === h) continue;
     if (!budget()) { pending++; continue; }
@@ -164,7 +164,7 @@ export async function syncBizPublic(env, accessToken, { force = false, full = tr
     if (c) hashes['c:' + id] = 1; else delete hashes['c:' + id];
     wrote++;
   }
-  // ריצה מלאה מיישרת את סימוני c: למצב האמיתי (גם כשלא נכתב כלום) – מפה ישנה בלי c: מתמלאת כאן
+  // ריצה מלאה מיישרת את סימוני c: למצב האמיתי (גם כשלא נכתב כלום) - מפה ישנה בלי c: מתמלאת כאן
   if (full) {
     for (const id of approved.keys()) {
       if (!hashes[id]) continue;
@@ -194,7 +194,7 @@ export async function syncBizPublic(env, accessToken, { force = false, full = tr
 
 // ══ §519 — open.html דרך הוורקר (POST /public-biz-list) ═════════════════════════════════════════
 // open.html (טיזר לעסק למי שלא מחובר) קרא את bizPublic ב-REST ישיר בלי SDK. כשנאכוף App Check על
-// Firestore, REST בלי תעודה ייחסם – לכן אותה שאילתה בדיוק, דרך הוורקר, **באותו פורמט תשובה** (runQuery),
+// Firestore, REST בלי תעודה ייחסם - לכן אותה שאילתה בדיוק, דרך הוורקר, **באותו פורמט תשובה** (runQuery),
 // כך שקוד הפענוח בדף לא משתנה. רק השדות שהטיזר צריך (כולם ממילא ציבוריים ב-bizPublic). מטמון 5 דק'.
 const TEASER_FIELDS = ['name', 'tags', 'hasDiscount', 'discountText', 'coverPhoto', 'coverPhotoThumb',
   'coverPhotoPosition', 'coverPhotoZoom', 'coverPhotoBg'];

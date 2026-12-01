@@ -1,15 +1,15 @@
 // ══ §796 — עסקים אונליין: סריקת החנות באתר + פרטי האינטגרציה לספירת רכישות בקוד קופון ══════════════
 // רמי (22.11): "דף נפרד בדשבורד ניהול… אופציה בעסקים אונליין להזין את הקודים שהם נותנים לי לאינטגרציה.
 // כל עסק שיתן יוכל לעלות, אני יסמן לך מהדשבורד".
-// POST /admin-shops { idToken, action, bizId?, ... } – מנהל בלבד. admin-shops.html הוא הצרכן היחיד.
+// POST /admin-shops { idToken, action, bizId?, ... } - מנהל בלבד. admin-shops.html הוא הצרכן היחיד.
 //
 // שני אוספים חדשים, שניהם **בלי חוקים ב-firestore.rules = סגורים ללקוח** (רק הוורקר, דרך מפתח השירות):
-//   • onlineShops/{bizId} – מה שהסריקה מצאה (פלטפורמה, מוצרים, מבצעים) + הסימונים של רמי (שלב, הערה,
+//   • onlineShops/{bizId} - מה שהסריקה מצאה (פלטפורמה, מוצרים, מבצעים) + הסימונים של רמי (שלב, הערה,
 //     "מאושר לעלות") + מצב המפתח (פלטפורמה, 4 תווים אחרונים, בדיקה אחרונה). **אין בו סוד.**
-//   • shopKeys/{bizId} – הסוד עצמו (מפתח WooCommerce / טוקן Magento / Shopify). לא חוזר לדפדפן לעולם –
+//   • shopKeys/{bizId} - הסוד עצמו (מפתח WooCommerce / טוקן Magento / Shopify). לא חוזר לדפדפן לעולם -
 //     גם לא למנהל. הריפו פומבי, ולכן הסוד לא נכתב לשום קובץ.
-// ⚠️ הכתובת שאליה נשלח המפתח נגזרת מהאתר שרשום בעסק (בצד הוורקר), לא מהבקשה – כמו SITES ב-benefitsales.js.
-//    חריג: Shopify – כתובת ה-myshopify.com שבעל העסק נותן, ורק בתבנית הזאת.
+// ⚠️ הכתובת שאליה נשלח המפתח נגזרת מהאתר שרשום בעסק (בצד הוורקר), לא מהבקשה - כמו SITES ב-benefitsales.js.
+//    חריג: Shopify - כתובת ה-myshopify.com שבעל העסק נותן, ורק בתבנית הזאת.
 // מה נקרא מהחנויות: רק ספירות (מוצרים, מבצעים, כמה פעמים נוצל הקוד). בלי פרטי לקוחות.
 import { verifyAdminIdToken, getGoogleAccessToken } from './jwt.js';
 import { firestoreListDocs, firestoreGetDoc, firestorePatch, firestoreDeleteDoc, firestoreRunQuery } from './firestore.js';
@@ -96,8 +96,8 @@ async function scanSite(website) {
     out.platform = has('/product-page/') ? 'wixstore' : 'wix';
   } else if (has('konimbo')) out.platform = 'konimbo';
   else if (has('2all.co.il')) out.platform = '2all';
-  else if (has('eshopstoresframework')) out.platform = 'eshop';   // §796יח – מערכת ישראלית (Max Sport)
-  else if (/Firewall Alert|Access Denied|Attention Required/i.test(html.slice(0, 3000))) Object.assign(out, { platform: 'other', scanErr: 'האתר חוסם סריקה אוטומטית – לבחור מערכת ידנית' });
+  else if (has('eshopstoresframework')) out.platform = 'eshop';   // §796יח - מערכת ישראלית (Max Sport)
+  else if (/Firewall Alert|Access Denied|Attention Required/i.test(html.slice(0, 3000))) Object.assign(out, { platform: 'other', scanErr: 'האתר חוסם סריקה אוטומטית - לבחור מערכת ידנית' });
   else out.platform = 'other';
   if (out.products && out.onSale != null) out.allOnSale = out.onSale >= out.products * 0.9;
   return out;
@@ -110,7 +110,7 @@ async function testKey(k, code, env) {
     if (k.platform === 'woocommerce') {
       const H = { Authorization: 'Basic ' + btoa(k.creds.ck + ':' + k.creds.cs) };
       const any = await get(`${k.base}/wp-json/wc/v3/coupons?per_page=1`, Object.assign({ Accept: 'application/json' }, H));
-      if (any.status === 401 || any.status === 403) return { ok: false, err: 'המפתח לא מתקבל באתר (' + any.status + ') – לבדוק שההרשאה היא קריאה ושהקודים הועתקו במלואם', at };
+      if (any.status === 401 || any.status === 403) return { ok: false, err: 'המפתח לא מתקבל באתר (' + any.status + ') - לבדוק שההרשאה היא קריאה ושהקודים הועתקו במלואם', at };
       if (!any.ok) return { ok: false, err: 'האתר החזיר ' + any.status, at };
       if (!code) return { ok: true, keyOk: true, found: null, at };
       const { j } = await getJson(`${k.base}/wp-json/wc/v3/coupons?code=${encodeURIComponent(code.toLowerCase())}`, H);
@@ -122,7 +122,7 @@ async function testKey(k, code, env) {
       const H = { Authorization: 'Bearer ' + k.creds.token };
       const f = 'searchCriteria[filterGroups][0][filters][0][field]=code&searchCriteria[filterGroups][0][filters][0][value]=' + encodeURIComponent(code || '___') + '&searchCriteria[filterGroups][0][filters][0][conditionType]=eq';
       const r = await get(`${k.base}/rest/V1/coupons/search?${f}`, Object.assign({ Accept: 'application/json' }, H));
-      if (r.status === 401 || r.status === 403) return { ok: false, err: 'הטוקן לא מתקבל באתר (' + r.status + ') – צריך הרשאה ל-Marketing/Cart Price Rules', at };
+      if (r.status === 401 || r.status === 403) return { ok: false, err: 'הטוקן לא מתקבל באתר (' + r.status + ') - צריך הרשאה ל-Marketing/Cart Price Rules', at };
       if (!r.ok) return { ok: false, err: 'האתר החזיר ' + r.status, at };
       const j = await r.json(), c = j && j.items && j.items[0];
       if (!code) return { ok: true, keyOk: true, found: null, at };
@@ -134,7 +134,7 @@ async function testKey(k, code, env) {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
         body: new URLSearchParams({ grant_type: 'client_credentials', client_id: k.creds.clientId, client_secret: k.creds.clientSecret }), signal: AbortSignal.timeout(T),
       });
-      if (!tr.ok) return { ok: false, err: 'Shopify לא נתן טוקן (' + tr.status + ') – לבדוק שהאפליקציה מותקנת בחנות ושהפרטים נכונים', at };
+      if (!tr.ok) return { ok: false, err: 'Shopify לא נתן טוקן (' + tr.status + ') - לבדוק שהאפליקציה מותקנת בחנות ושהפרטים נכונים', at };
       const { access_token } = await tr.json();
       if (!code) return { ok: true, keyOk: true, found: null, at };
       const gq = await fetch(`https://${k.creds.shop}/admin/api/2025-10/graphql.json`, {
@@ -147,14 +147,14 @@ async function testKey(k, code, env) {
       const n = j.data && j.data.codeDiscountNodeByCode;
       return n ? { ok: true, keyOk: true, found: true, usage: +((n.codeDiscount || {}).asyncUsageCount) || 0, at } : { ok: true, keyOk: true, found: false, at };
     }
-    // §797 – Wix: מחובר דרך אפליקציית Yellow Zone (instanceId מה-webhook), לא מפתח שהוזן ידנית
+    // §797 - Wix: מחובר דרך אפליקציית Yellow Zone (instanceId מה-webhook), לא מפתח שהוזן ידנית
     if ((k.platform === 'wix' || k.platform === 'wixstore') && k.creds && k.creds.instanceId) return testWix(env, k, code);
-    return { ok: null, note: 'נשמר בלבד – לפלטפורמה הזאת עוד אין בדיקה אוטומטית', at };
+    return { ok: null, note: 'נשמר בלבד - לפלטפורמה הזאת עוד אין בדיקה אוטומטית', at };
   } catch (e) { return { ok: false, err: err(e), at }; }
 }
 
-// §821 – רמי: "אצל כולם שיהיה ככה תמיד סכום". testKey סופר רק שימושים; כאן – הזמנות בקוד, סכום, ורשימה (תאריך · סכום ·
-// שם החיוב בלבד, לשיוך לאוהד כמו ב-Glory). רק לטבלת המימושים במרכז הנתונים – לא נשמר ב-onlineShops.test.
+// §821 - רמי: "אצל כולם שיהיה ככה תמיד סכום". testKey סופר רק שימושים; כאן - הזמנות בקוד, סכום, ורשימה (תאריך · סכום ·
+// שם החיוב בלבד, לשיוך לאוהד כמו ב-Glory). רק לטבלת המימושים במרכז הנתונים - לא נשמר ב-onlineShops.test.
 // Wix כבר מחזיר sum מ-testWix. מחזיר { ok, orders, revenue, list } או { ok:false, err } (אז מוצג למה אין סכום).
 const num2 = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
 const BAD_ST = /refunded|cancel|failed|closed/i;
@@ -179,7 +179,7 @@ export async function couponSales(k, code, bizId) {
           const nm = {}; (Array.isArray(od) ? od : []).forEach(o => { const b = o.billing || {}; nm[o.id] = [b.first_name, b.last_name].filter(Boolean).join(' ').trim().slice(0, 60); });
           list.forEach(x => { x.customer = nm[x.id] || ''; });
         }
-      } catch (e) { /* רשימה ושמות לא חובה – הסיכום נשאר */ }
+      } catch (e) { /* רשימה ושמות לא חובה - הסיכום נשאר */ }
       list.forEach(x => { x.key = key(x.id); delete x.id; });
       return { ok: true, orders: num2(t.orders_count), revenue: num2(t.net_revenue), list };
     }
@@ -243,23 +243,23 @@ function parseCreds(platform, c) {
 
 // ══ §796ד/יב — "מה יש באתר" לכל עסק WooCommerce: לשוניות + מוצרים (רמי, 23.11) ═══════════════════════
 // עד 6 לשוניות קטגוריה, 12 מוצרים בכל אחת. (§796יב, רמי: "אל תחייב לשים מומלצים, שפשוט יהיה 6 קטגוריות"
-// + "הוא יכול לבחור בכל קטגוריה איזה מוצר ולא רק בראשונה?") – אין לשונית "מומלצים" נפרדת. שני מצבים:
-//   • auto – "הכי נמכרים" + 4 הקטגוריות שהכי מופיעות בין 100 הנמכרים + קטגוריית מבצעים/אאוטלט אם יש (אחרת 5).
-//   • manual – עד 6 הקטגוריות שבעל העסק בחר, בסדר שלו (shopCats).
-// בכל לשונית: המוצרים שנבחרו לה (tabPins[k], בסדר 1–12) ראשונים, ואחריהם הנמכרים ביותר עד 12.
+// + "הוא יכול לבחור בכל קטגוריה איזה מוצר ולא רק בראשונה?") - אין לשונית "מומלצים" נפרדת. שני מצבים:
+//   • auto - "הכי נמכרים" + 4 הקטגוריות שהכי מופיעות בין 100 הנמכרים + קטגוריית מבצעים/אאוטלט אם יש (אחרת 5).
+//   • manual - עד 6 הקטגוריות שבעל העסק בחר, בסדר שלו (shopCats).
+// בכל לשונית: המוצרים שנבחרו לה (tabPins[k], בסדר 1-12) ראשונים, ואחריהם הנמכרים ביותר עד 12.
 // מפתח לשונית: 'top' = הכי נמכרים, 'c<id>' = קטגוריה. מוצר שהוסר (hidden) לא מופיע באף לשונית, אלא אם נבחר במפורש.
 // "הכי נמכרים" = orderby=popularity של WooCommerce עצמו (מונה המכירות של כל מוצר, מתחילת הדרך).
 // מידע ציבורי (Store API, בלי מפתח). נשמר ב-KV לכל עסק, מתרענן כל 6 שעות ומתבטל בשמירת הגדרות.
 const SHOP_MAX = 12, TABS_MAX = 6, BIZSHOP_TTL = 6 * 3600 * 1000;
 const JUNK_CAT = /^(upsell|uncategorized|ללא קטגוריה|כללי|all|הכל|כל המוצרים)$/i;
-// (§797ג) היה /^(top|cd{1,12})$/ – בק-סלאש שנבלע ב-heredoc: tabPins של לשוניות קטגוריה נזרקו בשמירה. Shopify: מזהי collection של 12+ ספרות.
+// (§797ג) היה /^(top|cd{1,12})$/ - בק-סלאש שנבלע ב-heredoc: tabPins של לשוניות קטגוריה נזרקו בשמירה. Shopify: מזהי collection של 12+ ספרות.
 const TABKEY_RX = /^(top|c\d{1,15})$/;
-// §797ג – חנות שאפשר להציג: WooCommerce פתוחה, או Shopify (נסרקה כפתוחה, או סומנה ידנית כ-Shopify). platformManual גובר.
+// §797ג - חנות שאפשר להציג: WooCommerce פתוחה, או Shopify (נסרקה כפתוחה, או סומנה ידנית כ-Shopify). platformManual גובר.
 const platOf = f => (f && (f.platformManual || f.platform)) || '';
-// §804 – חיבור במייל: חנות בלי API (למשל Wix בלי האפליקציה) מפנה את התראת ההזמנה בקוד ל-<mailKey>@in.yellowzone.co.il
+// §804 - חיבור במייל: חנות בלי API (למשל Wix בלי האפליקציה) מפנה את התראת ההזמנה בקוד ל-<mailKey>@in.yellowzone.co.il
 const mailOk = f => !!(f && f.connMode === 'mail' && f.mailKey);
 const linkOk = f => shopOk(f) || mailOk(f);
-const isWix = f => /^wix/.test(platOf(f));   // §811 – 'wix' / 'wixstore' (הסריקה) – קטלוג מדפים ציבוריים
+const isWix = f => /^wix/.test(platOf(f));   // §811 - 'wix' / 'wixstore' (הסריקה) - קטלוג מדפים ציבוריים
 const shopOk = f => !!(f && f.base && ((platOf(f) === 'woocommerce' && f.open) || (platOf(f) === 'shopify' && (f.open || f.platformManual === 'shopify')) || (isWix(f) && f.isShop !== false)));
 const sapi = (base, q) => getJson(`${base}/wp-json/wc/store/v1/${q}`).then(x => x.j);
 const prodOut = p => {
@@ -267,7 +267,7 @@ const prodOut = p => {
   return { id: p.id, n: dec(p.name), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: (p.images && p.images[0] && (p.images[0].thumbnail || p.images[0].src)) || '', url: p.permalink };
 };
 const usable = p => p && p.is_in_stock !== false && p.images && p.images[0];
-// מוצרים שנבחרו ללשוניות. תאימות: pinned הישן (רשימה אחת, §796ד–יא) = הבחירה של הלשונית הראשונה.
+// מוצרים שנבחרו ללשוניות. תאימות: pinned הישן (רשימה אחת, §796ד-יא) = הבחירה של הלשונית הראשונה.
 function tabPinsOf(shop, firstKey) {
   const tp = Object.assign({}, shop.tabPins || {});
   if (!shop.tabPins && (shop.pinned || []).length && firstKey) tp[firstKey] = shop.pinned;
@@ -287,12 +287,12 @@ export async function buildBizShop(shop) {
   const total = shop.products || 0;
   const cat = id => cats.find(c => c.id === id);
   const plan = [];   // { k, t, cat?, sale?, url, count }
-  // §814 – hideCats: קטגוריות שרמי הסתיר (למשל "כל רחבי הארץ" בהר המתנות – קטגוריית משלוח, לא מוצרים). לא עולות כלשונית בשום מצב.
+  // §814 - hideCats: קטגוריות שרמי הסתיר (למשל "כל רחבי הארץ" בהר המתנות - קטגוריית משלוח, לא מוצרים). לא עולות כלשונית בשום מצב.
   const hideC = new Set((shop.hideCats || []).map(Number).filter(Number.isFinite));
   if (!auto) {
     for (const x of shop.shopCats) {
       if (plan.length >= TABS_MAX) break;
-      if (x.id === TOP_ID) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base, count: total }); continue; }   // §826 – "הכי נמכרים" כבחירה
+      if (x.id === TOP_ID) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base, count: total }); continue; }   // §826 - "הכי נמכרים" כבחירה
       const c = cat(x.id); if (c && !hideC.has(c.id)) plan.push({ k: 'c' + c.id, t: dec(c.name), cat: c, url: c.permalink || base, count: c.count, sale: SALE_RX.test(dec(c.name)) });
     }
   } else {
@@ -312,7 +312,7 @@ export async function buildBizShop(shop) {
   const pinsFor = k => (tp[k] || []).map(x => x.id).filter(Number.isFinite).slice(0, SHOP_MAX);
   const allPinned = [...new Set(plan.flatMap(x => pinsFor(x.k)))];
   const hide = new Set((shop.hidden || []).map(x => x.id).filter(Number.isFinite));
-  // במקביל (ברצף זה לקח ~15 שנ' מול האתרים – נמדד 23.11): המוצרים שנבחרו (בקשה אחת) + כל קטגוריה
+  // במקביל (ברצף זה לקח ~15 שנ' מול האתרים - נמדד 23.11): המוצרים שנבחרו (בקשה אחת) + כל קטגוריה
   const [pinR, ...lists] = await Promise.all([
     allPinned.length ? sapi(base, `products?include=${allPinned.slice(0, 100).join(',')}&per_page=${Math.min(100, allPinned.length)}`).catch(() => []) : null,
     ...plan.map(x => x.cat ? sapi(base, `products?per_page=30&orderby=popularity&order=desc&category=${x.cat.id}`).catch(() => []) : Promise.resolve(topR || [])),
@@ -329,14 +329,14 @@ export async function buildBizShop(shop) {
   const deal = tabs.find(t => t.sale);
   return { base, total, mode: auto ? 'auto' : 'manual', tabs, deal: deal ? { t: deal.t, count: deal.count } : null, at: new Date().toISOString() };
 }
-const bizShopKey = id => 'bizShop2:' + id;   // §796יב – מפתח חדש: התצוגות הישנות (עם לשונית "מומלצים") לא נקראות יותר
+const bizShopKey = id => 'bizShop2:' + id;   // §796יב - מפתח חדש: התצוגות הישנות (עם לשונית "מומלצים") לא נקראות יותר
 async function bizShopFresh(env, at, id, force) {
   if (!force) {
     const c = await env.RATE_LIMIT_KV.get(bizShopKey(id), 'json');
     if (c && c.body && Date.now() - c.t < BIZSHOP_TTL) return c.body;
   }
   let sd = await firestoreGetDoc(env, at, 'onlineShops/' + id);
-  // עסק שעוד לא נסרק (רמי לא הריץ "סריקת האתרים") – נסרק כאן פעם אחת, כדי שקישור הדוגמה לא ייצא ריק
+  // עסק שעוד לא נסרק (רמי לא הריץ "סריקת האתרים") - נסרק כאן פעם אחת, כדי שקישור הדוגמה לא ייצא ריק
   if (!sd) {
     const bd = await firestoreGetDoc(env, at, 'businesses/' + id);
     if (!bd || bd.fields.status !== 'approved' || !bd.fields.website) throw new Error('not_open_woo');
@@ -351,7 +351,7 @@ async function bizShopFresh(env, at, id, force) {
   await env.RATE_LIMIT_KV.put(bizShopKey(id), JSON.stringify({ t: Date.now(), body }));
   return body;
 }
-// GET /biz-shop?biz=<id> – ציבורי (אותו מידע שבאתר של העסק). ל-biz-shop-demo.html ובהמשך לכרטיס העסק.
+// GET /biz-shop?biz=<id> - ציבורי (אותו מידע שבאתר של העסק). ל-biz-shop-demo.html ובהמשך לכרטיס העסק.
 export async function handleBizShop(url, env) {
   const id = url.searchParams.get('biz') || '';
   const H = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' };
@@ -364,9 +364,9 @@ export async function handleBizShop(url, env) {
   }
 }
 
-// GET /biz-shop-list → { ids:[...] } – העסקים שרמי סימן "מאושר לעלות לכרטיס" (showProducts) ושיש להם חנות WooCommerce פתוחה.
+// GET /biz-shop-list → { ids:[...] } - העסקים שרמי סימן "מאושר לעלות לכרטיס" (showProducts) ושיש להם חנות WooCommerce פתוחה.
 // home.html קורא פעם אחת לטעינה, ורק לעסק ברשימה פונה ל-/biz-shop כשהכרטיס נפתח (לא בקשה על כל עסק).
-// Cache API של Cloudflare ל-10 דקות (בלי כתיבות KV – התקרה החינמית 1,000 ביום); סימון חדש עולה תוך ≤10 דק'.
+// Cache API של Cloudflare ל-10 דקות (בלי כתיבות KV - התקרה החינמית 1,000 ביום); סימון חדש עולה תוך ≤10 דק'.
 export async function handleBizShopList(request, env, ctx) {
   const H = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' };
   const cache = caches.default, key = new Request(new URL('/biz-shop-list', request.url).toString());
@@ -387,8 +387,8 @@ export async function handleBizShopList(request, env, ctx) {
 
 // ══ §796ו — קישור לבעל העסק: בוחר בעצמו אוטומטי / 5 קטגוריות + מוצרים ראשונים (רמי, 23.11) ══════════════
 // shop-setup.html?biz=<id>&k=<חתימה>. החתימה = HMAC-SHA256 של "<bizId>:<linkVer>" במפתח שנגזר מהמפתח הפרטי של
-// חשבון השירות (סוד קיים בוורקר – בלי סוד חדש). "קישור חדש" ב-admin מעלה את linkVer ← הקישור הקודם מפסיק לעבוד.
-// הקישור נותן רק את השדות האלה (shopMode / shopCats / tabPins / hidden) – לא מפתחות, לא שלב, לא אישור לעלות.
+// חשבון השירות (סוד קיים בוורקר - בלי סוד חדש). "קישור חדש" ב-admin מעלה את linkVer ← הקישור הקודם מפסיק לעבוד.
+// הקישור נותן רק את השדות האלה (shopMode / shopCats / tabPins / hidden) - לא מפתחות, לא שלב, לא אישור לעלות.
 let _linkKey = null;
 async function linkKey(env) {
   if (_linkKey) return _linkKey;
@@ -402,8 +402,8 @@ async function linkSig(env, bizId, ver) {
   return btoa(String.fromCharCode(...new Uint8Array(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 24);
 }
 const sameStr = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
-// §826 – רמי: "הכי נמכרים נעלם אם זה אופציה בחירה". במצב ידני "הכי נמכרים" היא אפשרות בחירה כמו קטגוריה: id 0
-// (מזהי קטגוריה תמיד > 0). 0 רק כשנשלח במפורש 0 – לא מ-id ריק/חסר (+'' === 0), שנזרק כמו קודם.
+// §826 - רמי: "הכי נמכרים נעלם אם זה אופציה בחירה". במצב ידני "הכי נמכרים" היא אפשרות בחירה כמו קטגוריה: id 0
+// (מזהי קטגוריה תמיד > 0). 0 רק כשנשלח במפורש 0 - לא מ-id ריק/חסר (+'' === 0), שנזרק כמו קודם.
 const TOP_ID = 0;
 const cleanCat = c => {
   const z = !!c && (c.id === 0 || c.id === '0'), id = z ? TOP_ID : Math.trunc(+(c && c.id));
@@ -445,12 +445,12 @@ async function siteSearch(base, q, plat) {
   const a = await sapi(base, 'products?per_page=12&search=' + encodeURIComponent(q));
   return (a || []).filter(usable).map(prodOut);
 }
-// התצוגה הנוכחית (מה-KV או בנייה) – לרשימת "המוצרים שבכרטיס עכשיו" בדף הבחירה
+// התצוגה הנוכחית (מה-KV או בנייה) - לרשימת "המוצרים שבכרטיס עכשיו" בדף הבחירה
 async function currentShop(env, at, id) {
   try { const j = JSON.parse(await bizShopFresh(env, at, id, false)); return { tabs: (j.tabs || []).map(t => ({ k: t.k, t: t.t, pinned: t.pinned || 0, products: t.products })) }; } catch (e) { return null; }
 }
-// §796יג – האם האתר מחובר לספירת הקופון: מפתח שנבדק ועבד, או סוד ותיק בוורקר (Glory, SITES ב-benefitsales.js)
-// §818 – רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול; הבחירה אוטומטית ותמיד יכול מהאזור האישי".
+// §796יג - האם האתר מחובר לספירת הקופון: מפתח שנבדק ועבד, או סוד ותיק בוורקר (Glory, SITES ב-benefitsales.js)
+// §818 - רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול; הבחירה אוטומטית ותמיד יכול מהאזור האישי".
 // חיבור שעבר בדיקה = עולה לכרטיס לבד (showProducts + stage live). לא דורס: עסק ש"לא מעוניין", או שסימון "מאושר לעלות" בוטל ידנית (false מפורש).
 const autoLive = (s, f) => { if (s.showProducts === false || s.stage === 'no' || s.showProducts === true) return; if (!shopOk(Object.assign({}, s, f))) return; f.showProducts = true; f.stage = 'live'; };
 function keyState(env, s) {
@@ -461,7 +461,7 @@ function keyState(env, s) {
   if (s.key && !s.key.partial && (!s.test || s.test.ok !== false)) return { connected: true, hint: s.key.hint, found: s.test ? s.test.found : null };
   return { connected: false, err: s.test && s.test.ok === false ? s.test.err : null };
 }
-// POST /shop-owner { biz, k, action: 'get' | 'search' | 'save', ... } – ציבורי, מאומת בחתימה בלבד
+// POST /shop-owner { biz, k, action: 'get' | 'search' | 'save', ... } - ציבורי, מאומת בחתימה בלבד
 export async function handleShopOwner(body, env) {
   const { biz, k, action } = body || {};
   if (typeof biz !== 'string' || !/^[A-Za-z0-9_-]{4,64}$/.test(biz) || typeof k !== 'string') return { error: 'bad_link' };
@@ -472,7 +472,7 @@ export async function handleShopOwner(body, env) {
   if (!linkOk(s)) return { error: 'not_open_woo' };
   const plat = platOf(s);
   try {
-    // §804 – מצב מייל: הדף מציג רק את הוראות ההפניה + כמה התראות כבר התקבלו (בלי לשוניות ומוצרים – אין קטלוג)
+    // §804 - מצב מייל: הדף מציג רק את הוראות ההפניה + כמה התראות כבר התקבלו (בלי לשוניות ומוצרים - אין קטלוג)
     if (!shopOk(s)) {
       if (action !== 'get') return { error: 'not_open_woo' };
       const bd = await firestoreGetDoc(env, at, 'businesses/' + biz);
@@ -485,23 +485,23 @@ export async function handleShopOwner(body, env) {
       const bd = await firestoreGetDoc(env, at, 'businesses/' + biz);
       const shop = await currentShop(env, at, biz);
       const first = shop && shop.tabs[0] && shop.tabs[0].k;
-      // §811 – חנות שמחוברת במייל וגם מציגה מוצרים (MUGS): שלב 1 בדף = הכתובת + סטטוס ההתראות, במקום מפתח
+      // §811 - חנות שמחוברת במייל וגם מציגה מוצרים (MUGS): שלב 1 בדף = הכתובת + סטטוס ההתראות, במקום מפתח
       let mail = null;
       if (mailOk(s)) { const ms = await firestoreRunQuery(env, at, 'couponMails', 'bizId', biz, 200).catch(() => []); mail = { addr: s.mailKey + '@' + MAIL_DOMAIN, mails: ms.length, withAmount: ms.filter(m => m.fields.amount != null).length, last: ms.map(m => m.fields.at).filter(Boolean).sort().pop() || null }; }
       return { ok: true, mail, key: keyState(env, s), code: (bd && bd.fields.discountCode) || '', name: (bd && bd.fields.name) || '', site: s.base, total: s.products || 0, mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: s.shopCats || [], tabPins: tabPinsOf(s, first), hidden: s.hidden || [], allCats: await siteCats(s.base, plat, s.products), shop, platform: plat };
     }
     if (action === 'search') return { ok: true, products: await siteSearch(s.base, body.q, plat) };
-    // §796יג – בעל העסק מחבר את האתר בעצמו (מפתח קריאה של WooCommerce): נבדק מיד, ורק אם עבד – נשמר כמחובר
+    // §796יג - בעל העסק מחבר את האתר בעצמו (מפתח קריאה של WooCommerce): נבדק מיד, ורק אם עבד - נשמר כמחובר
     if (action === 'saveKey') {
-      // §801 – רמי: "תנעל את האפשרות לגעת בקודים". אתר שכבר מחובר – החיבור לא מוחלף מהקישור (רק דרכנו, ב-admin-shops).
-      if (keyState(env, s).connected) return { error: 'האתר כבר מחובר. לשינוי החיבור – כתבו לנו 💛' };
-      const pc = parseCreds(plat, body.creds || {});   // §797ג – Shopify: myshopify + Client ID + Client secret
+      // §801 - רמי: "תנעל את האפשרות לגעת בקודים". אתר שכבר מחובר - החיבור לא מוחלף מהקישור (רק דרכנו, ב-admin-shops).
+      if (keyState(env, s).connected) return { error: 'האתר כבר מחובר. לשינוי החיבור - כתבו לנו 💛' };
+      const pc = parseCreds(plat, body.creds || {});   // §797ג - Shopify: myshopify + Client ID + Client secret
       if (pc.error) return { error: pc.error };
       if (pc.partial) return { error: 'צריך גם את ה-Client ID וגם את ה-Client secret' };
       const bd = await firestoreGetDoc(env, at, 'businesses/' + biz);
       const k = { platform: plat, base: s.base, creds: pc.creds, savedAt: new Date(), savedBy: 'owner-link' };
       const test = await testKey(k, (bd && bd.fields.discountCode) || '', env);
-      if (test.ok !== true) return { error: test.err || (plat === 'shopify' ? 'החיבור לא הצליח – בדקו את כתובת ה-myshopify ושהעתקתם את Client ID ו-Client secret במלואם' : 'החיבור לא הצליח – בדקו שהעתקתם את שני הקודים במלואם ושההרשאה היא "קריאה"') };
+      if (test.ok !== true) return { error: test.err || (plat === 'shopify' ? 'החיבור לא הצליח - בדקו את כתובת ה-myshopify ושהעתקתם את Client ID ו-Client secret במלואם' : 'החיבור לא הצליח - בדקו שהעתקתם את שני הקודים במלואם ושההרשאה היא "קריאה"') };
       await firestorePatch(env, at, 'shopKeys/' + biz, k);
       const f = { key: { platform: plat, hint: pc.hint, savedAt: new Date(), partial: false }, test, updatedAt: new Date(), updatedBy: 'owner-link' };
       if (!s.stage || s.stage === 'todo' || s.stage === 'sent') f.stage = 'got';
@@ -510,12 +510,12 @@ export async function handleShopOwner(body, env) {
       return { ok: true, key: { connected: true, hint: pc.hint, found: test.found } };
     }
     if (action === 'save') {
-      // (23.11) רמי: חיבור האתר הוא חובה בקישור – "זה מדרבן אותם"
-      if (!keyState(env, s).connected) return { error: 'קודם מחברים את האתר (שלב 1) – ואז שומרים' };
+      // (23.11) רמי: חיבור האתר הוא חובה בקישור - "זה מדרבן אותם"
+      if (!keyState(env, s).connected) return { error: 'קודם מחברים את האתר (שלב 1) - ואז שומרים' };
       const f = cleanShopFields(body);
       if (f.shopMode === 'manual' && !(f.shopCats || []).length) return { error: 'במצב ידני צריך לבחור לפחות קטגוריה אחת' };
       f.updatedAt = new Date(); f.updatedBy = 'owner-link'; f.ownerSetAt = new Date();
-      // §801/§802 – רמי: "לא רוצה לאשר, זו החלטה שלו – רק חשוב לי לדעת… אבל בשינויים מבעל העסק".
+      // §801/§802 - רמי: "לא רוצה לאשר, זו החלטה שלו - רק חשוב לי לדעת… אבל בשינויים מבעל העסק".
       // נכנס לתוקף מיד; על מסמך העסק נרשם shopOwnerChangeAt + תקציר → תגית "🛍️ שינה את 'מה יש באתר'" ליד השם במרכז הניהול.
       // (במקום המייל+פוש של §801.) כשל ברישום לא מפיל את השמירה.
       await firestorePatch(env, at, 'onlineShops/' + biz, f);
@@ -531,14 +531,14 @@ export async function handleShopOwner(body, env) {
   return { error: 'bad_action' };
 }
 
-// POST /biz-shop-link { accessToken } או { idToken, bizId } – מהאזור האישי של העסק (business-dashboard.html):
+// POST /biz-shop-link { accessToken } או { idToken, bizId } - מהאזור האישי של העסק (business-dashboard.html):
 // אותו אימות כמו /biz-weekly-stats, ומחזיר את הקישור החתום ל-shop-setup.html. רק לעסק שכבר "עלה לכרטיס" (showProducts).
 export async function handleBizShopLink(body, env, ownerBizId) {
   const bizId = await ownerBizId(body);
   if (!bizId) return { error: 'not_owner' };
   const at = await getGoogleAccessToken(env);
   let sd = await firestoreGetDoc(env, at, 'onlineShops/' + bizId);
-  // §796יב – עסק חדש (עוד לא נסרק): נסרק כאן, כדי שכל עסק עם חנות יקבל את הבחירה כבר אחרי ההרשמה, בלי פעולה של רמי
+  // §796יב - עסק חדש (עוד לא נסרק): נסרק כאן, כדי שכל עסק עם חנות יקבל את הבחירה כבר אחרי ההרשמה, בלי פעולה של רמי
   if (!sd) {
     const bd = await firestoreGetDoc(env, at, 'businesses/' + bizId);
     if (!bd || bd.fields.status !== 'approved' || !bd.fields.website) return { ok: true, shop: false };
@@ -571,18 +571,18 @@ export async function handleOnlineShops(body, env) {
   if (action === 'list') {
     const [bs, ss] = await Promise.all([firestoreListDocs(env, at, 'businesses'), firestoreListDocs(env, at, 'onlineShops')]);
     const shops = Object.fromEntries(ss.map(d => [d.id, d.fields]));
-    // עסק שכבר מחובר ב-benefitsales.js (סוד בוורקר, Glory) – מסומן legacyKey כדי שלא ייראה "בלי מפתח"
+    // עסק שכבר מחובר ב-benefitsales.js (סוד בוורקר, Glory) - מסומן legacyKey כדי שלא ייראה "בלי מפתח"
     const legacy = Object.values(SITES).filter(s => env[s.key] && env[s.secret]).map(s => new URL(s.base).hostname.replace(/^www\./, ''));
     const host = w => { const u = siteUrl(w); try { return u ? new URL(u).hostname.replace(/^www\./, '') : ''; } catch (e) { return ''; } };
-    // §796יח – גם עסקים שממתינים לאישור (רמי: "העסק שממתין מקס ספורט… תוסיף אותו לרשימה")
+    // §796יח - גם עסקים שממתינים לאישור (רמי: "העסק שממתין מקס ספורט… תוסיף אותו לרשימה")
     const rows = bs.filter(d => (d.fields.status === 'approved' || d.fields.status === 'pending') && String(d.fields.website || '').trim())
       .map(d => Object.assign(pickBiz(d.id, d.fields), { shop: shops[d.id] || null, legacyKey: legacy.includes(host(d.fields.website)) }));
-    // §796ח – הקישור לבעל העסק ליד כל חנות WooCommerce פתוחה (רמי: "את הלינק תוסיף לרשימה ליד כל עסק")
+    // §796ח - הקישור לבעל העסק ליד כל חנות WooCommerce פתוחה (רמי: "את הלינק תוסיף לרשימה ליד כל עסק")
     for (const r of rows) if (linkOk(r.shop)) r.setupUrl = await setupUrl(env, r.id, r.shop.linkVer || 1);
     return { ok: true, rows };
   }
-  // §804 – מרכז הנתונים: "מימושי קוד קופון" – שורה לכל חנות מחוברת (מפתח / אפליקציה / ותיק בוורקר / מייל).
-  // מפתח ואפליקציה – בדיקה חיה (testKey, כמו "בדיקה" ב-admin-shops); ותיק – benefitsales; מייל – סיכום couponMails.
+  // §804 - מרכז הנתונים: "מימושי קוד קופון" - שורה לכל חנות מחוברת (מפתח / אפליקציה / ותיק בוורקר / מייל).
+  // מפתח ואפליקציה - בדיקה חיה (testKey, כמו "בדיקה" ב-admin-shops); ותיק - benefitsales; מייל - סיכום couponMails.
   if (action === 'redemptions') {
     const [bs, ss, mails] = await Promise.all([firestoreListDocs(env, at, 'businesses'), firestoreListDocs(env, at, 'onlineShops'), firestoreListDocs(env, at, 'couponMails').catch(() => [])]);
     const bizF = Object.fromEntries(bs.map(d => [d.id, d.fields]));
@@ -592,7 +592,7 @@ export async function handleOnlineShops(body, env) {
       const r = { id: d.id, name: b.name || '', platform: platOf(f) || '', code, conn: ks.mail ? 'mail' : ks.legacy ? 'key' : platOf(f) === 'wix' || platOf(f) === 'wixstore' ? 'app' : 'key', orders: null, revenue: null, last: null, err: '' };
       try {
         if (ks.mail) {
-          // §807 – אותה הזמנה (מספר הזמנה) שהגיעה פעמיים = מימוש אחד; תאריך = תאריך ההזמנה מההתראה, אחרת רגע ההגעה
+          // §807 - אותה הזמנה (מספר הזמנה) שהגיעה פעמיים = מימוש אחד; תאריך = תאריך ההזמנה מההתראה, אחרת רגע ההגעה
           const seen = new Set(), m = mails.filter(x => x.fields.bizId === d.id).filter(x => { const no = x.fields.orderNo; if (!no) return true; if (seen.has(no)) return false; seen.add(no); return true; })
             .map(x => ({ id: x.id, fields: Object.assign({}, x.fields, { at: x.fields.orderAt || x.fields.at }) }));
           r.orders = m.length; r.revenue = m.reduce((s2, x) => s2 + (Number(x.fields.amount) || 0), 0);
@@ -609,7 +609,7 @@ export async function handleOnlineShops(body, env) {
           const t = kd ? await testKey(kd.fields, code, env) : null;
           if (t && t.ok) {
             r.orders = t.usage ?? null; r.revenue = t.sum ?? null; if (t.found === false) r.err = 'הקוד לא נמצא באתר'; await firestorePatch(env, at, 'onlineShops/' + d.id, { test: t });
-            // §821 – סכום לכולם: הבדיקה לא החזירה סכום (Woo / Magento / Shopify) → קריאת ההזמנות בקוד
+            // §821 - סכום לכולם: הבדיקה לא החזירה סכום (Woo / Magento / Shopify) → קריאת ההזמנות בקוד
             if (r.revenue == null && code) {
               const sl = await couponSales(kd.fields, code, d.id);
               if (sl.ok) { r.revenue = sl.revenue; r.list = sl.list; if (sl.orders > (r.orders || 0)) r.orders = sl.orders; }
@@ -623,7 +623,7 @@ export async function handleOnlineShops(body, env) {
       return r;
     }));
     rows.sort((x, y) => (y.orders || 0) - (x.orders || 0));
-    // §808 – רמי: "חשוב לי לדעת מי היוזרים שלי שרוכשים". שם הלקוח (רק כשבעל העסק שולח אותו) ↔ שם פרטי + משפחה של חבר.
+    // §808 - רמי: "חשוב לי לדעת מי היוזרים שלי שרוכשים". שם הלקוח (רק כשבעל העסק שולח אותו) ↔ שם פרטי + משפחה של חבר.
     // התאמה מדויקת אחרי נרמול (רווחים, גרשיים, אותיות קטנות), גם בסדר הפוך. כמה חברים באותו שם = "כמה אפשרויות", לא מנחשים.
     if (rows.some(r => (r.list || []).some(x => x.customer))) {
       const mem = await firestoreListDocs(env, at, 'members', 20000).catch(() => []);
@@ -641,18 +641,18 @@ export async function handleOnlineShops(body, env) {
         x.member = uniq.length === 1 ? uniq[0] : uniq.length > 1 ? { many: uniq.length } : null;
       }
     }
-    // §812 – שיוך שאושר ידנית (רמי: "לאחר שאנחנו מאשרים שזה הוא… אופציה להחליף… לבחור מישהו אחר"): couponBuyers/{key}
+    // §812 - שיוך שאושר ידנית (רמי: "לאחר שאנחנו מאשרים שזה הוא… אופציה להחליף… לבחור מישהו אחר"): couponBuyers/{key}
     const buyers = await firestoreListDocs(env, at, 'couponBuyers').catch(() => []);
     const bmap = Object.fromEntries(buyers.map(d => [d.id, d.fields]));
     for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '' }; }
-    // §827 – רמי: "במידה ולא הצלחת לשייך לאוהד תן לנו את האוהד שפתח את ההטבה אם אתה מצליח לקשר" (מקרה גולפיט: הזמנה על
+    // §827 - רמי: "במידה ולא הצלחת לשייך לאוהד תן לנו את האוהד שפתח את ההטבה אם אתה מצליח לקשר" (מקרה גולפיט: הזמנה על
     // שם בן משפחה, 9 דק' אחרי שהאוהד פתח את ההטבה). רכישה בלי שיוך ובלי אוהד יחיד בשם → מי פתח את ההטבה של אותו עסק (benefitRedeem)
-    // עד 72 שעות לפני ההזמנה (ועד 15 דק' אחרי – שעון/התראה מאוחרת). הקרוב ביותר לפני ההזמנה = ההצעה; השאר = מספר. הצעה בלבד, לא שיוך.
+    // עד 72 שעות לפני ההזמנה (ועד 15 דק' אחרי - שעון/התראה מאוחרת). הקרוב ביותר לפני ההזמנה = ההצעה; השאר = מספר. הצעה בלבד, לא שיוך.
     const OPEN_BEFORE = 72 * 3600e3, OPEN_AFTER = 15 * 60e3;
     const todo = rows.filter(r => (r.list || []).some(x => x.key && x.at && !x.buyer && !(x.member && x.member.id)));
     if (todo.length) {
       const names = {};
-      // רק benefitRedeem – "פתח את ההטבה"
+      // רק benefitRedeem - "פתח את ההטבה"
       await Promise.all(todo.map(async r => {
         const raw = await firestoreRunQuery(env, at, 'events', 'bizId', r.id, 10000).catch(() => []);
         r._opens = raw.filter(e => e.fields.type === 'benefitRedeem' && e.fields.memberId).map(e => ({ m: e.fields.memberId, t: Date.parse(String(e.fields.createdAt || '')) })).filter(e => Number.isFinite(e.t));
@@ -672,7 +672,7 @@ export async function handleOnlineShops(body, env) {
     }
     return { ok: true, rows, unmatched: mails.filter(x => !x.fields.bizId).length };
   }
-  // §812 – שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
+  // §812 - שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
   if (action === 'setBuyer') {
     const key = String(body.key || '');
     if (!/^(m:[A-Za-z0-9]{10,40}|wc:[a-z0-9_-]{1,30}:\d{1,12}|k:[A-Za-z0-9]{10,40}:\d{1,15})$/.test(key)) return { error: 'bad_key' };
@@ -703,26 +703,26 @@ export async function handleOnlineShops(body, env) {
     if ('isShop' in body) f.isShop = body.isShop === true ? true : body.isShop === false ? false : null;
     if ('showProducts' in body) f.showProducts = body.showProducts === true;
     if ('note' in body) f.note = String(body.note || '').slice(0, 1000);
-    if ('platformManual' in body) f.platformManual = ['', 'woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].includes(body.platformManual) ? (body.platformManual || null) : null;   // §796יח – כשהסריקה לא מזהה
+    if ('platformManual' in body) f.platformManual = ['', 'woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].includes(body.platformManual) ? (body.platformManual || null) : null;   // §796יח - כשהסריקה לא מזהה
     if ('focus' in body) f.focus = body.focus === true;
-    // §804 – חיבור במייל + הכתובת האישית (<mailKey>@in.yellowzone.co.il). mailKey ייחודי – נבדק מול שאר החנויות.
+    // §804 - חיבור במייל + הכתובת האישית (<mailKey>@in.yellowzone.co.il). mailKey ייחודי - נבדק מול שאר החנויות.
     if ('connMode' in body) f.connMode = body.connMode === 'mail' ? 'mail' : null;
     if ('mailKey' in body) {
       const mk = String(body.mailKey || '').toLowerCase().trim();
       if (mk && !/^[a-z0-9][a-z0-9-]{1,30}$/.test(mk)) return { error: 'mailKey: אותיות אנגליות קטנות, ספרות ומקף' };
       if (mk) { const dup = await firestoreRunQuery(env, at, 'onlineShops', 'mailKey', mk, 2); if (dup.some(d => d.id !== bizId)) return { error: 'הכתובת תפוסה לעסק אחר' }; }
       f.mailKey = mk || null;
-    }   // §796טו – "📞 לטיפול" בראש הרשימה
-    // §796ד – מה מוצג בכרטיס: אוטומטי / 5 קטגוריות ידניות / מוצרים ראשונים
+    }   // §796טו - "📞 לטיפול" בראש הרשימה
+    // §796ד - מה מוצג בכרטיס: אוטומטי / 5 קטגוריות ידניות / מוצרים ראשונים
     if ('shopMode' in body) f.shopMode = body.shopMode === 'manual' ? 'manual' : 'auto';
     if ('shopCats' in body) f.shopCats = [].concat(body.shopCats || []).slice(0, TABS_MAX).map(cleanCat).filter(c => c.id >= 0);   // §826
     if ('pinned' in body) f.pinned = [].concat(body.pinned || []).slice(0, SHOP_MAX)
       .map(p => ({ id: Math.trunc(+p.id), n: String(p.n || '').slice(0, 120), img: String(p.img || '').slice(0, 400) })).filter(p => p.id > 0);
     if ('hidden' in body) f.hidden = cleanShopFields({ hidden: body.hidden }).hidden;
     if ('tabPins' in body) Object.assign(f, cleanShopFields({ tabPins: body.tabPins }));
-    if ('hideCats' in body) f.hideCats = [].concat(body.hideCats || []).map(x => Math.trunc(+x)).filter(x => x > 0).slice(0, 50);   // §814 – מנהל בלבד
+    if ('hideCats' in body) f.hideCats = [].concat(body.hideCats || []).map(x => Math.trunc(+x)).filter(x => x > 0).slice(0, 50);   // §814 - מנהל בלבד
     if (!Object.keys(f).length) return { error: 'nothing' };
-    if (f.connMode === 'mail' && f.mailKey && !('showProducts' in f)) { const cd = await firestoreGetDoc(env, at, path); if (cd) autoLive(cd.fields, f); }   // §818 – חיבור במייל = חיבור
+    if (f.connMode === 'mail' && f.mailKey && !('showProducts' in f)) { const cd = await firestoreGetDoc(env, at, path); if (cd) autoLive(cd.fields, f); }   // §818 - חיבור במייל = חיבור
     f.updatedAt = new Date(); f.updatedBy = by;
     await firestorePatch(env, at, path, f);
     if ('shopMode' in f || 'shopCats' in f || 'pinned' in f || 'hidden' in f || 'tabPins' in f || 'hideCats' in f) {
@@ -730,7 +730,7 @@ export async function handleOnlineShops(body, env) {
     }
     return { ok: true };
   }
-  // §802 – רמי: "בכרטיס של העסק במרכז הניהול – לראות את הלינק, האם הוא מחובר באינטגרציה ולאיזו מערכת"
+  // §802 - רמי: "בכרטיס של העסק במרכז הניהול - לראות את הלינק, האם הוא מחובר באינטגרציה ולאיזו מערכת"
   if (action === 'bizInfo') {
     const sd = await firestoreGetDoc(env, at, path);
     if (!sd) return { ok: true, scanned: false, website: !!String(biz.website || '').trim() };
@@ -773,7 +773,7 @@ export async function handleOnlineShops(body, env) {
     const base = (cur && cur.fields.base) || (siteUrl(biz.website) && new URL(siteUrl(biz.website)).origin);
     if (!base && platform !== 'shopify') return { error: 'קודם לסרוק את האתר' };
     const k = { platform, base, creds: p.creds, savedAt: new Date(), savedBy: by };
-    const test = p.partial ? { ok: null, note: 'נשמרה רק כתובת החנות – ממתין ל-Client ID ו-Client secret', at: new Date().toISOString() } : await testKey(k, biz.discountCode || '', env);
+    const test = p.partial ? { ok: null, note: 'נשמרה רק כתובת החנות - ממתין ל-Client ID ו-Client secret', at: new Date().toISOString() } : await testKey(k, biz.discountCode || '', env);
     await firestorePatch(env, at, 'shopKeys/' + bizId, k);
     const key = { platform, hint: p.hint, savedAt: new Date(), partial: !!p.partial };
     const f = { key, test, updatedAt: new Date(), updatedBy: by };

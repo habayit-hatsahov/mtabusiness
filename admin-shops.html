@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Yellow Zone – עסקים אונליין</title>
-<!-- §796 – עסקים עם חנות אונליין: מה יש באתר שלהם, מה צריך מהם, והזנת פרטי האינטגרציה לספירת רכישות בקוד קופון.
-     הכול דרך הוורקר (/admin-shops) – האוספים onlineShops/shopKeys סגורים ללקוח. הסוד לא חוזר לדפדפן. מנהל בלבד. -->
+<title>Yellow Zone - עסקים אונליין</title>
+<!-- §796 - עסקים עם חנות אונליין: מה יש באתר שלהם, מה צריך מהם, והזנת פרטי האינטגרציה לספירת רכישות בקוד קופון.
+     הכול דרך הוורקר (/admin-shops) - האוספים onlineShops/shopKeys סגורים ללקוח. הסוד לא חוזר לדפדפן. מנהל בלבד. -->
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -117,7 +117,7 @@ const HB_HOST_TIMEOUT_MS = 3500;
 const hbApiFetch = (path, opts) => {
   const tryHost = (i) => {
     const last = i + 1 >= HB_API_HOSTS.length, ac = new AbortController();
-    // הסריקה והבדיקה פונות לאתר של העסק ויכולות לקחת עד ~30 שנ'. הדד-ליין רק על "האם הכתובת עונה" – 3.5 שנ' עד לכותרות.
+    // הסריקה והבדיקה פונות לאתר של העסק ויכולות לקחת עד ~30 שנ'. הדד-ליין רק על "האם הכתובת עונה" - 3.5 שנ' עד לכותרות.
     const timer = last ? null : setTimeout(() => ac.abort(), HB_HOST_TIMEOUT_MS);
     return fetch(HB_API_HOSTS[i] + path, { ...opts, signal: ac.signal }).then(
       (res) => { if (timer) clearTimeout(timer); return res; },
@@ -132,19 +132,19 @@ const api = async (body) => {
 };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => n == null ? '–' : Number(n).toLocaleString('he-IL');
+const fmt = n => n == null ? '-' : Number(n).toLocaleString('he-IL');
 const $ = id => document.getElementById(id);
 const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
 
 const PLAT = { eshop: 'eShop (מערכת ישראלית)', woocommerce: 'WooCommerce', shopify: 'Shopify', magento: 'Magento', wixstore: 'Wix (חנות)', wix: 'Wix', konimbo: 'קונימבו', '2all': '2All', wordpress: 'WordPress', social: 'רשת חברתית', other: 'אחר', down: 'לא נטען', none: 'אין כתובת' };
 const STAGES = [['todo', 'לא פנינו'], ['sent', 'נשלחה הודעה'], ['got', 'התקבלו פרטים'], ['live', 'עלה לכרטיס'], ['no', 'לא מעוניין']];
-const SHOP_PLATS = ['woocommerce', 'shopify', 'magento', 'wixstore', 'konimbo', '2all', 'eshop'];   // wix רגיל (אתר תדמית) – לא חנות, אלא אם נבחר ידנית
-// מה צריך מכל פלטפורמה – אותו טקסט בכותרת הקבוצה ובטופס
+const SHOP_PLATS = ['woocommerce', 'shopify', 'magento', 'wixstore', 'konimbo', '2all', 'eshop'];   // wix רגיל (אתר תדמית) - לא חנות, אלא אם נבחר ידנית
+// מה צריך מכל פלטפורמה - אותו טקסט בכותרת הקבוצה ובטופס
 const NEED = {
   woocommerce: 'מפתח קריאה: WooCommerce ← הגדרות ← מתקדם ← REST API ← הוספת מפתח, הרשאה "קריאה". שני קודים: ck_ ו-cs_.',
-  shopify: 'בעל העסק יוצר אפליקציה בחשבון ה-Shopify שלו (dev.shopify.com ← Create an app, ~10 דק׳): Scopes = read_discounts,read_orders ← Create app ← Release ← Installs ← Test app ← החנות ← Install, ושולח Client ID + Client secret (קוד אימות למייל כשמעתיקים) + כתובת ה-myshopify.com. (חייב להיות בחשבון שלו – אפליקציה בחשבון שלנו לא תקבל גישה לחנות שלו.)',
+  shopify: 'בעל העסק יוצר אפליקציה בחשבון ה-Shopify שלו (dev.shopify.com ← Create an app, ~10 דק׳): Scopes = read_discounts,read_orders ← Create app ← Release ← Installs ← Test app ← החנות ← Install, ושולח Client ID + Client secret (קוד אימות למייל כשמעתיקים) + כתובת ה-myshopify.com. (חייב להיות בחשבון שלו - אפליקציה בחשבון שלנו לא תקבל גישה לחנות שלו.)',
   magento: 'טוקן אינטגרציה: System ← Integrations ← Add New, הרשאה ל-Marketing (Cart Price Rules) ול-Sales, קריאה בלבד → Access Token. בדרך כלל אצל מי שבנה את האתר.',
-  other: 'Wix – בעל העסק מתקין את אפליקציית Yellow Zone מהקישור wix.to/n90asX2, והחיבור נרשם כאן לבד (אם כתובת האתר תואמת לעסק). אין מה להזין ידנית. קונימבו / 2All – לברר אם יש להם API. בינתיים נשמר כטקסט, בלי בדיקה.',
+  other: 'Wix - בעל העסק מתקין את אפליקציית Yellow Zone מהקישור wix.to/n90asX2, והחיבור נרשם כאן לבד (אם כתובת האתר תואמת לעסק). אין מה להזין ידנית. קונימבו / 2All - לברר אם יש להם API. בינתיים נשמר כטקסט, בלי בדיקה.',
 };
 const keyKind = p => (p === 'woocommerce' || p === 'shopify' || p === 'magento') ? p : 'other';
 
@@ -156,10 +156,10 @@ const MSG = {
 
 בשביל זה צריך מפתח קריאה בלבד (3 דקות):
 1. בניהול האתר: *WooCommerce ← הגדרות ← מתקדם ← REST API*
-2. *הוספת מפתח* – תיאור: Yellow Zone, הרשאה: *קריאה (Read)*
+2. *הוספת מפתח* - תיאור: Yellow Zone, הרשאה: *קריאה (Read)*
 3. לשלוח לי כאן את שני הקודים שמופיעים (Consumer key ו-Consumer secret)
 
-המפתח רק קורא – לא משנה שום דבר באתר. מההזמנות עם הקוד שלנו בלבד אנחנו רואים סכום, תאריך ושם הקונה – בלי טלפון, כתובת או מייל – ואפשר לבטל את המפתח בכל רגע מאותו מסך.
+המפתח רק קורא - לא משנה שום דבר באתר. מההזמנות עם הקוד שלנו בלבד אנחנו רואים סכום, תאריך ושם הקונה - בלי טלפון, כתובת או מייל - ואפשר לבטל את המפתח בכל רגע מאותו מסך.
 ושאלה אחת: הקוד {קוד} משמש רק את Yellow Zone? אם הוא מופיע גם במקומות אחרים, לא נדע מה הגיע מאיתנו.`,
   shopify: `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 אנחנו מעלים לכרטיס העסק באפליקציה את המוצרים והמבצעים מהאתר שלכם, ונוכל גם להראות לכם כמה רכישות נעשו עם קוד הקופון של Yellow Zone. ככה זה נראה אצל Glory Street: {דוגמה}
@@ -167,87 +167,87 @@ const MSG = {
 1. נכנסים ל-*dev.shopify.com* עם אותו חשבון של החנות
 2. לוחצים *Create an app*
 3. ב-*App name* כותבים Yellow Zone, ובשדה *Scopes* מדביקים בדיוק את זה: read_discounts,read_orders
-4. לוחצים *Create app* (למעלה), ובחלון שנפתח – *Release*
+4. לוחצים *Create app* (למעלה), ובחלון שנפתח - *Release*
 5. בדף האפליקציה, בכרטיס *Installs*, לוחצים *Test app* ← בוחרים את החנות שלכם ← *Install*
-(במסך ההתקנה Shopify כותב "View customer data" – זה הנוסח הקבוע של הרשאת ההזמנות. אנחנו קוראים רק ספירות וסכומים.)
-6. בכרטיס *Credentials* יש *Client ID* ו-*Client secret*. כשמעתיקים את ה-secret, Shopify שולח למייל שלכם קוד אימות בן 6 ספרות – מזינים אותו ואז אפשר להעתיק
+(במסך ההתקנה Shopify כותב "View customer data" - זה הנוסח הקבוע של הרשאת ההזמנות. אנחנו קוראים רק ספירות וסכומים.)
+6. בכרטיס *Credentials* יש *Client ID* ו-*Client secret*. כשמעתיקים את ה-secret, Shopify שולח למייל שלכם קוד אימות בן 6 ספרות - מזינים אותו ואז אפשר להעתיק
 7. שולחים לי כאן את ה-Client ID, ה-Client secret ואת כתובת החנות שמסתיימת ב-*myshopify.com* (מופיעה כשבוחרים את החנות בשלב 5)
 
 למה זה בטוח:
-🔒 האפליקציה נוצרת בחשבון שלכם ובשליטתכם, עם הרשאות קריאה בלבד – היא לא יכולה לשנות שום דבר בחנות (מוצרים, מחירים, הזמנות, הנחות) ולא נותנת כניסה לניהול, לסיסמאות או לכסף
+🔒 האפליקציה נוצרת בחשבון שלכם ובשליטתכם, עם הרשאות קריאה בלבד - היא לא יכולה לשנות שום דבר בחנות (מוצרים, מחירים, הזמנות, הנחות) ולא נותנת כניסה לניהול, לסיסמאות או לכסף
 🔒 אנחנו קוראים רק כמה פעמים השתמשו בקוד שלנו, וכמה הזמנות ובאיזה סכום. לא מושכים ולא שומרים שמות, טלפונים, כתובות או מיילים של לקוחות
 🔒 הפרטים נשמרים אצלנו במקום סגור, לא מוצגים ולא מועברים לאף אחד
-🔒 מסירים את האפליקציה מהחנות (Settings ← Apps) – והגישה נסגרת מיד
+🔒 מסירים את האפליקציה מהחנות (Settings ← Apps) - והגישה נסגרת מיד
 ושאלה: הקוד {קוד} משמש רק את Yellow Zone?`,
   other: `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 אנחנו מעלים לכרטיס העסק באפליקציה את המוצרים והמבצעים מהאתר שלכם, ונוכל גם להראות לכם כמה רכישות נעשו עם קוד הקופון של Yellow Zone. ככה זה נראה אצל Glory Street: {דוגמה}
-בשביל זה צריך גישת קריאה בלבד לאתר – בלי שום שינוי ובלי פרטי לקוחות. מי מטפל אצלכם באתר – אתם או חברה חיצונית? אשלח לו הוראות מדויקות.
+בשביל זה צריך גישת קריאה בלבד לאתר - בלי שום שינוי ובלי פרטי לקוחות. מי מטפל אצלכם באתר - אתם או חברה חיצונית? אשלח לו הוראות מדויקות.
 ושאלה: הקוד {קוד} משמש רק את Yellow Zone?`,
   group2: `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 אנחנו מעלים לכרטיס העסק באפליקציה את המוצרים והמבצעים מהאתר שלכם, כדי שהאוהדים יראו מה אתם מוכרים. ככה זה נראה אצל Glory Street: {דוגמה}
 ראיתי שיש לכם חנות אונליין, אבל ההטבה אצלנו היום רק בחנות הפיזית. מה דעתכם להוסיף קוד קופון לאתר, בלעדי ל-Yellow Zone? ככה אוהדים יקנו גם אונליין, ונוכל להראות לכם בדיוק כמה רכשו דרכנו.`,
 };
 MSG.magento = MSG.other;
-// §797 – Wix: בעל העסק מתקין את אפליקציית Yellow Zone מהקישור; החיבור נרשם לבד (webhook → onlineShops.key)
+// §797 - Wix: בעל העסק מתקין את אפליקציית Yellow Zone מהקישור; החיבור נרשם לבד (webhook → onlineShops.key)
 MSG.wix = `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 אנחנו מעלים לכרטיס העסק באפליקציה את המוצרים והמבצעים מהאתר שלכם, ונוכל גם להראות לכם כמה רכישות נעשו עם קוד הקופון של Yellow Zone. ככה זה נראה אצל Glory Street: {דוגמה}
 באתרי Wix זה בלחיצה אחת (דקה):
 1. נכנסים לקישור הזה מהחשבון של Wix שבו האתר: https://wix.to/n90asX2
 2. בוחרים את האתר של העסק ומאשרים את ההתקנה של Yellow Zone
-וזהו – החיבור נקלט אצלנו אוטומטית.
+וזהו - החיבור נקלט אצלנו אוטומטית.
 
 למה זה בטוח:
-🔒 את ההרשאות מאשרים במסך הרשמי של Wix, והן קריאה בלבד (הזמנות ומוצרים) – האפליקציה לא יכולה לשנות שום דבר באתר ולא נותנת כניסה לניהול, לסיסמאות או לכסף
+🔒 את ההרשאות מאשרים במסך הרשמי של Wix, והן קריאה בלבד (הזמנות ומוצרים) - האפליקציה לא יכולה לשנות שום דבר באתר ולא נותנת כניסה לניהול, לסיסמאות או לכסף
 🔒 אנחנו קוראים רק כמה הזמנות נעשו עם הקוד שלנו ובאיזה סכום. לא מושכים ולא שומרים שמות, טלפונים, כתובות או מיילים של לקוחות
 🔒 מה שמתקבל אצלנו נשמר במקום סגור, לא מוצג ולא מועבר לאף אחד
-🔒 מסירים את האפליקציה מהדשבורד של האתר (אפליקציות) – והגישה נסגרת מיד
+🔒 מסירים את האפליקציה מהדשבורד של האתר (אפליקציות) - והגישה נסגרת מיד
 ושאלה: הקוד {קוד} משמש רק את Yellow Zone?`;
 
-// §796יח – מערכת שנבחרה ידנית (platformManual) גוברת על מה שהסריקה מצאה
+// §796יח - מערכת שנבחרה ידנית (platformManual) גוברת על מה שהסריקה מצאה
 const normRow = r => { if (r.shop && r.shop.platformManual) { r.shop.platformScan = r.shop.platformScan || r.shop.platform; r.shop.platform = r.shop.platformManual; if (r.shop.isShop == null && r.shop.platformManual !== 'other') r.shop.isShop = true; } return r; };
-let ROWS = [], OPEN = {}, Q = '', F = { plat: '', code: '', state: '' };   // §796יד – סינון לפי מערכת / קוד / מצב
+let ROWS = [], OPEN = {}, Q = '', F = { plat: '', code: '', state: '' };   // §796יד - סינון לפי מערכת / קוד / מצב
 const shopOf = r => r.shop || {};
 const isShop = r => { const s = shopOf(r); if (s.isShop === true || s.isShop === false) return s.isShop; return SHOP_PLATS.includes(s.platform); };
 const codeOnline = r => !!r.code && r.redeem.includes('online');
-// §796טז – "לטיפול" נשאר עד שבעל העסק מילא את הקישור (ownerSetAt; השמירה בקישור מחייבת חיבור אתר). אין הוצאה ידנית.
-// §817 – רמי: "אני עדיין רואה את הפינס ואת הר המתנות וגלורי ברשימה" – מי שעלה לכרטיס יוצא מ"לטיפול" ומהקבוצות הרגילות לקבוצה מקופלת בתחתית.
+// §796טז - "לטיפול" נשאר עד שבעל העסק מילא את הקישור (ownerSetAt; השמירה בקישור מחייבת חיבור אתר). אין הוצאה ידנית.
+// §817 - רמי: "אני עדיין רואה את הפינס ואת הר המתנות וגלורי ברשימה" - מי שעלה לכרטיס יוצא מ"לטיפול" ומהקבוצות הרגילות לקבוצה מקופלת בתחתית.
 const inLive = r => !!shopOf(r).showProducts;
-// §818 – רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול". הטיפול נגמר בחיבור (מפתח שעבר בדיקה / חיבור במייל),
-// לא במילוי הקישור. חיבור שעבר בדיקה מעלה לכרטיס לבד (בוורקר, autoLive). "מחובר – לא עלה" = מחובר אבל אין מה להציג / הסימון בוטל ידנית.
+// §818 - רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול". הטיפול נגמר בחיבור (מפתח שעבר בדיקה / חיבור במייל),
+// לא במילוי הקישור. חיבור שעבר בדיקה מעלה לכרטיס לבד (בוורקר, autoLive). "מחובר - לא עלה" = מחובר אבל אין מה להציג / הסימון בוטל ידנית.
 const isConn = r => { const s = shopOf(r); return !!(r.legacyKey || (s.connMode === 'mail' && s.mailKey) || (s.key && !s.key.partial && !(s.test && s.test.ok === false))); };
 const inFocus = r => !!(shopOf(r).focus && !isConn(r) && !inLive(r));
 const inDone = r => isConn(r) && !inLive(r);
 const groupOf = r => !r.shop || !r.shop.scannedAt ? 'unscanned' : !isShop(r) ? 'rest' : codeOnline(r) ? 'g1' : 'g2';
 const hasKey = r => r.legacyKey || !!(shopOf(r).key);
 const waPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d.length >= 11 ? d : ''; };
-// §802 – רמי: "ההודעה צריכה להכיל את הלינק ולהגיד לו שיש לו את כל הפרטים הנדרשים בלינק, ולתת לו ביטחון".
-// כשיש לעסק קישור בחירה (WooCommerce/Shopify) – ההודעה קצרה ומפנה לקישור, שבו ההוראות + "למה זה בטוח". בלי קישור – הנוסח המלא.
+// §802 - רמי: "ההודעה צריכה להכיל את הלינק ולהגיד לו שיש לו את כל הפרטים הנדרשים בלינק, ולתת לו ביטחון".
+// כשיש לעסק קישור בחירה (WooCommerce/Shopify) - ההודעה קצרה ומפנה לקישור, שבו ההוראות + "למה זה בטוח". בלי קישור - הנוסח המלא.
 const MSG_LINK = `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 אנחנו מעלים לכרטיס העסק באפליקציה את המוצרים והמבצעים מהאתר שלכם, כדי שהאוהדים יראו מה אתם מוכרים עוד לפני שנכנסים. ככה זה נראה אצל Glory Street: {דוגמה}
 ובנוסף נוכל להראות לכם כמה רכישות נעשו באתר עם קוד הקופון של Yellow Zone, ובאיזה סכום.
 
-הכנתי לכם קישור אישי, ובו כל מה שצריך – צעד אחרי צעד:
+הכנתי לכם קישור אישי, ובו כל מה שצריך - צעד אחרי צעד:
 {קישור}
 בקישור: איך מחברים את האתר (כמה דקות), ואיך בוחרים בעצמכם אילו קטגוריות ומוצרים יופיעו בכרטיס.
 
-ולגבי הביטחון – גם זה מוסבר שם בפירוט:
-🔒 החיבור הוא לקריאה בלבד – אי אפשר לשנות דרכו שום דבר באתר: לא מוצרים, לא מחירים ולא הזמנות
+ולגבי הביטחון - גם זה מוסבר שם בפירוט:
+🔒 החיבור הוא לקריאה בלבד - אי אפשר לשנות דרכו שום דבר באתר: לא מוצרים, לא מחירים ולא הזמנות
 🔒 אנחנו רואים רק את ההזמנות עם הקוד שלנו: סכום, תאריך ושם הקונה (כדי לדעת אילו מהחברים שלנו קנו). לא טלפונים, לא כתובות ולא פרטי תשלום של הלקוחות שלכם
-🔒 השליטה אצלכם – מבטלים את החיבור בלחיצה, בכל רגע
+🔒 השליטה אצלכם - מבטלים את החיבור בלחיצה, בכל רגע
 ואחרי זה תמיד אפשר לחזור ולשנות את הבחירה מהאזור האישי של העסק באפליקציה.
 
 שאלה אחת: הקוד {קוד} משמש רק את Yellow Zone? אם הוא מופיע גם במקומות אחרים, לא נדע מה הגיע מאיתנו.
-וכמובן, אם משהו לא ברור – אני כאן, ואפשר לעשות את זה יחד בטלפון.`;
+וכמובן, אם משהו לא ברור - אני כאן, ואפשר לעשות את זה יחד בטלפון.`;
 const msgFor = (r, kind) => ((kind === 'woocommerce' || kind === 'shopify') && r.setupUrl ? MSG_LINK.split('{קישור}').join(r.setupUrl) : MSG[kind]).split('{שם}').join(r.owner ? r.owner.split(' ')[0] : r.name).split('{קוד}').join(r.code || '').split('{דוגמה}').join('https://yellowzone.co.il/biz-shop-demo.html');
 
 function facts(r) {
   const s = shopOf(r), out = [];
   if (s.products != null) out.push(`<b>${fmt(s.products)}${s.more ? '+' : ''}</b> מוצרים פתוחים לשליפה`);
-  if (s.onSale != null) out.push(s.allOnSale ? `<span class="pill warn">כל המוצרים מסומנים "במבצע" – מחיר מחוק קבוע, לא מבצע אמיתי</span>` : `<b>${fmt(s.onSale)}</b> במבצע`);
+  if (s.onSale != null) out.push(s.allOnSale ? `<span class="pill warn">כל המוצרים מסומנים "במבצע" - מחיר מחוק קבוע, לא מבצע אמיתי</span>` : `<b>${fmt(s.onSale)}</b> במבצע`);
   if (s.saleCats && s.saleCats.length) out.push('קטגוריות מבצע: ' + s.saleCats.map(c => `<b>${esc(c.n)}</b> (${fmt(c.c)})`).join(' · '));
   if (s.scanErr) out.push(`<span class="pill bad">${esc(s.scanErr)}</span>`);
   if (!s.open && SHOP_PLATS.includes(s.platform) && !s.scanErr) out.push('אי אפשר לשלוף מוצרים בלי בעל העסק');
-  out.push(r.code ? `קוד אצלנו: <b dir="ltr">${esc(r.code)}</b> · מימוש: ${esc(r.redeem.map(x => ({ online: 'באתר', physical: 'בחנות', sale: 'בהזמנה' }[x] || x)).join(', ') || '–')}` : 'אין קוד קופון אצלנו');
+  out.push(r.code ? `קוד אצלנו: <b dir="ltr">${esc(r.code)}</b> · מימוש: ${esc(r.redeem.map(x => ({ online: 'באתר', physical: 'בחנות', sale: 'בהזמנה' }[x] || x)).join(', ') || '-')}` : 'אין קוד קופון אצלנו');
   if (r.discountText) out.push('ההטבה: ' + esc(r.discountText));
   return out.join(' · ');
 }
@@ -255,7 +255,7 @@ function keyPill(r) {
   if (r.legacyKey) return '<span class="pill ok">🔑 מחובר (סוד בוורקר)</span>';
   const s = shopOf(r), k = s.key, t = s.test;
   if (!k) return '<span class="pill">🔑 אין פרטי אינטגרציה</span>';
-  if (k.partial) return `<span class="pill warn">🔑 חלקי – ${esc(k.hint)}</span>`;
+  if (k.partial) return `<span class="pill warn">🔑 חלקי - ${esc(k.hint)}</span>`;
   if (t && t.ok === true) return `<span class="pill ok">🔑 עובד${t.found === true ? ` · הקוד נוצל ${fmt(t.usage)} פעמים` : t.found === false ? ' · הקוד לא נמצא באתר' : ''}</span>`;
   if (t && t.ok === false) return `<span class="pill bad">🔑 לא עובד</span>`;
   return `<span class="pill">🔑 נשמר ${esc(k.hint)}</span>`;
@@ -263,7 +263,7 @@ function keyPill(r) {
 function testLine(t) {
   if (!t) return '';
   const when = t.at ? new Date(t.at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  if (t.ok === true) return `<div class="res ok">✔ המפתח עובד${t.found === true ? ` – הקוד נוצל <b>${fmt(t.usage)}</b> פעמים` : t.found === false ? ' – אבל הקוד שלנו לא נמצא באתר (לבדוק כתיב / שהקוד נוצר)' : ''} · ${when}</div>`;
+  if (t.ok === true) return `<div class="res ok">✔ המפתח עובד${t.found === true ? ` - הקוד נוצל <b>${fmt(t.usage)}</b> פעמים` : t.found === false ? ' - אבל הקוד שלנו לא נמצא באתר (לבדוק כתיב / שהקוד נוצר)' : ''} · ${when}</div>`;
   if (t.ok === false) return `<div class="res bad">✖ ${esc(t.err || 'נכשל')} · ${when}</div>`;
   return `<div class="res info">${esc(t.note || '')} · ${when}</div>`;
 }
@@ -277,8 +277,8 @@ function keyForm(r) {
     <div class="f"><label>Client secret</label><input class="ltr" id="csec_${id}" autocomplete="off" spellcheck="false"></div>`;
   else if (kind === 'magento') f = `<div class="f"><label>Access Token</label><input class="ltr" id="tok_${id}" autocomplete="off" spellcheck="false"></div>`;
   else f = `<div class="f"><label>הפרטים שבעל העסק נתן</label><textarea class="ltr" id="txt_${id}" rows="3" spellcheck="false"></textarea></div>`;
-  return `<h4>🔑 פרטי האינטגרציה – ${esc(PLAT[s.platform] || s.platform || '')}</h4>
-    <div class="hint">${esc(NEED[kind])}<br>הפרטים נשמרים בוורקר בלבד ולא מוצגים שוב – גם לא כאן. אחרי השמירה נבדק מיד שהם עובדים.</div>
+  return `<h4>🔑 פרטי האינטגרציה - ${esc(PLAT[s.platform] || s.platform || '')}</h4>
+    <div class="hint">${esc(NEED[kind])}<br>הפרטים נשמרים בוורקר בלבד ולא מוצגים שוב - גם לא כאן. אחרי השמירה נבדק מיד שהם עובדים.</div>
     ${f}
     <div class="r-ctl"><button class="pri" data-a="save" data-id="${id}">שמירה ובדיקה</button>
     ${s.key ? `<button data-a="test" data-id="${id}">בדיקה חוזרת</button><button class="del" data-a="delKey" data-id="${id}">מחיקת הפרטים</button>` : ''}</div>
@@ -303,7 +303,7 @@ function rowHtml(r, g) {
       <button class="wa" data-a="slwa" data-id="${id}"${ph ? '' : ' disabled title="אין מספר טלפון בעסק"'}>הודעה בוואטסאפ</button>
       <button data-a="slmsg" data-id="${id}">הנוסח</button>
     </div>
-    <div class="panel${o === 'slmsg' ? ' open' : ''}" id="pl_${id}"><h4>💬 הודעה לבעל העסק – בחירת מה יוצג בכרטיס</h4><textarea class="msg" id="slt_${id}">${esc(setupMsg(r))}</textarea>
+    <div class="panel${o === 'slmsg' ? ' open' : ''}" id="pl_${id}"><h4>💬 הודעה לבעל העסק - בחירת מה יוצג בכרטיס</h4><textarea class="msg" id="slt_${id}">${esc(setupMsg(r))}</textarea>
       <div class="r-ctl"><button class="wa" data-a="slwa" data-id="${id}"${ph ? '' : ' disabled'}>פתיחה בוואטסאפ</button><button data-a="slcopymsg" data-id="${id}">העתקת הנוסח</button></div></div>` : ''}
     <div class="r-ctl">
       <select data-a="stage" data-id="${id}">${STAGES.map(([v, l]) => `<option value="${v}"${v === stage ? ' selected' : ''}>${l}</option>`).join('')}</select>
@@ -312,7 +312,7 @@ function rowHtml(r, g) {
       ${g === 'g1' ? `<button data-a="key" data-id="${id}">🔑 הזנת פרטי אינטגרציה</button>` : ''}
       ${(s.platform === 'woocommerce' && s.open) || (s.platform === 'shopify' && (s.open || s.platformManual === 'shopify')) ? `<button data-a="shop" data-id="${id}">🛍️ מה מוצג בכרטיס${s.shopMode === 'manual' ? ' · ידני' : ''}${pinCount(s) ? ' · 📌' + pinCount(s) : ''}</button>
       <a class="btn" href="biz-shop-demo.html?biz=${id}" target="_blank" rel="noopener">👀 תצוגה</a>` : ''}
-      ${inFocus(r) ? '<span class="pill warn">📞 בטיפול – עד שיחבר את האתר</span>' : isConn(r) ? '' : `<button data-a="focus" data-id="${id}">📞 לטיפול</button>`}
+      ${inFocus(r) ? '<span class="pill warn">📞 בטיפול - עד שיחבר את האתר</span>' : isConn(r) ? '' : `<button data-a="focus" data-id="${id}">📞 לטיפול</button>`}
       <button data-a="note" data-id="${id}">📝 הערה${s.note ? ' •' : ''}</button>
       <button data-a="mailconn" data-id="${id}" title="חנות בלי חיבור API: ההתראה על הזמנה בקוד מגיעה לכתובת אישית שלנו (§804)">📧 ${s.connMode === 'mail' ? 'מחובר במייל · ' + esc(s.mailKey || '') : 'חיבור במייל'}</button>
       <select data-a="platman" data-id="${id}" title="מערכת (כשהסריקה לא מזהה)" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;background:#fff"><option value="">מערכת: לפי הסריקה</option>${['woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].map(v => `<option value="${v}"${s.platformManual === v ? ' selected' : ''}>${esc(PLAT[v] || v)}</option>`).join('')}</select>
@@ -320,10 +320,10 @@ function rowHtml(r, g) {
       <button data-a="notshop" data-id="${id}" title="להוציא מהרשימה">לא חנות</button>
     </div>
     <div class="panel${o === 'msg' ? ' open' : ''}" id="pm_${id}">
-      <h4>💬 נוסח לוואטסאפ${r.owner ? ' – ' + esc(r.owner) : ''}${r.phone ? ` · <span dir="ltr">${esc(r.phone)}</span>` : ''}</h4>
+      <h4>💬 נוסח לוואטסאפ${r.owner ? ' - ' + esc(r.owner) : ''}${r.phone ? ` · <span dir="ltr">${esc(r.phone)}</span>` : ''}</h4>
       <textarea class="msg" id="msg_${id}">${esc(msgFor(r, kind))}</textarea>
       <div class="r-ctl"><button class="wa" data-a="wa" data-id="${id}"${ph ? '' : ' disabled title="אין מספר טלפון בעסק"'}>פתיחה בוואטסאפ</button><button data-a="copy" data-id="${id}">העתקה</button>
-      <span style="font-size:12px;color:var(--muted)">הוואטסאפ נפתח אצלך – השליחה בלחיצה שלך. אחרי שליחה לסמן "נשלחה הודעה".</span></div>
+      <span style="font-size:12px;color:var(--muted)">הוואטסאפ נפתח אצלך - השליחה בלחיצה שלך. אחרי שליחה לסמן "נשלחה הודעה".</span></div>
     </div>
     <div class="panel${o === 'key' ? ' open' : ''}" id="pk_${id}">${g === 'g1' ? keyForm(r) : ''}</div>
     <div class="panel${o === 'shop' ? ' open' : ''}" id="ps_${id}">${o === 'shop' ? shopPanel(r) : ''}</div>
@@ -331,17 +331,17 @@ function rowHtml(r, g) {
       <div class="r-ctl"><button class="pri" data-a="saveNote" data-id="${id}">שמירה</button></div></div>
   </div>`;
 }
-// §796ח – נוסח ההודעה עם הקישור לבחירה (רמי: "שלכל בעל עסק יהיה לי הודעה לשלוח לו לזה")
+// §796ח - נוסח ההודעה עם הקישור לבחירה (רמי: "שלכל בעל עסק יהיה לי הודעה לשלוח לו לזה")
 const setupMsg = r => `היי ${r.owner ? r.owner.split(' ')[0] : r.name}, מדבר רמי מ-Yellow Zone 💛
-בכרטיס העסק שלכם באפליקציה יש עכשיו סקשן חדש – "מה יש באתר": המוצרים מהאתר שלכם, עם מחירים, ולחיצה מובילה ישר לדף המוצר אצלכם.
+בכרטיס העסק שלכם באפליקציה יש עכשיו סקשן חדש - "מה יש באתר": המוצרים מהאתר שלכם, עם מחירים, ולחיצה מובילה ישר לדף המוצר אצלכם.
 ככה זה נראה: https://yellowzone.co.il/biz-shop-demo.html?biz=${r.id}
 
-כאן אתם בוחרים מה יופיע – אוטומטי לפי הכי נמכרים, או 5 קטגוריות שאתם בוחרים, ואילו מוצרים יופיעו ראשונים (2 דקות):
+כאן אתם בוחרים מה יופיע - אוטומטי לפי הכי נמכרים, או 5 קטגוריות שאתם בוחרים, ואילו מוצרים יופיעו ראשונים (2 דקות):
 ${r.setupUrl}
 
-ותמיד אפשר לערוך את זה בעצמכם – באזור האישי של העסק באפליקציה יש כפתור "שינוי הקטגוריות והמוצרים", ושם מחליפים קטגוריות ומוצרים מתי שרוצים.`;
+ותמיד אפשר לערוך את זה בעצמכם - באזור האישי של העסק באפליקציה יש כפתור "שינוי הקטגוריות והמוצרים", ושם מחליפים קטגוריות ומוצרים מתי שרוצים.`;
 
-// ── §796ד – "מה מוצג בכרטיס": אוטומטי / 5 קטגוריות ידניות + עד 12 מוצרים ראשונים ──
+// ── §796ד - "מה מוצג בכרטיס": אוטומטי / 5 קטגוריות ידניות + עד 12 מוצרים ראשונים ──
 const SH = {};
 function shState(r) {
   if (!SH[r.id]) { const s = shopOf(r); SH[r.id] = { mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: (s.shopCats || []).slice(), pinned: (s.pinned || []).slice(), all: null, err: '', q: '', res: null, link: r.setupUrl || '' }; }
@@ -357,9 +357,9 @@ function shopPanel(r) {
   const catList = S.all == null ? '<div class="res info">טוען את הקטגוריות מהאתר…</div>'
     : S.all.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${S.all.map(c => { const n = S.cats.findIndex(x => x.id === c.id);
         return `<label class="pill${n >= 0 ? ' ok' : ''}" style="cursor:pointer;padding:5px 10px"><input type="checkbox" data-a="shcat" data-id="${id}" data-c="${c.id}" data-n="${esc(c.n)}"${n >= 0 ? ' checked' : ''} style="display:none">${n >= 0 ? `<b>${n + 1}.</b> ` : ''}${esc(c.n)} <span style="opacity:.6">(${fmt(c.c)})</span></label>`; }).join('')}</div>
-        <div class="hint">לחיצה מסמנת – הסדר כמו סדר הלחיצות (1 = הלשונית הראשונה). עד 6.</div>` : '<div class="res bad">לא נמצאו קטגוריות באתר</div>';
+        <div class="hint">לחיצה מסמנת - הסדר כמו סדר הלחיצות (1 = הלשונית הראשונה). עד 6.</div>` : '<div class="res bad">לא נמצאו קטגוריות באתר</div>';
   return `<h4>🛍️ מה מוצג בכרטיס העסק</h4>
-    <div class="hint">עד 6 לשוניות קטגוריה, 12 מוצרים בכל אחת (הנמכרים קודם, לפי מונה המכירות של WooCommerce). אוטומטי: "הכי נמכרים" + 4 הקטגוריות שהכי נמכרות + מבצעים/אאוטלט אם יש. ידני: עד 6 קטגוריות לבחירה. <b>המוצרים בכל לשונית</b> (📌 קבועים במקום 1–12, ✕ הסרה) – בקישור של בעל העסק, שנפתח גם לך.</div>
+    <div class="hint">עד 6 לשוניות קטגוריה, 12 מוצרים בכל אחת (הנמכרים קודם, לפי מונה המכירות של WooCommerce). אוטומטי: "הכי נמכרים" + 4 הקטגוריות שהכי נמכרות + מבצעים/אאוטלט אם יש. ידני: עד 6 קטגוריות לבחירה. <b>המוצרים בכל לשונית</b> (📌 קבועים במקום 1-12, ✕ הסרה) - בקישור של בעל העסק, שנפתח גם לך.</div>
     <div class="r-ctl" style="margin-top:0">
       <label class="chk${S.mode === 'auto' ? ' on' : ''}"><input type="radio" name="shm_${id}" data-a="shmode" data-id="${id}" value="auto"${S.mode === 'auto' ? ' checked' : ''}> אוטומטי</label>
       <label class="chk${S.mode === 'manual' ? ' on' : ''}"><input type="radio" name="shm_${id}" data-a="shmode" data-id="${id}" value="manual"${S.mode === 'manual' ? ' checked' : ''}> עד 6 קטגוריות לבחירה</label>
@@ -375,7 +375,7 @@ function shopPanel(r) {
       <span style="font-size:12px;color:var(--muted)">השמירה בונה מחדש את הכרטיס מיד (כמה שניות).</span></div>
     <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)">
       <b style="font-size:13px;color:var(--accent)">🔗 שבעל העסק יבחר בעצמו</b>
-      <div class="hint" style="margin:4px 0 6px">קישור אישי לבעל העסק: בוחר אוטומטי / 5 קטגוריות ומוצרים ראשונים – בלי כניסה. רק את זה, לא שום דבר אחר.${shopOf(r).ownerSetAt ? ` <b>בעל העסק עדכן לאחרונה: ${esc(new Date(shopOf(r).ownerSetAt).toLocaleDateString('he-IL'))}</b>` : ''}</div>
+      <div class="hint" style="margin:4px 0 6px">קישור אישי לבעל העסק: בוחר אוטומטי / 5 קטגוריות ומוצרים ראשונים - בלי כניסה. רק את זה, לא שום דבר אחר.${shopOf(r).ownerSetAt ? ` <b>בעל העסק עדכן לאחרונה: ${esc(new Date(shopOf(r).ownerSetAt).toLocaleDateString('he-IL'))}</b>` : ''}</div>
       ${S.link ? `<input class="ltr" readonly value="${esc(S.link)}" onclick="this.select()" style="margin-bottom:6px">` : ''}
       <div class="r-ctl" style="margin-top:0"><button data-a="olink" data-id="${id}">${S.link ? 'העתקה' : 'יצירת קישור'}</button>
       ${S.link ? `<button class="wa" data-a="olinkwa" data-id="${id}"${waPhone(r.phone) ? '' : ' disabled'}>שליחה בוואטסאפ</button><button class="del" data-a="olinknew" data-id="${id}" title="הקישור הקודם יפסיק לעבוד">קישור חדש</button>` : ''}</div>
@@ -400,8 +400,8 @@ function restRow(r) {
     ${s.scannedAt ? `<button data-a="isshop" data-id="${r.id}">זו חנות אונליין ›</button>` : ''}<button data-a="rescan" data-id="${r.id}">↻ סריקה</button></div></div>`;
 }
 const GROUPS = {
-  g1: { t: 'קבוצה 1 – יש קוד קופון שממומש באתר', why: 'כאן מתחילים. מהם צריך פרטי אינטגרציה (קריאה בלבד) – ואז יודעים כמה רכשו בקוד שלנו, והמוצרים והמבצעים יכולים לעלות לכרטיס.', needs: true },
-  g2: { t: 'קבוצה 2 – יש חנות אונליין, אבל ההטבה אצלנו לא בקוד באתר', why: 'אפשר כבר להציג את המוצרים (כשהשליפה פתוחה). כדי לספור רכישות צריך קודם שיוסיפו קוד קופון לאתר, בלעדי ל-Yellow Zone – ואז הם עוברים לקבוצה 1.' },
+  g1: { t: 'קבוצה 1 - יש קוד קופון שממומש באתר', why: 'כאן מתחילים. מהם צריך פרטי אינטגרציה (קריאה בלבד) - ואז יודעים כמה רכשו בקוד שלנו, והמוצרים והמבצעים יכולים לעלות לכרטיס.', needs: true },
+  g2: { t: 'קבוצה 2 - יש חנות אונליין, אבל ההטבה אצלנו לא בקוד באתר', why: 'אפשר כבר להציג את המוצרים (כשהשליפה פתוחה). כדי לספור רכישות צריך קודם שיוסיפו קוד קופון לאתר, בלעדי ל-Yellow Zone - ואז הם עוברים לקבוצה 1.' },
 };
 function platGroup(r) {
   const pl = shopOf(r).platform || '';
@@ -430,11 +430,11 @@ function render() {
   sortG(by.g1); sortG(by.g2);
   const all = { g1: ROWS.filter(r => groupOf(r) === 'g1'), g2: ROWS.filter(r => groupOf(r) === 'g2') };
   $('kpis').innerHTML = [[all.g1.length, 'קבוצה 1'], [all.g2.length, 'קבוצה 2'], [all.g1.filter(hasKey).length, 'עם פרטי אינטגרציה'],
-    [ROWS.filter(inFocus).length, 'לטיפול'], [ROWS.filter(inDone).length, 'מחובר – לא עלה'], [ROWS.filter(r => shopOf(r).showProducts).length, 'מאושרים לעלות'], [ROWS.filter(r => groupOf(r) === 'unscanned').length, 'לא נסרקו']]
+    [ROWS.filter(inFocus).length, 'לטיפול'], [ROWS.filter(inDone).length, 'מחובר - לא עלה'], [ROWS.filter(r => shopOf(r).showProducts).length, 'מאושרים לעלות'], [ROWS.filter(r => groupOf(r) === 'unscanned').length, 'לא נסרקו']]
     .map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
   let h = '';
-  if (focus.length) h += `<div class="grp" style="border-color:var(--cta);box-shadow:0 0 0 2px #FFE9A3"><div class="grp-h" style="background:#FFF8D6"><h2>📞 לטיפול <span class="cnt">${focus.length}</span></h2><div class="why">העסקים שסימנת לטיפול. כל עסק נשאר כאן <b>עד שהאתר מחובר</b> (פרטי אינטגרציה שעברו בדיקה, או חיבור במייל) – ואז עולה לכרטיס לבד ועובר ל"✅ עלו לכרטיס". הבחירה של הקטגוריות והמוצרים אוטומטית, ובעל העסק יכול לשנות אותה מתי שירצה מהאזור האישי.</div></div>${focus.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
-  if (done.length) h += `<div class="grp" style="border-color:#ABEFC6"><div class="grp-h" style="background:var(--green-bg)"><h2>🔑 מחובר – לא עלה לכרטיס <span class="cnt">${done.length}</span></h2><div class="why">האתר מחובר, אבל העסק לא עלה לכרטיס לבד: אין מוצרים שאפשר להציג (למשל חנות שמחוברת רק במייל), או שביטלת ידנית את <b>"מאושר לעלות לכרטיס"</b>. סימון התיבה מעלה אותו.</div></div>${done.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
+  if (focus.length) h += `<div class="grp" style="border-color:var(--cta);box-shadow:0 0 0 2px #FFE9A3"><div class="grp-h" style="background:#FFF8D6"><h2>📞 לטיפול <span class="cnt">${focus.length}</span></h2><div class="why">העסקים שסימנת לטיפול. כל עסק נשאר כאן <b>עד שהאתר מחובר</b> (פרטי אינטגרציה שעברו בדיקה, או חיבור במייל) - ואז עולה לכרטיס לבד ועובר ל"✅ עלו לכרטיס". הבחירה של הקטגוריות והמוצרים אוטומטית, ובעל העסק יכול לשנות אותה מתי שירצה מהאזור האישי.</div></div>${focus.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
+  if (done.length) h += `<div class="grp" style="border-color:#ABEFC6"><div class="grp-h" style="background:var(--green-bg)"><h2>🔑 מחובר - לא עלה לכרטיס <span class="cnt">${done.length}</span></h2><div class="why">האתר מחובר, אבל העסק לא עלה לכרטיס לבד: אין מוצרים שאפשר להציג (למשל חנות שמחוברת רק במייל), או שביטלת ידנית את <b>"מאושר לעלות לכרטיס"</b>. סימון התיבה מעלה אותו.</div></div>${done.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</div>`;
   if (by.unscanned.length) h += `<div class="grp"><div class="grp-h"><h2>לא נסרקו עדיין <span class="cnt">${by.unscanned.length}</span></h2><div class="why">לחיצה על "סריקת האתרים" למעלה בודקת כל אתר: איזו פלטפורמה, כמה מוצרים, כמה במבצע. עד שהסריקה לא רצה, לא ידוע מי חנות.</div></div>${by.unscanned.map(restRow).join('')}</div>`;
   for (const g of ['g1', 'g2']) {
     const G = GROUPS[g];
@@ -442,8 +442,8 @@ function render() {
       ${G.needs ? `<ul class="needs">${['woocommerce', 'shopify', 'magento', 'other'].map(k => `<li><b>${k === 'other' ? 'Wix / קונימבו / 2All' : PLAT[k]}:</b> ${esc(NEED[k])}</li>`).join('')}</ul>` : ''}</div>
       ${by[g].map(r => rowHtml(r, g)).join('') || '<div class="row" style="color:var(--muted)">אין עסקים בקבוצה הזאת.</div>'}</div>`;
   }
-  if (live.length) h += `<details class="more"${F.state === 'live' || q ? ' open' : ''}><summary>✅ עלו לכרטיס – לא צריך לטפל בהם (${live.length})</summary>${live.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</details>`;
-  if (by.rest.length) h += `<details class="more"><summary>שאר העסקים עם אתר – לא חנות אונליין (${by.rest.length})</summary>${by.rest.map(restRow).join('')}</details>`;
+  if (live.length) h += `<details class="more"${F.state === 'live' || q ? ' open' : ''}><summary>✅ עלו לכרטיס - לא צריך לטפל בהם (${live.length})</summary>${live.map(r => rowHtml(r, groupOf(r) === 'g2' ? 'g2' : 'g1')).join('')}</details>`;
+  if (by.rest.length) h += `<details class="more"><summary>שאר העסקים עם אתר - לא חנות אונליין (${by.rest.length})</summary>${by.rest.map(restRow).join('')}</details>`;
   $('main').innerHTML = h;
 }
 function patchRow(id, shopFields) { const r = ROWS.find(x => x.id === id); if (r) r.shop = Object.assign({}, r.shop || {}, shopFields); }
@@ -465,7 +465,7 @@ $('scanAll').addEventListener('click', async () => {
 $('q').addEventListener('input', e => { Q = e.target.value; render(); });
 [['fPlat', 'plat'], ['fCode', 'code'], ['fState', 'state']].forEach(([el, k]) => $(el).addEventListener('change', e => { F[k] = e.target.value; render(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('shq_')) { e.preventDefault(); const b = document.querySelector(`[data-a="shsearch"][data-id="${e.target.id.slice(4)}"]`); if (b) b.click(); } });
-// §796ב – הדוגמה של Glory: הקישור נכנס גם לנוסחי הוואטסאפ ({דוגמה})
+// §796ב - הדוגמה של Glory: הקישור נכנס גם לנוסחי הוואטסאפ ({דוגמה})
 const DEMO_URL = 'https://yellowzone.co.il/biz-shop-demo.html';
 $('copyDemo').addEventListener('click', async () => { try { await navigator.clipboard.writeText(DEMO_URL); toast('הקישור לדוגמה הועתק'); } catch (e) { prompt('העתיקו את הקישור:', DEMO_URL); } });
 
@@ -493,7 +493,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a, id = b.dataset.id, r = ROWS.find(x => x.id === id);
   const toggle = p => { OPEN[id] = OPEN[id] === p ? '' : p; ['msg', 'key', 'note', 'shop'].forEach(k => { const el = $(({ msg: 'pm_', key: 'pk_', note: 'pn_', shop: 'ps_' })[k] + id); if (el) el.classList.toggle('open', OPEN[id] === k); }); };
   if (a === 'msg' || a === 'key' || a === 'note') return toggle(a);
-  // §804 – חיבור במייל: כתובת אישית <mailKey>@in.yellowzone.co.il. ריק = ביטול החיבור במייל.
+  // §804 - חיבור במייל: כתובת אישית <mailKey>@in.yellowzone.co.il. ריק = ביטול החיבור במייל.
   if (a === 'mailconn') {
     const cur = (r.shop && r.shop.mailKey) || '';
     const v = prompt('כתובת אישית לעסק (רק אותיות אנגליות קטנות, ספרות ומקף), ריק = ביטול. התוצאה: <כתובת>@in.yellowzone.co.il', cur || (r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20));
@@ -526,11 +526,11 @@ document.addEventListener('click', async e => {
       if (a === 'olink' && S.link) { try { await navigator.clipboard.writeText(S.link); toast('הקישור הועתק'); } catch (er) { prompt('העתיקו:', S.link); } return; }
       const res = await api({ action: 'ownerLink', bizId: id, renew: a === 'olinknew' });
       if (!res.ok) throw new Error(res.error);
-      S.link = res.url; r.setupUrl = res.url; render(); toast(a === 'olinknew' ? 'נוצר קישור חדש – הקודם כבר לא עובד' : 'הקישור מוכן');
+      S.link = res.url; r.setupUrl = res.url; render(); toast(a === 'olinknew' ? 'נוצר קישור חדש - הקודם כבר לא עובד' : 'הקישור מוכן');
     }
     else if (a === 'olinkwa') {
       const S = SH[id], name = r.owner ? r.owner.split(' ')[0] : r.name;
-      const txt = `היי ${name}, מדבר רמי מ-Yellow Zone 💛\nבכרטיס העסק שלכם באפליקציה יש עכשיו "מה יש באתר" – המוצרים מהאתר שלכם.\nכאן אפשר לבחור בעצמכם מה יופיע: אוטומטי לפי הכי נמכרים, או 5 קטגוריות לבחירתכם, ואילו מוצרים יופיעו ראשונים:\n${S.link}\n\nותמיד אפשר לערוך את זה בעצמכם – באזור האישי של העסק באפליקציה, בכפתור "שינוי הקטגוריות והמוצרים".`;
+      const txt = `היי ${name}, מדבר רמי מ-Yellow Zone 💛\nבכרטיס העסק שלכם באפליקציה יש עכשיו "מה יש באתר" - המוצרים מהאתר שלכם.\nכאן אפשר לבחור בעצמכם מה יופיע: אוטומטי לפי הכי נמכרים, או 5 קטגוריות לבחירתכם, ואילו מוצרים יופיעו ראשונים:\n${S.link}\n\nותמיד אפשר לערוך את זה בעצמכם - באזור האישי של העסק באפליקציה, בכפתור "שינוי הקטגוריות והמוצרים".`;
       window.open('https://wa.me/' + waPhone(r.phone) + '?text=' + encodeURIComponent(txt), '_blank');
     }
     else if (a === 'shsearch') {
@@ -543,10 +543,10 @@ document.addEventListener('click', async e => {
       const S = SH[id];
       if (S.mode === 'manual' && !S.cats.length) { S.err = 'במצב ידני צריך לבחור לפחות קטגוריה אחת'; return shRepaint(id); }
       S.err = '';
-      const res = await api({ action: 'set', bizId: id, shopMode: S.mode, shopCats: S.cats });   // §796יב – המוצרים בכל לשונית רק מדף הבחירה (לא לדרוס את מה שבעל העסק בחר)
+      const res = await api({ action: 'set', bizId: id, shopMode: S.mode, shopCats: S.cats });   // §796יב - המוצרים בכל לשונית רק מדף הבחירה (לא לדרוס את מה שבעל העסק בחר)
       if (!res.ok) throw new Error(res.error);
       patchRow(id, { shopMode: S.mode, shopCats: S.cats.slice() });
-      render(); toast(res.rebuild ? 'נשמר, אבל הבנייה נכשלה: ' + res.rebuild : 'נשמר – הכרטיס נבנה מחדש');
+      render(); toast(res.rebuild ? 'נשמר, אבל הבנייה נכשלה: ' + res.rebuild : 'נשמר - הכרטיס נבנה מחדש');
     }
     else if (a === 'focus') { const v = true; const res = await api({ action: 'set', bizId: id, focus: v }); if (!res.ok) throw new Error(res.error); patchRow(id, { focus: v }); render(); toast(v ? 'נוסף ל"לטיפול" בראש הרשימה' : 'הוצא מ"לטיפול"'); }
     else if (a === 'saveNote') { const v = $('note_' + id).value; const res = await api({ action: 'set', bizId: id, note: v }); if (!res.ok) throw new Error(res.error); patchRow(id, { note: v }); OPEN[id] = ''; render(); toast('ההערה נשמרה'); }
@@ -574,7 +574,7 @@ onAuthStateChanged(auth, async u => {
     if (!res.ok) throw new Error(res.error || 'נכשל');
     ROWS = res.rows.map(normRow);
     render();
-    // §796יב – עסק חדש עם אתר (עוד לא נסרק) נסרק לבד בכניסה לדף – כך כל עסק חדש עם חנות מקבל קישור בחירה בלי לחיצה
+    // §796יב - עסק חדש עם אתר (עוד לא נסרק) נסרק לבד בכניסה לדף - כך כל עסק חדש עם חנות מקבל קישור בחירה בלי לחיצה
     const fresh = ROWS.filter(x => !x.shop || !x.shop.scannedAt);
     if (fresh.length) {
       $('scanState').textContent = 'סורק ' + fresh.length + ' עסקים חדשים…';
@@ -582,7 +582,7 @@ onAuthStateChanged(auth, async u => {
       const w = async () => { while (q.length) { const x = q.shift(); try { await scanOne(x.id); } catch (e) {} done++; $('scanState').textContent = done < fresh.length ? 'סורק עסקים חדשים ' + done + '/' + fresh.length : ''; } };
       Promise.all([w(), w(), w()]).then(async () => { try { const r2 = await api({ action: 'list' }); if (r2.ok) { ROWS = r2.rows.map(normRow); render(); } } catch (e) { render(); } });
     }
-  } catch (e) { $('main').innerHTML = `<div class="boot">הטעינה נכשלה: ${esc(e.message || e)} – רעננו את הדף</div>`; }
+  } catch (e) { $('main').innerHTML = `<div class="boot">הטעינה נכשלה: ${esc(e.message || e)} - רעננו את הדף</div>`; }
 });
 </script>
 </body>

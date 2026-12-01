@@ -19,7 +19,7 @@
      עסק שלא נמצא / כשל בקריאה → download.html, כמו /open רגיל. -->
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Yellow Zone"/>
-<meta property="og:title" content="Yellow Zone – העסקים וההטבות של אוהדי מכבי"/>
+<meta property="og:title" content="Yellow Zone - העסקים וההטבות של אוהדי מכבי"/>
 <meta property="og:description" content="עסקים של אוהדי מכבי, הטבות בלעדיות לאוהדים והמלצות אמיתיות. מורידים את האפליקציה ונרשמים."/>
 <meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"/>
 <meta property="og:image:width" content="1080"/>
@@ -131,18 +131,18 @@
           <div class="benefit" id="benefit" hidden><small>🎁 לעסק יש הטבה בלעדית</small><b>ההטבה חשופה רק לאוהדים צהובים</b><span class="benefit-lock">נרשמים לאפליקציה ורואים אותה</span></div>
           <!-- §597 — רמי בחר באופציה א: 3 צעדים, והשלישי אומר שהקישור הזה עצמו מוביל לעסק.
                ⚠️ "נפתח ישר בדף העסק" = App Links/Universal Links: אנדרואיד 1.2+, אייפון מ-1.0.1 (§495). -->
-          <!-- §597/§598 — "לא שמעתם עלינו?" (נוסח רמי). §598: עבר למעלה – לפני "איך פותחים" (רמי: "עדיף שיהיה מעל") -->
+          <!-- §597/§598 — "לא שמעתם עלינו?" (נוסח רמי). §598: עבר למעלה - לפני "איך פותחים" (רמי: "עדיף שיהיה מעל") -->
           <div class="about">
             <h2>לא שמעתם עלינו? 💛💙</h2>
-            <p><b>Yellow Zone – קונים כחול-צהוב.</b> מחפשים דיג'יי או עמדה לאירועים? בעל מקצוע לבית, מסעדה או עורך דין? מגוון עסקים של אוהדים, עם הטבות מיוחדות ורק לאוהדים צהובים.</p>
-            <p class="closed"><b>ההרשמה סגורה – רק לאוהדי מכבי תל אביב.</b></p>
+            <p><b>Yellow Zone - קונים כחול-צהוב.</b> מחפשים דיג'יי או עמדה לאירועים? בעל מקצוע לבית, מסעדה או עורך דין? מגוון עסקים של אוהדים, עם הטבות מיוחדות ורק לאוהדים צהובים.</p>
+            <p class="closed"><b>ההרשמה סגורה - רק לאוהדי מכבי תל אביב.</b></p>
             <a class="about-cta" href="landing.html">להכיר את Yellow Zone</a>
           </div>
           <p class="steps-h">איך פותחים את הכרטיס המלא?</p>
           <ol class="steps">
-            <li><b>מורידים את Yellow Zone</b> – האפליקציה של אוהדי מכבי ת"א, בחינם.</li>
-            <li><b>נרשמים כאוהדים</b> – פעם אחת, בערך דקה וחצי.</li>
-            <li><b>לוחצים שוב על הקישור הזה</b> – והוא נפתח ישר בדף של <span class="bn"></span> באפליקציה, עם ההטבה ותעודת החבר.</li>
+            <li><b>מורידים את Yellow Zone</b> - האפליקציה של אוהדי מכבי ת"א, בחינם.</li>
+            <li><b>נרשמים כאוהדים</b> - פעם אחת, בערך דקה וחצי.</li>
+            <li><b>לוחצים שוב על הקישור הזה</b> - והוא נפתח ישר בדף של <span class="bn"></span> באפליקציה, עם ההטבה ותעודת החבר.</li>
           </ol>
           <div class="stores">
             <!-- §553 — הורדות מקישורי שיתוף עסק נספרות בחנויות כ-bizshare -->
@@ -199,7 +199,7 @@
   }
 
   // §519/§537 — רק דרך הוורקר (`/public-biz-list`: השאילתה על bizPublic, status==approved, שדות הטיזר
-  // בלבד, אותו פורמט כמו runQuery). REST ישיר ל-Firestore הוסר – ייחסם באכיפת App Check. במקומו – שלוש
+  // בלבד, אותו פורמט כמו runQuery). REST ישיר ל-Firestore הוסר - ייחסם באכיפת App Check. במקומו - שלוש
   // כתובות הוורקר לפי הסדר (כמו HB_API_HOSTS בשאר האתר): מי שקלאודפלייר חסום אצלו עובר דרך גוגל.
   var HOSTS = [
     'https://api.yellowzone.co.il',                             // קלאודפלייר — השם שלנו
@@ -246,20 +246,20 @@
   });
 
   function render(b) {
-    document.title = b.name + ' – Yellow Zone';
+    document.title = b.name + ' - Yellow Zone';
     document.getElementById('bizName').textContent = b.name;
     var tags = Array.isArray(b.tags) ? b.tags.filter(Boolean) : [];
     document.getElementById('bizTags').textContent = tags.join(' · ');
     if (b.hasDiscount) document.getElementById('benefit').hidden = false;
     document.getElementById('haveApp').textContent =
-      'כבר יש לכם את האפליקציה? לחצו שוב על הקישור – או פתחו אותה וחפשו את "' + b.name + '".';
+      'כבר יש לכם את האפליקציה? לחצו שוב על הקישור - או פתחו אותה וחפשו את "' + b.name + '".';
     [].forEach.call(document.querySelectorAll('.bn'), function (e) { e.textContent = b.name; });
 
     // תמונת השער — אותה לוגיקה כמו bizCardImage ב-home.html: מיקום-מיקוד, ומצב "כל התמונה" (zoom)
     // עם מילוי שוליים (צבע שהמנהל בחר, או רקע מטושטש מאותה תמונה).
     var cover = document.getElementById('cover');
     var direct = b.coverPhotoThumb || b.coverPhoto;
-    // §755 — דרך /view-image?w= של הוורקר, מוקטן לרוחב התצוגה (כמו home.html, §753 – ההסבר המלא שם):
+    // §755 — דרך /view-image?w= של הוורקר, מוקטן לרוחב התצוגה (כמו home.html, §753 - ההסבר המלא שם):
     // השער המקורי שוקל עד 833KB. בלי שדרוג thumb→מלא (התמונה מהוורקר כבר חדה). נפילה-לאחור: שגיאה,
     // או 6 שנ' בלי תמונה → הכתובת הישירה (api.yellowzone.co.il לא נגישה מכל רשת, §359/§373).
     var BUCKET = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/';
@@ -355,6 +355,6 @@
   }
 })();
 </script>
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

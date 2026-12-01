@@ -11,7 +11,7 @@
   <style>html.yz-gate body{visibility:hidden}</style>
   <script type="module" src="web-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Yellow Zone – האזור שלי</title>
+  <title>Yellow Zone - האזור שלי</title>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -19,7 +19,7 @@
   <!-- §337 — הגופן מתארח אצלנו (ר' §336 ב-welcome.html להסבר המלא ולמדידה).
        43KB בשני קבצים, preload שמתחיל יחד עם ה-HTML, ובלי שני RTT לצד שלישי.
        ⚠️ crossorigin חובה על preload של גופן גם באותו מקור — אחרת הורדה כפולה.
-       ⚠️ טווח 300–900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
+       ⚠️ טווח 300-900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
        משתמש ב-900 בפועל. -->
   <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin/>
@@ -570,7 +570,7 @@
       display: flex; align-items: center; justify-content: center;
     }
   </style>
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -649,7 +649,7 @@
 
     <!-- §475 — "שמור תעודה לגלריה" הוסר (רמי): תמונה שמורה אין בה פס האימות עם שם העסק והשעון
          החי, ולפי מדריך המימוש (§473יט) עסק לא אמור לקבל אותה. ההטבה מוצגת מתוך כרטיס העסק. -->
-    <p style="font-size:12px;color:var(--text-sm);text-align:center;margin-top:12px;line-height:1.6;">לקבלת הטבה: פותחים את הכרטיס של העסק ולוחצים "לקבלת ההטבה" – שם מוצגת התעודה עם שם העסק ושעון חי.</p>
+    <p style="font-size:12px;color:var(--text-sm);text-align:center;margin-top:12px;line-height:1.6;">לקבלת הטבה: פותחים את הכרטיס של העסק ולוחצים "לקבלת ההטבה" - שם מוצגת התעודה עם שם העסק ושעון חי.</p>
   </div>
 
 </div><!-- end profile-side-panel -->
@@ -749,7 +749,7 @@
       ✏️ כניסה לעריכת העסק שלך
     </a>
     <div id="bizPendingMsg" style="display:none; margin-top:14px; font-size:13px; color:var(--text-muted); line-height:1.6;">
-      הבקשה שלך אצל הצוות שלנו – כשהעסק יאושר תקבל מייל עדכון.
+      הבקשה שלך אצל הצוות שלנו - כשהעסק יאושר תקבל מייל עדכון.
     </div>
   </div>
 
@@ -788,7 +788,7 @@
      ⚠️ שניהם לא-חוסמים: דף שלא הצליח לטעון אותם מאבד את פריט-התפריט בלבד. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-link.js. -->
-<script src="native-google.js?v=650"></script>
+<script src="native-google.js?v=829"></script>
 <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
 <script src="signup-source.js"></script>
 <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
@@ -800,7 +800,7 @@
 <!-- §509 — "יש חדש": מונה בתפריט, נקודה על ☰ ופעמון (§473ח). -->
 <script src="area-badge.js"></script>
 <!-- §501 — "רוצים התראה כשנענה?" אחרי שליחת שיחה, ופתיחת השיחה בלחיצה על הפוש. -->
-<script src="native-push.js?v=576"></script>
+<script src="native-push.js?v=829"></script>
 <!-- §420ב — נטען בשביל YZAppBanner.inApp() בלבד. הקובץ **אינו מצייר דבר מעצמו** —
      הוא רק חושף window.YZAppBanner, ו-render() נקראת מפורשות (וטרם נקראת מאף דף). -->
 <script src="app-banner.js"></script>
@@ -818,7 +818,7 @@
       הפעולה מוחקת את רשומת החבר שלך ואת קוד הכניסה האישי, ומנתקת אותך.
       <ul>
         <li>לא תוכל/י להיכנס יותר עם הקוד, וגם לא עם חשבון Google או Apple המקושר.</li>
-        <li>אם רשום/ה על שמך עסק – <b>העסק עצמו נשאר ב-Yellow Zone</b>, והצוות שלנו יקבל על כך התראה.</li>
+        <li>אם רשום/ה על שמך עסק - <b>העסק עצמו נשאר ב-Yellow Zone</b>, והצוות שלנו יקבל על כך התראה.</li>
         <li>אפשר להירשם מחדש בעתיד, אבל הנתונים לא יחזרו מעצמם.</li>
       </ul>
     </div>
@@ -885,7 +885,7 @@
               if (!pending) return;
               pending = null;
               if (onDrop) onDrop(name);
-              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה –', name);
+              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה -', name);
             }, capMs);
           };
         },
@@ -949,7 +949,7 @@
       if (owner && plain) document.getElementById('tabBiz').hidden = false;
       if (p.get('tab') === 'msgs' || p.get('tab') === 'updates' || p.get('conv') || p.get('new') === '1' || p.get('item')) window.yzProfileTab('msgs');
       else if (p.get('tab') === 'details') window.yzProfileTab('details');
-      else if (p.get('tab') === 'biz' && owner) window.yzProfileTab('biz');   // §672 – מכרטיס "צריך לתקן" בדף הבית
+      else if (p.get('tab') === 'biz' && owner) window.yzProfileTab('biz');   // §672 - מכרטיס "צריך לתקן" בדף הבית
       else if (owner && plain) window.yzProfileTab('biz');
       // §509/§523 — "האזור שלי": אוהד נפתח על "הודעות". בתצוגה מקדימה/bizToken — הפרטים, כמו קודם.
       else if (plain) window.yzProfileTab('msgs');
@@ -959,7 +959,7 @@
 <script type="module">
 import { auth as primaryAuth, db as primaryDb, firebaseConfig } from './firebase-config.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { attachAppCheck } from "./app-check.js?v=767";   // §519 — App Check (שלב מדידה, בלי אכיפה)
+import { attachAppCheck } from "./app-check.js?v=829";   // §519 — App Check (שלב מדידה, בלי אכיפה)
 import { getAuth, onAuthStateChanged, signOut, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocFromServer, updateDoc, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
@@ -1130,17 +1130,17 @@ window.confirmDeleteAccount = async function () {
     // ⚠️ כל שגיאה מקבלת נוסח משלה. "אירעה שגיאה" על מנהל שניסה למחוק את עצמו היה
     // שולח אותו לחפש תקלה שאינה קיימת.
     const msg = {
-      admin_cannot_self_delete: 'חשבון מנהל אינו נמחק מכאן – פנה/י לצוות.',
+      admin_cannot_self_delete: 'חשבון מנהל אינו נמחק מכאן - פנה/י לצוות.',
       member_not_found: 'לא נמצאה רשומה למחיקה. ייתכן שהחשבון כבר נמחק.',
       invalid_id_token: 'ההתחברות פגה. רענן/י את הדף ונסה/י שוב.',
-    }[data && data.error] || 'המחיקה לא הושלמה. נסה/י שוב, ואם זה חוזר – פנה/י אלינו.';
+    }[data && data.error] || 'המחיקה לא הושלמה. נסה/י שוב, ואם זה חוזר - פנה/י אלינו.';
     showErr(msg);
     return;
   }
 
   // 🔑 **מסך סופי, בלי עבודה ברקע.** ניקוי האחסון המקומי קורה *לפני* ההודעה, כדי
   // שרענון מיידי לא יחזיר את המשתמש למצב "מחובר" לרשומה שכבר לא קיימת.
-  ['hb_uid', 'hb_phone', 'hb_memberId', 'yz_last_login'].forEach(k => localStorage.removeItem(k));   // §668 – החשבון נמחק: גם "בפעם הקודמת נכנסתם עם…"
+  ['hb_uid', 'hb_phone', 'hb_memberId', 'yz_last_login'].forEach(k => localStorage.removeItem(k));   // §668 - החשבון נמחק: גם "בפעם הקודמת נכנסתם עם…"
   try { sessionStorage.removeItem('yz_delete_flow'); } catch (e) {}   // §499 — אחרת welcome חוזר למסך הכניסה
   try { await signOut(auth); } catch (e) {}
   alert('החשבון נמחק. תודה שהיית איתנו.');
@@ -1152,7 +1152,7 @@ window.confirmDeleteAccount = async function () {
 // יעבוד, גם אם טעינת הנתונים/ה-Auth guard נתקעת/נכשלת בהמשך הדף.
 // §600ב — רמי (23.10): "התנתקתי באינדקס וזה ניתק אותי מהדשבורד בלשונית אחרת". החיבור משותף לכל
 // הלשוניות של הדומיין, ולכן signOut כאן מנתק גם את מרכז הניהול. מנהל בדפדפן חוזר למרכז הניהול
-// ונשאר מחובר; התנתקות אמיתית – רק מהשורה האדומה (force).
+// ונשאר מחובר; התנתקות אמיתית - רק מהשורה האדומה (force).
 window.signOutUser = async function(force) {
   if (window._yzAdminWeb && force !== true) { location.href = 'admin-dashboard.html'; return; }
   if (window._yzAdminWeb && !confirm('ההתנתקות תנתק גם את מרכז הניהול בכל הלשוניות הפתוחות. להתנתק?')) return;
@@ -1164,8 +1164,8 @@ window.signOutUser = async function(force) {
 };
 
 // ── §633 — קוד הכניסה באזור האישי + תזכורת לפני התנתקות ─────────────────────────────────
-// רמי: מי שנכנס לבד אחרי האישור (§612) ולא ראה את מייל הקוד – אחרי התנתקות נשאר בלי דרך לחזור.
-// yzLogin נמלא למטה (אחרי טעינת החבר): { code, via } – via = 'google' / 'apple' / ''.
+// רמי: מי שנכנס לבד אחרי האישור (§612) ולא ראה את מייל הקוד - אחרי התנתקות נשאר בלי דרך לחזור.
+// yzLogin נמלא למטה (אחרי טעינת החבר): { code, via } - via = 'google' / 'apple' / ''.
 // ⚠️ fail-open: כל עוד yzLogin ריק (טעינה, כשל, מנהל בדפדפן) "התנתקות" עובדת בדיוק כמו קודם.
 let yzLogin = null;
 function yzMaskAll(root) {
@@ -1193,7 +1193,7 @@ window.yzCodeCopy = async function () {
     } catch (e2) {}
   }
   const t = document.getElementById('toast');
-  if (t) { t.textContent = ok ? 'הקוד הועתק' : 'לא הצלחנו להעתיק – לחצו "הצג"'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+  if (t) { t.textContent = ok ? 'הקוד הועתק' : 'לא הצלחנו להעתיק - לחצו "הצג"'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
 };
 window.yzAskSignOut = function () {
   if (window._yzAdminWeb || !yzLogin || (!yzLogin.code && !yzLogin.via)) return window.signOutUser();
@@ -1279,7 +1279,7 @@ function renderIdentity(m) {
   // רשומות שנוצרו לפני 24/08 אין להן תאריך לידה כלל — מוצגת הזמנה להשלים ולא מקף, כדי
   // שההזדמנות תהיה גלויה בדיוק במקום שבו החבר כבר עורך את הפרטים שלו.
   const bdEl = document.getElementById('birthDateDisplay');
-  bdEl.textContent = m.birthDate ? fmtBirthDate(m.birthDate) : 'לא מולא בהרשמה – אפשר להשלים';
+  bdEl.textContent = m.birthDate ? fmtBirthDate(m.birthDate) : 'לא מולא בהרשמה - אפשר להשלים';
   bdEl.style.color = m.birthDate ? '' : 'var(--text-muted)';
 
   const sportLabels = { football: 'כדורגל', basketball: 'כדורסל', both: 'כדורגל + כדורסל' };
@@ -1423,7 +1423,7 @@ if (memberId) {
     // §371 — נכתב **רק על ידי הוורקר** (§370). כאן רק נקרא, כדי לדעת אם להציג
     // כפתור-חיבור או את מצב "מחובר".
     googleEmail:     data.googleEmail || '',
-    appleLinked:     !!data.appleSub,   // §633 – לתזכורת בהתנתקות ("כניסה עם Apple")
+    appleLinked:     !!data.appleSub,   // §633 - לתזכורת בהתנתקות ("כניסה עם Apple")
     isBusinessOwner: data.isBusinessOwner === true,
     isAdmin:          data.isAdmin === true,
     linkedBusinessId: data.linkedBusinessId || null,
@@ -1451,7 +1451,7 @@ if (member.isAdmin) {
 // ── BUSINESS PROFILE ─────────────────────────────────────────────────────
 let myBizName = '';
 let myBizTab = null;   // §505 — { token, status } של העסק, ל"העסק שלי"
-// §516 — אורח בלינק התצוגה רואה גם "העסק שלי" – עם עסק מומצא (business-dashboard.html?demo=1).
+// §516 — אורח בלינק התצוגה רואה גם "העסק שלי" - עם עסק מומצא (business-dashboard.html?demo=1).
 if (/^demo_/.test(memberId || '') && !bizToken && !previewMemberId) myBizTab = { demo: true, status: 'approved' };
 if (member.isBusinessOwner) {
   if (member.linkedBusinessId) {
@@ -1472,7 +1472,7 @@ if (member.isBusinessOwner) {
       const bizStatus = biz.status || 'pending';
       // §672 — "צריך לתקן" (גם עסק ממתין שהוסתר): הדשבורד פתוח כדי שיתקן משם
       const bizFix = biz.inReview === true && (bizStatus === 'pending' || bizStatus === 'approved');
-      const statusText = bizFix ? (bizStatus === 'approved' ? '✅ באתר – צריך לתקן' : biz.fixHidden === true ? '🙈 מוסתר מהאתר – צריך לתקן' : '⏳ ממתין – צריך לתקן') : bizStatus === 'approved' ? '✅ מאושר' : bizStatus === 'rejected' ? '❌ נדחה' : '⏳ ממתין לאישור';
+      const statusText = bizFix ? (bizStatus === 'approved' ? '✅ באתר - צריך לתקן' : biz.fixHidden === true ? '🙈 מוסתר מהאתר - צריך לתקן' : '⏳ ממתין - צריך לתקן') : bizStatus === 'approved' ? '✅ מאושר' : bizStatus === 'rejected' ? '❌ נדחה' : '⏳ ממתין לאישור';
       const statusColor = bizStatus === 'approved' ? 'var(--accent)' : 'var(--orange)';
       document.getElementById('bizProfileSection').style.display = 'block';
       document.getElementById('bizProfileName').textContent = bizName;
@@ -1484,7 +1484,7 @@ if (member.isBusinessOwner) {
         document.getElementById('bizDashBtn').style.display = 'flex';
       }
       if (token && bizStatus === 'approved') {
-        // §596 – "העסק שלי" הוסר מהתפריט: הלשונית כאן; הדגל נשאר ל"צור קשר".
+        // §596 - "העסק שלי" הוסר מהתפריט: הלשונית כאן; הדגל נשאר ל"צור קשר".
         window._yzBizOwner = true;
         // רק לעסק מאושר — קישור-שיתוף לעסק לא-מאושר לא יעבוד בכל מקרה (ר' shareMyBiz).
         window._myBizShare = { name: bizName };
@@ -1519,8 +1519,8 @@ if (member.isBusinessOwner) {
       };
     } else {
       msg.textContent = myBizTab.status === 'rejected'
-        ? 'הבקשה לעסק לא אושרה. לשאלות – כתבו לנו בלשונית "הודעות".'
-        : 'הבקשה שלך אצל הצוות שלנו – כשהעסק יאושר תקבל מייל עדכון, וכאן תוכל לנהל אותו.';
+        ? 'הבקשה לעסק לא אושרה. לשאלות - כתבו לנו בלשונית "הודעות".'
+        : 'הבקשה שלך אצל הצוות שלנו - כשהעסק יאושר תקבל מייל עדכון, וכאן תוכל לנהל אותו.';
       window.yzLoadBizFrame = null;
     }
     if (window.__yzTab === 'biz' && window.yzLoadBizFrame) window.yzLoadBizFrame();
@@ -1538,12 +1538,12 @@ if (previewMemberId) {
   bar.className = 'card-section';
   bar.style.cssText = 'background:#FFF6CC;border:1.5px solid #FFD400;font-size:13px;line-height:1.6;padding:10px 14px;margin-bottom:10px';
   const who = (member.firstName + ' ' + member.lastName).trim() || 'החבר';
-  bar.innerHTML = '<b>👁️ תצוגת מנהל – האזור של <span></span></b><br>ההודעות לקריאה בלבד: לא נשלח כלום ולא מסומן "נקרא" בשמו.' +
-    (myBizTab ? ' ב"העסק שלי" זה הדשבורד של העסק – שינוי שעושים שם נשלח לאישור כמו בקשה של העסק.' : '');
+  bar.innerHTML = '<b>👁️ תצוגת מנהל - האזור של <span></span></b><br>ההודעות לקריאה בלבד: לא נשלח כלום ולא מסומן "נקרא" בשמו.' +
+    (myBizTab ? ' ב"העסק שלי" זה הדשבורד של העסק - שינוי שעושים שם נשלח לאישור כמו בקשה של העסק.' : '');
   bar.querySelector('span').textContent = who;
   const tabs = document.querySelector('.yz-tabs');
   tabs.parentNode.insertBefore(bar, tabs);
-  document.title = 'האזור של ' + who + ' – תצוגת מנהל';
+  document.title = 'האזור של ' + who + ' - תצוגת מנהל';
   window.yzProfileTab(myBizTab ? 'biz' : 'msgs');
 }
 
@@ -1568,7 +1568,7 @@ async function saveMemberField(updates) {
     }
   } catch (e) { console.error('google link init failed:', e); }
 
-  // ── §633 — קוד הכניסה: רק החבר עצמו (לא bizToken, לא תצוגת מנהל). בלי await ברמת-המודול –
+  // ── §633 — קוד הכניסה: רק החבר עצמו (לא bizToken, לא תצוגת מנהל). בלי await ברמת-המודול -
   // כשל או רשת איטית משאירים את השורה מוסתרת ואת ההתנתקות כמו קודם, ולא עוצרים את שאר הדף (§322).
   if (!bizToken && !previewMemberId && auth.currentUser && auth.currentUser.uid === memberId) {
     const via = member.googleEmail ? 'google' : member.appleLinked ? 'apple' : '';
@@ -1591,9 +1591,9 @@ async function saveMemberField(updates) {
   // ⚠️ import דינמי עטוף: כשל בטעינת המודול מוריד את הלשונית בלבד, לא את הפרופיל (§322).
   {
     // §509 — מקור אחד לשלושת הסימונים (תפריט, ☰, פעמון): כאן הם מתעדכנים חי, כשמשהו נקרא.
-    // §523 — "הודעות" אחת (my-messages.js): מונה אחד – הודעות שלא נקראו + שיחות עם תשובה חדשה.
+    // §523 — "הודעות" אחת (my-messages.js): מונה אחד - הודעות שלא נקראו + שיחות עם תשובה חדשה.
     try {
-      const { mountMessages } = await import('./my-messages.js?v=623');   // §615 — readOnly חדש · §623 – "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
+      const { mountMessages } = await import('./my-messages.js?v=829');   // §615 — readOnly חדש · §623 - "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
       const it = window.__yzConvIntent || {};
       const isOwner = !!(member.isBusinessOwner || bizToken);
       const msgs = mountMessages({
@@ -1648,7 +1648,7 @@ async function saveMemberField(updates) {
     const has = !!member.birthDate;
     document.getElementById('birthDateRow').innerHTML = '<span class="detail-value" id="birthDateDisplay"></span>';
     const bdEl = document.getElementById('birthDateDisplay');
-    bdEl.textContent = has ? fmtBirthDate(member.birthDate) : 'לא מולא בהרשמה – אפשר להשלים';
+    bdEl.textContent = has ? fmtBirthDate(member.birthDate) : 'לא מולא בהרשמה - אפשר להשלים';
     bdEl.style.color = has ? '' : 'var(--text-muted)';
     for (const f of ['phone', 'email']) {
       document.getElementById(f + 'Row').innerHTML = `<span class="detail-value" id="${f}Display"></span>`;
@@ -1800,7 +1800,7 @@ async function saveMemberField(updates) {
       console.error('saveDetails failed:', err);
       Object.assign(member, prev);
       if (!detailsEditing) renderDetailRows();
-      showToast('השמירה נכשלה – נסו שוב');
+      showToast('השמירה נכשלה - נסו שוב');
     });
   }
 
@@ -1858,7 +1858,7 @@ async function saveMemberField(updates) {
   // ── שיתוף — הזמנת חברים לדף ההרשמה, וגם שיתוף העסק-של-בעל-העסק (אותה תשתית, ר' home.html) ──
   function shareApp() {
     const shareData = {
-      text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים – מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
+      text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים - מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
       url: 'https://yellowzone.co.il/download?src=share',   // §499
     };
     document.getElementById('shareSheetTitle').textContent = '📤 הזמינו חברים';
@@ -1874,7 +1874,7 @@ async function saveMemberField(updates) {
   function shareMyBiz() {
     if (!window._myBizShare) return;
     const shareData = {
-      text: (window.yzShareText && window.yzShareText('mybiz', window._myBizShare.name)) || `העסק שלי "${window._myBizShare.name}" נמצא ב-Yellow Zone – האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק – ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
+      text: (window.yzShareText && window.yzShareText('mybiz', window._myBizShare.name)) || `העסק שלי "${window._myBizShare.name}" נמצא ב-Yellow Zone - האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק - ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
       url: 'https://yellowzone.co.il/open?biz=' + slugify(window._myBizShare.name),   // §499 — ר' open.html
     };
     document.getElementById('shareSheetTitle').textContent = '📤 שיתוף העסק שלכם';
@@ -2011,7 +2011,7 @@ async function saveMemberField(updates) {
     <div class="contact-sheet-handle"></div>
     <button class="contact-sheet-close" onclick="closeContactSheet()">✕</button>
     <div class="contact-sheet-title">📞 יצירת קשר</div>
-    <div class="contact-sheet-sub">נשמח לעזור – הצוות שלנו כאן בשבילכם</div>
+    <div class="contact-sheet-sub">נשמח לעזור - הצוות שלנו כאן בשבילכם</div>
     <div class="contact-options" id="contactOptionsFan" style="display:none">
       <div class="contact-option" onclick="window.location.href='mailto:yellowzonemta@gmail.com'">
         <span class="contact-option-icon">✉️</span>
@@ -2083,6 +2083,6 @@ async function saveMemberField(updates) {
   </div>
 </div>
 
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

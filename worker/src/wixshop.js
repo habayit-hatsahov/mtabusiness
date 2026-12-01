@@ -1,12 +1,12 @@
-// ══ §811 — "מה יש באתר" לחנויות Wix (רמי, 25.11: "MUGS – למה אין לה אופציה בלינק לסדר את הנראות? כן, תבנה") ══
-// אותו פלט כמו buildBizShop של WooCommerce / buildShopifyShop – home.html, הדמו ודף הבחירה לא יודעים מה הפלטפורמה.
+// ══ §811 — "מה יש באתר" לחנויות Wix (רמי, 25.11: "MUGS - למה אין לה אופציה בלינק לסדר את הנראות? כן, תבנה") ══
+// אותו פלט כמו buildBizShop של WooCommerce / buildShopifyShop - home.html, הדמו ודף הבחירה לא יודעים מה הפלטפורמה.
 // מקורות ציבוריים בלבד (בלי מפתח ובלי האפליקציה), נבדקו 25.11 מול chenhayek.com (MUGS):
-//   • /store-categories-sitemap.xml – הקטגוריות (/category/<slug>).
-//   • דף קטגוריה – נתוני החנות המוטמעים ב-HTML: כל מוצרי הקטגוריה עם שם, מחיר, מחיר לפני הנחה, מלאי ותמונה
-//     (אובייקטים {"id":"<uuid>","options":…,"urlPart":…}). ב-JSON-LD של הדף יש רק 5 – לכן לא ממנו.
-//   • /store-products-sitemap.xml – כל המוצרים (112 אצל MUGS, רק 33 משויכים לקטגוריה): קישור, תמונה,
+//   • /store-categories-sitemap.xml - הקטגוריות (/category/<slug>).
+//   • דף קטגוריה - נתוני החנות המוטמעים ב-HTML: כל מוצרי הקטגוריה עם שם, מחיר, מחיר לפני הנחה, מלאי ותמונה
+//     (אובייקטים {"id":"<uuid>","options":…,"urlPart":…}). ב-JSON-LD של הדף יש רק 5 - לכן לא ממנו.
+//   • /store-products-sitemap.xml - כל המוצרים (112 אצל MUGS, רק 33 משויכים לקטגוריה): קישור, תמונה,
 //     תיאור התמונה ו-lastmod. בלי מחיר → המחיר נשלף מה-JSON-LD של דף המוצר, רק למוצרים שמוצגים בפועל.
-//   • "הכי נמכרים" – אין מקור ציבורי. הלשונית הראשונה = "חדשים באתר" (lastmod), והסדר בקטגוריה = כמו באתר.
+//   • "הכי נמכרים" - אין מקור ציבורי. הלשונית הראשונה = "חדשים באתר" (lastmod), והסדר בקטגוריה = כמו באתר.
 // מזהים: מספר מגובב מה-slug (לוח הבחירה ו-tabPins עובדים עם מספרים). מפתח לשונית: 'top' או 'c<hash>'.
 const T = 15000;
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'he,en' };
@@ -19,7 +19,7 @@ const hid = s => { let h = 0x811c9dc5; for (const ch of String(s)) { h ^= ch.cod
 const slugOf = u => { try { return decodeURIComponent(String(u).split('/').filter(Boolean).pop() || ''); } catch (e) { return String(u).split('/').pop() || ''; } };
 const xmlDec = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const img500 = src => !src ? '' : /\/v1\//.test(src) ? src : src + '/v1/fit/w_500,h_500,q_90/file.jpg';
-// שם תצוגה מתיאור התמונה ב-sitemap ("כוס מצחיקה – ספל עם הכיתוב …") או מה-slug
+// שם תצוגה מתיאור התמונה ב-sitemap ("כוס מצחיקה - ספל עם הכיתוב …") או מה-slug
 const nameOf = (title, slug) => (xmlDec(title) || slug.replace(/[-_]+/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 90);
 
 async function sitemapProducts(base) {
@@ -52,7 +52,7 @@ function embeddedProducts(h, base) {
       const slug = String(o.urlPart), price = +o.price || 0;
       if (!out.has(slug)) out.set(slug, { id: hid(slug), slug, url: base + '/product-page/' + slug, n: String(o.name).trim(), p: price, w: Math.max(+o.comparePrice || 0, price),
         stock: o.isInStock !== false, img: img500((o.media && o.media[0] && (o.media[0].fullUrl || (o.media[0].url && 'https://static.wixstatic.com/media/' + o.media[0].url))) || '') });
-    } catch (e) { /* אובייקט שבור – מדלגים */ }
+    } catch (e) { /* אובייקט שבור - מדלגים */ }
   }
   return [...out.values()];
 }
@@ -105,7 +105,7 @@ export async function wixSearch(base, q) {
   return hit.filter(usable).map(out);
 }
 
-// הבונה. opt = { SHOP_MAX, TABS_MAX, SALE_RX, tabPinsOf } מ-onlineshops.js – אותם כללים כמו WooCommerce/Shopify.
+// הבונה. opt = { SHOP_MAX, TABS_MAX, SALE_RX, tabPinsOf } מ-onlineshops.js - אותם כללים כמו WooCommerce/Shopify.
 export async function buildWixShop(shop, opt) {
   const { SHOP_MAX, TABS_MAX, SALE_RX, tabPinsOf } = opt;
   const base = shop.base;
@@ -132,7 +132,7 @@ export async function buildWixShop(shop, opt) {
     const pins = (tp[x.k] || []).map(p => byId.get(p.id)).filter(Boolean).slice(0, SHOP_MAX);
     const taken = new Set(pins.map(p => p.id));
     const fill = (x.list || []).filter(p => p.img && p.stock && !hide.has(p.id) && !taken.has(p.id));
-    return { x, pins, items: pins.concat(fill).slice(0, SHOP_MAX + 4) };   // +4 – רזרבה למוצר שיתברר שאזל
+    return { x, pins, items: pins.concat(fill).slice(0, SHOP_MAX + 4) };   // +4 - רזרבה למוצר שיתברר שאזל
   });
   // מחיר רק למה שמוצג (מוצר שאין לו מחיר מדף הקטגוריה), עד PRICE_FETCH_MAX דפים
   const need = [...new Set(tabsRaw.flatMap(t => t.items.slice(0, SHOP_MAX)).filter(p => p.p == null))].slice(0, PRICE_FETCH_MAX);

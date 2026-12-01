@@ -1,20 +1,20 @@
 // ══ §699 — usageDaily: סיכום יומי ל"אפליקציה ושימוש" במרכז הנתונים ══════════════════════════════
 // מקור-אמת **אחד** לחישוב, משותף לוורקר (כותב `usageDaily/{YYYY-MM-DD}` לכל יום שהסתיים, באותה
-// ריצה ובאותם אירועים של platformDaily – בלי קריאות נוספות) ולמרכז הניהול (מחשב את היום הנוכחי
+// ריצה ובאותם אירועים של platformDaily - בלי קריאות נוספות) ולמרכז הניהול (מחשב את היום הנוכחי
 // מהאירועים החיים, באותה פונקציה בדיוק).
 //
-// למה: המסך הישן טען ~52,000 אירועים בכל פתיחה (זה היה החשוד העיקרי לפרצי הקריאות ב-28–29.10).
+// למה: המסך הישן טען ~52,000 אירועים בכל פתיחה (זה היה החשוד העיקרי לפרצי הקריאות ב-28-29.10).
 // כאן נשמרות **רשימות מזהים** ולא רק ספירות, כי השאלות חוצות ימים: "הורדה" ביום אחד והרשמה
 // ביום אחר, חזרה ביום אחר, טלפון שמתחבר לחבר שנרשם קודם. מזהה מכשיר = blockId של visit/engaged.
-// גודל: ביום ההשקה ~2,600 מכשירים פעילים ≈ 50KB – רחוק מתקרת המסמך (1MB).
+// גודל: ביום ההשקה ~2,600 מכשירים פעילים ≈ 50KB - רחוק מתקרת המסמך (1MB).
 //
-// ⚠️ שינוי בהגדרה חל רק על ימים שיחושבו מעכשיו – להעלות את USAGE_AGG_VERSION ולהריץ את
+// ⚠️ שינוי בהגדרה חל רק על ימים שיחושבו מעכשיו - להעלות את USAGE_AGG_VERSION ולהריץ את
 // scratch_usage_daily_backfill.mjs.
 export const USAGE_AGG_VERSION = 1;
-// §708 – scrollDepth (גלילה בדף הנחיתה) ו-pushCard (כרטיס "רוצים שנעדכן אתכם?") נוספו
+// §708 - scrollDepth (גלילה בדף הנחיתה) ו-pushCard (כרטיס "רוצים שנעדכן אתכם?") נוספו
 export const USAGE_TYPES = ['visit', 'engaged', 'formOpen', 'formStep', 'formSubmit', 'loginOk', 'pageView', 'landingBlockClick', 'scrollDepth', 'pushCard'];
 
-// הסדר בטופס – "הכי רחוק" לכל מכשיר. אוהד: מסך הפתיחה של הטופס → … → לחצו שליחה.
+// הסדר בטופס - "הכי רחוק" לכל מכשיר. אוהד: מסך הפתיחה של הטופס → … → לחצו שליחה.
 export const FAN_STEPS = ['open', 'identity', 'birth', 'subscriber', 'route', 'proof', 'submitTry'];
 export const BIZ_STEPS = ['open', 'start', 'step2', 'step3', 'step4', 'step5', 'submitTry'];
 const MILES = ['30s', '2m', '5m', '15m', '30m'];
@@ -22,7 +22,7 @@ const MILES = ['30s', '2m', '5m', '15m', '30m'];
 export function aggregateUsageDay(evsIn, adminIds) {
   const admins = adminIds instanceof Set ? adminIds : new Set(adminIds || []);
   const evs = (evsIn || []).filter(e => USAGE_TYPES.includes(e.type));
-  // מכשירים של מנהלים (באותו יום) – נזרקים מכל הספירות, כמו בשאר המסכים
+  // מכשירים של מנהלים (באותו יום) - נזרקים מכל הספירות, כמו בשאר המסכים
   const sessDev = {}, adminDev = new Set();
   for (const e of evs) {
     if ((e.type === 'visit' || e.type === 'engaged') && e.sessionId && e.blockId) sessDev[e.sessionId] = e.blockId;
@@ -30,11 +30,11 @@ export function aggregateUsageDay(evsIn, adminIds) {
   }
   const devOf = e => (e.type === 'visit' || e.type === 'engaged') ? e.blockId : sessDev[e.sessionId] || '';
   const appFirst = new Set(), appActive = new Set(), memActive = new Set(), submitDevs = new Set(), loginDevs = new Set();
-  // נכנס = הגיע לדף הבית. רק חבר מאושר מגיע אליו – ממתין רואה את מסך ההמתנה – ולכן ימים כאלה הם ימי שימוש אמיתיים
+  // נכנס = הגיע לדף הבית. רק חבר מאושר מגיע אליו - ממתין רואה את מסך ההמתנה - ולכן ימים כאלה הם ימי שימוש אמיתיים
   const memHome = new Set(), homeDevs = new Set();
   const firstOs = { ios: 0, android: 0, other: 0 };
   const devMem = {}, submits = {}, far = {};
-  const sess = {};   // sessionId → { app, inApp, max } – לזמן בביקור
+  const sess = {};   // sessionId → { app, inApp, max } - לזמן בביקור
   const land = { views: 0, sessions: 0, mobile: 0, desktop: 0, src: {}, clicks: 0, clickSessions: 0, ios: 0, android: 0 };
   const lSess = new Set(), lClick = new Set(), lDepth = {}, pcS = {};
   // אוהד גובר על עסק: מכשיר שפתח את שני הטפסים נמדד בטופס האוהד
@@ -100,7 +100,7 @@ export function aggregateUsageDay(evsIn, adminIds) {
   }
   land.sessions = lSess.size; land.clickSessions = lClick.size;
   land.depth = Object.fromEntries(Object.entries(lDepth).map(([k, s]) => [k, s.size]));
-  const pushCard = Object.fromEntries(Object.entries(pcS).map(([k, s]) => [k, s.size]));   // §708 – ביקורים לכל שלב בכרטיס
+  const pushCard = Object.fromEntries(Object.entries(pcS).map(([k, s]) => [k, s.size]));   // §708 - ביקורים לכל שלב בכרטיס
   const use = { in: [0, 0, 0, 0, 0, 0], out: [0, 0, 0, 0, 0, 0] };
   for (const s of Object.values(sess)) if (s.app) use[s.inApp ? 'in' : 'out'][s.max + 1]++;
   return {

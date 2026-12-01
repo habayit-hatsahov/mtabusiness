@@ -5,14 +5,14 @@
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#003DA5" />
-  <title>Yellow Zone – הרשמת עסקים</title>
+  <title>Yellow Zone - הרשמת עסקים</title>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
   <!-- §337 — הגופן מתארח אצלנו (ר' §336 ב-welcome.html להסבר המלא ולמדידה).
        43KB בשני קבצים, preload שמתחיל יחד עם ה-HTML, ובלי שני RTT לצד שלישי.
        ⚠️ crossorigin חובה על preload של גופן גם באותו מקור — אחרת הורדה כפולה.
-       ⚠️ טווח 300–900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
+       ⚠️ טווח 300-900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
        משתמש ב-900 בפועל. -->
   <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin/>
@@ -24,21 +24,21 @@
       src: url('fonts/rubik-latin.woff2') format('woff2');
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   </style>
-  <script src="categories.js?v=7071"></script>
+  <script src="categories.js?v=829"></script>
   <script src="email-domain-check.js"></script>
   <script src="phone-check.js"></script>
-  <script src="hours.js?v=773"></script>   <!-- §734 -->
+  <script src="hours.js?v=829"></script>   <!-- §734 -->
   <!-- §386 — גוגל בהרשמה. אותו מודול משותף בדיוק כמו ב-fan-register.html.
        ⚠️ בלי defer, כמו שאר הקבצים כאן: הקריאה ל-init יושבת בסקריפט-מודול בתחתית העמוד,
        ואי-ודאות בסדר-הריצה היא בדיוק §310/§312. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-signup.js. -->
-  <script src="native-google.js?v=650"></script>
+  <script src="native-google.js?v=829"></script>
   <script src="signup-source.js"></script>
   <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
   <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
   <script src="usage-track.js"></script>
-  <script src="google-signup.js?v=650"></script>
+  <script src="google-signup.js?v=829"></script>
   <!-- §445ו — אפל בהרשמה, אותו מודול משותף בדיוק כמו ב-fan-register.html.
        🔑 **ה-SDK של אפל אינו נטען כאן בתגית**, אלא מתוך apple-signup.js ורק אחרי בדיקת
        SERVICES_ID (§430) — כלומר אין בקשה של 42KB לשרת של אפל בדפים שבהם הכפתור כבוי.
@@ -46,8 +46,8 @@
   <!-- §452 — כניסה נייטיב עם Apple באפליקציית iOS; חייב **לפני** apple-signup.js, בדיוק
        כמו הצמד של גוגל שורה מעל. בלי התגית הזאת המודול נופל להתנהגות הקודמת (הסתרה
        באפליקציה) — וזו בדיוק שיטת ההפצה המדורגת של §450. -->
-  <script src="native-apple.js?v=618"></script>
-  <script src="apple-signup.js?v=582"></script>
+  <script src="native-apple.js?v=829"></script>
+  <script src="apple-signup.js?v=829"></script>
   <style>
     /* §348 — זהה ל-.help-entry-btn ב-fan-register.html (§303). שני הטפסים מציגים את אותה
        הצעת-עזרה באותו מקום ובאותו משקל; הבדל חזותי היה נקרא כאילו זה שני דברים שונים. */
@@ -61,7 +61,7 @@
     button.help-entry-link { background: none; border: none; cursor: pointer; }
 
     /* §636 — טופס העזרה, כמו ב-fan-register.html (§303). עד היום כאן היה mailto בלבד, ולכן
-       פנייה של בעל עסק שנתקע לא נרשמה בשום מקום – לא בפניות ולא בשיפוט המהיר של העסק. */
+       פנייה של בעל עסק שנתקע לא נרשמה בשום מקום - לא בפניות ולא בשיפוט המהיר של העסק. */
     .help-overlay {
       position: fixed; inset: 0; z-index: 900; display: none;
       align-items: flex-end; justify-content: center;
@@ -277,7 +277,7 @@
     .char-count-min.ok { color: #2E7D4F; }
 
     /* ── CATEGORY (בחירה יחידה) ── */
-    .cat-circle-grid { display: grid; grid-template-columns: repeat(3, 1fr);   /* §644 – 9 קטגוריות = 3×3 */ gap: 8px; margin-bottom: 4px; }
+    .cat-circle-grid { display: grid; grid-template-columns: repeat(3, 1fr);   /* §644 - 9 קטגוריות = 3×3 */ gap: 8px; margin-bottom: 4px; }
     .cat-circle-item {
       display: flex; flex-direction: column; align-items: center; gap: 5px;
       cursor: pointer; padding: 8px 2px; border-radius: 12px;
@@ -362,7 +362,7 @@
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
     .add-benefit-btn:hover { background: rgba(255,212,0,.1); }
-    /* §726 – שלב ההטבה: הפרטים של "מה קורה אחר כך" נפתחים רק כשמסמנים; הטבה נוספת היא קישור */
+    /* §726 - שלב ההטבה: הפרטים של "מה קורה אחר כך" נפתחים רק כשמסמנים; הטבה נוספת היא קישור */
     .weekly-q:not(.checked) .weekly-q-final.then { display: none; }
     .add-benefit-btn { width: auto; border: none; background: none; padding: 8px 2px; margin-top: 4px; text-decoration: underline; text-underline-offset: 3px; justify-content: flex-start; }
     .add-benefit-btn:hover { background: none; }
@@ -474,7 +474,7 @@
     }
     .gallery-remove-btn:hover { background: var(--danger); }
 
-    /* §725 – אותו מבנה ואותו נוסח כמו לשונית התמונות בדשבורד (§723) */
+    /* §725 - אותו מבנה ואותו נוסח כמו לשונית התמונות בדשבורד (§723) */
     .mx-block { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--card-border); }
     .mx-h { font-size: 15px; font-weight: 800; color: var(--text); }
     .mx-h span { font-weight: 500; font-size: 12.5px; color: var(--text-muted); }
@@ -787,8 +787,8 @@
       .step-panel.active { gap: 18px; }
     }
   </style>
-  <script src="native-push.js?v=576"></script><script src="push-ask.js?v=757"></script><!-- §502 בקשת התראות במסך ההצלחה -->
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="native-push.js?v=829"></script><script src="push-ask.js?v=829"></script><!-- §502 בקשת התראות במסך ההצלחה -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -817,7 +817,7 @@
               if (!pending) return;
               pending = null;
               if (onDrop) onDrop(name);
-              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה –', name);
+              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה -', name);
             }, capMs);
           };
         },
@@ -887,7 +887,7 @@
 
 <a class="back-to-site" id="backToSiteLink" href="home.html" title="חזרה" aria-label="חזרה">‹</a>
 
-<!-- ── §636 — פאנל העזרה (כמו §303 ב-fan-register.html) – נשמר ב-helpRequests ─────────── -->
+<!-- ── §636 — פאנל העזרה (כמו §303 ב-fan-register.html) - נשמר ב-helpRequests ─────────── -->
 <div class="help-overlay" id="helpOverlay" onclick="if(event.target===this)closeHelp()">
   <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div id="helpFormWrap">
@@ -895,13 +895,13 @@
         <h3 id="helpTitle">נשמח לעזור</h3>
         <button type="button" class="help-x" onclick="closeHelp()" aria-label="סגירה">✕</button>
       </div>
-      <div class="help-sub" id="helpSub">ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את הטופס מחדש – מה שמילאתם נשמר.</div>
+      <div class="help-sub" id="helpSub">ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את הטופס מחדש - מה שמילאתם נשמר.</div>
       <div class="help-field">
         <label for="helpName">שם מלא</label>
         <input type="text" id="helpName" placeholder="איך קוראים לך?" autocomplete="name" />
       </div>
       <div class="help-field">
-        <label for="helpContact">טלפון או מייל <span class="hint">– כדי שנוכל לחזור אליכם</span></label>
+        <label for="helpContact">טלפון או מייל <span class="hint">- כדי שנוכל לחזור אליכם</span></label>
         <input type="text" id="helpContact" placeholder="05x-xxxxxxx או name@mail.com" />
         <div class="help-err" id="helpContactErr">צריך טלפון או מייל, אחרת לא נוכל לחזור אליכם</div>
       </div>
@@ -919,7 +919,7 @@
     <div class="help-done" id="helpDone">
       <div class="help-done-mark">✓</div>
       <h3>קיבלנו</h3>
-      <p>נחזור אליכם בהקדם. הפרטים שמילאתם בטופס נשמרו – אפשר להמשיך מאיפה שהפסקתם.</p>
+      <p>נחזור אליכם בהקדם. הפרטים שמילאתם בטופס נשמרו - אפשר להמשיך מאיפה שהפסקתם.</p>
       <button type="button" class="btn-submit" style="margin-top:16px" onclick="closeHelp()">חזרה לטופס</button>
     </div>
   </div>
@@ -997,7 +997,7 @@
         </div>
       </div>
 
-      <div class="family-note">אין לכם עסק? אפשר לרשום גם עסק של בן משפחה – אנחנו מפרגנים לכל המשפחה הצהובה.</div>
+      <div class="family-note">אין לכם עסק? אפשר לרשום גם עסק של בן משפחה - אנחנו מפרגנים לכל המשפחה הצהובה.</div>
 
       <div class="form-card">
       <div class="section-title">מה העסק שלכם</div>
@@ -1009,26 +1009,26 @@
             <div class="biz-type-desc">לקוחות מגיעים אליכם</div>
           </div>
           <div class="biz-type-card" data-type="online" onclick="selectBizType('online')">            <div class="biz-type-name">אונליין</div>
-            <div class="biz-type-desc">מוכרים באתר – הזמנה ותשלום אונליין</div>
+            <div class="biz-type-desc">מוכרים באתר - הזמנה ותשלום אונליין</div>
           </div>
-          <!-- §710 — היה "בעל מקצוע / נותן שירות – אתם מגיעים ללקוח": עסקים בחרו בו כי הם "נותנים שירות"
-               (קליניקה, סטודיו, מרחוק) וקיבלו הבטחה שהם מגיעים. איפה – נשאל בנפרד, מתחת. -->
+          <!-- §710 — היה "בעל מקצוע / נותן שירות - אתם מגיעים ללקוח": עסקים בחרו בו כי הם "נותנים שירות"
+               (קליניקה, סטודיו, מרחוק) וקיבלו הבטחה שהם מגיעים. איפה - נשאל בנפרד, מתחת. -->
           <div class="biz-type-card" data-type="pro" onclick="selectBizType('pro')">            <div class="biz-type-name">נותן שירות</div>
             <div class="biz-type-desc">בעל מקצוע, טיפול, הפקה, ייעוץ</div>
           </div>
         </div>
         <div class="field-error" id="err-bizType">נא לבחור סוג עסק</div>
         <!-- §638 — רמי: "יש עסקים שנרשמים אונליין כי רק יש להם אתר. אונליין זה רק כאשר העסק מוכר באונליין" -->
-        <div style="font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.55;">🌐 <b>אונליין</b> – רק אם מוכרים דרך האתר (ההזמנה והתשלום אונליין). יש לכם אתר רק להצגת העסק? לא צריך לסמן אונליין – את כתובת האתר מוסיפים בפרטי הקשר.</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.55;">🌐 <b>אונליין</b> - רק אם מוכרים דרך האתר (ההזמנה והתשלום אונליין). יש לכם אתר רק להצגת העסק? לא צריך לסמן אונליין - את כתובת האתר מוסיפים בפרטי הקשר.</div>
         <!-- §301 — לחיצה שלישית הייתה `return` שקט: הכרטיס לא נבחר ושום דבר לא הוסבר.
              זה הדבר שנראה הכי "מבולבל" בטופס. עכשיו יש משוב, והוא נעלם לבד אחרי 4 שניות
              כי זו תגובה לפעולה ולא שגיאת-טופס שצריך לתקן. -->
-        <div class="field-error" id="bizTypeLimitNote" style="display:none">אפשר לבחור עד 2 סוגים. כדי לבחור אחר – הסירו קודם אחד מהמסומנים.</div>
+        <div class="field-error" id="bizTypeLimitNote" style="display:none">אפשר לבחור עד 2 סוגים. כדי לבחור אחר - הסירו קודם אחד מהמסומנים.</div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">הבחירה קובעת אילו שדות נבקש בשלב הבא.</div>
       </div>
 
-      <!-- §710 — "איפה אתם נותנים את השירות?" – רק ל"נותן שירות". שלושה ריבועים (רמי: "ריבועים, לא שורות"),
-           באותו מילון כמו בדשבורד ובמרכז הניהול; בלי אמוג'י – אין אייקונים דקורטיביים בדפי ההרשמה (§436). -->
+      <!-- §710 — "איפה אתם נותנים את השירות?" - רק ל"נותן שירות". שלושה ריבועים (רמי: "ריבועים, לא שורות"),
+           באותו מילון כמו בדשבורד ובמרכז הניהול; בלי אמוג'י - אין אייקונים דקורטיביים בדפי ההרשמה (§436). -->
       <div class="form-group" id="wrap-svcModes" style="display:none;">
         <label>איפה אתם נותנים את השירות? <span class="req">*</span> <span class="opt">(אפשר כמה)</span></label>
         <div class="biz-type-grid" id="svcModeGrid">
@@ -1058,12 +1058,12 @@
         <label for="bizDesc">תיאור העסק <span class="req">*</span></label>
         <textarea id="bizDesc" rows="4" oninput="updateMinCounter('bizDesc','bizDescCount',20)" placeholder="לדוגמה: מוסך מורשה לכל סוגי הרכבים מ-1998. טיפולים, בדיקות לפני קנייה וטסט, עם שירות אישי ומחירים הוגנים לאוהדי מכבי."></textarea>
         <div class="char-count-row"><span class="char-count-min" id="bizDescCount">0 / 20 מינימום</span></div>
-        <!-- §638ג — רמי: "מלא תוכן על תיאור העסק – תוריד את השורה הראשונה, תשאיר רק להעתיק מהאתר ולהרחיב –
+        <!-- §638ג — רמי: "מלא תוכן על תיאור העסק - תוריד את השורה הראשונה, תשאיר רק להעתיק מהאתר ולהרחיב -
              זה מה שהאוהדים רואים ומשפיע על החיפוש". -->
-        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;"><b>יש לכם אתר? מומלץ להעתיק משם את התיאור ולהרחיב</b> – זה מה שהאוהדים רואים, וזה משפיע על החיפוש.</div>
-        <!-- §638 — רמי: "מילות חיפוש משפיעות… אם אתה חנות ספורט ותרשום כדורים, מתקני סל, כפפות לשוערים – כל מי
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;"><b>יש לכם אתר? מומלץ להעתיק משם את התיאור ולהרחיב</b> - זה מה שהאוהדים רואים, וזה משפיע על החיפוש.</div>
+        <!-- §638 — רמי: "מילות חיפוש משפיעות… אם אתה חנות ספורט ותרשום כדורים, מתקני סל, כפפות לשוערים - כל מי
              שיחפש כפפות ימצא את העסק שלך. מומלץ לקחת תיאור מהאתר". נכון בפועל: runSearch ב-home.html מחפש גם בתיאור. -->
-        <div class="desc-search-tip" style="font-size:12.5px;line-height:1.55;margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,212,0,.12);border:1px solid rgba(255,212,0,.45);color:var(--text);">🔍 <b>התיאור משפיע על החיפוש:</b> כל מילה שכתובה כאן נמצאת בחיפוש באפליקציה. כתבו את מה שאנשים מחפשים – מוצרים, שירותים, מותגים. לדוגמה: חנות ספורט שכותבת "כדורים, מתקני סל, כפפות לשוערים" – כל מי שיחפש "כפפות" ימצא אותה. אפשר לערוך ולהוסיף בכל רגע.</div>
+        <div class="desc-search-tip" style="font-size:12.5px;line-height:1.55;margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,212,0,.12);border:1px solid rgba(255,212,0,.45);color:var(--text);">🔍 <b>התיאור משפיע על החיפוש:</b> כל מילה שכתובה כאן נמצאת בחיפוש באפליקציה. כתבו את מה שאנשים מחפשים - מוצרים, שירותים, מותגים. לדוגמה: חנות ספורט שכותבת "כדורים, מתקני סל, כפפות לשוערים" - כל מי שיחפש "כפפות" ימצא אותה. אפשר לערוך ולהוסיף בכל רגע.</div>
         <div class="field-error" id="err-bizDesc">נדרש תיאור של לפחות 20 תווים</div>
       </div>
       </div>
@@ -1102,12 +1102,12 @@
             </div>
           </div>
           <div id="secondTagDetails" style="display:none;margin-top:10px;">
-            <div class="cat-hint" style="margin-top:0;">תגית שנייה נשלחת לבדיקת הצוות, כמו כל פרטי ההרשמה – לא נכנסת לתוקף לפני אישור מנהל. מתוך התגיות של הקטגוריה שבחרתם בלבד.</div>
+            <div class="cat-hint" style="margin-top:0;">תגית שנייה נשלחת לבדיקת הצוות, כמו כל פרטי ההרשמה - לא נכנסת לתוקף לפני אישור מנהל. מתוך התגיות של הקטגוריה שבחרתם בלבד.</div>
             <div style="height:8px;"></div>
             <div class="tag-chip-wrap" id="tagsBar2"></div>
           </div>
         </div>
-        <!-- §643 — רמי: "שאלה על כשרות רק לקטגוריית אוכל, ובאירועים לא לכולם – לפי התגית". מוצגת (וחובה)
+        <!-- §643 — רמי: "שאלה על כשרות רק לקטגוריית אוכל, ובאירועים לא לכולם - לפי התגית". מוצגת (וחובה)
              רק לאוכל, או לאירועים עם התגית "אוכל ואלכוהול לאירועים". -->
         <div id="kosherWrap" style="display:none;margin-top:16px;">
           <div class="section-subtitle">העסק כשר? <span class="req">*</span></div>
@@ -1129,7 +1129,7 @@
         </div>
       </div>
       <div id="alsoCatDetails" style="display:none;margin-top:10px;">
-        <div class="cat-hint" style="margin-top:0;"><strong>חשוב:</strong> הבחירה נשלחת לבדיקת הצוות, ותופיע באינדקס רק אם היא באמת מתאימה לעסק שלכם ומאושרת ע"י מנהל – היא לא נכנסת לתוקף מיד.</div>
+        <div class="cat-hint" style="margin-top:0;"><strong>חשוב:</strong> הבחירה נשלחת לבדיקת הצוות, ותופיע באינדקס רק אם היא באמת מתאימה לעסק שלכם ומאושרת ע"י מנהל - היא לא נכנסת לתוקף מיד.</div>
         <div style="height:8px;"></div>
         <div class="cat-circle-grid" id="alsoCatGrid"></div>
       </div>
@@ -1154,7 +1154,7 @@
       <!-- סניפים — לפיזי -->
       <div id="wrap-branches" style="display:none;">
         <div class="section-subtitle"><span id="branchesTitle">סניפים</span> <span class="req">*</span></div>
-        <div id="branchesCityHint" style="display:none;font-size:12.5px;color:var(--text-muted);margin:-4px 0 10px;">לא חייבים כתובת מדויקת – מספיקה עיר. הכתובת תופיע בכרטיס רק אם תכתבו אותה.</div>
+        <div id="branchesCityHint" style="display:none;font-size:12.5px;color:var(--text-muted);margin:-4px 0 10px;">לא חייבים כתובת מדויקת - מספיקה עיר. הכתובת תופיע בכרטיס רק אם תכתבו אותה.</div>
         <div id="branchesList">
           <div class="branch-item" data-branch="1">
             <div class="branch-header">סניף 1</div>
@@ -1221,7 +1221,7 @@
       <div class="divider"></div>
 
       <!-- שעות פעילות -->
-      <div class="section-subtitle">שעות פעילות <span style="font-weight:400;color:var(--text-muted);font-size:12px">(חובה לחנות פיזית, לאחרים – רשות)</span></div>
+      <div class="section-subtitle">שעות פעילות <span style="font-weight:400;color:var(--text-muted);font-size:12px">(חובה לחנות פיזית, לאחרים - רשות)</span></div>
 
       <div class="form-group">
         <label>שעות פעילות</label>
@@ -1257,8 +1257,8 @@
       <!-- §232 — עד 2026-08-20 שלושת השדות האלה היו טקסט חופשי בלי שום ולידציה, ובעלי עסקים
            מילאו בהם את *שם* העמוד ("ספורט אנד פול", "Mel cake&more"). התוצאה הייתה קישור מת
            בכרטיס שאיש לא ראה — גם לא בעל העסק, שהתצוגה המקדימה שלו לא פותחת קישורים. -->
-      <div class="cat-hint" style="margin-top:0;">שם המשתמש (<span dir="ltr">username</span>) או הקישור המלא – <strong>לא שם העמוד בעברית</strong>. הכי בטוח: להיכנס לעמוד ולהעתיק את הכתובת משורת הדפדפן.</div>
-      <div class="cat-hint" style="margin-top:0;"><strong>שווה למלא אינסטגרם.</strong> אנחנו מתייגים ומפרסמים עסקים מהאינדקס בעמוד שלנו – בלי חשבון, אי אפשר לתייג אתכם.</div>
+      <div class="cat-hint" style="margin-top:0;">שם המשתמש (<span dir="ltr">username</span>) או הקישור המלא - <strong>לא שם העמוד בעברית</strong>. הכי בטוח: להיכנס לעמוד ולהעתיק את הכתובת משורת הדפדפן.</div>
+      <div class="cat-hint" style="margin-top:0;"><strong>שווה למלא אינסטגרם.</strong> אנחנו מתייגים ומפרסמים עסקים מהאינדקס בעמוד שלנו - בלי חשבון, אי אפשר לתייג אתכם.</div>
       </div>
 
       <div class="btn-row">
@@ -1294,11 +1294,11 @@
           <div class="field-error" id="err-discountText">נא לכתוב מה ההטבה</div>
         </div>
 
-        <!-- §726 – רמי: "10% על הכול" בסופר בלי סיגריות, בשוק בלי ימי שישי. שאלה ישירה, חובה. -->
+        <!-- §726 - רמי: "10% על הכול" בסופר בלי סיגריות, בשוק בלי ימי שישי. שאלה ישירה, חובה. -->
         <div class="form-group" id="excludesWrap" style="display:none">
           <label for="discExcludes">מה לא כלול בהטבה? <span class="req">*</span></label>
           <input type="text" id="discExcludes" maxlength="120" placeholder="" oninput="onExcludesInput()" />
-          <div class="disc-type-chip ex-none" id="discNoExcludes" onclick="toggleNoExcludes()">אין החרגות – על הכול</div>
+          <div class="disc-type-chip ex-none" id="discNoExcludes" onclick="toggleNoExcludes()">אין החרגות - על הכול</div>
           <div class="field-error" id="err-excludes">נא לכתוב מה לא כלול, או לסמן שאין החרגות</div>
         </div>
 
@@ -1310,13 +1310,13 @@
         <div class="form-group" id="onlineCodeWrap" style="display:none;">
           <label for="discountCode">קוד קופון</label>
           <input type="text" id="discountCode" placeholder="לדוג׳: MACCABI10" style="letter-spacing:2px; text-transform:uppercase;" oninput="onDiscBuilderInput()" />
-          <!-- §638 — רמי: "אונליין לא חייב לתת קוד קופון". בלי קוד – "במעמד המכירה" (צילום מסך בוואטסאפ). -->
+          <!-- §638 — רמי: "אונליין לא חייב לתת קוד קופון". בלי קוד - "במעמד המכירה" (צילום מסך בוואטסאפ). -->
           <div class="coupon-rule-note" style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.55;"></div>
           <label class="code-confirm" id="codeConfirmWrap" style="display:none"><input type="checkbox" id="codeConfirm" onchange="document.getElementById('err-codeConfirm').style.display='none'" /><span>בדקתי שהקוד פעיל ועובד באתר (באחריות בעל העסק)</span></label>
           <div class="field-error" id="err-codeConfirm">נא לאשר שהקוד פעיל</div>
-          <div class="field-error" id="err-discountCode">נא להזין קוד קופון – בלי קוד ובלי דרך מימוש נוספת, לאוהד אין איך לממש את ההטבה</div>
+          <div class="field-error" id="err-discountCode">נא להזין קוד קופון - בלי קוד ובלי דרך מימוש נוספת, לאוהד אין איך לממש את ההטבה</div>
         </div>
-        <!-- §726 – כפל מבצעים: שאלת חובה לכל הטבה (היה רק עם קוד, §597). רמי: "שיענה כן או לא אבל חייב לענות". -->
+        <!-- §726 - כפל מבצעים: שאלת חובה לכל הטבה (היה רק עם קוד, §597). רמי: "שיענה כן או לא אבל חייב לענות". -->
         <div class="form-group" id="stackWrap">
           <label>ההטבה כוללת כפל מבצעים? <span class="req">*</span></label>
           <div style="font-size:12px;color:var(--text-muted);margin:-2px 0 7px;">כלומר, אפשר לממש אותה גם על מוצר שכבר במבצע.</div>
@@ -1425,9 +1425,9 @@
       <div class="form-card">
       <div class="mx-block">
         <div class="mx-h">התמונה המייצגת <span class="req-badge">חובה</span></div>
-        <div class="mx-sub">התמונה הגדולה בכרטיס שלכם ובראש עמוד העסק – הדבר הראשון שאוהד רואה.</div>
-        <!-- §597 – פיננסים ומשפט: נותני שירות אישי (עו"ד, רו"ח, ביטוח, משכנתאות) – כולם בקטגוריה עם תמונה של עצמם. -->
-        <div class="cover-role-note" id="coverFinanceTip" style="display:none;margin-top:6px;">💡 <b>בקטגוריית פיננסים, משפט ונדל״ן</b> מומלץ להעלות <b>תמונה שלכם</b> (תמונת פורטרט מקצועית). כך נראים כל העסקים בקטגוריה – אוהדים בוחרים עורך דין, רואה חשבון או סוכן לפי האדם שמולם.</div>
+        <div class="mx-sub">התמונה הגדולה בכרטיס שלכם ובראש עמוד העסק - הדבר הראשון שאוהד רואה.</div>
+        <!-- §597 - פיננסים ומשפט: נותני שירות אישי (עו"ד, רו"ח, ביטוח, משכנתאות) - כולם בקטגוריה עם תמונה של עצמם. -->
+        <div class="cover-role-note" id="coverFinanceTip" style="display:none;margin-top:6px;">💡 <b>בקטגוריית פיננסים, משפט ונדל״ן</b> מומלץ להעלות <b>תמונה שלכם</b> (תמונת פורטרט מקצועית). כך נראים כל העסקים בקטגוריה - אוהדים בוחרים עורך דין, רואה חשבון או סוכן לפי האדם שמולם.</div>
         <div class="upload-zone mx-cover-zone" id="coverPhotoZone" onclick="document.getElementById('bizCoverPhotoFile').click()">
           <input type="file" id="bizCoverPhotoFile" accept="image/*" style="display:none" onchange="previewCoverPhoto(this)" />
           <div id="coverPhotoPreviewWrap"><div class="mx-empty"><div class="upload-text">עוד אין תמונה</div></div></div>
@@ -1438,14 +1438,14 @@
         <div class="mx-guide">
           <div class="mx-col"><div class="mx-col-h good">✓ תמונה טובה</div><ul>
               <li>צילום אמיתי של המקום, המוצר או העבודה</li>
-              <li>מצולמת לרוחב – הטלפון שכוב</li>
+              <li>מצולמת לרוחב - הטלפון שכוב</li>
               <li>גודל: <span dir="ltr">1600×1200</span> ומעלה (לפחות <span dir="ltr">1280×960</span>)</li>
               <li>הקובץ המקורי מהגלריה בטלפון</li>
           </ul></div>
           <div class="mx-col"><div class="mx-col-h bad">✕ עדיף לא</div><ul>
-              <li>פוסטר, פלייר או לוגו – הכיתוב נחתך</li>
-              <li>תמונה לאורך – חלק גדול ממנה נחתך</li>
-              <li>תמונה שעברה בוואטסאפ – היא מטושטשת</li>
+              <li>פוסטר, פלייר או לוגו - הכיתוב נחתך</li>
+              <li>תמונה לאורך - חלק גדול ממנה נחתך</li>
+              <li>תמונה שעברה בוואטסאפ - היא מטושטשת</li>
               <li>צילום מסך או תמונה קטנה</li>
               <li>פסים או רקע שהוספתם כדי להתאים לגודל</li>
           </ul></div>
@@ -1469,7 +1469,7 @@
       <div class="form-group">
         <!-- §422 — המספר כאן חייב להישאר תואם ל-BIZ_GALLERY_MAX בסקריפט. -->
         <div class="mx-h">תמונות נוספות <span>(גלריה, עד 12)</span></div>
-        <div class="mx-sub">כדאי לפחות 3 – חזית, מוצרים, צוות.</div>
+        <div class="mx-sub">כדאי לפחות 3 - חזית, מוצרים, צוות.</div>
         <div class="upload-zone" onclick="document.getElementById('bizGalleryFiles').click()">
           <input type="file" id="bizGalleryFiles" accept="image/*" multiple style="display:none" onchange="onGalleryFilesPicked(this)" />          <div class="upload-text">הוספת תמונות</div>
           <div class="upload-sub">אפשר לבחור כמה בבת אחת</div>
@@ -1495,7 +1495,7 @@
       <!-- §386 — כפתור ההרשמה עם Google. המכל ריק בכוונה: המרקאפ נבנה ב-google-signup.js,
            המשותף לטופס הזה ולטופס האוהד.
            ⚠️ **שלב 5 ולא שלב 1** — כאן יושבים פרטי מגיש-הבקשה (ownerFirst/ownerLast/
-           ownerEmail), והם השדות היחידים שגוגל יודעת למלא. פרטי העסק בשלבים 1–4 אינם
+           ownerEmail), והם השדות היחידים שגוגל יודעת למלא. פרטי העסק בשלבים 1-4 אינם
            קשורים לזהות של האדם. ⚠️ הכפתור מצויר רק כשהשלב נפתח בפועל (ר' showStep) —
            מכל מוסתר אינו מקבל רוחב, וגוגל הייתה מציירת כפתור בגודל שגוי. -->
       <div id="gsHost"></div>
@@ -1536,7 +1536,7 @@
       </div>
 
       <!-- §756 — הנייד האישי בשורה משלו ובמסגרת צהובה רכה: 103/164 עסקים (9.11) הזינו כאן את טלפון
-           העסק, והצוות לא הצליח להשיג את בעל העסק. אזהרה רכה (לא חוסמת) כשהמספר זהה לטלפון העסק –
+           העסק, והצוות לא הצליח להשיג את בעל העסק. אזהרה רכה (לא חוסמת) כשהמספר זהה לטלפון העסק -
            אצל 102 מתוך ה-103 זה נייד, ולרבים זה באמת הנייד שלהם. -->
       <div class="form-group owner-phone-box">
         <label for="ownerPhone">הנייד האישי שלך (לא של העסק) <span class="req">*</span></label>
@@ -1544,7 +1544,7 @@
         <div class="field-hint">לכאן צוות Yellow Zone יתקשר אליך לגבי ההרשמה וההטבות. המספר לא מופיע בכרטיס העסק.</div>
         <div class="field-error" id="err-ownerPhone">מספר לא תקין</div>
         <div class="field-warn" id="warn-ownerPhone">
-          זה אותו מספר כמו טלפון העסק. אם עונה בו מישהו אחר (עובד, מוקד, קו של החנות) – כדאי לכתוב כאן את הנייד שלך, כדי שנוכל להשיג אותך ישירות.
+          זה אותו מספר כמו טלפון העסק. אם עונה בו מישהו אחר (עובד, מוקד, קו של החנות) - כדאי לכתוב כאן את הנייד שלך, כדי שנוכל להשיג אותך ישירות.
           <div class="field-warn-actions">
             <button type="button" onclick="ownerPhoneKeep()">כן, זה הנייד שלי</button>
             <button type="button" class="ghost" onclick="ownerPhoneChange()">אכתוב מספר אחר</button>
@@ -1561,7 +1561,7 @@
       <div class="form-group">
         <label for="ownerRelation">קרבה לבעל המנוי</label>
         <select id="ownerRelation">
-          <option value="">העסק שלי – לא רלוונטי</option>
+          <option value="">העסק שלי - לא רלוונטי</option>
           <option value="spouse">בן/בת זוג</option>
           <option value="parent">הורה</option>
           <option value="sibling">אח/ות</option>
@@ -1575,7 +1575,7 @@
       <div class="form-card">
       <div class="section-title">אימות אוהד</div>
       <div class="verify-box">
-        כדי להבטיח שהאינדקס נשאר בלעדי לאוהדים – נבקשך לאשר את היותך אוהד מכבי. זה בדיוק אותו מסלול אימות שעובר כל אוהד שנרשם לפלטפורמה.
+        כדי להבטיח שהאינדקס נשאר בלעדי לאוהדים - נבקשך לאשר את היותך אוהד מכבי. זה בדיוק אותו מסלול אימות שעובר כל אוהד שנרשם לפלטפורמה.
       </div>
 
       <div class="form-group">
@@ -1609,7 +1609,7 @@
         <div id="bizVerifiedSportRow" style="display:none">
           <div class="form-group">
             <label>לאיזה ענף תרצו לבצע את האימות? <span class="req">*</span></label>
-            <div style="font-size:11px;color:var(--text-muted);margin:-4px 0 6px;">מספיק לאמת ענף אחד – בחרו את הענף שנוח לכם להביא עליו פרטים</div>
+            <div style="font-size:11px;color:var(--text-muted);margin:-4px 0 6px;">מספיק לאמת ענף אחד - בחרו את הענף שנוח לכם להביא עליו פרטים</div>
             <input type="hidden" id="bizVerifiedSport" value="" />
             <div class="verify-choice-row">
               <div class="verify-choice" id="bizVerifiedFootballChoice" onclick="setBizVerifiedSport('football')">כדורגל</div>
@@ -1637,7 +1637,7 @@
               <option value="upper">עליון</option>
               <option value="lower">תחתון</option>
             </select>
-            <div class="hint">באולם יש שתי טבעות – זה מה שמבדיל בין שני מושבים באותה שורה ובאותו מספר.</div>
+            <div class="hint">באולם יש שתי טבעות - זה מה שמבדיל בין שני מושבים באותה שורה ובאותו מספר.</div>
             <div class="field-error" id="err-bizTier">נא לבחור עליון או תחתון</div>
           </div>
 
@@ -1655,7 +1655,7 @@
                   <div class="route-radio"></div>
                   <div class="route-text">
                     <div class="route-title">פרטי המושב</div>
-                    <div class="route-sub" id="bizSeatRouteSub">גוש, שורה וכיסא – כפי שמופיע במנוי.</div>
+                    <div class="route-sub" id="bizSeatRouteSub">גוש, שורה וכיסא - כפי שמופיע במנוי.</div>
                   </div>
                 </div>
                 <div class="route-body">
@@ -1677,7 +1677,7 @@
                       <input type="text" id="bizSeatNumber" inputmode="numeric" />
                     </div>
                   </div>
-                  <div class="hint">בלי לחפש מספרים – פשוט מה שכתוב על הכרטיס או בארנק הדיגיטלי.</div>
+                  <div class="hint">בלי לחפש מספרים - פשוט מה שכתוב על הכרטיס או בארנק הדיגיטלי.</div>
                   <div class="field-error" id="err-bizSeatDetails">נא למלא את כל שדות המושב</div>
                 </div>
               </div>
@@ -1686,13 +1686,13 @@
                 <div class="route-head">
                   <div class="route-radio"></div>
                   <div class="route-text">
-                    <div class="route-title">צילום מסך של המנוי – ללא ברקוד</div>
+                    <div class="route-title">צילום מסך של המנוי - ללא ברקוד</div>
                     <div class="route-sub">מהמנוי בארנק הדיגיטלי, מאפליקציית מכבי, או מהאזור האישי באתר.</div>
                   </div>
                 </div>
                 <div class="route-body">
                   <div class="warn-box">
-                    <div><b>הסתירו את הברקוד / QR</b> לפני הצילום – אצבע, פתק או טשטוש. אנחנו לא צריכים אותו, והוא מה שמאפשר כניסה למגרש.</div>
+                    <div><b>הסתירו את הברקוד / QR</b> לפני הצילום - אצבע, פתק או טשטוש. אנחנו לא צריכים אותו, והוא מה שמאפשר כניסה למגרש.</div>
                   </div>
                   <label for="bizPassFile">התמונה</label>
                   <input type="file" id="bizPassFile" accept="image/*" style="padding:10px 12px;font-size:13px;" />
@@ -1706,14 +1706,14 @@
                   <div class="route-radio"></div>
                   <div class="route-text">
                     <div class="route-title">מספר מנוי</div>
-                    <div class="route-sub">אם המספר זמין לכם – הדרך הכי מהירה.</div>
+                    <div class="route-sub">אם המספר זמין לכם - הדרך הכי מהירה.</div>
                   </div>
                 </div>
                 <div class="route-body">
                   <label for="bizSubNum">מספר המנוי</label>
                   <input type="text" id="bizSubNum" inputmode="numeric" />
                   <div class="hint">מופיע על כרטיס המנוי, באזור האישי באתר מכבי ובמייל אישור החידוש.</div>
-                  <div class="field-error" id="err-bizSubNum">נא להזין את מספר המנוי (ספרות בלבד). אם זה באמת המספר שלכם – בחרו דרך אימות אחרת, או פנו אלינו דרך "צריכים עזרה בהרשמה" בתחתית הטופס.</div>
+                  <div class="field-error" id="err-bizSubNum">נא להזין את מספר המנוי (ספרות בלבד). אם זה באמת המספר שלכם - בחרו דרך אימות אחרת, או פנו אלינו דרך "צריכים עזרה בהרשמה" בתחתית הטופס.</div>
                 </div>
               </div>
 
@@ -1771,15 +1771,15 @@
       </div>
 
       <div id="bizNonSubFields" style="display:none">
-        <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:12px;">לא מנויים? אין בעיה – נאמת אתכם דרך תמונה באיצטדיון ופרופיל פייסבוק/אינסטגרם, בדיוק כמו אוהד שנרשם בלי מנוי.</div>
+        <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:12px;">לא מנויים? אין בעיה - נאמת אתכם דרך תמונה באיצטדיון ופרופיל פייסבוק/אינסטגרם, בדיוק כמו אוהד שנרשם בלי מנוי.</div>
         <div class="form-group">
           <label for="bizFanPhoto">תמונה באיצטדיון <span class="req">*</span></label>
           <input type="file" id="bizFanPhoto" accept="image/*" style="padding:10px 12px;font-size:13px;" />
-          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">תמונה <b>שלכם</b> ביציעים, שרואים בה את הפנים – כדי שנוכל להצליב אותה עם הפרופיל בפייסבוק או באינסטגרם (השדה הבא, חובה למי שלא מנוי). סלפי מהיציע הכי מתאים.</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">תמונה <b>שלכם</b> ביציעים, שרואים בה את הפנים - כדי שנוכל להצליב אותה עם הפרופיל בפייסבוק או באינסטגרם (השדה הבא, חובה למי שלא מנוי). סלפי מהיציע הכי מתאים.</div>
           <div class="field-error" id="err-bizFanPhoto">נא לצרף תמונה</div>
         </div>
         <div class="form-group">
-          <label for="bizFbUrl">קישור לפרופיל שלכם – פייסבוק או אינסטגרם <span class="req">*</span></label>
+          <label for="bizFbUrl">קישור לפרופיל שלכם - פייסבוק או אינסטגרם <span class="req">*</span></label>
           <input type="url" id="bizFbUrl" placeholder="facebook.com/yourname או instagram.com/yourname" inputmode="url" />
           <div class="field-error" id="err-bizFbUrl">צריך כתובת פרופיל (facebook.com/… או instagram.com/…) או שם המשתמש שלכם. שם מלא בעברית לא מאפשר לנו למצוא אתכם.</div>
         </div>
@@ -1793,7 +1793,7 @@
       <div class="form-card">
       <div class="section-title">סיכום הפרטים</div>
       <div class="family-note" style="margin-bottom:0;">
-        בדוק שהכל נכון לפני השליחה – אם צריך לתקן משהו, פשוט חזור אחורה לשלב הרלוונטי.
+        בדוק שהכל נכון לפני השליחה - אם צריך לתקן משהו, פשוט חזור אחורה לשלב הרלוונטי.
       </div>
 
       <div id="summaryContent"></div>
@@ -1802,8 +1802,8 @@
       <div class="form-card">
       <div class="section-title">שאלה לצוות Yellow Zone?</div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.6;margin:-4px 0 10px;">
-        ההודעה מגיעה <b>רק לצוות ולא מוצגת לאוהדים</b> – שאלות, בקשות מיוחדות, שיתופי פעולה או תקלות.<br>
-        רוצים לספר על העסק עצמו? זה שייך ל<b>"תיאור העסק"</b> בשלב 2 – שם האוהדים יראו את זה.
+        ההודעה מגיעה <b>רק לצוות ולא מוצגת לאוהדים</b> - שאלות, בקשות מיוחדות, שיתופי פעולה או תקלות.<br>
+        רוצים לספר על העסק עצמו? זה שייך ל<b>"תיאור העסק"</b> בשלב 2 - שם האוהדים יראו את זה.
       </div>
       <div class="form-group">
         <textarea id="bizNote" rows="3" placeholder="שאלות, בקשות מיוחדות, או כל דבר שחשוב לך שנדע... (אופציונלי)" style="resize:vertical;min-height:70px;"></textarea>
@@ -1873,7 +1873,7 @@
     <div class="success-state" id="failState">
       <div class="form-card">
         <h3>הבקשה לא נשלחה</h3>
-        <p id="failBody">משהו השתבש בדרך אלינו. הפרטים שמילאתם נשמרו כאן – אפשר לנסות שוב.</p>
+        <p id="failBody">משהו השתבש בדרך אלינו. הפרטים שמילאתם נשמרו כאן - אפשר לנסות שוב.</p>
         <button type="button" class="btn-submit" id="retryBtn" onclick="retrySubmit()">נסה/י לשלוח שוב</button>
         <!-- §348 — מי שהשליחה נכשלה לו כבר ניסה; "נסו שוב" לבדו הוא מבוי סתום אם היא
              תיכשל שנית. אותה שורה בדיוק, בתוך הכרטיס, כי כאן היא הפעולה הבאה. -->
@@ -1933,12 +1933,12 @@
   }
 
   // ══ §636 — "צריכים עזרה? כתבו לנו" → helpRequests (כמו §303 ב-fan-register.html) ══════════
-  // מופיע במרכז הניהול ב"פניות", ובשיפוט המהיר של העסק – bizInquiries מתאים לפי טלפון/מייל
+  // מופיע במרכז הניהול ב"פניות", ובשיפוט המהיר של העסק - bizInquiries מתאים לפי טלפון/מייל
   // של בעל העסק, ולכן הם ממולאים מראש מהטופס. שם העסק נכנס לתחילת ההודעה: אין לו שדה משלו
-  // ב-helpRequests (firestore.rules – hasOnly), ובלעדיו פנייה ממי שעוד לא שלח היא בלי הקשר.
+  // ב-helpRequests (firestore.rules - hasOnly), ובלעדיו פנייה ממי שעוד לא שלח היא בלי הקשר.
   const HELP_OPENERS = {
-    bizSignup:     'ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את הטופס מחדש – מה שמילאתם נשמר.',
-    bizSubmitFail: 'הבקשה לא נשלחה. ספרו לנו מה קרה ונטפל בזה מולכם – הפרטים שמילאתם נשמרו כאן.',
+    bizSignup:     'ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את הטופס מחדש - מה שמילאתם נשמר.',
+    bizSubmitFail: 'הבקשה לא נשלחה. ספרו לנו מה קרה ונטפל בזה מולכם - הפרטים שמילאתם נשמרו כאן.',
   };
   let helpSource = 'bizSignup';
   const _hv = (id) => (document.getElementById(id)?.value || '').trim();
@@ -1978,7 +1978,7 @@
     let w = window.innerWidth;
     try { if (window.top && window.top !== window) w = window.top.innerWidth; } catch (_) {}
     const bizName = _hv('bizName');
-    // currentStep הוא let נמוך יותר במודול – typeof לא מגן מ-TDZ, ולכן try
+    // currentStep הוא let נמוך יותר במודול - typeof לא מגן מ-TDZ, ולכן try
     let stepLabel = null;
     try { stepLabel = 'שלב ' + currentStep; } catch (_) {}
     try {
@@ -2059,7 +2059,7 @@
 
   // ── §324 — אבני-דרך בטופס העסק ────────────────────────────────────────────────────────
   // עד היום הקובץ הזה רשם רק formOpen ו-formSubmit, ובין שני המספרים האלה שכבו חמישה שלבים
-  // שלא נמדדו כלל. במדידה של 26–29.8: 26 סשנים פתחו את הטופס, ארבעה שלחו (15%), ולא הייתה
+  // שלא נמדדו כלל. במדידה של 26-29.8: 26 סשנים פתחו את הטופס, ארבעה שלחו (15%), ולא הייתה
   // שום דרך לדעת באיזה מחמשת השלבים נעצרו ה-22 האחרים. אותו מנגנון בדיוק כמו markStep
   // ב-fan-register.html (§284), כדי ששני המשפכים ייקראו אותו דבר.
   //
@@ -2173,10 +2173,10 @@
 
   // ── קישור/יצירת רשומת חבר לבעל העסק ──
   // ══ §517ג — הקישור עבר לוורקר (/link-biz-owner, worker/src/bizowner.js) ════════════════════════
-  // עד כאן הדף (אנונימי) כתב בעצמו על רשומת חבר קיימת ועל ownerMemberId של העסק – שני היתרי-כתיבה
+  // עד כאן הדף (אנונימי) כתב בעצמו על רשומת חבר קיימת ועל ownerMemberId של העסק - שני היתרי-כתיבה
   // אנונימיים על רשומות של אנשים אחרים (ר' §517). עכשיו ההוכחה היא טוקן העסק שהדף הזה יצר,
   // והוורקר מוצא את החבר לפי הטלפון/המייל **שעל מסמך העסק**, משלים אותו (רק שדות חסרים), ומקשר.
-  // חבר חדש – הדף יוצר אותו כמו קודם (members create), והוורקר רק מאמת ומקשר.
+  // חבר חדש - הדף יוצר אותו כמו קודם (members create), והוורקר רק מאמת ומקשר.
   async function linkBizOwnerCall(body) {
     const resp = await hbApiFetch('/link-biz-owner', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -2199,10 +2199,10 @@
     const found = await linkBizOwnerCall({ bizId, accessToken, ownerBirthDate: ownerBirthDate || undefined });
     if (found && found.memberId) return found.memberId;
     if (!found || found.error) throw new Error('link-biz-owner: ' + ((found && found.error) || 'no_response'));
-    // אין חבר קיים – יוצרים רשומה חדשה (כמו קודם), והוורקר מקשר אותה לעסק
+    // אין חבר קיים - יוצרים רשומה חדשה (כמו קודם), והוורקר מקשר אותה לעסק
     // §665 — מפתח מכשיר (§612) לרשומה החדשה: כשהעסק יאושר, welcome.html מכניס לבד דרך /reg-status.
     // 🔑 לא טוקן העסק: הוא יושב בלינק הדשבורד שבעלי עסקים מעבירים לעובדים (§248). ולא לחבר קיים
-    //    (ענף הקישור למעלה) – אחרת מי שיודע טלפון של חבר היה רושם "עסק" ומקבל כניסה לחשבון שלו.
+    //    (ענף הקישור למעלה) - אחרת מי שיודע טלפון של חבר היה רושם "עסק" ומקבל כניסה לחשבון שלו.
     const ownerTicket = await (async () => {
       try {
         const b = crypto.getRandomValues(new Uint8Array(32));
@@ -2345,7 +2345,7 @@
       return entry.url;
     })().catch((e) => {
       entry.failed = true;
-      console.warn(`§422 – העלאה מוקדמת נכשלה (${slot}), הקובץ ייסע בגוף הבקשה:`, e?.code || e?.name || e);
+      console.warn(`§422 - העלאה מוקדמת נכשלה (${slot}), הקובץ ייסע בגוף הבקשה:`, e?.code || e?.name || e);
       return '';
     });
     bizMediaUploads.set(file, entry);
@@ -2476,7 +2476,7 @@
   function startSubmitWaitTimers() {
     clearSubmitWaitTimers();
     waitTimers.push(setTimeout(() => setSubmitWait(
-      'החיבור איטי – ממשיכים לשלוח. <strong>הכול תקין</strong>, רק אל תסגרו את הדף.'
+      'החיבור איטי - ממשיכים לשלוח. <strong>הכול תקין</strong>, רק אל תסגרו את הדף.'
     ), 12000));
     // ⚠️ 40 שניות ולא 35 כמו באוהד: כאן שלב-המדיה עוד לפנינו, והוא לבדו לוקח עשרות שניות
     // בהעלאה סלולרית של קאבר+לוגו+גלריה. הודעה חמורה מדי מוקדם מדי היא בדיוק מה שגורם
@@ -2485,9 +2485,9 @@
     // צודק: אזהרה כזאת מסבירה לבעל-העסק חולשה במערכת שלנו במקום לתקן אותה, ומטילה עליו
     // אחריות שהיא שלנו. הכפילות נמנעת בקוד (ר' המזהה היציב למטה), ולכן אין מה להזהיר.
     waitTimers.push(setTimeout(() => setSubmitWait(
-      'השליחה עדיין רצה – העלאת התמונות בחיבור סלולרי לוקחת לפעמים דקה ויותר. ' +
+      'השליחה עדיין רצה - העלאת התמונות בחיבור סלולרי לוקחת לפעמים דקה ויותר. ' +
       'אין צורך לעשות כלום, רק להשאיר את הדף פתוח. ' +
-      'אם נראה לכם שמשהו נתקע – כתבו לנו ל-yellowzonemta@gmail.com ונאתר את הבקשה.'
+      'אם נראה לכם שמשהו נתקע - כתבו לנו ל-yellowzonemta@gmail.com ונאתר את הבקשה.'
     , 'err'), 40000));
   }
   function clearSubmitWaitTimers() {
@@ -2584,7 +2584,7 @@
   // ── §548 — דיווח תקלה למנהל (מייל + פוש) וגיבוי הטופס ─────────────────────────────────────
   // §547: 5 ימים של הרשמות שנדחו, ואיש לא ידע. kind='save' שולח את כל הטופס (בלי תמונות) כדי
   // שאפשר יהיה ליצור את העסק בלי שבעל העסק ימלא שוב. מחזיר true רק אם השרת אישר שקיבל.
-  // ⚠️ serverTimestamp() הוא אובייקט-סימון של ה-SDK – מוחלף ב-null לפני JSON.
+  // ⚠️ serverTimestamp() הוא אובייקט-סימון של ה-SDK - מוחלף ב-null לפני JSON.
   async function reportBizRegFailure(kind, data, extra) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
@@ -2767,7 +2767,7 @@
     // הראשונה, ולכן 'step1' היה נרשם רק למי שחזר אליו מכרטיס הסיכום — מספר שנראה במשפך
     // כמו קריסה ואינו כזה. המקבילה של "הגיע לשלב 1" היא formOpen, ושל "התחיל למלא" היא 'start'.
     // ⚠️ טיוטה משוחזרת (restoreDraft) קופצת ישר ל-showStep(5) ותסמן רק את 'step5'. זה נכון —
-    // הוא באמת לא עבר עכשיו בשלבים 2–4 — אבל צריך לזכור את זה כשקוראים את המשפך.
+    // הוא באמת לא עבר עכשיו בשלבים 2-4 — אבל צריך לזכור את זה כשקוראים את המשפך.
     if (n >= 2) markStep('step' + n);
     // §386 — כפתור גוגל מצויר רק כשהשלב שלו נפתח בפועל. renderButton על מכל מוסתר מקבל
     // clientWidth=0 ומצייר בגודל ברירת-מחדל, ולכן הציור נדחה עד לרגע הזה. הקריאה בטוחה
@@ -2827,8 +2827,8 @@
   }
   function linkFieldMsg(kind) {
     return kind === 'website'
-      ? 'נא להזין כתובת אתר תקינה, למשל www.example.co.il – או להשאיר ריק'
-      : 'נא להזין שם משתמש או קישור מלא, לא את שם העמוד – או להשאיר ריק';
+      ? 'נא להזין כתובת אתר תקינה, למשל www.example.co.il - או להשאיר ריק'
+      : 'נא להזין שם משתמש או קישור מלא, לא את שם העמוד - או להשאיר ריק';
   }
 
   // ── §347 — שדה הפרופיל של בעל-עסק שאינו מנוי ─────────────────────────────────────────────
@@ -2880,7 +2880,7 @@
     // בנייה ב-DOM ולא ב-innerHTML — הערכים מגיעים ממה שהמשתמש הקליד
     box.textContent = '';
     const q = document.createElement('div');
-    q.textContent = `בדוק רגע – הדומיין "${hit.domain}" לא נראה כמו כתובת אמיתית. התכוונת ל-${hit.suggested}?`;
+    q.textContent = `בדוק רגע - הדומיין "${hit.domain}" לא נראה כמו כתובת אמיתית. התכוונת ל-${hit.suggested}?`;
     const row = document.createElement('div');
     row.className = 'field-warn-actions';
     const fix = document.createElement('button');
@@ -2998,7 +2998,7 @@
 
     if (selectedBizTypes.has('physical') || (selectedBizTypes.has('pro') && selectedSvcModes.has('atMine'))) {   // §710
       const branches = getBranches();
-      // §723 – חנות: עיר וכתובת. "הלקוח מגיע אליי" בלי חנות: מספיקה עיר.
+      // §723 - חנות: עיר וכתובת. "הלקוח מגיע אליי" בלי חנות: מספיקה עיר.
       const needAddress = selectedBizTypes.has('physical');
       const branchesOk = branches.length > 0 && branches.every(b => b.city.length >= 2 && (!needAddress || b.address.length >= 5));
       const errEl = document.getElementById('err-branches');
@@ -3017,12 +3017,12 @@
     // §251 — יוצא-דופן אחד: לעסק אונליין האתר הוא ה"כתובת" שלו (מקביל לסניף אצל פיזי
     // ולאזורי-פעילות אצל בעל-מקצוע), ולכן הוא חובה. זו הדרישה שישבה עד כה על שדה
     // "אתר החנות" הנפרד (bizWebsiteStep2) שבוטל.
-    // §734 – רמי: "לחנות תחייב שעות, לבעל מקצוע ואונליין לא חייב". מה שהתחילו למלא – חייב להיות שלם
+    // §734 - רמי: "לחנות תחייב שעות, לבעל מקצוע ואונליין לא חייב". מה שהתחילו למלא - חייב להיות שלם
     if (hoursEditor && hoursEditor.getStatus) {
       const hs = hoursEditor.getStatus(), needHours = selectedBizTypes.has('physical');
       const hErr = document.getElementById('err-hours');
-      const hMsg = hs === 'partial' ? 'חסרה שעת פתיחה או סגירה ביום פתוח (יום סגור – מכבים אותו)'
-        : (needHours && hs !== 'complete') ? 'לחנות פיזית – נא לבחור שעות פעילות' : '';
+      const hMsg = hs === 'partial' ? 'חסרה שעת פתיחה או סגירה ביום פתוח (יום סגור - מכבים אותו)'
+        : (needHours && hs !== 'complete') ? 'לחנות פיזית - נא לבחור שעות פעילות' : '';
       if (hErr) { hErr.textContent = hMsg; hErr.style.display = hMsg ? 'block' : 'none'; }
       if (hMsg) ok = false;
     }
@@ -3040,7 +3040,7 @@
         }
       });
 
-    if (selectedBizTypes.has('pro') && selectedSvcModes.has('toClient')) {   // §710 – אזורים רק ל"אני מגיע ללקוח"
+    if (selectedBizTypes.has('pro') && selectedSvcModes.has('toClient')) {   // §710 - אזורים רק ל"אני מגיע ללקוח"
       const regionGrid = document.getElementById('regionGrid');
       const regionCount = document.querySelectorAll('#regionGrid .region-chip.selected').length;
       const regionErr = document.getElementById('err-bizRegions');
@@ -3086,7 +3086,7 @@
       }
 
       // §638ב — "באתר" לבד בלי קוד = אין לאוהד שום כרטיס מימוש (home.html: hasOnline דורש קוד). לאונליין-בלבד
-      // "באתר" היא האפשרות היחידה, כלומר הקוד חובה; לעסק עם חנות/מעמד מכירה – מספיקה דרך נוספת.
+      // "באתר" היא האפשרות היחידה, כלומר הקוד חובה; לעסק עם חנות/מעמד מכירה - מספיקה דרך נוספת.
       const codeErr = document.getElementById('err-discountCode');
       const onlineOnlyNoCode = discRedeemMode.length > 0 && discRedeemMode.every(m => m === 'online') &&
         !document.getElementById('discountCode').value.trim();
@@ -3210,7 +3210,7 @@
   }
   (function loadSuccessMsg() {
     const defTitle = "העסק שלכם בדרך להיות חלק";
-    const defBody = "הפרטים נקלטו ועוברים אימות אצל הצוות.\n\n*עם האישור יגיע אליכם מייל עם כל הפרטים* – שם תנהלו את דף העסק: פרטים, תמונות, לוגו וההטבה עצמה. ומשם העסק שלכם עולה לאינדקס הבלעדי של Yellow Zone, מול קהל שכבר בצד שלכם.\n\nבינתיים – כבעלי עסק אתם גם אוהדים: את ההטבות ואת העסק שלכם תראו באפליקציה של Yellow Zone.";
+    const defBody = "הפרטים נקלטו ועוברים אימות אצל הצוות.\n\n*עם האישור יגיע אליכם מייל עם כל הפרטים* - שם תנהלו את דף העסק: פרטים, תמונות, לוגו וההטבה עצמה. ומשם העסק שלכם עולה לאינדקס הבלעדי של Yellow Zone, מול קהל שכבר בצד שלכם.\n\nבינתיים - כבעלי עסק אתם גם אוהדים: את ההטבות ואת העסק שלכם תראו באפליקציה של Yellow Zone.";
     renderSuccessMsg(
       localStorage.getItem('_hb_tpl_success_biz_title') || defTitle,
       localStorage.getItem('_hb_tpl_success_biz_body') || defBody
@@ -3311,7 +3311,7 @@
       desc:             document.getElementById('bizDesc').value.trim(),
       branches:         selectedBizTypes.has('physical') || (selectedBizTypes.has('pro') && selectedSvcModes.has('atMine')) ? getBranches() : [],
       // §710 — "איפה אתם נותנים את השירות?". serviceSetBy 'owner' = בעל העסק ענה בעצמו: אין כרטיס צהוב,
-      // ובמסך המעבר במרכז הניהול הוא מופיע כ"אושר – בעל העסק עדכן".
+      // ובמסך המעבר במרכז הניהול הוא מופיע כ"אושר - בעל העסק עדכן".
       ...(selectedBizTypes.has('pro') && selectedSvcModes.size ? {
         serviceModes: SVC_ORDER.filter(k => selectedSvcModes.has(k)), serviceSetBy: 'owner', serviceSetAt: new Date().toISOString(),
       } : {}),
@@ -3341,7 +3341,7 @@
       discountCode:       discountCodeVal,
       discountStacking:   hasDiscountVal ? discountStacking : '',   // §726
       discountExcludes:   hasDiscountVal ? excludesValue() : '',   // §726
-      discountCodeConfirmedAt: discountCodeVal ? new Date().toISOString() : '',   // §726 – באחריות בעל העסק
+      discountCodeConfirmedAt: discountCodeVal ? new Date().toISOString() : '',   // §726 - באחריות בעל העסק
       discountRedeemMode: hasDiscountVal ? discRedeemMode : '',
       discountTypes:      hasDiscountVal ? computeDiscountTypes([...selectedBizTypes], discRedeemMode) : [],
       discountBuilder:    hasDiscountVal ? discBuilderSnapshot() : null,
@@ -3465,17 +3465,17 @@
       // §285 — במקום "נשלח לכם מייל ותענו לו": פעולה שאפשר לעשות עכשיו. הדשבורד הוא נתיב
       // אמיתי לבעל-עסק (בניגוד לאוהד), אבל הוא זמין רק אחרי האישור — ולכן המייל קודם.
       // הכתובת מופיעה גם כטקסט מלא, כי mailto: לא תמיד רשום כ-handler ואז הקישור מת.
-      const subj = encodeURIComponent(`תמונות העסק – ${data.name || ''}`);
+      const subj = encodeURIComponent(`תמונות העסק - ${data.name || ''}`);
       const body = encodeURIComponent(`היי,\nרשמתי את "${data.name || ''}" ל-Yellow Zone והתמונות לא עלו בגלל תקלה.\nמצרף/ת אותן כאן.\n`);
       // §661 — קודם כול "לנסות שוב": ברוב המקרים זו נפילה רגעית של הרשת, והתמונות עדיין בזיכרון.
       // המייל נשאר כגיבוי למי שגם הניסיון הזה נכשל לו.
       const again = retryFailedMedia
         ? `<button type="button" id="mediaRetryBtn" style="display:block;width:100%;margin:10px 0 8px;padding:11px;border:0;border-radius:10px;background:#0A2A66;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer">🔄 לנסות שוב להעלות את התמונות</button>`
         : '';
-      warnEl.innerHTML = 'שימו לב: הפרטים נקלטו אצלנו, אבל התמונות לא עלו – כנראה החיבור נפל לרגע. ' + again +
+      warnEl.innerHTML = 'שימו לב: הפרטים נקלטו אצלנו, אבל התמונות לא עלו - כנראה החיבור נפל לרגע. ' + again +
       (again ? 'לא הצליח? ' : '') +
       `<a href="mailto:yellowzonemta@gmail.com?subject=${subj}&body=${body}" style="font-weight:800;text-decoration:underline">שלחו לנו אותן במייל</a>` +
-      ' (yellowzonemta@gmail.com) – או העלו אותן בעצמכם מהדשבורד האישי שייפתח לכם אחרי האישור.';
+      ' (yellowzonemta@gmail.com) - או העלו אותן בעצמכם מהדשבורד האישי שייפתח לכם אחרי האישור.';
       warnEl.style.display = 'block';
       const btn = document.getElementById('mediaRetryBtn');
       if (btn) btn.onclick = async () => {
@@ -3484,7 +3484,7 @@
         try { okAll = await retryFailedMedia(); } catch (e) { console.error('media retry:', e); }
         if (okAll) {
           warnEl.style.background = 'rgba(22,163,74,.10)'; warnEl.style.borderColor = 'rgba(22,163,74,.35)';
-          warnEl.innerHTML = '✅ התמונות עלו. הכול אצלנו – תודה!';
+          warnEl.innerHTML = '✅ התמונות עלו. הכול אצלנו - תודה!';
         } else {
           mediaUploadFailed = true;
           showMediaWarnIfNeeded();
@@ -3503,7 +3503,7 @@
       //      פרטי, ואחסון מלא. זה מה שנכשל בבדיקה האמיתית.
       // שתיהן נחוצות; אף אחת לבדה אינה מספיקה.
       if (serverDupPromise && await serverDupPromise) {
-        console.warn('§366 – הבקשה כבר קיימת בשרת; לא נוצרת רשומה שנייה.');
+        console.warn('§366 - הבקשה כבר קיימת בשרת; לא נוצרת רשומה שנייה.');
         localStorage.removeItem('_hb_bizRegDraft');
         // ⚠️ **בלי כתיבה, ובלי העלאת מדיה.** אין לנו כאן מזהה-עסק ואין טוקן — הוורקר מחזיר
         // בוליאני בלבד, מטעמי אבטחה (ר' handleCheckBizExists). אם צורפו עכשיו תמונות הן
@@ -3556,13 +3556,13 @@
           // שאינה "קיים" (כולל כשל-רשת) = מסך כשל עם "נסו שוב", לא הצלחה.
           if (e.code === 'permission-denied' && prior) {
             if (await checkBizExistsOnServer(data.ownerPhone, data.ownerEmail, data.name)) {
-              console.warn('§361 – המסמך כבר קיים משליחה קודמת; ממשיכים אליו.');
+              console.warn('§361 - המסמך כבר קיים משליחה קודמת; ממשיכים אליו.');
               bizDocRef = bizRef;
               alreadyExisted = true;
               break;
             }
             saveErr = e;
-            console.error('§547 – permission-denied והמסמך לא קיים בשרת; לא מציגים הצלחה.');
+            console.error('§547 - permission-denied והמסמך לא קיים בשרת; לא מציגים הצלחה.');
             break;   // דחיית חוקים אינה מתחלפת בניסיון חוזר
           }
           saveErr = e;
@@ -3643,11 +3643,11 @@
         const failBody = document.getElementById('failBody');
         if (failBody) {
           failBody.textContent = navigator.onLine === false
-            ? 'נראה שאין חיבור לאינטרנט. הפרטים שמילאתם נשמרו כאן – נסו שוב כשהחיבור חוזר.'
+            ? 'נראה שאין חיבור לאינטרנט. הפרטים שמילאתם נשמרו כאן - נסו שוב כשהחיבור חוזר.'
             : reported
               // §548 — אמת בלבד: נכתב רק כשהשרת אישר שקיבל את הפרטים
-              ? 'משהו השתבש אצלנו, ואנחנו כבר מטפלים בזה. הפרטים שמילאתם הגיעו אלינו ונחזור אליכם בהקדם – לא צריך למלא שוב. אפשר גם לנסות לשלוח שוב עכשיו.'
-              : `משהו השתבש בדרך אלינו${saveErr && saveErr.code ? ` (${saveErr.code})` : ''}. הפרטים שמילאתם נשמרו – אפשר לנסות שוב.`;
+              ? 'משהו השתבש אצלנו, ואנחנו כבר מטפלים בזה. הפרטים שמילאתם הגיעו אלינו ונחזור אליכם בהקדם - לא צריך למלא שוב. אפשר גם לנסות לשלוח שוב עכשיו.'
+              : `משהו השתבש בדרך אלינו${saveErr && saveErr.code ? ` (${saveErr.code})` : ''}. הפרטים שמילאתם נשמרו - אפשר לנסות שוב.`;
         }
         // ── §284 — "ניסה להירשם ונכשל" ───────────────────────────────────────────────────
         // עד היום כשל כאן היה גלוי רק לבעל-העסק (מסך + console). מי שנתקל בו ולא התלונן פשוט
@@ -3664,7 +3664,7 @@
       // שורת-ההמתנה עוברת ממשפט-הרגעה לדיווח-מצב אמיתי: הרשומה כבר אצלנו, מה שנשאר הן
       // התמונות. זה נכון עובדתית ולכן אינו "חשיפת שלב פנימי" — זו התשובה ל"מה עוד רץ".
       clearSubmitWaitTimers();
-      if (hasMediaToUpload) setSubmitWait('הפרטים נקלטו אצלנו ✓ – מסיימים להעלות את התמונות. אל תסגרו את הדף.');
+      if (hasMediaToUpload) setSubmitWait('הפרטים נקלטו אצלנו ✓ - מסיימים להעלות את התמונות. אל תסגרו את הדף.');
       else setSubmitWait('');
 
       // §281 — אחרי שהכתיבה הצליחה בפועל (הענף הזה לא נגיש כש-bizDocRef ריק), כלומר
@@ -3690,7 +3690,7 @@
         }).catch(e => console.error('weekly_interest save failed:', e.message));
       }
 
-      // §614 – כותרת ההטבה הקצרה לכרטיס (discountText) נשארת ריקה בהרשמה: רמי כותב אותה ידנית
+      // §614 - כותרת ההטבה הקצרה לכרטיס (discountText) נשארת ריקה בהרשמה: רמי כותב אותה ידנית
       // במרכז הניהול. קיצור ה-AI (/shorten-benefit + /biz-short-title) בוטל.
 
       // תמונות/לוגו/קאבר/הוכחת-אוהד מועלים דרך ה-Worker (/upload-biz-media), לא דרך ה-Client SDK —
@@ -3758,7 +3758,7 @@
             } catch (netErr) {
               const isNetwork = netErr && netErr.name !== 'AbortError' && netErr.name !== 'TimeoutError';
               if (!isNetwork || attempt >= 2) throw netErr;
-              console.warn(`§381 – הבקשה (${tag}) לא יצאה (${netErr.name}); מנסה שוב בעוד 2.5 שניות`);
+              console.warn(`§381 - הבקשה (${tag}) לא יצאה (${netErr.name}); מנסה שוב בעוד 2.5 שניות`);
               await new Promise(r => setTimeout(r, 2500));
             }
           }
@@ -3806,9 +3806,9 @@
         ].filter(Boolean));
 
         // ── §661 — "לנסות שוב להעלות" ──────────────────────────────────────────────────────
-        // Aviv Production (26.10): `bm:rest:TypeError` – הרשת נפלה באמצע, גם הניסיון החוזר של
+        // Aviv Production (26.10): `bm:rest:TypeError` - הרשת נפלה באמצע, גם הניסיון החוזר של
         // §381 (2.5 שניות) נפל, וכל התמונות וראיית-האימות אבדו. התמונות הדחוסות עדיין כאן
-        // בזיכרון – לחיצה שולחת שוב רק את מה שנכשל. בטוח לחזור: הוורקר דורס את הגלריה כקבוצה
+        // בזיכרון - לחיצה שולחת שוב רק את מה שנכשל. בטוח לחזור: הוורקר דורס את הגלריה כקבוצה
         // (photos = לפי מיקום) ולא מוסיף, כך שהעלאה כפולה לא מכפילה תמונות.
         retryFailedMedia = async () => {
           const tags = [...failedMediaTags];
@@ -3847,7 +3847,7 @@
       document.getElementById('failState').style.display = 'none';
       document.getElementById('successState').style.display = 'block';
       // §664 — המכשיר שנרשם זוכר את העסק: בפתיחה הבאה של האפליקציה, עד האישור, welcome.html מציג
-      // "העסק שלך ממתין" במקום הכניסה – ואם התמונות לא עלו, מאפשר להעלות אותן משם (/biz-reg-status).
+      // "העסק שלך ממתין" במקום הכניסה - ואם התמונות לא עלו, מאפשר להעלות אותן משם (/biz-reg-status).
       // הטוקן הוא אותו טוקן שכבר נשלח ל-/upload-biz-media; הוא נשמר רק במכשיר של מי שנרשם.
       try {
         if (bizDocRef) localStorage.setItem('yz_biz_reg', JSON.stringify({
@@ -3935,7 +3935,7 @@
     document.getElementById('wrap-branches').style.display   = hasPhysical || svcAtMine ? 'block' : 'none';
     document.getElementById('branchesTitle').textContent     = hasPhysical ? 'סניפים' : 'איפה הלקוחות מגיעים אליכם?';
     document.getElementById('wrap-branches').classList.toggle('city-only', !hasPhysical);   // §723
-    document.getElementById('branchesCityHint').style.display = hasPhysical ? 'none' : 'block';   // §726ב – רמי: לכתוב שלא חייבים
+    document.getElementById('branchesCityHint').style.display = hasPhysical ? 'none' : 'block';   // §726ב - רמי: לכתוב שלא חייבים
     document.getElementById('err-branches').textContent      = hasPhysical ? 'נא למלא עיר וכתובת לכל סניף' : 'נא למלא עיר';
     // §251 — האתר עצמו תמיד מוצג (בכרטיס "נוכחות דיגיטלית"); רק סימון-החובה מותנה באונליין.
     document.getElementById('bizWebsite-req').style.display = hasOnline ? 'inline' : 'none';
@@ -3949,7 +3949,7 @@
     // ── ניקוי מה שכבר לא רלוונטי ─────────────────────────────────────────────────────────
     // אזורי-שירות שייכים אך ורק למסלול "בעל מקצוע". בלי זה הם נשארים מסומנים מתחת למסך
     // ונשלחים בפועל. גם הודעת-השגיאה שלהם מנוקה — אחרת היא נשארת תלויה על אזור מוסתר.
-    // §710 – וגם כשנותן שירות הוריד את "אני מגיע ללקוח". והתשובות עצמן מתנקות כשהוריד את "נותן שירות".
+    // §710 - וגם כשנותן שירות הוריד את "אני מגיע ללקוח". והתשובות עצמן מתנקות כשהוריד את "נותן שירות".
     if (!hasPro && selectedSvcModes.size) {
       selectedSvcModes.clear();
       document.querySelectorAll('#svcModeGrid .biz-type-card.selected').forEach(c => c.classList.remove('selected'));
@@ -4216,7 +4216,7 @@
     selectedCat  = (selectedCat === key ? null : key);
     const finTip = document.getElementById('coverFinanceTip');   // §597
     if (finTip) finTip.style.display = selectedCat === 'finance' ? 'block' : 'none';
-    syncExcludes();   // §726 – הדוגמאות לפי הקטגוריה
+    syncExcludes();   // §726 - הדוגמאות לפי הקטגוריה
     selectedTags = [];
     noTagFits = false;
     const secondToggle = document.getElementById('secondTagToggle');
@@ -4261,8 +4261,8 @@
   }
 
   // ── בנאי הטבה — טקסט חופשי, בלי מינימום/תקרה (המשתמש ביקש: רק לחייב תשובה) ──
-  // §638ב — רמי: "עסק רק אונליין – אין אופציה לבחור במעמד מכירה/השירות, זה רק דרך קוד קופון. אם יש עוד
-  // דרכים לממש (בחנות / במעמד המכירה) – זה בסדר שלא יהיה קוד". לכן לאונליין-בלבד מוצג רק "באתר" והקוד חובה.
+  // §638ב — רמי: "עסק רק אונליין - אין אופציה לבחור במעמד מכירה/השירות, זה רק דרך קוד קופון. אם יש עוד
+  // דרכים לממש (בחנות / במעמד המכירה) - זה בסדר שלא יהיה קוד". לכן לאונליין-בלבד מוצג רק "באתר" והקוד חובה.
   function isOnlineOnlyBiz() { return selectedBizTypes.size > 0 && [...selectedBizTypes].every(t => t === 'online'); }
   function redeemOptsForBiz() {
     const all = [
@@ -4276,7 +4276,7 @@
     const onlyOnline = isOnlineOnlyBiz();
     const onlySite = discRedeemMode.length > 0 && discRedeemMode.every(m => m === 'online');
     document.querySelectorAll('.coupon-rule-note').forEach(el => {
-      el.textContent = 'האוהדים יזינו אותו באתר שלכם. ' + (onlyOnline ? 'עסק שמוכר רק אונליין – הקוד חובה.'
+      el.textContent = 'האוהדים יזינו אותו באתר שלכם. ' + (onlyOnline ? 'עסק שמוכר רק אונליין - הקוד חובה.'
         : onlySite ? 'כשמממשים רק באתר הקוד חובה. אין קוד? סמנו גם דרך מימוש נוספת.' : 'לא חובה, כי סימנתם גם דרך מימוש נוספת.');
     });
   }
@@ -4325,7 +4325,7 @@
   }
 
   // §726 — כפל מבצעים ('yes' | 'no' | ''): לכל הטבה, והתשובה נכנסת לסוף הנוסח.
-  // §726 – התשובה על כפל מבצעים נכנסת לסוף נוסח ההטבה. בעריכה חוזרת התוספת יורדת מהשדה (stripStack) ונבנית מחדש.
+  // §726 - התשובה על כפל מבצעים נכנסת לסוף נוסח ההטבה. בעריכה חוזרת התוספת יורדת מהשדה (stripStack) ונבנית מחדש.
   const STACK_SUFFIX = { yes: 'כולל כפל מבצעים', no: 'לא כולל כפל מבצעים' };
   function stripStack(t) { return String(t || '').replace(/(\s*·\s*|\s*\n\s*)(לא\s+)?כולל כפל מבצעים\s*$/, '').trim(); }
   function withStack(t, v) {
@@ -4333,12 +4333,12 @@
     if (!t || !STACK_SUFFIX[v] || /כפל\s*מבצע/.test(t)) return t;
     return t.replace(/[.\s]+$/, '') + ' · ' + STACK_SUFFIX[v];
   }
-  // §726 – "מה לא כלול" (discountExcludes: טקסט, או 'none' = אין החרגות) נכנס לנוסח לפני כפל המבצעים.
+  // §726 - "מה לא כלול" (discountExcludes: טקסט, או 'none' = אין החרגות) נכנס לנוסח לפני כפל המבצעים.
   function normEx(x) { return x && x !== 'none' ? String(x).trim().replace(/^לא\s+כולל\s*/, '').replace(/[.\s]+$/, '') : ''; }
   function stripBenefit(t, ex) {
     const e = normEx(ex);
     t = String(t || '').trim();
-    // §726ג – "ולא כולל כפל מבצעים"; גם הנוסח של §726ב ("וכפל מבצעים") שנשמר בינתיים
+    // §726ג - "ולא כולל כפל מבצעים"; גם הנוסח של §726ב ("וכפל מבצעים") שנשמר בינתיים
     for (const tail of [' ולא כולל כפל מבצעים', ' וכפל מבצעים']) {
       const both = ' · לא כולל ' + e + tail;
       if (e && t.endsWith(both)) return t.slice(0, -both.length).trim();
@@ -4347,7 +4347,7 @@
     const s = ' · לא כולל ' + e;
     return e && t.endsWith(s) ? t.slice(0, -s.length).trim() : t;
   }
-  // §726ב/ג – רמי: יש החרגה ואין כפל מבצעים → "· לא כולל X ולא כולל כפל מבצעים" (בלי נקודה נוספת באמצע)
+  // §726ב/ג - רמי: יש החרגה ואין כפל מבצעים → "· לא כולל X ולא כולל כפל מבצעים" (בלי נקודה נוספת באמצע)
   function composeBenefit(t, ex, st, prevEx) {
     t = stripBenefit(t, prevEx === undefined ? ex : prevEx);
     const e = normEx(ex);
@@ -4357,7 +4357,7 @@
     }
     return withStack(t, st);
   }
-  // §726 – רמי: השאלה רק לאוכל, ספורט, אופנה ומתנות. הדוגמאות כתובות בתוך השדה; לחיצה רק על "אין החרגות".
+  // §726 - רמי: השאלה רק לאוכל, ספורט, אופנה ומתנות. הדוגמאות כתובות בתוך השדה; לחיצה רק על "אין החרגות".
   const EX_CHIPS = {
     food: ['ימי שישי', 'אלכוהול', 'סיגריות', 'עסקיות', 'משלוחים'],
     sport: ['מוצרים במבצע', 'מנויים', 'מותגים מסוימים', 'ציוד חשמלי'],
@@ -4421,7 +4421,7 @@
     }
   }
 
-  // §598 — רמי: סימון מראש לפי סוג העסק – אונליין → 'באתר' (ואז שדה הקוד ושאלת כפל המבצעים),
+  // §598 — רמי: סימון מראש לפי סוג העסק - אונליין → 'באתר' (ואז שדה הקוד ושאלת כפל המבצעים),
   // חנות פיזית → 'בחנות הפיזית', בעל מקצוע / נותן שירות → 'במעמד המכירה'. כמה סוגים → כמה סימונים.
   function defaultRedeemMode() {
     const m = [];
@@ -4650,7 +4650,7 @@
       hint: 'השער שבו אתם יושבים בבלומפילד.',
       options: ['1', '2', '7', '8', '11', '13'],
       hasArea: true, hasBlock: true, hasTier: false,
-      seatSub: 'אזור, גוש, שורה וכיסא – כפי שמופיע במנוי.',
+      seatSub: 'אזור, גוש, שורה וכיסא - כפי שמופיע במנוי.',
     },
     basketball: {
       sectionLabel: 'אולם/יציע', sectionPlaceholder: 'בחר אולם/יציע...',
@@ -4658,7 +4658,7 @@
       options: Array.from({ length: 12 }, (_, i) => String(i + 1)),
       // §318 — hasTier: בלי הטבעת, אותו אולם+שורה+כיסא חוזר פעמיים בצדק. ר' fanSeatKey.
       hasArea: false, hasBlock: false, hasTier: true,
-      seatSub: 'שורה וכיסא – כפי שמופיע במנוי.',
+      seatSub: 'שורה וכיסא - כפי שמופיע במנוי.',
     },
   };
 
@@ -4810,7 +4810,7 @@
 
     html += '<div class="summary-section"><div class="summary-section-title">2 · פרטים ויצירת קשר <button type="button" class="summary-edit-link" onclick="showStep(2)">עריכה</button></div>';
     if (selectedBizTypes.has('physical') || (selectedBizTypes.has('pro') && selectedSvcModes.has('atMine'))) {
-      getBranches().forEach((b, i) => { html += sr(`סניף ${i+1}`, [b.city, b.address].filter(Boolean).join(' – ')); });
+      getBranches().forEach((b, i) => { html += sr(`סניף ${i+1}`, [b.city, b.address].filter(Boolean).join(' - ')); });
     }
     const regions = [...document.querySelectorAll('#regionGrid .region-chip.selected')].map(c => c.textContent.trim());
     if (regions.length) html += sr('אזורי פעילות', regions.join(', '));
@@ -4877,12 +4877,12 @@
     // fail-open אם hours.js לא נטען — כשל בטעינת קובץ סטטי לא יחסום הרשמה, זהה לגארד
     // על phone-check.js/checkEmailDomain. נופלים חזרה לשדה הטקסט החופשי הישן.
     if (!window.HB_HOURS) {
-      console.warn('hours.js לא נטען – שעות הפעילות נערכות כטקסט חופשי');
+      console.warn('hours.js לא נטען - שעות הפעילות נערכות כטקסט חופשי');
       box.innerHTML = '<input type="text" id="bizHours" placeholder="למשל: א׳-ה׳ 09:00-19:00, ו׳ 09:00-14:00" />';
       if (seedFrom && seedFrom.hours) document.getElementById('bizHours').value = seedFrom.hours;
       return;
     }
-    // §734 – בלי שעות ממולאות מראש: מי שלא בוחר נשמר בלי שעות, ובכרטיס אין שורת שעות
+    // §734 - בלי שעות ממולאות מראש: מי שלא בוחר נשמר בלי שעות, ובכרטיס אין שורת שעות
     hoursEditor = HB_HOURS.mountEditor(box, seedFrom || {}, { blank: true, onChange: () => { const e = document.getElementById('err-hours'); if (e) e.style.display = 'none'; } });
   }
 
@@ -4960,10 +4960,10 @@
     const dim = info.w + '×' + info.h;
     const notes = [];
     if (info.cropPct >= COVER_CROP_TOLERANCE) notes.push(info.ratio < 1
-      ? 'התמונה <b>לאורך</b> – בכרטיס ייחתך ממנה חלק מלמעלה ומלמטה.'
+      ? 'התמונה <b>לאורך</b> - בכרטיס ייחתך ממנה חלק מלמעלה ומלמטה.'
       : 'בכרטיס ייחתך חלק מהתמונה.');
-    if (info.tooSmall) notes.push('התמונה <b>קטנה</b> (<span dir="ltr">' + dim + '</span>) – בכרטיס היא עלולה לצאת מטושטשת. מומלץ <span dir="ltr">1600×1200</span> ומעלה.');
-    if (!notes.length) return { level: 'ok', html: '<b>תמונה מצוינת</b> – נכנסת לכרטיס כמעט בלי חיתוך.' };
+    if (info.tooSmall) notes.push('התמונה <b>קטנה</b> (<span dir="ltr">' + dim + '</span>) - בכרטיס היא עלולה לצאת מטושטשת. מומלץ <span dir="ltr">1600×1200</span> ומעלה.');
+    if (!notes.length) return { level: 'ok', html: '<b>תמונה מצוינת</b> - נכנסת לכרטיס כמעט בלי חיתוך.' };
     return { level: 'warn', html: notes.join(' ') + ' מה שרואים כאן למעלה הוא מה שיופיע בכרטיס. אפשר להמשיך כך או לבחור אחרת.' };
   }
 
@@ -5271,7 +5271,7 @@
 
     // העסק (שלב 1) + פרטים (שלב 2)
     (d.bizTypes || []).forEach(t => selectBizType(t));
-    (d.serviceModes || []).forEach(k => toggleSvcMode(k));   // §710 – לפני האזורים: הם מוצגים רק עם "אני מגיע ללקוח"
+    (d.serviceModes || []).forEach(k => toggleSvcMode(k));   // §710 - לפני האזורים: הם מוצגים רק עם "אני מגיע ללקוח"
     document.getElementById('bizName').value = d.name || '';
     document.getElementById('bizDesc').value = d.desc || '';
     updateMinCounter('bizDesc', 'bizDescCount', 20);
@@ -5435,6 +5435,6 @@
   }
 </script>
 
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

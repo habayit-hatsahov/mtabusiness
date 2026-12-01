@@ -2,12 +2,12 @@
 // רמי: "עכשיו גם יש לנו חיבור לקוד ואנחנו יודעים כמה מוכרים? תחבר לי את זה עם הנתונים על הקרוסלה".
 // מרכז הנתונים (לשונית "מעורבות" ← "הטבות בלעדיות") שולח idToken של מנהל + אתר + קוד + תאריכים,
 // והוורקר קורא מ-WooCommerce **רק סיכומים**: כמה הזמנות, מכירות, פריטים, ממוצע, סכום ההנחה, ולפי יום.
-// בלי שמות / טלפונים / כתובות של לקוחות – לא נקראים ולא נשמרים.
-// 🔑 המפתחות (Read בלבד) – סודות בוורקר: GS_WC_KEY / GS_WC_SECRET. הריפו פומבי – לעולם לא בקוד.
+// בלי שמות / טלפונים / כתובות של לקוחות - לא נקראים ולא נשמרים.
+// 🔑 המפתחות (Read בלבד) - סודות בוורקר: GS_WC_KEY / GS_WC_SECRET. הריפו פומבי - לעולם לא בקוד.
 // ⚠️ רק אתרים מהרשימה כאן: הוורקר לא שולח את המפתח לכתובת שמגיעה מהבקשה.
 import { verifyAdminIdToken } from './jwt.js';
 
-export const SITES = {   // §796 – מיוצא: admin-shops מסמן עסק שכבר מחובר כאן (Glory) כ"מחובר"
+export const SITES = {   // §796 - מיוצא: admin-shops מסמן עסק שכבר מחובר כאן (Glory) כ"מחובר"
   glory: { base: 'https://glory-street.com', key: 'GS_WC_KEY', secret: 'GS_WC_SECRET' },
 };
 const TIMEOUT_MS = 15000;
@@ -21,7 +21,7 @@ async function wc(site, env, path) {
   return r.json();
 }
 
-// §804 – לטבלת "מימושי קוד קופון" במרכז הנתונים: אתר ותיק (Glory) – שימושים + הזמנות וסכום מתחילת 2026
+// §804 - לטבלת "מימושי קוד קופון" במרכז הנתונים: אתר ותיק (Glory) - שימושים + הזמנות וסכום מתחילת 2026
 export async function legacyCouponTotals(siteId, code, env) {
   const site = SITES[siteId];
   if (!site || !env[site.key] || !env[site.secret] || !code) return null;
@@ -31,12 +31,12 @@ export async function legacyCouponTotals(siteId, code, env) {
   const tm = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
   const st = await wc(site, env, `/wp-json/wc-analytics/reports/orders/stats?coupon_includes=${c.id}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&interval=year`);
   const t = (st && st.totals) || {};
-  // §805 – רשימת המימושים עצמם (תאריך + סכום בלבד; שום פרט לקוח לא נשמר או מוחזר)
+  // §805 - רשימת המימושים עצמם (תאריך + סכום בלבד; שום פרט לקוח לא נשמר או מוחזר)
   let list = [];
   try {
     const os = await wc(site, env, `/wp-json/wc-analytics/reports/orders?coupon_includes=${c.id}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&per_page=100&orderby=date&order=desc`);
     list = (Array.isArray(os) ? os : []).filter(o => !/refunded|cancelled|failed/.test(String(o.status || ''))).map(o => ({ id: o.order_id, at: String(o.date_created || o.date || ''), amount: num(o.net_total) }));
-    // §810 – רמי: "תמשוך מגלורי את השמות" (לניקוד לאוהד שרכש). רק שם החיוב בהזמנות עם הקוד; שאר פרטי החיוב
+    // §810 - רמי: "תמשוך מגלורי את השמות" (לניקוד לאוהד שרכש). רק שם החיוב בהזמנות עם הקוד; שאר פרטי החיוב
     // (טלפון, מייל, כתובת) נזרקים כאן ולא יוצאים מהוורקר. בקשה אחת לכל ההזמנות.
     const ids = list.map(x => x.id).filter(Boolean).slice(0, 100);
     if (ids.length) {
@@ -44,12 +44,12 @@ export async function legacyCouponTotals(siteId, code, env) {
       const nm = {}; (Array.isArray(od) ? od : []).forEach(o => { const b = o.billing || {}; nm[o.id] = [b.first_name, b.last_name].filter(Boolean).join(' ').trim().slice(0, 60); });
       list.forEach(x => { x.customer = nm[x.id] || ''; });
     }
-    list.forEach(x => { x.key = 'wc:' + siteId + ':' + x.id; delete x.id; });   // §812 – מפתח יציב לשיוך הקונה לאוהד
-  } catch (e) { list.forEach(x => { if (x.id) x.key = 'wc:' + siteId + ':' + x.id; delete x.id; }); /* רשימה ושמות לא חובה – הסיכום נשאר */ }
+    list.forEach(x => { x.key = 'wc:' + siteId + ':' + x.id; delete x.id; });   // §812 - מפתח יציב לשיוך הקונה לאוהד
+  } catch (e) { list.forEach(x => { if (x.id) x.key = 'wc:' + siteId + ':' + x.id; delete x.id; }); /* רשימה ושמות לא חובה - הסיכום נשאר */ }
   return { found: true, usage: num(c.usage_count), orders: num(t.orders_count), revenue: num(t.net_revenue), list };
 }
 
-// §816י – רכישות בקוד בתקופה, לבעל העסק (התוצאות בקרוסלה): רק מספר הזמנות וסכום. בלי פרטי לקוחות. null = אין חיבור.
+// §816י - רכישות בקוד בתקופה, לבעל העסק (התוצאות בקרוסלה): רק מספר הזמנות וסכום. בלי פרטי לקוחות. null = אין חיבור.
 export async function couponSalesRange(siteId, code, from, to, env) {
   const site = SITES[siteId];
   if (!site || !env[site.key] || !env[site.secret] || !code || !ymd(from) || !ymd(to)) return null;
@@ -94,12 +94,12 @@ export async function handleBenefitSales(body, env) {
 }
 
 // ══ §775 — "החנות" בגיליון ההטבה: מוצרים מה-Store API הציבורי של האתר (בלי מפתח) ═══════════════════
-// GET /benefit-shop?site=glory → { tabs, products:[{n,p,w,img,url,c}] }. רק במלאי (אאוטלט – בלשונית משלו), רק בקטגוריות
-// שבלשוניות. נשמר ב-KV ומתרענן כל 6 שעות – האתר שלו לא נקרא בכל פתיחה של הגיליון.
+// GET /benefit-shop?site=glory → { tabs, products:[{n,p,w,img,url,c}] }. רק במלאי (אאוטלט - בלשונית משלו), רק בקטגוריות
+// שבלשוניות. נשמר ב-KV ומתרענן כל 6 שעות - האתר שלו לא נקרא בכל פתיחה של הגיליון.
 // מידע ציבורי (אותו דבר שבאתר שלו), ולכן Access-Control-Allow-Origin: *.
 const SHOP = {
   glory: { base: 'https://glory-street.com', tabs: [['הכי נמכרים החודש', 'הכי נמכרים'], ['חולצות שחקני כדורגל', 'כדורגל'], ['חולצות שחקני כדורסל', 'כדורסל'], ['חולצות UFC ואיגרוף', 'UFC ואיגרוף'], ['חולצות היפ הופ', 'היפ הופ'], ['חולצות אייקוניות', 'אייקוניות'], ['OUTLET', 'אאוטלט']], solo: ['OUTLET'] },
-  // §816 – לרט: לשוניות לפי מזהי קטגוריה (שמות כמו 'קסדות'/'מעילים' חוזרים בכמה ענפים באתר שלהם). דיבוריות לא בהטבה (רמי, 29.11) –
+  // §816 - לרט: לשוניות לפי מזהי קטגוריה (שמות כמו 'קסדות'/'מעילים' חוזרים בכמה ענפים באתר שלהם). דיבוריות לא בהטבה (רמי, 29.11) -
   //    כל מוצר בקטגוריית דיבוריות (147/354) או עם 'דיבורית' בשם לא נכנס לשום לשונית. בלי Visor/חלקים.
   laret: { base: 'https://laret.co.il', byId: true, tabs: [
     ['קסדות', [64, 66, 68, 65, 69, 67, 546, 551, 79, 82, 98, 101, 115, 122, 139, 142]], ['מעילים', [162, 348, 163, 185, 188, 187, 190]],
@@ -130,24 +130,24 @@ async function buildShop(cfg) {
       const c = cfg.tabs.filter(t => t[1].some(i => ids.includes(i))).map(t => t[0]);
       if (!c.length) continue;
       const pr = p.prices || {}, div = Math.pow(10, pr.currency_minor_unit || 0);
-      if (!(Number(pr.price) > 0)) continue;   // מוצר בלי מחיר ("צרו קשר") – לא בכרטיסים
+      if (!(Number(pr.price) > 0)) continue;   // מוצר בלי מחיר ("צרו קשר") - לא בכרטיסים
       products.push({ n: dec(p.name), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: p.images[0].thumbnail || p.images[0].src, url: p.permalink, c });
       continue;
     }
-    // §775 (רמי, 13.11) אאוטלט – לשונית אחרונה; מוצר אאוטלט מופיע רק בה (לא גם בכדורגל וכו', כי המחיר והמידות שונים)
+    // §775 (רמי, 13.11) אאוטלט - לשונית אחרונה; מוצר אאוטלט מופיע רק בה (לא גם בכדורגל וכו', כי המחיר והמידות שונים)
     const solo = (cfg.solo || []).find(x => cn.includes(x));
     const c = solo ? cfg.tabs.filter(t => t[0] === solo).map(t => t[1]) : cfg.tabs.filter(t => cn.includes(t[0])).map(t => t[1]);
     if (!c.length) continue;
     const pr = p.prices || {}, div = Math.pow(10, pr.currency_minor_unit || 0);
-    products.push({ n: dec(p.name).replace(/\s*–\s*חולצת גרפיקס$/, '').replace(/\s*–\s*מחיר OUTLET$/i, ''), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: p.images[0].thumbnail || p.images[0].src, url: p.permalink, c });
+    products.push({ n: dec(p.name).replace(/\s*[-–]\s*חולצת גרפיקס$/, '').replace(/\s*[-–]\s*מחיר OUTLET$/i, ''), p: Number(pr.price) / div, w: Number(pr.regular_price) / div, img: p.images[0].thumbnail || p.images[0].src, url: p.permalink, c });
   }
   const tabs = cfg.byId ? cfg.tabs.map(t => t[0]).filter(t => products.some(x => x.c.includes(t))) : cfg.tabs.map(t => t[1]);
   return { tabs, products, at: new Date().toISOString() };
 }
 
 // ⚡ (13.11) בנייה מהאתר שלו לוקחת ~12 שנ' (4 עמודים של 100), יותר מגבול 8 השנ' בגיליון. לכן הרשימה נשמרת ב-KV
-//    (גלובלי – לא לפי מרכז נתונים כמו caches.default): בקשה תמיד מקבלת מה ששמור מיד, ורשימה בת יותר מ-6 שעות
-//    מתרעננת ברקע. בנוסף הוורקר מרענן פעם בשעה מה-cron (refreshBenefitShops) – כך שמשתמש כמעט אף פעם לא מחכה.
+//    (גלובלי - לא לפי מרכז נתונים כמו caches.default): בקשה תמיד מקבלת מה ששמור מיד, ורשימה בת יותר מ-6 שעות
+//    מתרעננת ברקע. בנוסף הוורקר מרענן פעם בשעה מה-cron (refreshBenefitShops) - כך שמשתמש כמעט אף פעם לא מחכה.
 //    כתיבות KV: עד ~4 ביום לאתר (התקרה החינמית 1,000).
 const kvKey = id => 'benefitShop:' + id;
 async function refreshShop(env, id) {

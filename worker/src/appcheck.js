@@ -1,6 +1,6 @@
 // ══ §519 — אימות טוקן App Check בוורקר (שלב מדידה: רושם, לא חוסם) ═══════════════════════════
 // הדפים מצרפים X-Firebase-AppCheck לכל בקשה לוורקר (app-check.js עוטף את fetch). כאן בודקים אותו
-// ורושמים **מדגם** (1 מכל 10) כאירוע appCheck: `w:<נתיב>:ok|missing|bad` – כדי לדעת, לפני אכיפה,
+// ורושמים **מדגם** (1 מכל 10) כאירוע appCheck: `w:<נתיב>:ok|missing|bad` - כדי לדעת, לפני אכיפה,
 // שכמעט כל הבקשות מהאתר/האפליקציות מגיעות עם טוקן תקין. האכיפה תבוא אחרי המדידה (שלב 3).
 // אימות: JWT RS256 מול ה-JWKS של App Check; iss = .../<מספר הפרויקט>; aud כולל projects/<מספר>.
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -24,7 +24,7 @@ export async function checkAppCheck(request) {
   }
 }
 
-// נתיבים ציבוריים (בלי אימות משתמש) – אלה שהאכיפה תגן עליהם
+// נתיבים ציבוריים (בלי אימות משתמש) - אלה שהאכיפה תגן עליהם
 export const APPCHECK_PATHS = new Set([
   '/check-member-exists', '/resend-login-code', '/mint-member-token', '/submit-member', '/check-biz-exists',
   '/demo-session', '/link-biz-owner', '/biz-short-title', '/event', '/public-biz-list', '/shorten-benefit', '/suggest-fallback-images',

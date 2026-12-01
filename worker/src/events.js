@@ -1,9 +1,9 @@
 // ══ §519 — אירועי מדידה דרך הוורקר (POST /event) ═════════════════════════════════════════════
 // ארבעה דפים כותבים אירועים ב-REST ישיר ל-Firestore בלי ה-SDK (download.html, landing.html, open.html,
-// usage-track.js) – כדי להישאר קלים. כשנאכוף App Check על Firestore, בקשת REST בלי טוקן תיחסם, ולכן
+// usage-track.js) - כדי להישאר קלים. כשנאכוף App Check על Firestore, בקשת REST בלי טוקן תיחסם, ולכן
 // הם עוברים לכאן: הוורקר כותב עם מפתח השירות. **אותה סכמה בדיוק כמו match /events ב-firestore.rules**
-// (רשימת-היתר של שדות וסוגים, אורכים, device) – כך שהנתיב הזה לא פותח שום דבר שהחוקים סוגרים.
-// + 'appCheck' (§519): האם הדף קיבל טוקן App Check, לפי משטח (app/pwa/web) – המדידה של שלב 2.
+// (רשימת-היתר של שדות וסוגים, אורכים, device) - כך שהנתיב הזה לא פותח שום דבר שהחוקים סוגרים.
+// + 'appCheck' (§519): האם הדף קיבל טוקן App Check, לפי משטח (app/pwa/web) - המדידה של שלב 2.
 // מכסה ל-IP. createdAt = זמן השרת.
 import { getGoogleAccessToken } from './jwt.js';
 import { firestoreCreateDoc } from './firestore.js';

@@ -1,19 +1,19 @@
 // ══ §519 — App Check (reCAPTCHA Enterprise, בלתי נראה) ═══════════════════════════════════════
 // כל בקשה ל-Firestore/Storage נושאת "תעודה" שהיא הגיעה מהאתר/האפליקציה האמיתיים. סקריפט שמציף
-// טפסים/אירועים/הרשמות ישירות מול ה-API – בלי תעודה – ייחסם **כשנפעיל אכיפה** (קונסול Firebase).
+// טפסים/אירועים/הרשמות ישירות מול ה-API - בלי תעודה - ייחסם **כשנפעיל אכיפה** (קונסול Firebase).
 // ⚠️ **שלב 2 (מדידה): האכיפה כבויה.** שום דבר לא נחסם; אנחנו רק מודדים כמה בקשות מגיעות עם תעודה,
-//    במיוחד מתוך האפליקציות (WebView – המקום היחיד שלא ידוע אם reCAPTCHA עובד בו טוב).
-// ⚠️ חובה לקרוא ל-attachAppCheck(app) **מיד אחרי initializeApp ולפני כל שירות אחר** – לכל מופע
+//    במיוחד מתוך האפליקציות (WebView - המקום היחיד שלא ידוע אם reCAPTCHA עובד בו טוב).
+// ⚠️ חובה לקרוא ל-attachAppCheck(app) **מיד אחרי initializeApp ולפני כל שירות אחר** - לכל מופע
 //    Firebase: firebase-config.js (default), welcome.html (default משלו), business-dashboard.html
 //    ('bizDashboard'), profile.html ('bizProfile').
-// ⚠️ אותה גרסת SDK בדיוק (12.14.0) כמו שאר הקבצים – גרסה אחרת היא SDK נפרד שלא מכיר את ה-app.
-// localhost/דומיין אחר: לא מופעל (המפתח רשום לדומיינים החיים בלבד; בזמן אכיפה – debug token).
+// ⚠️ אותה גרסת SDK בדיוק (12.14.0) כמו שאר הקבצים - גרסה אחרת היא SDK נפרד שלא מכיר את ה-app.
+// localhost/דומיין אחר: לא מופעל (המפתח רשום לדומיינים החיים בלבד; בזמן אכיפה - debug token).
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-app-check.js';
 
 export const APP_CHECK_SITE_KEY = '6LeziO0tAAAAAD39qfYvYqeC3EHG68tkvqxIy5i9';
 const LIVE_HOST = /^(www\.)?yellowzone\.co\.il$|^habayit-hatsahov\.(web\.app|firebaseapp\.com)$/;
 
-// התג של reCAPTCHA מוסתר; הגילוי הנאות ("האתר מוגן ב-reCAPTCHA…") – במדיניות הפרטיות (תנאי של Google).
+// התג של reCAPTCHA מוסתר; הגילוי הנאות ("האתר מוגן ב-reCAPTCHA…") - במדיניות הפרטיות (תנאי של Google).
 function hideBadge() {
   try {
     if (document.getElementById('yzRecaptchaCss')) return;
@@ -25,8 +25,8 @@ function hideBadge() {
 }
 
 // ── §519 — טוקן App Check לכל בקשה לוורקר (שלב מדידה בוורקר: רושם, לא חוסם) ───────────────────
-// 8 עותקים של hbApiFetch בדפים, כולל זרימות הכניסה – שינוי בכל אחד הוא סיכון. לכן עוטפים את fetch
-// פעם אחת, כאן: רק לשלוש כתובות הוורקר, רק אם יש App Check, ועם תקרת המתנה של 1.5 שנ' לטוקן –
+// 8 עותקים של hbApiFetch בדפים, כולל זרימות הכניסה - שינוי בכל אחד הוא סיכון. לכן עוטפים את fetch
+// פעם אחת, כאן: רק לשלוש כתובות הוורקר, רק אם יש App Check, ועם תקרת המתנה של 1.5 שנ' לטוקן -
 // טוקן איטי/שנכשל לעולם לא מעכב בקשה (נשלחת בלעדיו). כל השאר עובר כמו שהוא.
 const API_PREFIXES = ['https://api.yellowzone.co.il/', 'https://habayit-hatsahov.web.app/api/', 'https://habayit-hatsahov-worker.yellowzone.workers.dev/'];
 let _acForFetch = null;
@@ -38,7 +38,7 @@ function wrapFetchOnce() {
     try {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
       // רק POST: כותרת מותאמת ב-GET (למשל /download-image במרכז הניהול) מחייבת preflight, והוורקר
-      // מתיר בו רק POST – ההורדה הייתה נשברת. כל הנתיבים הרגישים הם POST ממילא.
+      // מתיר בו רק POST - ההורדה הייתה נשברת. כל הנתיבים הרגישים הם POST ממילא.
       const method = String((init && init.method) || 'GET').toUpperCase();
       if (!_acForFetch || method !== 'POST' || !API_PREFIXES.some((p) => url.startsWith(p)) || typeof input !== 'string') return orig(input, init);
       const withTimeout = Promise.race([getToken(_acForFetch, false).then((r) => r && r.token), new Promise((r) => setTimeout(() => r(''), 1500))]);
@@ -56,7 +56,7 @@ function wrapFetchOnce() {
 
 export function attachAppCheck(app, { measure = false } = {}) {
   if (typeof location === 'undefined' || !LIVE_HOST.test(location.hostname)) return null;
-  // §767 – מכשיר ש-App Check נתקע אצלו פעם (ר' AC_SKIP_KEY) – לא נטען שוב, ורק נמדד כ-skip
+  // §767 - מכשיר ש-App Check נתקע אצלו פעם (ר' AC_SKIP_KEY) - לא נטען שוב, ורק נמדד כ-skip
   if (acSkipped()) { if (measure) measureOnce(null); return null; }
   let ac = null;
   try {
@@ -68,14 +68,14 @@ export function attachAppCheck(app, { measure = false } = {}) {
   }
   if (measure) {
     measureOnce(ac);
-    // מהמופע הראשי בלבד (default) – הוא קיים בכל דף שמדבר עם הוורקר
+    // מהמופע הראשי בלבד (default) - הוא קיים בכל דף שמדבר עם הוורקר
     if (!_acForFetch) { _acForFetch = ac; wrapFetchOnce(); }
   }
   return ac;
 }
 
-// ── שלב 2: מדידה – פעם אחת לכל לשונית. האם התקבלה תעודה, תוך כמה זמן, ומאיזה משטח. ─────────────
-// נשלח לוורקר (/event), לא ל-Firestore – כך המדידה עצמה לא תלויה ב-App Check.
+// ── שלב 2: מדידה - פעם אחת לכל לשונית. האם התקבלה תעודה, תוך כמה זמן, ומאיזה משטח. ─────────────
+// נשלח לוורקר (/event), לא ל-Firestore - כך המדידה עצמה לא תלויה ב-App Check.
 function measureOnce(ac) {
   try {
     if (sessionStorage.getItem('yz_ac_measured')) return;
@@ -85,8 +85,8 @@ function measureOnce(ac) {
   if (!ac) { sendAcEvent('skip', t0); return; }   // §767
   const bucket = (ms) => ms < 500 ? '<0.5s' : ms < 1500 ? '<1.5s' : ms < 4000 ? '<4s' : '4s+';
   const send = (result) => sendAcEvent(result, t0);
-  // תקרה: אם אין תשובה תוך 15 שנ' – נרשם כ"timeout" (זה בדיוק מה שהיה נחסם באכיפה)
-  // §767 – ומסומן במכשיר: מהפתיחה הבאה App Check לא נטען, כדי שהכניסה והנתונים לא ימתינו לו
+  // תקרה: אם אין תשובה תוך 15 שנ' - נרשם כ"timeout" (זה בדיוק מה שהיה נחסם באכיפה)
+  // §767 - ומסומן במכשיר: מהפתיחה הבאה App Check לא נטען, כדי שהכניסה והנתונים לא ימתינו לו
   let done = false;
   const timer = setTimeout(() => {
     if (done) return;
@@ -100,12 +100,12 @@ function measureOnce(ac) {
   );
 }
 
-// ── §767 — מכשיר ש-App Check **נתקע** אצלו (timeout, לא שגיאה) – מפסיקים לטעון אותו שם ─────────────
-// נמדד (28.10–11.11): כשהטוקן נכשל מהר (err) הכול עובד – 22/22 סשנים באנדרואיד הגיעו ל-Firestore; כשהוא
-// נתקע (timeout) – רק 7/42. Firestore ו-Auth ממתינים לטוקן לפני כל בקשה, ולכן אצלם גם הכניסה נתקעת
-// ("נכנסים…" / "הכניסה מתעכבת") וגם הנתונים לא נטענים. מקרה 11.11: אוהד מאושר באנדרואיד – timeout בכל
+// ── §767 — מכשיר ש-App Check **נתקע** אצלו (timeout, לא שגיאה) - מפסיקים לטעון אותו שם ─────────────
+// נמדד (28.10-11.11): כשהטוקן נכשל מהר (err) הכול עובד - 22/22 סשנים באנדרואיד הגיעו ל-Firestore; כשהוא
+// נתקע (timeout) - רק 7/42. Firestore ו-Auth ממתינים לטוקן לפני כל בקשה, ולכן אצלם גם הכניסה נתקעת
+// ("נכנסים…" / "הכניסה מתעכבת") וגם הנתונים לא נטענים. מקרה 11.11: אוהד מאושר באנדרואיד - timeout בכל
 // פתיחה, גם אחרי ניקוי נתונים וכיבוי VPN. האכיפה כבויה, כך שבלי App Check לא נחסם כלום.
-// ⚠️ לפני אכיפה: המכשירים האלה ייחסמו – לספור אותם קודם (אירוע appCheck עם תוצאה skip).
+// ⚠️ לפני אכיפה: המכשירים האלה ייחסמו - לספור אותם קודם (אירוע appCheck עם תוצאה skip).
 const AC_SKIP_KEY = 'yz_ac_skip';
 function acSkipped() { try { return !!localStorage.getItem(AC_SKIP_KEY); } catch (e) { return false; } }
 

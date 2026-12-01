@@ -1,15 +1,15 @@
 // ══ §762ב — נקודות על המפה, אוטומטית: כתובת כל סניף → lat/lng (Google Geocoding) ═════════════════════
-// רמי: "עסק חדש או כתובת שהשתנתה – צריך שזה יהיה אוטומטי". פעם בשעה (scheduled, דקה 41):
+// רמי: "עסק חדש או כתובת שהשתנתה - צריך שזה יהיה אוטומטי". פעם בשעה (scheduled, דקה 41):
 //   1. כל העסקים המאושרים (שאילתה אחת).
 //   2. מי שמקבל נקודה: חנות (bizTypes כולל 'physical') או בעל מקצוע שסימן atMine ("מגיעים אליו").
-//   3. לכל סניף: נקודה קיימת ב-branchGeo עם אותה עיר+כתובת → נשאר. אחרת – מהזרע (biz-geo.json באתר, ההמרה
-//      הראשונה מ-10.11 כולל תיקונים ידניים של רמי), ורק אם אין – Geocoding API.
+//   3. לכל סניף: נקודה קיימת ב-branchGeo עם אותה עיר+כתובת → נשאר. אחרת - מהזרע (biz-geo.json באתר, ההמרה
+//      הראשונה מ-10.11 כולל תיקונים ידניים של רמי), ורק אם אין - Geocoding API.
 //   4. שינוי → PATCH על businesses/{id} עם updateMask=branchGeo בלבד (שום שדה אחר לא נוגע). bizPublic מעתיק
 //      את branchGeo (PUBLIC_FIELDS) תוך ≤5 דק', ודף הבית מצייר ממנו.
 // 🔑 כללי הכתובת (רמי, 10.11): רחוב בלי מספר → "מספר 1" (ליד הרחוב); אין כתובת → מרכז העיר. סוגריים ("(תחנת דלק…)")
-//    ו"סניף " בתחילת העיר – יורדים לפני ההמרה (בלי זה "אורט 18 (תחנת דלק דור אלון)" נפל לשדרה אחרת).
+//    ו"סניף " בתחילת העיר - יורדים לפני ההמרה (בלי זה "אורט 18 (תחנת דלק דור אלון)" נפל לשדרה אחרת).
 // 💸 תקרה בגוגל: Geocoding v3 = 330 ביום לכל הפרויקט. כאן עד MAX_GEOCODES להפעלה, כך שגם הצפה של עסקים חדשים
-//    לא שורפת את היום. מפתח נפרד לשרת (GOOGLE_GEOCODE_KEY, secret) – מפתח הדפדפן מוגבל לאתר וגוגל דוחה אותו משרת.
+//    לא שורפת את היום. מפתח נפרד לשרת (GOOGLE_GEOCODE_KEY, secret) - מפתח הדפדפן מוגבל לאתר וגוגל דוחה אותו משרת.
 const BASE = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 const SEED_URL = 'https://yellowzone.co.il/biz-geo.json';
 const MAX_GEOCODES = 20;
@@ -104,7 +104,7 @@ export async function geocode(env, address, city) {
   if (!g) return null;
   const t = g.geometry.location_type;
   const e = { lat: +g.geometry.location.lat.toFixed(6), lng: +g.geometry.location.lng.toFixed(6) };
-  // בלי כתובת = מרכז העיר בכוונה; כתובת שגוגל לא מצא (APPROXIMATE = העיר) / מרכז רחוב – "משוער"
+  // בלי כתובת = מרכז העיר בכוונה; כתובת שגוגל לא מצא (APPROXIMATE = העיר) / מרכז רחוב - "משוער"
   if (!String(address || '').trim() || t === 'APPROXIMATE') e.ap = 'city';
   else if (t === 'GEOMETRIC_CENTER') e.ap = 'street';
   return e;

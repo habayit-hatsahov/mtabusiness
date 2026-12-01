@@ -6,17 +6,17 @@
 <meta name="robots" content="noindex, nofollow"/>
 <meta name="theme-color" content="#FFD400"/>
 <title>Yellow Zone</title>
-<!-- §820 – /go: קישור-גשר מאינסטגרם (מדבקת קישור בסטורי) ישר למקום באפליקציה. בלי שום תוכן ציבורי.
-     הבעיה: אינסטגרם פותח קישורים בדפדפן הפנימי שלו, לא באפליקציה – גם כשהיא מותקנת – והאתר סגור לאוהדים
+<!-- §820 - /go: קישור-גשר מאינסטגרם (מדבקת קישור בסטורי) ישר למקום באפליקציה. בלי שום תוכן ציבורי.
+     הבעיה: אינסטגרם פותח קישורים בדפדפן הפנימי שלו, לא באפליקציה - גם כשהיא מותקנת - והאתר סגור לאוהדים
      (§497), אז home.html?wk=fan נחת בדף הנחיתה.
-       • /go?wk=fan  – הסיפור של האוהד בקרוסלה · /go?wk=ben – ההטבה · /go?biz=<id|slug> – כרטיס עסק
+       • /go?wk=fan  - הסיפור של האוהד בקרוסלה · /go?wk=ben - ההטבה · /go?biz=<id|slug> - כרטיס עסק
        • באפליקציה / מחובר בדפדפן (מנהל, בעל עסק) → ישר ל-home.html?...
        • אנדרואיד → intent:// אל https://yellowzone.co.il/open?... (App Link קיים מ-§496) עם החבילה;
          האפליקציה נפתחת ו-app-links.js קופץ ליעד. אין אפליקציה → download.html (החנות).
-       • אייפון → הסכמה של הכניסה עם Google (CFBundleURLSchemes ב-1.0.2) – הסכמה היחידה שהאפליקציה רשומה
+       • אייפון → הסכמה של הכניסה עם Google (CFBundleURLSchemes ב-1.0.2) - הסכמה היחידה שהאפליקציה רשומה
          עליה בלי גרסה חדשה. iOS שואל "לפתוח ב-Yellow Zone?", ו-app-links.js קופץ ליעד. אין אפליקציה →
          הכפתורים נשארים (בלי הפניה אוטומטית לחנות, כדי לא לדרוס את חלון האישור של iOS).
-         גרסה 1.0.3 תוסיף yellowzone:// משלנו – אז להחליף כאן. -->
+         גרסה 1.0.3 תוסיף yellowzone:// משלנו - אז להחליף כאן. -->
 <script>
   (function () {
     var IOS_SCHEME = 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473';
@@ -45,7 +45,7 @@
       : IOS_SCHEME + '://open?' + qs;
     window.__yzGo = { os: os, appUrl: appUrl, dl: dl };
 
-    // ניסיון אוטומטי אחד. אנדרואיד – אם עוד כאן אחרי 2.5 שניות (אין אפליקציה / הדפדפן התעלם) → החנות.
+    // ניסיון אוטומטי אחד. אנדרואיד - אם עוד כאן אחרי 2.5 שניות (אין אפליקציה / הדפדפן התעלם) → החנות.
     var left = false;
     function gone() { left = true; }
     document.addEventListener('visibilitychange', function () { if (document.hidden) gone(); });
@@ -82,7 +82,7 @@
     <h1>פותחים את Yellow Zone…</h1>
     <a class="btn open" id="open" href="#">פתיחה באפליקציה</a>
     <a class="btn get" id="get" href="download.html">אין לכם את האפליקציה? להורדה</a>
-    <p>Yellow Zone – רק לאוהדי מכבי תל אביב</p>
+    <p>Yellow Zone - רק לאוהדי מכבי תל אביב</p>
   </div>
 <script>
   (function () {

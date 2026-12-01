@@ -1,5 +1,5 @@
 // ══ §508 — "האזור שלי" שלב 3ד: "השבוע אצלך" — 4 הנתונים לבעל העסק (§473יא/טז) ═══════════════════
-// הנתונים מהוורקר (/biz-weekly-stats): לכל שבוע (ראשון–שבת) — חשיפות, פתיחות, לחיצות לחיוג/וואטסאפ,
+// הנתונים מהוורקר (/biz-weekly-stats): לכל שבוע (ראשון-שבת) — חשיפות, פתיחות, לחיצות לחיוג/וואטסאפ,
 // לבבות חדשים. דפדוף "שבוע קודם / שבוע הבא" בלי בקשה נוספת, וחץ מול השבוע שלפני הנבחר (§473טז).
 // הנוסח — מהדמו (§473יא/טז). מנהלים ובעל העסק בכרטיס של עצמו לא נספרים (0+ב) — כתוב בהערה בתחתית.
 // סקריפט קלאסי (כמו biz-guides.js). load() — מה שהדשבורד מעביר: מחזיר Promise של תשובת הוורקר.
@@ -55,7 +55,7 @@
       };
       body.innerHTML =
         '<div class="bs-nav"><button type="button" data-bs="-1"' + (state.off >= W.length - 1 ? ' disabled' : '') + '>› שבוע קודם</button>' +
-        '<div class="bs-wt">' + title + '<small>' + dm(s) + '–' + dm(e) + '.' + e.getUTCFullYear() + '</small></div>' +
+        '<div class="bs-wt">' + title + '<small>' + dm(s) + '-' + dm(e) + '.' + e.getUTCFullYear() + '</small></div>' +
         '<button type="button" data-bs="1"' + (state.off === 0 ? ' disabled' : '') + '>שבוע הבא ‹</button></div>' +
         ROWS.map(function (r) {
           return '<div class="bs-row"><span class="bs-n">' + cur[r[0]] + '</span><span class="bs-l">' + r[1] + '</span>' + delta(cur[r[0]], prev && prev[r[0]]) + '</div>';

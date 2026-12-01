@@ -18,12 +18,12 @@
 //               'always:all'   | 'always:noSat'      — זמין 24 שעות (24/7, 24/6)
 //               'appointment'                        — בתיאום מראש
 //               'other'                              — טקסט חופשי ישן: **לקריאה בלבד** (§773)
-//     §773 (11.11) – רמי: "צריך להפסיק עם הטקסט החופשי ולתת אופציה של זמין בווטסאפ, ולפי מה
+//     §773 (11.11) - רמי: "צריך להפסיק עם הטקסט החופשי ולתת אופציה של זמין בווטסאפ, ולפי מה
 //     שבעלי העסקים רשמו". האפשרויות נגזרו מ-28 הטקסטים החופשיים הקיימים. זה מחליף את ההחלטה
 //     ב-§229 ("פתוח תמיד"/"לפי תיאום" נדחו). הימים יושבים **בתוך** hoursMode ולא בשדה נפרד
 //     בכוונה: hoursMode כבר עובר בכל מקום (bizPublic בוורקר, home.html, pendingChanges,
-//     TOUCH_GROUPS) – שדה חדש היה צריך חיבור בשמונה מקומות, וכל אחד שנשכח היה מאבד את הימים.
-//     גרסה ישנה של הקוד (אפליקציה במטמון) לא מכירה את המצבים החדשים ונופלת ל-hours – שמכיל
+//     TOUCH_GROUPS) - שדה חדש היה צריך חיבור בשמונה מקומות, וכל אחד שנשכח היה מאבד את הימים.
+//     גרסה ישנה של הקוד (אפליקציה במטמון) לא מכירה את המצבים החדשים ונופלת ל-hours - שמכיל
 //     את אותו נוסח בדיוק.
 //   hoursDays : [{closed,open,close}] × 7, אינדקס 0=ראשון … 6=שבת   (רק ב-'fixed')
 //   hoursOther: מחרוזת חופשית ישנה                                  (רק ב-'other')
@@ -55,7 +55,7 @@
   // ה-bidi של יוניקוד:
   //     "09:00-18:00"    מקף רגיל **צמוד**  → ✓ תקין   (המקף הוא ES ומאחד שני מספרים)
   //     "09:00 - 18:00"  מקף עם רווחים      → ✗ הפוך   (הרווחים שוברים את כלל ה-ES)
-  //     "09:00–18:00"    en-dash            → ✗ הפוך   (ON — מקבל את כיוון הסביבה)
+  //     "09:00-18:00"    en-dash            → ✗ הפוך   (ON — מקבל את כיוון הסביבה)
   //     "09:00—18:00"    em-dash            → ✗ הפוך
   //     "08:00 עד 17:00" מילה עברית מפרידה  → ✗ הפוך   (קיים בפועל אצל "דנון ובניו")
   //     "24/6"                              → ✓ תקין
@@ -87,7 +87,7 @@
 
   // מחזיר מערך תקין של 7 ימים, או null אם מה שהגיע מ-Firestore לא שמיש.
   // null (ולא ברירת-מחדל) בכוונה: כך מי שקורא יודע להיפול חזרה למחרוזת הישנה במקום
-  // להציג "א–ה 09:00–18:00" מומצא שאיש לא הזין.
+  // להציג "א-ה 09:00-18:00" מומצא שאיש לא הזין.
   function normalizeDays(v) {
     if (!Array.isArray(v) || v.length !== 7) return null;
     var out = [];
@@ -105,11 +105,11 @@
     return out;
   }
 
-  // ── קיבוץ ימים רצופים בעלי אותן שעות → "א–ה 09:00–18:00 · ו 09:00–14:00 · ש סגור"
+  // ── קיבוץ ימים רצופים בעלי אותן שעות → "א-ה 09:00-18:00 · ו 09:00-14:00 · ש סגור"
   function groupDays(days) {
     var parts = [], i = 0;
     // שני ימים סגורים מתקבצים תמיד — השעות שנשמרו מאחוריהם לא מוצגות וממילא לא רלוונטיות.
-    // בלי זה "ו סגור · ש סגור" לא היה מתאחד ל-"ו–ש סגור" רק בגלל ברירות-מחדל שונות.
+    // בלי זה "ו סגור · ש סגור" לא היה מתאחד ל-"ו-ש סגור" רק בגלל ברירות-מחדל שונות.
     var same = function (a, b) {
       return (a.closed && b.closed) ||
         (a.closed === b.closed && a.open === b.open && a.close === b.close);
@@ -117,7 +117,7 @@
     while (i < 7) {
       var d = days[i], j = i;
       while (j + 1 < 7 && same(d, days[j + 1])) j++;
-      var span = i === j ? DAY_SHORT[i] : DAY_SHORT[i] + '–' + DAY_SHORT[j];
+      var span = i === j ? DAY_SHORT[i] : DAY_SHORT[i] + '-' + DAY_SHORT[j];
       parts.push({ span: span, closed: d.closed, open: d.open, close: d.close });
       i = j + 1;
     }
@@ -127,7 +127,7 @@
   // ⚠️ טווח השעות מופרד ב**מקף רגיל צמוד** ולא ב-en-dash, בכוונה ולפי מדידה (ר' RANGE_RX):
   // מקף צמוד הוא הצורה היחידה שמרונדרת נכון ב-RTL **גם בלי שום עטיפה**. זה חשוב כי
   // המחרוזת הזאת נשמרת חזרה ל-hours הישן, וכל מסך שעדיין מציג אותו גולמי (מייל, קובץ
-  // שנשכח) יראה אותה נכון. המקף בין אותיות-הימים ("א–ה") נשאר en-dash — שם אין מספרים
+  // שנשכח) יראה אותה נכון. המקף בין אותיות-הימים ("א-ה") נשאר en-dash — שם אין מספרים
   // ולכן אין סיכון.
   function daysToPlain(days) {
     return groupDays(days).map(function (p) {
@@ -142,7 +142,7 @@
     }).join(' · ');
   }
 
-  // ── §773 – אפשרויות סגורות במקום טקסט חופשי ───────────────────────────────────
+  // ── §773 - אפשרויות סגורות במקום טקסט חופשי ───────────────────────────────────
   var PRESET_AVAIL = { whatsapp: ['all', 'noSat', 'noFriSat'], always: ['all', 'noSat'] };
   var AVAIL_TXT = { all: 'כל השבוע', noSat: 'חוץ משבת', noFriSat: 'חוץ משישי ושבת' };
   // 'whatsapp:noSat' → {kind:'whatsapp', avail:'noSat'} · ערך לא מוכר → null
@@ -199,7 +199,7 @@
   //  הממיר — הפיכת הטקסט החופשי הישן למבנה. אותו קוד שנבדק בדמו על 37 העסקים.
   //  מחזיר {kind, parsed?, why?}:
   //    full    — ימים ושעות נגזרו במלואם
-  //    assumed — נגזרו שעות בלי ימים, והונח א׳–ה׳ (החלטת המשתמש)
+  //    assumed — נגזרו שעות בלי ימים, והונח א׳-ה׳ (החלטת המשתמש)
   //    manual  — שעות בלי ימים, אבל הטקסט מזכיר ימים נוספים במילים → לא לנחש
   //    prose   — אין מה לגזור → נכנס למצב "אחר"
   //    empty   — ריק
@@ -207,7 +207,7 @@
   // ── זיהוי יום ──────────────────────────────────────────────────────────────
   // (?![א-ת]) הוא הגארד הקריטי, ולא קישוט. בלעדיו האות הבודדת נתפסה כאות **ראשונה
   // של מילה ארוכה יותר**, ו-"סרף אין" ("א-ה 10:00-19:00 שישי 10:00-15:00") הומר
-  // בשקט ל-"ש 10:00–15:00" — כלומר שעות שישי נכתבו על שבת, ושישי סומן סגור.
+  // בשקט ל-"ש 10:00-15:00" — כלומר שעות שישי נכתבו על שבת, ושישי סומן סגור.
   // נתפס במדידה על 37 העסקים האמיתיים, לא הושער.
   // מילים מלאות נתמכות מאותה סיבה: בלעדיהן אותו עסק היה נופל ל"ידני" ומגיע לרשימת
   // המילוי הידני של המשתמש בלי צורך. סדר האלטרנטיבות — הארוכה קודם, אחרת "שלישי"
@@ -311,15 +311,15 @@
     return { mode: 'other', days: defaultDays(), other: legacy, seeded: 'other' };
   }
 
-  // §734 – רמי: "שלא יהיה מלא". עם opts.blank, עסק בלי שעות שמורות מתחיל בלי שעות ולא עם 09:00-18:00
+  // §734 - רמי: "שלא יהיה מלא". עם opts.blank, עסק בלי שעות שמורות מתחיל בלי שעות ולא עם 09:00-18:00
   // (44 מ-157 עסקים נשמרו עם ברירת המחדל כי לא נגעו). כל יום פתוח, בלי שעה; מכבים את הימים הסגורים.
   function isPresetKind(k) { return k === 'whatsapp' || k === 'always' || k === 'appointment'; }
   function blankDays() {
     return DAY_NAMES.map(function () { return { closed: false, open: '', close: '' }; });
   }
-  // 'empty' – לא נבחרה אף שעה · 'complete' – לכל יום פתוח יש פתיחה וסגירה (ויש יום פתוח) · 'partial' – באמצע
+  // 'empty' - לא נבחרה אף שעה · 'complete' - לכל יום פתוח יש פתיחה וסגירה (ויש יום פתוח) · 'partial' - באמצע
   function status(m) {
-    if (isPresetKind(m.mode)) return 'complete';   // §773 – בחירה אחת = שלם
+    if (isPresetKind(m.mode)) return 'complete';   // §773 - בחירה אחת = שלם
     if (m.mode === 'other') return String(m.other || '').trim() ? 'complete' : 'empty';
     var any = m.days.some(function (d) { return d.open || d.close; });
     if (!any) return 'empty';
@@ -330,7 +330,7 @@
 
   // המטען לשמירה. hours הישן מסונכרן תמיד — ר' ההערה בראש הקובץ.
   function toPayload(m) {
-    if (status(m) === 'empty') return { hoursMode: '', hoursDays: null, hoursOther: '', hours: '' };   // §734 – בלי שעות
+    if (status(m) === 'empty') return { hoursMode: '', hoursDays: null, hoursOther: '', hours: '' };   // §734 - בלי שעות
     if (isPresetKind(m.mode)) {
       var av = m.mode === 'appointment' ? '' : (PRESET_AVAIL[m.mode].indexOf(m.avail) >= 0 ? m.avail : 'all');
       return { hoursMode: presetMode(m.mode, av), hoursDays: null, hoursOther: '', hours: presetText(m.mode, av) };
@@ -357,7 +357,7 @@
   })();
   function pad(n) { return String(n).padStart(2, '0'); }
 
-  // האם חמשת ימי החול (א׳–ה׳) זהים — קובע אם השורה המקובצת מייצגת אותם נאמנה.
+  // האם חמשת ימי החול (א׳-ה׳) זהים — קובע אם השורה המקובצת מייצגת אותם נאמנה.
   function weekdaysUniform(days) {
     if (!days || days.length < 5) return true;
     var a = days[0];
@@ -406,7 +406,7 @@
     '.hbh-sep{font-size:12px;color:var(--hbh-muted,#6B7A9B);flex:none}',
     '.hbh-closed{font-size:12px;color:var(--hbh-muted,#6B7A9B);font-weight:600}',
     '.hbh-row.off .hbh-times{opacity:.35;pointer-events:none}',
-    // כפתור הפיצול יושב **בשורת א׳–ה׳ עצמה** ולא מתחת לטבלה: הוא פעולה על השורה הזו,
+    // כפתור הפיצול יושב **בשורת א׳-ה׳ עצמה** ולא מתחת לטבלה: הוא פעולה על השורה הזו,
     // באותו מקום בדיוק שבו יושב המתג בשורות שישי/שבת (בקשה מפורשת של המשתמש).
     '.hbh-split{background:transparent;border:1.5px dashed var(--hbh-border,#E7E7E0);border-radius:8px;padding:5px 6px;',
     'font-family:inherit;font-size:10.5px;font-weight:700;color:var(--hbh-muted,#6B7A9B);cursor:pointer;white-space:nowrap;width:100%;text-align:center}',
@@ -423,7 +423,7 @@
     // מתחת ל-380px (iPhone SE וכל מסך צר) שלוש העמודות לא נכנסות בשורה אחת. במקום לכווץ
     // את הבוררים עד לאי-שימושיות, שם-היום עולה לשורה נפרדת מעל.
     '@media (max-width:380px){.hbh-row{flex-wrap:wrap}.hbh-day{width:100%;margin-bottom:4px}.hbh-act{width:56px}}',
-    // §734 – "פותח"/"סוגר" ליד הבוררים לקחו מקום, ובטלפון שעת הסגירה נחתכה ("2|0:00" בדשבורד). עד 440px שם היום
+    // §734 - "פותח"/"סוגר" ליד הבוררים לקחו מקום, ובטלפון שעת הסגירה נחתכה ("2|0:00" בדשבורד). עד 440px שם היום
     // עולה לשורה משלו, והבוררים לא יורדים מתחת לרוחב שבו "00:00" נקרא שלם.
     '@media (max-width:440px){.hbh-row{flex-wrap:wrap}.hbh-day{width:100%;margin-bottom:4px}.hbh-act{width:56px}}',
     '.hbh-times select{min-width:74px}',
@@ -439,7 +439,7 @@
 
   function timeSelect(val, onChange, ph) {
     var sel = document.createElement('select');
-    if (!val) {   // §734 – עוד לא נבחרה שעה
+    if (!val) {   // §734 - עוד לא נבחרה שעה
       var p0 = document.createElement('option');
       p0.value = ''; p0.textContent = ph || 'בחרו'; p0.selected = true;
       sel.appendChild(p0);
@@ -458,7 +458,7 @@
     return sel;
   }
 
-  // onToggle === null → שורה בלי מתג פתוח/סגור. משמש לשורת א׳–ה׳ המקובצת: אין עסק
+  // onToggle === null → שורה בלי מתג פתוח/סגור. משמש לשורת א׳-ה׳ המקובצת: אין עסק
   // שסוגר את כל חמשת ימי החול במכה, ומתג כזה רק מזמין לחיצה בטעות שמוחקת שבוע שלם
   // ("אף אחד לא ישתמש בזה" — המשתמש). מי שסוגר יום חול בודד עובר ל"יום-יום".
   function dayRow(label, sub, d, onToggle, onOpen, onClose, extraEl) {
@@ -501,7 +501,7 @@
       var cl = document.createElement('span'); cl.className = 'hbh-closed'; cl.textContent = 'סגור';
       times.appendChild(cl);
     } else {
-      // §734 – רמי: "אני לא יודע מה התחלה ומה סיום". במקום "[ ] – [ ]": "פותח [ ] סוגר [ ]"
+      // §734 - רמי: "אני לא יודע מה התחלה ומה סיום". במקום "[ ] - [ ]": "פותח [ ] סוגר [ ]"
       var l1 = document.createElement('span'); l1.className = 'hbh-sep'; l1.textContent = 'פותח';
       times.appendChild(l1);
       times.appendChild(timeSelect(d.open, onOpen, 'שעה'));
@@ -525,7 +525,7 @@
     if (!box) return null;
     var m = seed(biz);
     if (opts.blank && m.seeded === 'empty') { m.days = blankDays(); m.seeded = 'blank'; }   // §734
-    if (m.mode === 'other') m.days = blankDays();   // §773 – מעבר מטקסט ישן לטבלה לא ממלא 09:00-18:00 מומצא
+    if (m.mode === 'other') m.days = blankDays();   // §773 - מעבר מטקסט ישן לטבלה לא ממלא 09:00-18:00 מומצא
     // נפתח ב"יום-יום" כשחמשת ימי החול **אינם** אחידים — אחרת השורה המקובצת (שמציגה תמיד
     // את ראשון) הייתה מסתירה את ההבדל. קורה בפועל: "סרף אין" אחרי המרה, וכל עסק שסוגר
     // יום חול אחד. הצורה המקובצת נשארת ברירת-המחדל למקרה הנפוץ.
@@ -543,7 +543,7 @@
       b.onclick = function () {
         // ⚠️ המעבר חזרה לתצוגה המקובצת **מאחד בפועל** את חמשת ימי החול לפי ראשון,
         // ולא רק מקפל את התצוגה. בלי זה השורה המקובצת הייתה משקרת: היא מציגה תמיד את
-        // days[0], ולכן עסק שסגר את רביעי ואז לחץ "לאחד" ראה "ראשון–חמישי 08:00-17:00"
+        // days[0], ולכן עסק שסגר את רביעי ואז לחץ "לאחד" ראה "ראשון-חמישי 08:00-17:00"
         // בזמן שהתצוגה-המקדימה לידו הכריזה "ד סגור". נתפס בבדיקת-אינטראקציה בדפדפן.
         // "לאחד" הוא גם בדיוק מה שהכפתור מבטיח, ולכן זו הפעולה שהמשתמש ביקש.
         if (split) {
@@ -561,7 +561,7 @@
     function render() {
       box.innerHTML = '';
 
-      // §773 – ארבע אפשרויות סגורות; אין יותר "אחר – אני אכתוב בעצמי"
+      // §773 - ארבע אפשרויות סגורות; אין יותר "אחר - אני אכתוב בעצמי"
       var modes = document.createElement('div');
       modes.className = 'hbh-modes';
       [['fixed', 'שעות קבועות', 'ימים ושעות פתיחה'], ['whatsapp', 'זמין בווטסאפ', 'פונים אליי בהודעה'],
@@ -580,12 +580,12 @@
       });
       box.appendChild(modes);
 
-      // טקסט חופשי ישן – מוצג כמו שהוא, לא נערך. נשמר עד שבוחרים אפשרות (אין שינוי שקט).
+      // טקסט חופשי ישן - מוצג כמו שהוא, לא נערך. נשמר עד שבוחרים אפשרות (אין שינוי שקט).
       if (m.mode === 'other') {
         var was = document.createElement('div');
         was.className = 'hbh-note';
         was.innerHTML = '<span>✏️</span><span>רשום כרגע: <b>״' + esc(m.other) + '״</b><br>' +
-          'בחרו אחת מהאפשרויות למעלה – כך זה יוצג ברור ובאותה צורה לכל העסקים.</span>';
+          'בחרו אחת מהאפשרויות למעלה - כך זה יוצג ברור ובאותה צורה לכל העסקים.</span>';
         box.appendChild(was);
         return;
       }
@@ -617,7 +617,7 @@
 
       if (!split) {
         var wd = m.days[0];
-        box.appendChild(dayRow('ראשון–חמישי', 'חמשת ימי החול', wd, null,
+        box.appendChild(dayRow('ראשון-חמישי', 'חמשת ימי החול', wd, null,
           function (v) { for (var i = 0; i < 5; i++) m.days[i].open = v; fire(); },
           function (v) { for (var i = 0; i < 5; i++) m.days[i].close = v; fire(); },
           splitBtn()));

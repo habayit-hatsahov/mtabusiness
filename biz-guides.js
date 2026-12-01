@@ -1,5 +1,5 @@
 // ══ §507 — "האזור שלי" שלב 3ג: המדריכים לבעל העסק ═════════════════════════════════════════════
-// שני מדריכים מהדמו (§473יב/יז/יח, §473יט–כה), בתוך הדשבורד (ומשם גם ב"העסק שלי" באפליקציה):
+// שני מדריכים מהדמו (§473יב/יז/יח, §473יט-כה), בתוך הדשבורד (ומשם גם ב"העסק שלי" באפליקציה):
 //   1. "איך העסק שלך מקבל יותר חשיפה" + קריאה לשתף.
 //   2. "איך מאשרים הטבה לאוהד" — שלוש הדרכים (הפעילות קודם, "אצלכם"), דוגמה חיה עם שעון רץ,
 //      ו"הורדה והדפסה" → redemption-guide.html.
@@ -71,20 +71,20 @@
   // §473כא — במוצר מ-discountTypes: physical→store, sale→service, online→online
   var TYPE_TO_M = { physical: 'store', sale: 'service', online: 'online' };
   // §604 (25.10) — הנוסח המאוחד: אותו נוסח כמו "איך מממשים?" בכרטיס העסק ובקרוסלה; שמות הדרכים כמו
-  // בטופס (בחנות / במעמד המכירה / השירות / באתר); בלי וידאו; תעודה מזהה – ההחלטה של העסק.
+  // בטופס (בחנות / במעמד המכירה / השירות / באתר); בלי וידאו; תעודה מזהה - ההחלטה של העסק.
   var METHOD = {
     store: { t: 'בחנות', sub: 'בודקים 4 דברים', body:
-      '<div class="bg-step"><span class="bg-n">1</span><div><b>שם העסק</b> בפס הכחול – שלכם.</div></div>' +
-      '<div class="bg-step"><span class="bg-n">2</span><div><b>השעון רץ</b> – השניות מתחלפות. זה מסך חי, לא צילום מסך.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">1</span><div><b>שם העסק</b> בפס הכחול - שלכם.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">2</span><div><b>השעון רץ</b> - השניות מתחלפות. זה מסך חי, לא צילום מסך.</div></div>' +
       '<div class="bg-step"><span class="bg-n">3</span><div><b>תעודת חבר</b> עם שם ומספר חבר.</div></div>' +
-      '<div class="bg-step"><span class="bg-n">4</span><div><b>תעודה מזהה</b> – אפשר לבקש, ההחלטה שלכם. השם בתעודת החבר תואם לתעודה המזהה של האוהד.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">4</span><div><b>תעודה מזהה</b> - אפשר לבקש, ההחלטה שלכם. השם בתעודת החבר תואם לתעודה המזהה של האוהד.</div></div>' +
       '<div class="bg-ok">✓ הכל תקין? נותנים את ההטבה.</div>' },
     service: { t: 'במעמד המכירה / השירות', sub: 'בפגישה, בטלפון או בוואטסאפ', body:
-      '<div class="bg-step"><span class="bg-n">•</span><div><b>בפגישה</b> – האוהד מראה את המסך עצמו, ובודקים כמו בחנות.</div></div>' +
-      '<div class="bg-step"><span class="bg-n">•</span><div><b>בטלפון או בוואטסאפ</b> – מבקשים שישלח בוואטסאפ <b>צילום מסך</b>, מתי שנוח לכם. רואים בו את תעודת החבר ואת הפס הכחול: שם העסק שלכם, תאריך ושעה.</div></div>' +
-      '<div class="bg-step"><span class="bg-n">•</span><div><b>תעודה מזהה</b> – אפשר לבקש, בכל דרך שנוחה לכם. ההחלטה שלכם.</div></div>' },
+      '<div class="bg-step"><span class="bg-n">•</span><div><b>בפגישה</b> - האוהד מראה את המסך עצמו, ובודקים כמו בחנות.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">•</span><div><b>בטלפון או בוואטסאפ</b> - מבקשים שישלח בוואטסאפ <b>צילום מסך</b>, מתי שנוח לכם. רואים בו את תעודת החבר ואת הפס הכחול: שם העסק שלכם, תאריך ושעה.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">•</span><div><b>תעודה מזהה</b> - אפשר לבקש, בכל דרך שנוחה לכם. ההחלטה שלכם.</div></div>' },
     online: { t: 'באתר', sub: 'קוד קופון', body:
-      '<div class="bg-step"><span class="bg-n">1</span><div>צרו במערכת האתר <b>קוד קופון ייחודי לחברי Yellow Zone</b> – לא קוד שמפורסם במקום אחר.</div></div>' +
+      '<div class="bg-step"><span class="bg-n">1</span><div>צרו במערכת האתר <b>קוד קופון ייחודי לחברי Yellow Zone</b> - לא קוד שמפורסם במקום אחר.</div></div>' +
       '<div class="bg-step"><span class="bg-n">2</span><div>הזינו אותו ב"עריכת פרטים" ← "ההטבה".</div></div>' +
       '<div class="bg-step"><span class="bg-n">3</span><div>האוהד מעתיק את הקוד מהכרטיס שלכם ומזין בהזמנה. הקוד מוצג רק לחברים.</div></div>' },
   };
@@ -100,8 +100,8 @@
       '<div class="yz-strip"><div class="yz-strip-head"><div class="yz-strip-row1"><span class="yz-dot"></span><span class="yz-strip-cap">אימות בתוקף עבור ההטבה</span></div>' +
       '<span class="yz-strip-mark">YELLOW ZONE</span></div>' +
       '<div class="yz-strip-foot"><span class="yz-strip-biz">' + esc(bizName) + '</span><span class="yz-clock" data-bg-clock></span></div></div>' +
-      '<div class="bg-co"><div><b>שם העסק</b><span>שלכם</span></div><div><b>השעון</b><span>השניות רצות – מסך חי. בוואטסאפ: צילום מסך</span></div>' +
-      '<div><b>תעודת חבר</b><span>שם ומספר חבר</span></div><div><b>תעודה מזהה</b><span>אפשר לבקש – אותו שם כמו בתעודת החבר</span></div></div>';
+      '<div class="bg-co"><div><b>שם העסק</b><span>שלכם</span></div><div><b>השעון</b><span>השניות רצות - מסך חי. בוואטסאפ: צילום מסך</span></div>' +
+      '<div><b>תעודת חבר</b><span>שם ומספר חבר</span></div><div><b>תעודה מזהה</b><span>אפשר לבקש - אותו שם כמו בתעודת החבר</span></div></div>';
   }
 
   var clockTimer = null;
@@ -120,25 +120,25 @@
     var name = opts.name || 'העסק שלכם';
     var mine = (opts.discountTypes || []).map(function (t) { return TYPE_TO_M[t]; }).filter(Boolean);
     var all = ['store', 'service', 'online'];
-    // §729 – רמי: "שיהיה לכל בעל עסק לפי העסק שלו ולא שיופיע כל הדרכים, אם אין לו חנות שלא יופיע". רק הדרכים שלו;
-    // בלי דרך ידועה (עסק ישן בלי מקום מימוש) – כמו קודם, כל השלוש.
+    // §729 - רמי: "שיהיה לכל בעל עסק לפי העסק שלו ולא שיופיע כל הדרכים, אם אין לו חנות שלא יופיע". רק הדרכים שלו;
+    // בלי דרך ידועה (עסק ישן בלי מקום מימוש) - כמו קודם, כל השלוש.
     var shown = mine.length ? all.filter(function (m) { return mine.indexOf(m) >= 0; }) : all;
     var methods = shown.map(function (m) {
       return '<div class="bg-m' + (mine.length ? ' mine' : '') + '"><div class="bg-mh"><span>' + METHOD[m].t + '</span></div><div class="bg-ms">' + METHOD[m].sub + '</div>' + METHOD[m].body + '</div>';
     }).join('');
     var NM = { store: 'בחנות', service: 'במעמד המכירה / השירות', online: 'באתר' }, nm = shown.map(function (m) { return NM[m]; });
-    var subT = 'מה בודקים ' + (nm.length > 1 ? nm.slice(0, -1).join(', ') + ' ו' + nm[nm.length - 1] : nm[0]) + ' – וקובץ להדפסה';
+    var subT = 'מה בודקים ' + (nm.length > 1 ? nm.slice(0, -1).join(', ') + ' ו' + nm[nm.length - 1] : nm[0]) + ' - וקובץ להדפסה';
     var q = new URLSearchParams({ name: name, benefit: opts.benefit || '', m: (mine.length ? mine : ['store']).join(',') });
 
     host.innerHTML =
-      '<details class="bg-card"><summary><span>📈 איך העסק שלך מקבל יותר חשיפה<small>מדריך קצר – מה מקדם אתכם בדף הבית</small></span></summary><div class="bg-body">' +
-        '<p class="bg-p">חלק מדף הבית מסודר לפי מה שאוהדים עושים – <b>ושם אתם משפיעים</b>:</p>' +
-        '<div class="bg-step"><span class="bg-n">1</span><div><b>"הכי אהובים"</b> – לפי לבבות. יותר לבבות = מקום גבוה יותר. בקשו מחברים מהיציע לסמן לב.</div></div>' +
-        '<div class="bg-step"><span class="bg-n">2</span><div><b>"הכי פופולריים"</b> – לפי כניסות לכרטיס. כל פתיחה נספרת. בקשו מחברים להיכנס לעסק שלכם.</div></div>' +
-        '<div class="bg-step"><span class="bg-n">3</span><div><b>שתפו</b> – "שתפו את העסק שלכם" שולח קישור לכרטיס: וואטסאפ, קבוצות, סטורי.</div></div>' +
-        '<div class="bg-step"><span class="bg-n">4</span><div><b>כרטיס מלא</b> – תמונה, תיאור והטבה ברורה מביאים יותר כניסות. ר\' "מה חסר" כאן בדשבורד.</div></div>' +
-        '<div class="bg-step"><span class="bg-n">5</span><div><b>עסק השבוע / הטבה בלעדית משתנה</b> – פעמיים בחודש, 15 יום בראש דף הבית. נרשמים בקובייה שלהם.</div></div>' +
-        '<div class="bg-note">💡 רק <b>אוהדים רשומים</b> יכולים לסמן לב. בקטגוריות וב"כל העסקים" הסדר מתחלף בכל ביקור – כל עסק מגיע לראש בתורו.</div>' +
+      '<details class="bg-card"><summary><span>📈 איך העסק שלך מקבל יותר חשיפה<small>מדריך קצר - מה מקדם אתכם בדף הבית</small></span></summary><div class="bg-body">' +
+        '<p class="bg-p">חלק מדף הבית מסודר לפי מה שאוהדים עושים - <b>ושם אתם משפיעים</b>:</p>' +
+        '<div class="bg-step"><span class="bg-n">1</span><div><b>"הכי אהובים"</b> - לפי לבבות. יותר לבבות = מקום גבוה יותר. בקשו מחברים מהיציע לסמן לב.</div></div>' +
+        '<div class="bg-step"><span class="bg-n">2</span><div><b>"הכי פופולריים"</b> - לפי כניסות לכרטיס. כל פתיחה נספרת. בקשו מחברים להיכנס לעסק שלכם.</div></div>' +
+        '<div class="bg-step"><span class="bg-n">3</span><div><b>שתפו</b> - "שתפו את העסק שלכם" שולח קישור לכרטיס: וואטסאפ, קבוצות, סטורי.</div></div>' +
+        '<div class="bg-step"><span class="bg-n">4</span><div><b>כרטיס מלא</b> - תמונה, תיאור והטבה ברורה מביאים יותר כניסות. ר\' "מה חסר" כאן בדשבורד.</div></div>' +
+        '<div class="bg-step"><span class="bg-n">5</span><div><b>עסק השבוע / הטבה בלעדית משתנה</b> - פעמיים בחודש, 15 יום בראש דף הבית. נרשמים בקובייה שלהם.</div></div>' +
+        '<div class="bg-note">💡 רק <b>אוהדים רשומים</b> יכולים לסמן לב. בקטגוריות וב"כל העסקים" הסדר מתחלף בכל ביקור - כל עסק מגיע לראש בתורו.</div>' +
         '<div class="bg-cta"><div class="bg-cta-t">רוצים לעלות למעלה? שתפו עכשיו.</div>' +
           '<div class="bg-cta-x">שלחו את העסק לחברים מהיציע ולקבוצות האוהדים. כל כניסה וכל לב מקדמים אתכם.</div>' +
           '<button type="button" class="bg-btn" data-bg-share="1">' + SHARE_SVG + ' שתפו את העסק שלכם</button></div>' +
@@ -149,7 +149,7 @@
         '<div class="bg-h">ככה זה נראה אצל האוהד</div>' + exampleHtml(name) +
         '<div class="bg-note">אוהד בלי תעודה? מזמינים אותו להצטרף: <b>yellowzone.co.il</b></div>' +
         '<a class="bg-btn" href="redemption-guide.html?' + esc(q.toString()) + '" target="_top">' + DL_SVG + ' הורדה והדפסה של המדריך</a>' +
-        '<div style="font-size:12.5px;color:var(--text-sm,#6B7A9B);margin-top:6px;text-align:center">קובץ מעוצב עם שם העסק וההטבה שלכם – לשמור בטלפון או לתלות ליד הקופה</div>' +
+        '<div style="font-size:12.5px;color:var(--text-sm,#6B7A9B);margin-top:6px;text-align:center">קובץ מעוצב עם שם העסק וההטבה שלכם - לשמור בטלפון או לתלות ליד הקופה</div>' +
       '</div></details>';
 
     var share = host.querySelector('[data-bg-share]');

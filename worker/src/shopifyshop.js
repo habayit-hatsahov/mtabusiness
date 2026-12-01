@@ -1,17 +1,17 @@
 // ══ §797ג — "מה יש באתר" לחנויות Shopify (רמי, 24.11: "תבנה עכשיו את תצוגת המוצרים לשופיפיי") ══════════
-// אותו פלט כמו buildBizShop של WooCommerce (onlineshops.js) – home.html / הדמו / דף הבחירה לא יודעים מה הפלטפורמה.
+// אותו פלט כמו buildBizShop של WooCommerce (onlineshops.js) - home.html / הדמו / דף הבחירה לא יודעים מה הפלטפורמה.
 // מקורות ציבוריים בלבד (בלי מפתח), נבדקו 24.11 מול goalfit / xraytlv / stormo:
-//   • /products.json?limit=250&page=N – כל הקטלוג (עד 8 עמודים = 2,000). ⚠️ מתעלם מ-sort_by (נמדד) – סדר אלפביתי.
-//   • /collections.json – הקטגוריות (collections) עם products_count.
-//   • /collections/<handle>/products.json – המוצרים בקטגוריה.
-//   • "הכי נמכרים" – אין ב-JSON הציבורי. דף ה-HTML /collections/<handle>?sort_by=best-selling כן ממוין לפי
+//   • /products.json?limit=250&page=N - כל הקטלוג (עד 8 עמודים = 2,000). ⚠️ מתעלם מ-sort_by (נמדד) - סדר אלפביתי.
+//   • /collections.json - הקטגוריות (collections) עם products_count.
+//   • /collections/<handle>/products.json - המוצרים בקטגוריה.
+//   • "הכי נמכרים" - אין ב-JSON הציבורי. דף ה-HTML /collections/<handle>?sort_by=best-selling כן ממוין לפי
 //     מכירות (Shopify עצמה), ומוציאים ממנו את סדר ה-handles של המוצרים (/products/<handle>).
-//   • /search/suggest.json סגור (417) – החיפוש בדף הבחירה הוא סינון של הקטלוג לפי שם.
-// מפתח לשונית: 'top' = הכי נמכרים, 'c<collection id>'. מזהי מוצר של Shopify (~13 ספרות) – בטוחים כמספר ב-JS.
+//   • /search/suggest.json סגור (417) - החיפוש בדף הבחירה הוא סינון של הקטלוג לפי שם.
+// מפתח לשונית: 'top' = הכי נמכרים, 'c<collection id>'. מזהי מוצר של Shopify (~13 ספרות) - בטוחים כמספר ב-JS.
 const T = 15000;
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'he,en' };
 const JUNK_COL = /^(all|all products|home ?page|frontpage|example|samples?( collection)?|כל המוצרים|הכל|דף הבית)$/i;
-// ⚠️ לא \W – בלי דגל u עברית נחשבת "לא-מילה" וכל קטגוריה בעברית נפסלה (נתפס בבדיקה מול stormo, 24.11)
+// ⚠️ לא \W - בלי דגל u עברית נחשבת "לא-מילה" וכל קטגוריה בעברית נפסלה (נתפס בבדיקה מול stormo, 24.11)
 const PUNCT_ONLY = /^[\s\p{P}\p{S}]*$/u;
 const BEST_COL = /best ?sell|הכי נמכר|נמכרים ביותר|רבי מכר/i;
 
@@ -83,7 +83,7 @@ async function bestHandles(base, handle, pages) {
   }
   return outH;
 }
-// ממיין רשימה לפי סדר המכירות (מה שלא בדף – בסוף, בסדר המקורי)
+// ממיין רשימה לפי סדר המכירות (מה שלא בדף - בסוף, בסדר המקורי)
 const byBest = (list, order) => {
   const pos = new Map(order.map((h, i) => [h, i]));
   return list.map((x, i) => [x, pos.has(x.handle) ? pos.get(x.handle) : 1e6 + i]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
@@ -113,7 +113,7 @@ export async function buildShopifyShop(shop, opt) {
   if (!auto) {
     for (const x of shop.shopCats) {
       if (plan.length >= TABS_MAX) break;
-      if (x.id === 0) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base + '/collections/all', count: total }); continue; }   // §826 – "הכי נמכרים" כבחירה
+      if (x.id === 0) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base + '/collections/all', count: total }); continue; }   // §826 - "הכי נמכרים" כבחירה
       const c = col(x.id); if (c) plan.push({ k: 'c' + c.id, t: c.t, col: c, url: base + '/collections/' + c.handle, count: c.count, sale: SALE_RX.test(c.t) });
     }
   } else {

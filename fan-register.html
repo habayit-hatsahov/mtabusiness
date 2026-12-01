@@ -10,7 +10,7 @@
   <script type="module" src="web-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#003DA5" />
-  <title>Yellow Zone – הרשמת אוהדים</title>
+  <title>Yellow Zone - הרשמת אוהדים</title>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -26,9 +26,9 @@
   <!-- ⚠️ בלי defer, כמו phone-check.js/social-links.js שלידו: הקריאה ל-init יושבת בסקריפט
        מודול בתחתית העמוד, ואי-ודאות בסדר-הריצה כאן היא בדיוק §310/§312. -->
   <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-signup.js. -->
-  <script src="native-google.js?v=650"></script>
+  <script src="native-google.js?v=829"></script>
   <script src="signup-source.js"></script>
-  <script src="google-signup.js?v=650"></script>
+  <script src="google-signup.js?v=829"></script>
   <!-- §430 — התחברות עם Apple. **אין כאן תגית לספרייה של אפל, בכוונה**: המודול מטעין
        אותה בעצמו ורק אחרי שהוא מוודא ש-`SERVICES_ID` מוגדר (§430). כל עוד חשבון
        המפתחים לא אושר — הבלוק מוסתר, ולא יוצאת ולו בקשת-רשת אחת לאפל.
@@ -38,8 +38,8 @@
        כמו הצמד של גוגל שורה מעל. ⚠️ **התגית הזאת היא המתג**: בלעדיה `apple-signup.js`
        נופל להתנהגות הקודמת (הסתרה באפליקציה), ולכן היא נוספת דף-דף ולא בבת-אחת.
        ר' [[feedback_staged_rollout]]. -->
-  <script src="native-apple.js?v=618"></script>
-  <script src="apple-signup.js?v=582"></script>
+  <script src="native-apple.js?v=829"></script>
+  <script src="apple-signup.js?v=829"></script>
   <script>
 
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
@@ -64,7 +64,7 @@
               if (!pending) return;
               pending = null;
               if (onDrop) onDrop(name);
-              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה –', name);
+              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה -', name);
             }, capMs);
           };
         },
@@ -114,7 +114,7 @@
   <!-- §337 — הגופן מתארח אצלנו (ר' §336 ב-welcome.html להסבר המלא ולמדידה).
        43KB בשני קבצים, preload שמתחיל יחד עם ה-HTML, ובלי שני RTT לצד שלישי.
        ⚠️ crossorigin חובה על preload של גופן גם באותו מקור — אחרת הורדה כפולה.
-       ⚠️ טווח 300–900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
+       ⚠️ טווח 300-900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
        משתמש ב-900 בפועל. -->
   <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin/>
@@ -494,7 +494,7 @@
     .success-state p  { color: var(--text-muted); font-size: 14px; line-height: 1.5; margin-top: 8px; }
     .success-state .sb-p { display: block; }
     .success-state .sb-p + .sb-p { margin-top: 9px; }
-    /* §760 — "ההרשמה שמורה בטלפון": אותו מבנה כמו מסך ההצלחה, אבל **לא** מסך ההצלחה (§292 – הצלחה = סופית) */
+    /* §760 — "ההרשמה שמורה בטלפון": אותו מבנה כמו מסך ההצלחה, אבל **לא** מסך ההצלחה (§292 - הצלחה = סופית) */
     .queued-state .success-icon { animation: none; box-shadow: none; }
     .queued-state .q-status { margin-top: 14px; font-size: 13px; color: var(--text-muted); min-height: 20px; }
 
@@ -569,9 +569,9 @@
     }
     footer a { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   </style>
-  <script src="reg-queue.js?v=760"></script><!-- §760 הרשמה שנשמרת בטלפון בלי קליטה -->
-  <script src="native-push.js?v=576"></script><script src="push-ask.js?v=757"></script><!-- §502 בקשת התראות במסך ההצלחה -->
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="reg-queue.js?v=829"></script><!-- §760 הרשמה שנשמרת בטלפון בלי קליטה -->
+  <script src="native-push.js?v=829"></script><script src="push-ask.js?v=829"></script><!-- §502 בקשת התראות במסך ההצלחה -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -587,11 +587,11 @@
      ?embed=1 רק מעל 760px (ר' openJoinModal שם). כלומר:
        · דסקטופ  → embed-mode: ה-.hero הזה מוסתר, והמשפט מגיע מ-.embed-sub למטה.
        · מובייל  → בלי embed: ה-.hero הזה **הוא** מה שנראה, ו-.embed-sub מוסתר.
-     המדידה של 26–29.8 מראה 89% מובייל, ולכן משפט שיושב רק ב-.embed-sub היה מחמיץ כמעט את
+     המדידה של 26-29.8 מראה 89% מובייל, ולכן משפט שיושב רק ב-.embed-sub היה מחמיץ כמעט את
      כל מי שהוא נכתב בשבילו. כל שינוי בנוסח חייב לקרות **בשני המקומות**. -->
 <section class="hero">
   <h1>קונים כחול־צהוב</h1>
-  <p class="hero-desc">הטבות בעסקים של אוהדי מכבי – אוכל, אירועים ובעלי מקצוע.
+  <p class="hero-desc">הטבות בעסקים של אוהדי מכבי - אוכל, אירועים ובעלי מקצוע.
     ההרשמה חינם ולוקחת פחות משתי דקות.</p>
 </section>
 
@@ -599,7 +599,7 @@
 <!-- ── §325 — משפט ה"מה מקבלים" ─────────────────────────────────────────────────────────────
      במצב embed מוסתרים ה-.hero וההסבר שבו (ר' כללי html.embed-mode ב-CSS), ולכן מי שפתח את
      המודאל מדף הנחיתה ראה כותרת "הרשמה לאוהדים" ומיד חמישה שדות חובה — בלי מילה אחת על מה
-     הוא מקבל בתמורה. זה הנתיב של 60 מתוך 61 הפותחים במדידה של 26–29.8, ושם יושבים 13
+     הוא מקבל בתמורה. זה הנתיב של 60 מתוך 61 הפותחים במדידה של 26-29.8, ושם יושבים 13
      שסגרו בלי להקליד תו אחד. הנוסח אושר ע"י המשתמש (2026-08-29). -->
 <div class="embed-header">
   <!-- §349 — הסמל נוסף כשה-embed הופעל גם במובייל. עד אז מצב-embed היה דסקטופ-בלבד, ושם
@@ -616,7 +616,7 @@
   <img class="embed-mark" src="images/yellowzone-mark-square.png" alt="Yellow Zone" width="34" height="34" />
   <div>
     <div class="embed-title">הרשמה לאוהדים</div>
-    <div class="embed-sub">הטבות בעסקים של אוהדי מכבי – אוכל, אירועים ובעלי מקצוע.
+    <div class="embed-sub">הטבות בעסקים של אוהדי מכבי - אוכל, אירועים ובעלי מקצוע.
       ההרשמה חינם ולוקחת פחות משתי דקות.</div>
   </div>
 </div>
@@ -664,7 +664,7 @@
         </div>
 
         <!-- §325 — תאריך הלידה **הועבר מכאן** לכרטיס האחרון שלפני כפתור השליחה.
-             במדידה של 26–29.8: 13 מתוך 37 שפתחו את הטופס סגרו אותו **בלי להקליד תו אחד**,
+             במדידה של 26-29.8: 13 מתוך 37 שפתחו את הטופס סגרו אותו **בלי להקליד תו אחד**,
              בעוד ש-71% ממי שכן נגע בשדה הראשון סיים ושלח. כלומר הטופס לא מאבד אנשים באמצע
              אלא ברושם הראשון — וברושם הראשון ישבו חמישה שדות חובה, שהשני בהם היה שלוש
              רשימות נפתחות. אין שום דבר בהרשמה שתלוי בתאריך (אין הטבת יום-הולדת, אין שער-גיל,
@@ -684,7 +684,7 @@
           <!-- §510 — כבר רשום (טלפון או מייל של רשומה פעילה) — ההרשמה חסומה. ר' showAlreadyRegistered -->
           <div class="field-warn" id="warn-registered">
             נראה שכבר נרשמת ל-Yellow Zone עם הטלפון או המייל האלה, ולכן אי אפשר להירשם שוב.
-            אם הבקשה שלך כבר אושרה – פשוט נכנסים. אם היא עדיין ממתינה – אין צורך לעשות כלום, נעדכן אותך במייל.
+            אם הבקשה שלך כבר אושרה - פשוט נכנסים. אם היא עדיין ממתינה - אין צורך לעשות כלום, נעדכן אותך במייל.
             <div class="field-warn-actions"><button type="button" onclick="goLoginFromDup()">לכניסה</button><button type="button" class="ghost" id="dupResendBtn" onclick="dupSendCode()">שלחו לי את קוד הכניסה למייל</button></div>
             <div id="dupResendMsg" style="margin-top:6px;font-size:13px"></div>
           </div>
@@ -700,7 +700,7 @@
           </div>
         </div>
         <div class="verify-box">
-          <div>כדי להבטיח שהאינדקס נשאר בלעדי לאוהדים – נבקשך לאשר את היותך אוהד מכבי.</div>
+          <div>כדי להבטיח שהאינדקס נשאר בלעדי לאוהדים - נבקשך לאשר את היותך אוהד מכבי.</div>
         </div>
 
         <label>האם אתה מנוי של מכבי תל אביב? <span class="req">*</span></label>
@@ -742,7 +742,7 @@
           <div class="sub-block" id="verifiedSportRow">
             <div class="form-group">
               <label>לאיזה ענף תרצה לבצע את האימות? <span class="req">*</span></label>
-              <div style="font-size:11px;color:var(--text-muted);margin:-4px 0 6px;">מספיק לאמת ענף אחד – בחר/י את הענף שנוח לך להביא עליו פרטים</div>
+              <div style="font-size:11px;color:var(--text-muted);margin:-4px 0 6px;">מספיק לאמת ענף אחד - בחר/י את הענף שנוח לך להביא עליו פרטים</div>
               <div class="toggle-row" id="verifiedSportToggleRow">
                 <button type="button" class="toggle-btn" id="verifiedFootballBtn" onclick="setVerifiedSport('football')">כדורגל</button>
                 <button type="button" class="toggle-btn" id="verifiedBasketballBtn" onclick="setVerifiedSport('basketball')">כדורסל</button>
@@ -777,7 +777,7 @@
                 <option value="upper">עליון</option>
                 <option value="lower">תחתון</option>
               </select>
-              <div class="hint">באולם יש שתי טבעות – זה מה שמבדיל בין שני מושבים באותה שורה ובאותו מספר.</div>
+              <div class="hint">באולם יש שתי טבעות - זה מה שמבדיל בין שני מושבים באותה שורה ובאותו מספר.</div>
               <div class="field-error" id="err-subscriberTier">נא לבחור עליון או תחתון</div>
             </div>
           </div>
@@ -800,7 +800,7 @@
                     <div class="route-radio"></div>
                     <div class="route-text">
                       <div class="route-title">פרטי המושב</div>
-                      <div class="route-sub" id="seatRouteSub">גוש, שורה וכיסא – כפי שמופיע במנוי בארנק הדיגיטלי.</div>
+                      <div class="route-sub" id="seatRouteSub">גוש, שורה וכיסא - כפי שמופיע במנוי בארנק הדיגיטלי.</div>
                     </div>
                   </div>
                   <div class="route-body">
@@ -831,13 +831,13 @@
                   <div class="route-head">
                     <div class="route-radio"></div>
                     <div class="route-text">
-                      <div class="route-title">צילום מסך של המנוי – ללא ברקוד</div>
+                      <div class="route-title">צילום מסך של המנוי - ללא ברקוד</div>
                       <div class="route-sub">מהמנוי בארנק הדיגיטלי, מאפליקציית מכבי, או מהאזור האישי באתר.</div>
                     </div>
                   </div>
                   <div class="route-body">
                     <div class="warn-box">
-                      <div><b>הסתר/י את הברקוד / QR</b> לפני הצילום – אצבע, פתק או טשטוש. אנחנו לא צריכים אותו, והוא מה שמאפשר כניסה למגרש.</div>
+                      <div><b>הסתר/י את הברקוד / QR</b> לפני הצילום - אצבע, פתק או טשטוש. אנחנו לא צריכים אותו, והוא מה שמאפשר כניסה למגרש.</div>
                     </div>
                     <label for="passFile">התמונה</label>
                     <input type="file" id="passFile" accept="image/*" />
@@ -851,14 +851,14 @@
                     <div class="route-radio"></div>
                     <div class="route-text">
                       <div class="route-title">מספר מנוי</div>
-                      <div class="route-sub">אם המספר זמין לך – הדרך הכי מהירה.</div>
+                      <div class="route-sub">אם המספר זמין לך - הדרך הכי מהירה.</div>
                     </div>
                   </div>
                   <div class="route-body">
                     <label for="subscriberNumber">מספר המנוי</label>
                     <input type="text" id="subscriberNumber" inputmode="numeric" />
                     <div class="hint">מופיע על כרטיס המנוי, באזור האישי באתר מכבי ובמייל אישור החידוש.</div>
-                    <div class="field-error" id="err-subscriberNumber">נא להזין את מספר המנוי (ספרות בלבד). אם זה באמת המספר שלך – בחר/י דרך אימות אחרת, או פנה/י אלינו דרך "צריכים עזרה בהרשמה" בתחתית הטופס.</div>
+                    <div class="field-error" id="err-subscriberNumber">נא להזין את מספר המנוי (ספרות בלבד). אם זה באמת המספר שלך - בחר/י דרך אימות אחרת, או פנה/י אלינו דרך "צריכים עזרה בהרשמה" בתחתית הטופס.</div>
                   </div>
                 </div>
 
@@ -873,7 +873,7 @@
                   <div class="route-body">
                     <label for="emailFile">צילום המסך</label>
                     <input type="file" id="emailFile" accept="image/*" />
-                    <div class="hint">שיהיו קריאים: השם והעונה. אפשר להסתיר פרטי תשלום – אנחנו לא צריכים אותם.</div>
+                    <div class="hint">שיהיו קריאים: השם והעונה. אפשר להסתיר פרטי תשלום - אנחנו לא צריכים אותם.</div>
                     <div class="field-error" id="err-purchaseEmail">נא לצרף צילום מסך</div>
                   </div>
                 </div>
@@ -907,7 +907,7 @@
           <div class="form-group" style="margin-top:14px">
             <label for="socialUrl">פייסבוק או אינסטגרם <span class="opt">(רשות)</span></label>
             <input type="url" id="socialUrl" placeholder="https://facebook.com/... או https://instagram.com/..." inputmode="url" />
-            <div class="field-error" id="err-socialUrl">זה לא קישור לפרופיל וגם לא שם משתמש. אפשר להדביק את הקישור לפרופיל, לכתוב את שם המשתמש – או להשאיר ריק.</div>
+            <div class="field-error" id="err-socialUrl">זה לא קישור לפרופיל וגם לא שם משתמש. אפשר להדביק את הקישור לפרופיל, לכתוב את שם המשתמש - או להשאיר ריק.</div>
             <div class="field-note" id="note-socialUrl"></div>
             <div id="socialNetBlock" style="display:none;margin-top:10px">
               <label>זה שם המשתמש שלך ב… <span class="req">*</span></label>
@@ -938,18 +938,18 @@
             <label for="fansPhoto" style="font-size:15px;font-weight:800">תמונה ביציע שרואים בה אותך <span class="req">*</span></label>
             <div style="font-size:13px;line-height:1.7;margin:2px 0 8px;color:var(--text)">
               <div><b style="color:#1B8A4B">מתאים:</b> תמונה שרואים בה אותך ביציע, או אותך עם חולצה/צעיף של מכבי.</div>
-              <div><b style="color:var(--danger)">לא מתאים:</b> צילום של המגרש, הקהל או הכוריאוגרפיה בלי הפנים שלך – בקשה כזו לא תאושר.</div>
+              <div><b style="color:var(--danger)">לא מתאים:</b> צילום של המגרש, הקהל או הכוריאוגרפיה בלי הפנים שלך - בקשה כזו לא תאושר.</div>
             </div>
             <input type="file" id="fansPhoto" accept="image/*" />
             <div class="field-error" id="err-fansPhoto">נא לצרף תמונה</div>
           </div>
           <div class="form-group">
             <label for="facebookUrl">האינסטגרם שלך (או פייסבוק) <span class="req">*</span></label>
-            <div style="font-size:12.5px;color:var(--text-muted);margin:-2px 0 6px">כדי שנוכל לוודא שזה אתה. הכי פשוט – שם המשתמש באינסטגרם.</div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin:-2px 0 6px">כדי שנוכל לוודא שזה אתה. הכי פשוט - שם המשתמש באינסטגרם.</div>
             <input type="url" id="facebookUrl" placeholder="שם המשתמש באינסטגרם, או קישור לפרופיל" inputmode="url" />
             <div class="field-error" id="err-facebookUrl">צריך כתובת פרופיל (facebook.com/… או instagram.com/…) או שם המשתמש שלך. שם מלא בעברית לא מאפשר לנו למצוא אותך.</div>
             <div class="field-note" id="note-facebookUrl"></div>
-            <!-- §567 – שם-משתמש עירום ("sagiyur") לא אומר באיזו רשת הוא. במקום לנחש – שואלים.
+            <!-- §567 - שם-משתמש עירום ("sagiyur") לא אומר באיזו רשת הוא. במקום לנחש - שואלים.
                  מוצג רק כשהערך הוא שם-משתמש בלי קישור, ואז הוא חובה. -->
             <div id="profileNetBlock" style="display:none;margin-top:10px">
               <label>זה שם המשתמש שלך ב… <span class="req">*</span></label>
@@ -978,7 +978,7 @@
            ⚠️ input[type=date] עדיין **לא** בשימוש, מאותה סיבה כמו ב-2026-08-24: הבורר הנייטיב
            נפתח על החודש הנוכחי וצריך לדפדף עשרות שנים אחורה כדי להגיע לשנת לידה. -->
       <div class="form-card">
-        <div class="section-title">עוד פרט קטן – ואפשר לשלוח</div>
+        <div class="section-title">עוד פרט קטן - ואפשר לשלוח</div>
         <div class="form-group">
           <label for="birthDateText">תאריך לידה <span class="opt">(רשות)</span></label>
           <!-- dir=ltr — ערך לטיני/מספרי בדף RTL; בלעדיו הסלאשים והספרות מסתדרים הפוך בזמן
@@ -995,8 +995,8 @@
                (התאריך אומר **מתי**, לא מי), הוא מבטיח פיצ'ר שלא קיים: אין שום הטבת
                יום-הולדת במערכת. birthDate נקרא רק לתצוגה במרכז הניהול, בפרופיל ובדשבורד
                העסק — אין אף נתיב שמשתמש ביום/חודש למשהו. הנוסח החדש אומר רק את מה שנכון. -->
-          <div class="hint">לא חובה. נשמר אצלנו בלבד – לא מוצג באפליקציה ולא מועבר לאף עסק.</div>
-          <div class="field-error" id="err-birthDate">התאריך לא תקין – אפשר לתקן, או להשאיר את השדה ריק</div>
+          <div class="hint">לא חובה. נשמר אצלנו בלבד - לא מוצג באפליקציה ולא מועבר לאף עסק.</div>
+          <div class="field-error" id="err-birthDate">התאריך לא תקין - אפשר לתקן, או להשאיר את השדה ריק</div>
           <!-- §314 — הסלאשים והכתיבה ל-#birthDate נעשים **כאן**, בסקריפט קלאסי שרץ בזמן
                הפרסור, ולא במודול שבתחתית הדף שממתין להורדת firebase מ-gstatic. שדה שמסרב
                לקבל הקלדה נקרא למשתמש בדיוק כמו אתר שבור — אותו לקח בדיוק כמו הבוררים
@@ -1065,11 +1065,11 @@
       <p id="successBody"></p>
     </div>
 
-    <!-- §760 — אין קליטה בשליחה: ההרשמה שמורה בטלפון (reg-queue.js) ונשלחת לבד. כשנשלחה – עוברים למסך ההצלחה. -->
+    <!-- §760 — אין קליטה בשליחה: ההרשמה שמורה בטלפון (reg-queue.js) ונשלחת לבד. כשנשלחה - עוברים למסך ההצלחה. -->
     <div class="success-state queued-state" id="queuedState">
       <div class="success-icon"><img src="images/yellowzone-mark-square.png" alt="Yellow Zone" /></div>
       <h3>ההרשמה שמורה בטלפון</h3>
-      <p>ברגע שתחזור קליטה – היא תישלח לבד.<br/>אפשר לסגור את האפליקציה: נשלח גם כשתפתחו אותה שוב.</p>
+      <p>ברגע שתחזור קליטה - היא תישלח לבד.<br/>אפשר לסגור את האפליקציה: נשלח גם כשתפתחו אותה שוב.</p>
       <div class="q-status" id="queuedStatus" aria-live="polite"></div>
     </div>
 
@@ -1088,7 +1088,7 @@
         <button type="button" class="help-x" onclick="closeHelp()" aria-label="סגירה">✕</button>
       </div>
       <div class="help-sub" id="helpSub">
-        מלאו שלושה פרטים ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש – מה שמילאתם נשמר.
+        מלאו שלושה פרטים ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש - מה שמילאתם נשמר.
       </div>
 
       <div class="help-field">
@@ -1096,7 +1096,7 @@
         <input type="text" id="helpName" placeholder="איך קוראים לך?" autocomplete="name" />
       </div>
       <div class="help-field">
-        <label for="helpContact">טלפון או מייל <span class="hint">– כדי שנוכל לחזור אליכם</span></label>
+        <label for="helpContact">טלפון או מייל <span class="hint">- כדי שנוכל לחזור אליכם</span></label>
         <input type="text" id="helpContact" placeholder="05x-xxxxxxx או name@mail.com" />
         <div class="help-err" id="helpContactErr">צריך טלפון או מייל, אחרת לא נוכל לחזור אליכם</div>
       </div>
@@ -1116,7 +1116,7 @@
     <div class="help-done" id="helpDone">
       <div class="help-done-mark">✓</div>
       <h3>קיבלנו</h3>
-      <p>נחזור אליכם בהקדם. הפרטים שמילאתם בטופס ההרשמה נשמרו – אפשר להמשיך מאיפה שהפסקתם.</p>
+      <p>נחזור אליכם בהקדם. הפרטים שמילאתם בטופס ההרשמה נשמרו - אפשר להמשיך מאיפה שהפסקתם.</p>
       <button type="button" class="btn-submit" style="margin-top:16px" onclick="closeHelp()">חזרה לטופס</button>
     </div>
 
@@ -1386,7 +1386,7 @@
           // תמונה שכבר קטנה לא "מתנפחת" בקידוד מחדש
           return out.size < file.size ? out : file;
         }
-        console.warn(`דחיסה ב-${maxDim}px נתנה ${(blob.size / 1048576).toFixed(1)}MB – מנסה קטן יותר`);
+        console.warn(`דחיסה ב-${maxDim}px נתנה ${(blob.size / 1048576).toFixed(1)}MB - מנסה קטן יותר`);
       }
       throw new Error('still-too-large');
     } catch (e) {
@@ -1459,10 +1459,10 @@
   window.HB_markBirthStep = () => markStep('birth');
 
   const HELP_OPENERS = {
-    question:   'מלאו שלושה פרטים ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש – מה שמילאתם נשמר.',
-    stuck:      'ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש – מה שמילאתם נשמר.',
-    submitFail: 'הבקשה לא נשלחה. ספרו לנו מה קרה ונטפל בזה מולכם – הפרטים שמילאתם נשמרו כאן.',
-    photoFail:  'התמונה לא עלתה. ספרו לנו ונשלים אותה מולכם – ההרשמה עצמה כבר נקלטה.',
+    question:   'מלאו שלושה פרטים ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש - מה שמילאתם נשמר.',
+    stuck:      'ספרו לנו מה קרה ונחזור אליכם. אין צורך למלא את טופס ההרשמה מחדש - מה שמילאתם נשמר.',
+    submitFail: 'הבקשה לא נשלחה. ספרו לנו מה קרה ונטפל בזה מולכם - הפרטים שמילאתם נשמרו כאן.',
+    photoFail:  'התמונה לא עלתה. ספרו לנו ונשלים אותה מולכם - ההרשמה עצמה כבר נקלטה.',
   };
   let helpSource = 'question';
 
@@ -1588,8 +1588,8 @@
   const PROOF_RESCUE_MS   = 12000;   // חלון ה"אולי בכל זאת הגיע" אחרי חריגה
   const PROOF_RESCUE_GAP  = 2500;    // כל כמה זמן לבדוק בתוך החלון הזה
   // ── §565 — גיבוי דרך הוורקר כשה-SDK תקוע ─────────────────────────────────────────────────
-  // 20.10: 264KB מאפליקציית האנדרואיד, 45 שניות בלי שהקובץ הגיע ל-bucket – וההרשמה נשמרה בלי
-  // תמונה. אותו דפוס של §462 (Firestore תקוע בזמן שהוורקר עונה). בלי התקדמות STALL_MS – אותו
+  // 20.10: 264KB מאפליקציית האנדרואיד, 45 שניות בלי שהקובץ הגיע ל-bucket - וההרשמה נשמרה בלי
+  // תמונה. אותו דפוס של §462 (Firestore תקוע בזמן שהוורקר עונה). בלי התקדמות STALL_MS - אותו
   // קובץ נשלח גם דרך /upload-member-proof, **במקביל** (ה-SDK לא מבוטל, §381), והראשון מנצח.
   // גם כשל מהיר של ה-SDK מפעיל את הגיבוי מיד. ר' worker/src/memberproof.js.
   const PROOF_STALL_MS    = 10000;   // כמה זמן בלי שום בייט שזז עד שמפעילים את הגיבוי
@@ -1605,7 +1605,7 @@
   // מפתח אקראי נשמר בטלפון (localStorage `yz_reg`), וברשומה רק ה-SHA-256 שלו. welcome.html
   // שואל את /reg-status בכל פתיחה ומכניס לבד ברגע שאושר (worker/src/regstatus.js).
   // נוצר פעם אחת לטעינת דף, כמו memberRef, כדי שניסיון שליחה חוזר ישמור את אותו hash.
-  // 🔑 fail-open: בלי crypto.subtle (או בכל כשל) – אין מפתח, וההרשמה ממשיכה בדיוק כמו קודם.
+  // 🔑 fail-open: בלי crypto.subtle (או בכל כשל) - אין מפתח, וההרשמה ממשיכה בדיוק כמו קודם.
   const regTicketP = (async () => {
     try {
       const b = crypto.getRandomValues(new Uint8Array(32));
@@ -1793,7 +1793,7 @@
             // הורס בדיוק את מה שההצלה הבאה מנסה למצוא. משאירים אותה לרוץ ובודקים אם נחתה.
             const rescued = await findLandedUpload(storageRef, PROOF_RESCUE_MS);
             if (rescued) {
-              console.warn('§381 – ההעלאה חרגה מהזמן, אבל הקובץ הגיע ל-bucket. הכתובת שוחזרה.');
+              console.warn('§381 - ההעלאה חרגה מהזמן, אבל הקובץ הגיע ל-bucket. הכתובת שוחזרה.');
               return rescued;
             }
             throw e;
@@ -1810,7 +1810,7 @@
             fd.append('memberId', memberRef.id);
             fd.append('file', file, 'proof');
             // ⚠️ **לא hbApiFetch**: הוא נותן לכל כתובת 3.5 שניות (נבנה לבקשות JSON קטנות), וקובץ
-            // ברשת איטית – בדיוק המקרה שבשבילו הגיבוי קיים – היה נקטע ונדחף לכתובת האחרונה.
+            // ברשת איטית - בדיוק המקרה שבשבילו הגיבוי קיים - היה נקטע ונדחף לכתובת האחרונה.
             // כאן אותו סדר כתובות, ו-12 שניות לכל אחת עד האחרונה. רק כשל-רשת מקדם (כמו שם).
             let resp = null;
             for (let i = 0; i < HB_API_HOSTS.length && !resp; i++) {
@@ -1846,7 +1846,7 @@
           const startWorker = () => {
             if (wp || done) return;
             wp = workerPath().then(url => {
-              // 📊 כמה הרשמות ניצלו דרך הגיבוי – בלי זה אין דרך לדעת אם הוא בכלל נחוץ.
+              // 📊 כמה הרשמות ניצלו דרך הגיבוי - בלי זה אין דרך לדעת אם הוא בכלל נחוץ.
               logEvent('formStep', { blockId: 'fanRegister', channel: 'proofWorker:' + Math.round(st.pct * 100) });
               finish(resolve, url);
             }, e => { console.error('§565 גיבוי ההעלאה נכשל:', e.code || '', e.message); fail(); });
@@ -1911,7 +1911,7 @@
 
     box.textContent = '';
     const q = document.createElement('div');
-    q.textContent = `בדוק רגע – הדומיין "${hit.domain}" לא נראה כמו כתובת אמיתית. התכוונת ל-${hit.suggested}?`;
+    q.textContent = `בדוק רגע - הדומיין "${hit.domain}" לא נראה כמו כתובת אמיתית. התכוונת ל-${hit.suggested}?`;
     const row = document.createElement('div');
     row.className = 'field-warn-actions';
     const fix = document.createElement('button');
@@ -2072,7 +2072,7 @@
   (function loadSuccessMsg() {
     // §612 — "לא צריך לחכות למייל": האפליקציה מכניסה לבד אחרי האישור (welcome.html + /reg-status).
     const defTitle = "הבקשה התקבלה!";
-    const defBody = "הצוות עושה אימות קצר, *ונאשר אתכם בהקדם.*\n\n*לא צריך לחכות למייל.* פשוט פתחו את האפליקציה מאוחר יותר – ברגע שתאושרו, תיכנסו ישר פנימה.\n\nנשלח אליכם גם מייל אישור, למקרה שתרצו להיכנס ממכשיר אחר.";
+    const defBody = "הצוות עושה אימות קצר, *ונאשר אתכם בהקדם.*\n\n*לא צריך לחכות למייל.* פשוט פתחו את האפליקציה מאוחר יותר - ברגע שתאושרו, תיכנסו ישר פנימה.\n\nנשלח אליכם גם מייל אישור, למקרה שתרצו להיכנס ממכשיר אחר.";
     renderSuccessMsg(
       localStorage.getItem('_hb_tpl_success_fan_title') || defTitle,
       localStorage.getItem('_hb_tpl_success_fan_body') || defBody
@@ -2117,7 +2117,7 @@
   // נכנסים לכאן רק כשברור שהרשת היא הבעיה: הדפדפן מדווח offline, בדיקת הכפילות לא הגיעה לשום
   // כתובת, או ששתי דרכי השליחה (Firestore + וורקר) לא אישרו עד התקרה. כל דחייה אמיתית
   // (permission-denied, "כבר רשום") נשארת בדיוק כמו קודם.
-  // 🔑 ההרשמה נשמרת עם אותו memberId – ושליחה מאוחרת לא יכולה ליצור כפולה (ר' reg-queue.js).
+  // 🔑 ההרשמה נשמרת עם אותו memberId - ושליחה מאוחרת לא יכולה ליצור כפולה (ר' reg-queue.js).
   const queuedEl = document.getElementById('queuedState');
   const queuedStatusEl = document.getElementById('queuedStatus');
   let queuedTimer = null, queuedLive = false;
@@ -2186,7 +2186,7 @@
     if (res.status === 'dup' || res.status === 'failed' || res.status === 'expired') return leaveQueued(res);
     // 'none' = דף אחר (welcome) כבר שלח בינתיים → אין מה לעשות כאן מלבד הצלחה
     if (res.status === 'none') return finishQueued(null);
-    queuedStatusEl.textContent = 'עדיין אין קליטה – ננסה שוב בעוד רגע.';
+    queuedStatusEl.textContent = 'עדיין אין קליטה - ננסה שוב בעוד רגע.';
     queuedTimer = setTimeout(queuedTick, 15000);
   }
 
@@ -2214,8 +2214,8 @@
       const note = document.createElement('div');
       note.className = 'proof-fail-note';
       note.innerHTML =
-        '<div class="proof-fail-title">התמונה לא עלתה – אבל הבקשה שלך נקלטה</div>' +
-        '<div class="proof-fail-body">כדי שנוכל לאמת אותך נצטרך את התמונה. השאירו לנו פרטים ונשלים אותה מולכם – אין צורך למלא את הטופס שוב.</div>' +
+        '<div class="proof-fail-title">התמונה לא עלתה - אבל הבקשה שלך נקלטה</div>' +
+        '<div class="proof-fail-body">כדי שנוכל לאמת אותך נצטרך את התמונה. השאירו לנו פרטים ונשלים אותה מולכם - אין צורך למלא את הטופס שוב.</div>' +
         '<button type="button" class="proof-fail-btn" onclick="openHelp(\'photoFail\')">השאירו לנו פרטים</button>';
       success.appendChild(note);
     }
@@ -2227,17 +2227,17 @@
     form.style.display = '';
     if (res.status === 'dup') {
       showAlreadyRegistered(true);
-      setSubmitStatus('ההרשמה לא נשלחה – נראה שכבר נרשמת עם הטלפון או המייל האלה.', 'err');
+      setSubmitStatus('ההרשמה לא נשלחה - נראה שכבר נרשמת עם הטלפון או המייל האלה.', 'err');
     } else {
       helpLastError = 'queue-' + (res.error || res.status);
-      setSubmitStatus('ההרשמה שנשמרה בטלפון לא נקלטה. הפרטים שמילאת כאן – אפשר לשלוח שוב.', 'err');
+      setSubmitStatus('ההרשמה שנשמרה בטלפון לא נקלטה. הפרטים שמילאת כאן - אפשר לשלוח שוב.', 'err');
       showHelpCta(statusEl, 'submitFail', 'לא הצליח? ספרו לנו מה קרה');
     }
     try { statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
 
   // פתיחה חוזרת של הטופס כשיש הרשמה שמורה → ישר למסך "שמורה בטלפון" (ולא טופס שאפשר לשלוח שוב
-  // עם מזהה חדש – שתי רשומות, אם שתיהן נשלחות לפני שהוורקר רואה את הראשונה).
+  // עם מזהה חדש - שתי רשומות, אם שתיהן נשלחות לפני שהוורקר רואה את הראשונה).
   if (window.YZRegQueue) window.YZRegQueue.get().then((rec) => { if (rec && rec.memberId) showQueued(); });
 
   form.addEventListener('submit', async (e) => {
@@ -2250,7 +2250,7 @@
       // §639 — באילו שדות נעצרו (עד 50 תווים, מגבלת channel בחוקים). פעם אחת לכל צירוף.
       const bad = [...document.querySelectorAll('#mainCard .error[id]')]
         .filter(el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)).map(el => el.id)
-        // שדות האימות קודם – הם השאלה, ובלי זה החיתוך ל-50 תווים היה מעלים אותם אחרי שדות הזהות
+        // שדות האימות קודם - הם השאלה, ובלי זה החיתוך ל-50 תווים היה מעלים אותם אחרי שדות הזהות
         .sort((a, b) => ['firstName', 'lastName', 'phone', 'email'].includes(a) - ['firstName', 'lastName', 'phone', 'email'].includes(b));
       if (bad.length) markStep(('invalid:' + bad.join(',')).slice(0, 50));
       const firstErr = document.querySelector('#mainCard .error, #mainCard .field-error[style*="block"], #mainCard .field-warn.show');
@@ -2369,7 +2369,7 @@
       // §284 — נרשם גם כשאין רשת: האירוע יסונכרן כשהחיבור יחזור, וכך "ניסה ולא הצליח"
       // מגיע למרכז הניהול גם במקרה שבו הנרשם עצמו ויתר ולא ניסה שוב.
       logEvent('formError', { blockId: 'fanRegister', channel: 'offline' });
-      setSubmitStatus('אין חיבור לאינטרנט כרגע – הבקשה לא נשלחה. הפרטים שמילאת נשמרו כאן, בדוק/י את החיבור ולחץ/י שוב על השליחה.', 'err');
+      setSubmitStatus('אין חיבור לאינטרנט כרגע - הבקשה לא נשלחה. הפרטים שמילאת נשמרו כאן, בדוק/י את החיבור ולחץ/י שוב על השליחה.', 'err');
       statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -2386,14 +2386,14 @@
       ? warmed
       : await findExistingMemberId(data.phone, data.email, data.firstName, data.lastName);
     // §760 — הבדיקה לא הגיעה לאף כתובת (8 שנ') = כנראה אין קליטה. במקום לחכות עוד דקה וחצי
-    // לתמונה ולשליחה – שומרים בטלפון; אם הרשת דווקא כן עובדת, התור שולח תוך שניות ועובר להצלחה.
+    // לתמונה ולשליחה - שומרים בטלפון; אם הרשת דווקא כן עובדת, התור שולח תוך שניות ועובר להצלחה.
     if (dedup.ok === false && await queueRegistration(data, 'dedupNet', currentProofFile())) return;
     if (dedup.registered) {
       resetSubmitBtn();
       showAlreadyRegistered(true);
       if (dedup.how) showDupPanel(dedup.how);   // §665
       logEvent('formError', { blockId: 'fanRegister', channel: 'already_registered', ...(dedup.memberId ? { memberId: dedup.memberId } : {}) });
-      setSubmitStatus('ההרשמה לא נשלחה – נראה שכבר נרשמת עם הטלפון או המייל האלה (ר\' ההודעה ליד שדה האימייל).', 'err');
+      setSubmitStatus('ההרשמה לא נשלחה - נראה שכבר נרשמת עם הטלפון או המייל האלה (ר\' ההודעה ליד שדה האימייל).', 'err');
       document.getElementById('warn-registered').scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -2466,7 +2466,7 @@
           memberId: memberRef.id,
           // §565 — `|p<אחוז>|w<גיבוי>`: כמה מהקובץ עלה לפני הכשל, ומה עלה בגורל הגיבוי דרך
           // הוורקר (0 = לא הופעל, f = נדחה, t = לא ענה). בלי זה "upload-timeout" לא מבדיל בין
-          // חיבור שלא נפתח בכלל (p0) להעלאה איטית (p80). חתוך ל-50 – שדה חורג מוחק את האירוע.
+          // חיבור שלא נפתח בכלל (p0) להעלאה איטית (p80). חתוך ל-50 - שדה חורג מוחק את האירוע.
           channel: `pu:${(err.code || '?').replace('storage/', '')}|${Math.round((fInfo.size || 0) / 1024)}k|${(fInfo.type || 'none').replace('image/', '')}|p${err.proofPct ?? '-'}|w${err.proofWorker || '-'}`.slice(0, 50),
         });
       } finally {
@@ -2481,7 +2481,7 @@
     // ולכן מה שנשאר כאן הוא רק לא לשתוק בזמן ההמתנה.
     const slowTimer = setTimeout(() => {
       submitBtn.innerHTML = 'עדיין שולח... <span class="spinner"></span>';
-      setSubmitStatus('החיבור איטי – ממשיכים לנסות לשלוח. אין צורך ללחוץ שוב, ואל תסגור/י את הדף.');
+      setSubmitStatus('החיבור איטי - ממשיכים לנסות לשלוח. אין צורך ללחוץ שוב, ואל תסגור/י את הדף.');
     }, 12000);
 
     try {
@@ -2523,7 +2523,7 @@
       // §303 — קוד השגיאה נשמר ונוסע עם פניית-העזרה אם הנרשם יפתח אותה. בלעדיו נקבל
       // "ניסיתי ולא הלך" בלי שום דרך לדעת ממה.
       helpLastError = String(err?.code || 'unknown');
-      setSubmitStatus('אירעה שגיאה בשליחה והבקשה לא נקלטה. הפרטים שמילאת נשמרו כאן – אפשר לנסות לשלוח שוב.', 'err');
+      setSubmitStatus('אירעה שגיאה בשליחה והבקשה לא נקלטה. הפרטים שמילאת נשמרו כאן - אפשר לנסות לשלוח שוב.', 'err');
       // §303 — הכניסה הבולטת. מי שהגיע לכאן כבר ניסה ונכשל; "נסה שוב" לבדו משאיר אותו
       // באותה לולאה בדיוק, בלי אף אחד לדבר איתו.
       showHelpCta(statusEl, 'submitFail', 'לא הצליח? ספרו לנו מה קרה');
@@ -2554,7 +2554,7 @@
     form.style.display = 'none';
     success.style.display = 'block';
     // §570 — הכרטיס (§502) הוחלף בתיבת-סימון מעל כפתור השליחה; כאן רק מפעילים אם סומנה.
-    try { window.YZPushAsk && window.YZPushAsk.afterSubmit(success, { apiFetch: hbApiFetch }); } catch (e) {}   // §757 – הטוקן לרשומה הממתינה
+    try { window.YZPushAsk && window.YZPushAsk.afterSubmit(success, { apiFetch: hbApiFetch }); } catch (e) {}   // §757 - הטוקן לרשומה הממתינה
 
     // §281 — נרשם רק אחרי שהכתיבה הצליחה בפועל, כלומר "בקשה שנקלטה" ולא "ניסיון לחיצה".
     // memberId מקשר את האירוע לרשומה עצמה, כך שאפשר לחבר משפך↔רשומת-אוהד.
@@ -2576,8 +2576,8 @@
       const note = document.createElement('div');
       note.className = 'proof-fail-note';
       note.innerHTML =
-        '<div class="proof-fail-title">התמונה לא עלתה – אבל הבקשה שלך נקלטה</div>' +
-        '<div class="proof-fail-body">כדי שנוכל לאמת אותך נצטרך את התמונה. השאירו לנו פרטים ונשלים אותה מולכם – אין צורך למלא את הטופס שוב.</div>' +
+        '<div class="proof-fail-title">התמונה לא עלתה - אבל הבקשה שלך נקלטה</div>' +
+        '<div class="proof-fail-body">כדי שנוכל לאמת אותך נצטרך את התמונה. השאירו לנו פרטים ונשלים אותה מולכם - אין צורך למלא את הטופס שוב.</div>' +
         '<button type="button" class="proof-fail-btn" onclick="openHelp(\'photoFail\')">השאירו לנו פרטים</button>';
       success.appendChild(note);
     }
@@ -2612,7 +2612,7 @@
     // §304 — ⚠️ ללא-מנוי אין בורר-מסלול בכלל (המסלול שלו קבוע: תמונה מהיציע). בלי השורה
     // הזאת הוא היה נראה במשפך כמי ש"לא הגיע לשלב האימות", וזו מסקנה שגויה לחלוטין.
     markStep('subscriber');
-    if (val === 'no') { markStep('route'); markStep('route:noSub'); }   // §639 – ר' pickRoute
+    if (val === 'no') { markStep('route'); markStep('route:noSub'); }   // §639 - ר' pickRoute
   }
 
   // ── ענף (כדורגל/כדורסל/שניהם) — קובע את תווית/רשימת שדה המיקום, ואם "שניהם" נבחר
@@ -2628,7 +2628,7 @@
       options: ['1', '2', '7', '8', '11', '13'],
       // §318 — אזור נוסף כשדה הראשון בפרטי המושב: כך זה כתוב על המנוי (אזור → גוש → שורה → כיסא).
       hasArea: true, hasBlock: true, hasTier: false,
-      seatSub: 'אזור, גוש, שורה וכיסא – כפי שמופיע במנוי בארנק הדיגיטלי.',
+      seatSub: 'אזור, גוש, שורה וכיסא - כפי שמופיע במנוי בארנק הדיגיטלי.',
     },
     basketball: {
       sectionLabel: 'אולם/יציע', sectionPlaceholder: 'בחר אולם/יציע...',
@@ -2638,7 +2638,7 @@
       // פעמיים בצדק גמור. ר' fanSeatKey ב-admin-dashboard.html — בלי היציע שתי הרשומות
       // האלה מדווחות כ"התנגשות מושב" שגויה.
       hasArea: false, hasBlock: false, hasTier: true,
-      seatSub: 'שורה וכיסא – כפי שמופיע במנוי בארנק הדיגיטלי.',
+      seatSub: 'שורה וכיסא - כפי שמופיע במנוי בארנק הדיגיטלי.',
     },
   };
 
@@ -2711,7 +2711,7 @@
     document.getElementById('verifyRoute').value = r;
     markStep('route');   // §304 — בחר מסלול-אימות
     // §639 — **איזה** מסלול. 'route' לבדו לא הבדיל בין מי שנתקע על תמונה למי שנתקע על מספר מנוי
-    // (26–27.10: 417 בחרו מסלול ואף אחד מהם לא שלח). 'route' נשאר כמו שהוא כדי לא לשבור את המשפך.
+    // (26-27.10: 417 בחרו מסלול ואף אחד מהם לא שלח). 'route' נשאר כמו שהוא כדי לא לשבור את המשפך.
     markStep('route:' + r);
     Object.keys(ROUTES).forEach(k => {
       document.getElementById('route-' + k).classList.toggle('on', k === r);
@@ -2828,7 +2828,7 @@
   function socialNoteFor(id) {
     const v = _v(id);
     if (!v) return '';
-    if (isFbShareLink(v)) return 'הקישור הזה (קישור שיתוף של פייסבוק) לא נפתח אצלנו. כתבו את שם המשתמש שלכם באינסטגרם – או העתיקו את כתובת הפרופיל מהדפדפן.';
+    if (isFbShareLink(v)) return 'הקישור הזה (קישור שיתוף של פייסבוק) לא נפתח אצלנו. כתבו את שם המשתמש שלכם באינסטגרם - או העתיקו את כתובת הפרופיל מהדפדפן.';
     // ── §362 — סדר הפוך, בשני השדות כאחד ────────────────────────────────────────────────
     // נבדק לפני כל השאר: זו הטעות היחידה כאן שאפשר לומר עליה בדיוק מה לתקן, ולכן היא לא
     // צריכה להסתתר מאחורי ההבחנה חובה/רשות. בשדה-הרשות זו אפילו הדרך היחידה שיש — הוא
@@ -2838,8 +2838,8 @@
       : null;
     if (rev && rev.reason === 'reversed') {
       return rev.suggest
-        ? 'נראה שהסדר התהפך – השם צריך לבוא אחרי הדומיין, כלומר: ' + rev.suggest
-        : 'נראה שהסדר התהפך – הכתובת מתחילה בשם הרשת, ואחריו השם שלך.';
+        ? 'נראה שהסדר התהפך - השם צריך לבוא אחרי הדומיין, כלומר: ' + rev.suggest
+        : 'נראה שהסדר התהפך - הכתובת מתחילה בשם הרשת, ואחריו השם שלך.';
     }
     // §567 — קישור-הזמנה של אינסטגרם בלי שם-משתמש: נפתח לאינסטגרם, לא לפרופיל.
     if (window.HB_LINKS && socialFieldPlatform(v) === 'instagram' &&
@@ -2850,13 +2850,13 @@
       // §567 — השדה עדיין רשות (ריק מותר), אבל מה שנכתב בו חייב להוביל לפרופיל.
       return (socialFieldPlatform(v) || profileFieldOk(v))
         ? ''
-        : 'לא זיהינו כאן פרופיל. אפשר להדביק את הקישור לפרופיל, לכתוב את שם המשתמש – או להשאיר ריק.';
+        : 'לא זיהינו כאן פרופיל. אפשר להדביק את הקישור לפרופיל, לכתוב את שם המשתמש - או להשאיר ריק.';
     }
     // §342 — הנוסח כאן **לא** אומר "אפשר לשלוח ככה": בשדה הזה זה כבר לא נכון, הוא חוסם.
     // הערה רכה שמבטיחה משהו שהכפתור יסתור כעבור שנייה גרועה מאין-הערה בכלל.
     // §482 — סירוב ("no") או שם קצר מדי: לומר במפורש שבלי פרופיל אין איך לאשר לא-מנוי.
     if (!socialFieldPlatform(v) && isProfileRefusal(v)) {
-      return 'בלי פייסבוק או אינסטגרם אין לנו איך לאשר הרשמה של לא-מנוי. אם אין לך פרופיל – אפשר לפנות אלינו ב"צריכים עזרה בהרשמה" בתחתית הטופס.';
+      return 'בלי פייסבוק או אינסטגרם אין לנו איך לאשר הרשמה של לא-מנוי. אם אין לך פרופיל - אפשר לפנות אלינו ב"צריכים עזרה בהרשמה" בתחתית הטופס.';
     }
     return profileFieldOk(v)
       ? ''
@@ -3066,9 +3066,9 @@
     location.href = 'welcome.html?login=1';
   }
   // §586 — "שלחו לי את קוד הכניסה למייל" ישירות מ"כבר נרשמת". נמדד 21.10: 3 חברים רשומים
-  // מילאו שוב את טופס ההרשמה ולא נכנסו – מי שנרשם שוב כמעט תמיד לא זוכר את הקוד, ו"לכניסה"
+  // מילאו שוב את טופס ההרשמה ולא נכנסו - מי שנרשם שוב כמעט תמיד לא זוכר את הקוד, ו"לכניסה"
   // לבד מחזיר אותו לאותו מסך שבו נתקע. אותו נתיב בדיוק כמו "שכחתי את הקוד" ב-welcome.html
-  // (`/resend-login-code`: שולח רק למאושר עם קוד, ועונה ok גם כשלא נמצא – לא חושף מי רשום).
+  // (`/resend-login-code`: שולח רק למאושר עם קוד, ועונה ok גם כשלא נמצא - לא חושף מי רשום).
   async function dupSendCode(btnEl, msgEl) {
     const btn = btnEl || document.getElementById('dupResendBtn');
     const msg = msgEl || document.getElementById('dupResendMsg');
@@ -3089,8 +3089,8 @@
     clearTimeout(t);
     logEvent('formStep', { blockId: 'loginResend', channel: ok ? 'fromDupReg' : 'fromDupReg:fail', phone });
     msg.textContent = ok
-      ? 'אם הטלפון הזה רשום ומאושר – קוד הכניסה נשלח עכשיו למייל שאיתו נרשמת. אחר כך לחצו "לכניסה".'
-      : 'השליחה לא הצליחה – נסו שוב בעוד רגע.';
+      ? 'אם הטלפון הזה רשום ומאושר - קוד הכניסה נשלח עכשיו למייל שאיתו נרשמת. אחר כך לחצו "לכניסה".'
+      : 'השליחה לא הצליחה - נסו שוב בעוד רגע.';
     btn.disabled = false; btn.textContent = label;
     return ok;
   }
@@ -3098,7 +3098,7 @@
   // ── §665 — "כבר נרשמת" שאומר איך ───────────────────────────────────────────────────────
   // עץ אורן (28.10): "כבר נרשמת" בלי פרטים → ניחש Apple (נרשם עם קוד), 9 דקות עד שנכנס.
   // הוורקר מחזיר `how` רק בהתאמה חזקה (regmethod.js): {status, first, method, mail, biz, since}.
-  // הפאנל מחליף את כל הטופס – אין מה למלא. "זה לא אני" מחזיר לטופס עם ההודעה הכללית.
+  // הפאנל מחליף את כל הטופס - אין מה למלא. "זה לא אני" מחזיר לטופס עם ההודעה הכללית.
   let dupRegistered = false;
   function showDupPanel(how) {
     const panel = document.getElementById('dupPanel');
@@ -3115,14 +3115,14 @@
     if (how.status === 'pending') {
       title = 'הבקשה שלך כבר אצלנו' + (first ? ', ' + first : '');
       text = biz
-        ? 'העסק "' + biz + '" כבר אצלנו ובבדיקה. אין צורך להירשם כאוהד – כשנאשר, פותחים את האפליקציה ונכנסים.'
-        : (how.since ? 'נרשמת ב-' + how.since + ' והבקשה עוד בבדיקה. ' : 'הבקשה שלך עוד בבדיקה. ') + 'אין צורך להירשם שוב ואין צורך לעשות כלום – כשנאשר, פותחים את האפליקציה ונכנסים.';
+        ? 'העסק "' + biz + '" כבר אצלנו ובבדיקה. אין צורך להירשם כאוהד - כשנאשר, פותחים את האפליקציה ונכנסים.'
+        : (how.since ? 'נרשמת ב-' + how.since + ' והבקשה עוד בבדיקה. ' : 'הבקשה שלך עוד בבדיקה. ') + 'אין צורך להירשם שוב ואין צורך לעשות כלום - כשנאשר, פותחים את האפליקציה ונכנסים.';
     } else {
-      title = biz ? 'כבר נרשמת – כבעל העסק 🏪' : 'כבר נרשמת' + (first ? ', ' + first : '') + ' 👋';
-      text = (biz ? 'נרשמת עם העסק "' + biz + '", ולכן כבר יש לך חשבון כאוהד בקהילת Yellow Zone – אין צורך להירשם כאוהד. ' : 'אין צורך להירשם שוב. ')
-        + (how.method === 'apple' ? 'נכנסים עם Apple – עם אותו Apple ID שבטלפון.'
+      title = biz ? 'כבר נרשמת - כבעל העסק 🏪' : 'כבר נרשמת' + (first ? ', ' + first : '') + ' 👋';
+      text = (biz ? 'נרשמת עם העסק "' + biz + '", ולכן כבר יש לך חשבון כאוהד בקהילת Yellow Zone - אין צורך להירשם כאוהד. ' : 'אין צורך להירשם שוב. ')
+        + (how.method === 'apple' ? 'נכנסים עם Apple - עם אותו Apple ID שבטלפון.'
           : how.method === 'google' ? 'נכנסים עם Google, בחשבון:'
-          : 'נכנסים עם קוד כניסה – לא עם Google או Apple. הקוד נשלח למייל שלך כשאושרת (חפשו בתיבת המייל: yellowzone):');
+          : 'נכנסים עם קוד כניסה - לא עם Google או Apple. הקוד נשלח למייל שלך כשאושרת (חפשו בתיבת המייל: yellowzone):');
     }
     panel.appendChild(el('div', 'dp-t', title));
     panel.appendChild(el('div', 'dp-x', text));
@@ -3145,17 +3145,17 @@
       if (how.mail && how.method !== 'apple') panel.appendChild(el('div', 'dp-chip', (how.method === 'google' ? 'Google · ' : '✉️ ') + how.mail));
       if (how.method === 'google') { panel.appendChild(loginBtn('לכניסה עם Google')); panel.appendChild(sendBtn('אין גישה לחשבון? שלחו לי קוד כניסה', 'ghost')); }
       else if (how.method === 'apple') { panel.appendChild(loginBtn('לכניסה עם Apple')); panel.appendChild(sendBtn('לא מצליח? שלחו לי קוד כניסה', 'ghost')); }
-      else { panel.appendChild(sendBtn('שלחו לי את הקוד שוב')); panel.appendChild(loginBtn('יש לי את הקוד – לכניסה', 'ghost')); }
+      else { panel.appendChild(sendBtn('שלחו לי את הקוד שוב')); panel.appendChild(loginBtn('יש לי את הקוד - לכניסה', 'ghost')); }
       panel.appendChild(msg);
     }
-    const back = el('button', 'dp-link', 'זה לא אני – חזרה לטופס'); back.type = 'button';
+    const back = el('button', 'dp-link', 'זה לא אני - חזרה לטופס'); back.type = 'button';
     back.onclick = () => {
       panel.hidden = true; form.style.display = 'flex';
       logEvent('formStep', { blockId: 'dupPanel', channel: 'notMe' });
       const w = document.getElementById('warn-registered'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     panel.appendChild(back);
-    if (wasShown) return;   // כבר מוצג (חימום ואז שליחה) – לא לגלול ולא לרשום פעמיים
+    if (wasShown) return;   // כבר מוצג (חימום ואז שליחה) - לא לגלול ולא לרשום פעמיים
     panel.hidden = false;
     form.style.display = 'none';
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3331,9 +3331,9 @@
 
   // ── §639 — שמירה אוטומטית ────────────────────────────────────────────────────────────────
   // עד היום הטיוטה נשמרה רק במעבר לתקנון ובמילוי גוגל/Apple, ומי שיצא באמצע התחיל מאפס
-  // (26–27.10: 840 פתחו ולא נרשמו, 417 מהם כבר בחרו מסלול-אימות). כל הקלדה/בחירה נשמרת,
-  // ו-welcome.html מזמין לחזור. ⚠️ קבצים לא נשמרים (אי אפשר) – תמונה מצרפים שוב.
-  // ⚠️ אחרי שליחה מוצלחת הטיוטה נמחקת (ר' removeItem למעלה) – והשמירה המושהית לא תחזיר אותה.
+  // (26-27.10: 840 פתחו ולא נרשמו, 417 מהם כבר בחרו מסלול-אימות). כל הקלדה/בחירה נשמרת,
+  // ו-welcome.html מזמין לחזור. ⚠️ קבצים לא נשמרים (אי אפשר) - תמונה מצרפים שוב.
+  // ⚠️ אחרי שליחה מוצלחת הטיוטה נמחקת (ר' removeItem למעלה) - והשמירה המושהית לא תחזיר אותה.
   let _draftTimer = null;
   const queueDraftSave = () => {
     clearTimeout(_draftTimer);
@@ -3344,7 +3344,7 @@
   };
   ['input', 'change', 'click'].forEach(ev => form.addEventListener(ev, queueDraftSave));
 
-  // חזרה מ"להמשיך מאיפה שעצרתי": מי שכבר מילא פרטים וענה על המנוי – ישר לשלב האימות.
+  // חזרה מ"להמשיך מאיפה שעצרתי": מי שכבר מילא פרטים וענה על המנוי - ישר לשלב האימות.
   if (new URLSearchParams(location.search).get('resume') === '1') {
     const d = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; } })();
     if (d && d.firstName && d.phone && d.isSubscriber) {
@@ -3354,7 +3354,7 @@
   }
 
   // §570 — תיבת "לקבל התראות" מעל כפתור השליחה (רק באפליקציה, רק כשעוד לא נשאל).
-  // (§574–§576 — אבחון pushDiag הוסר אחרי האימות מקצה לקצה, 20.10.)
+  // (§574-§576 — אבחון pushDiag הוסר אחרי האימות מקצה לקצה, 20.10.)
   try { window.YZPushAsk && window.YZPushAsk.mountCheckbox(document.getElementById('submitBtn')); } catch (e) {}
 
   // ── EXPOSE TO INLINE HANDLERS ──
@@ -3371,6 +3371,6 @@
   window.pickRoute            = pickRoute;
 </script>
 
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

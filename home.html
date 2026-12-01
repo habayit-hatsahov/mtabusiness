@@ -5,7 +5,7 @@
   <meta charset="UTF-8"/>
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
-       העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 – בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
+       העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
   <script src="demo-mode.js"></script><!-- §516 — מצב תצוגה לאורח (פעיל רק בסשן demo_…) -->
@@ -15,13 +15,13 @@
   <style>html.yz-gate body{visibility:hidden}</style>
   <script type="module" src="web-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Yellow Zone – אינדקס</title>
+  <title>Yellow Zone - אינדקס</title>
   <!-- Open Graph — כרטיס התצוגה המקדימה בוואטסאפ/פייסבוק (§266). בלי אלה הסורק מנחש,
        והכרטיס יוצא בלי שורת-תיאור. og:image חייבת להיות כתובת מוחלטת. -->
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="Yellow Zone"/>
   <meta property="og:url" content="https://yellowzone.co.il/home.html"/>
-  <meta property="og:title" content="Yellow Zone – אוהדי מכבי קונים כחול־צהוב"/>
+  <meta property="og:title" content="Yellow Zone - אוהדי מכבי קונים כחול־צהוב"/>
   <meta property="og:description" content="כל העסקים של אוהדי מכבי תל אביב במקום אחד: הטבות בלעדיות והמלצות אמיתיות. מורידים את האפליקציה ונרשמים."/>
   <meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"/>
   <meta property="og:image:width" content="1080"/>
@@ -57,7 +57,7 @@
       // §499 — קישור-שיתוף ישן (home.html?biz=) בדפדפן → כרטיס-הטיזר של העסק (open.html), לא
       // welcome→דף הנחיתה בלי העסק. באפליקציה — welcome (מסך הכניסה) כרגיל, והעסק נשמר למעלה.
       var _hbInApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
-      // §820 – home.html?wk= (קרוסלה) בדפדפן, למשל מאינסטגרם → קישור-הגשר שפותח את האפליקציה, לא דף הנחיתה
+      // §820 - home.html?wk= (קרוסלה) בדפדפן, למשל מאינסטגרם → קישור-הגשר שפותח את האפליקציה, לא דף הנחיתה
       var _hbWk = '';
       try { _hbWk = (new URLSearchParams(location.search).get('wk') || '').toLowerCase(); } catch (e) {}
       location.href = (_hbSharedBiz && !_hbInApp && window.top === window)
@@ -93,7 +93,7 @@
   <!-- §337 — הגופן מתארח אצלנו (ר' §336 ב-welcome.html להסבר המלא ולמדידה).
        43KB בשני קבצים, preload שמתחיל יחד עם ה-HTML, ובלי שני RTT לצד שלישי.
        ⚠️ crossorigin חובה על preload של גופן גם באותו מקור — אחרת הורדה כפולה.
-       ⚠️ טווח 300–900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
+       ⚠️ טווח 300-900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
        משתמש ב-900 בפועל. -->
   <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin/>
@@ -144,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -157,7 +157,7 @@
   <!-- הכיתוב מוסתר לגמרי (opacity:0) עד שמתברר שאין חיבור — ר' _hbCoverIfNoData -->
   <div class="hb-splash-note" id="hbSplashNote">
     <b>נראה שהחיבור לאינטרנט חלש</b>
-    <span>ברגע שהרשת תחזור – הכול ייטען מעצמו</span>
+    <span>ברגע שהרשת תחזור - הכול ייטען מעצמו</span>
   </div>
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
@@ -251,7 +251,7 @@
     if (note) note.classList.remove('show');
     var el = document.getElementById('hbSplash');
     if (!el) return;
-    // §557 (רמי, סרטון 19.10) – כשתמונת הפתיחה מעליו, המסך הצהוב יורד מיד ובלי החלקה: אחרת הלוגו
+    // §557 (רמי, סרטון 19.10) - כשתמונת הפתיחה מעליו, המסך הצהוב יורד מיד ובלי החלקה: אחרת הלוגו
     // שלו נחשף לשבריר שנייה דרך התמונה שמתעמעמת. מתחת לתמונה הוא ממילא לא נראה.
     if (document.getElementById('yzSplashPhoto')) { el.remove(); return; }
     el.classList.add('leaving');
@@ -476,9 +476,9 @@
     }
     .nav-search-toggle:active { transform: scale(.93); }
     /* §710ח — "מה מחפשים היום?" + תיבת החיפוש + הסינון יורדים מראש הדף; החיפוש והסינון בגיליון מהזכוכית (מובייל) /
-       מ"סינון" בהדר (דסקטופ). §710ט — רמי: "ירד השלום ושם האוהד עם הדגל, תוסיף את זה" – הברכה נשארת, רק היא.
-       ה-DOM של החיפוש נשאר (קוד ישן מצייר לתוכו) – רק מוסתר. */
-    /* §710ט — רמי: "גם את 'מה מחפשים היום' שורה מתחת, כמו שהיה מקודם" – רק תיבת החיפוש והקיצורים מוסתרים */
+       מ"סינון" בהדר (דסקטופ). §710ט — רמי: "ירד השלום ושם האוהד עם הדגל, תוסיף את זה" - הברכה נשארת, רק היא.
+       ה-DOM של החיפוש נשאר (קוד ישן מצייר לתוכו) - רק מוסתר. */
+    /* §710ט — רמי: "גם את 'מה מחפשים היום' שורה מתחת, כמו שהיה מקודם" - רק תיבת החיפוש והקיצורים מוסתרים */
     .hero .sf-row, .hero .sf-quick { display: none !important; }
     .hero .hero-title { margin-bottom: 0; }
     .hero { padding-bottom: 12px !important; }
@@ -557,7 +557,7 @@
     #bizFixCard .pc-note { margin-top: 6px; font-size: 13px; color: #B42318; }
     #bizFixCard .pc-actions { margin-top: 11px; }
     #bizFixCard .pc-no { border: 1px solid #C9D2E6; border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 13.5px; font-weight: 700; background: #fff; color: #33466f; cursor: pointer; margin-inline-start: 8px; }
-    /* §709 – עסק ממתין בלי בקשת תיקון */
+    /* §709 - עסק ממתין בלי בקשת תיקון */
     #bizFixCard.wait { background: #FFFBEA; border-color: #F5D77E; }
     #bizFixCard.wait .pc-badge { background: #FFF1B8; color: #7A5B00; }
     #bizFixCard .pc-yes { border: none; border-radius: 12px; padding: 11px 18px; font: inherit; font-size: 14px; font-weight: 800; background: #FFD400; color: #0A2A66; cursor: pointer; }
@@ -671,7 +671,7 @@
       color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none;
     }
     .see-all svg { flex: none; }
-    /* §781 – "‹ חזרה לדף הבית" נשבר לשתי שורות באפליקציה כשהכותרת ארוכה (תוצאות · קטגוריה · מרחק): הכפתור לא נשבר, הכותרת כן */
+    /* §781 - "‹ חזרה לדף הבית" נשבר לשתי שורות באפליקציה כשהכותרת ארוכה (תוצאות · קטגוריה · מרחק): הכפתור לא נשבר, הכותרת כן */
     #catFeed .section-header { gap: 10px; }
     #catFeed .see-all { flex: none; white-space: nowrap; }
     #catFeedTitle { flex: 1; min-width: 0; }
@@ -1206,7 +1206,7 @@
       border-radius: var(--r-card); padding: 12px 14px;
     }
     .sheet-benefit-secondary .sheet-benefit-text { font-size: 14px; }
-    /* ══ §796ה – "מה יש באתר": לשוניות + שורת מוצרים מהאתר של העסק (כמו biz-shop-demo.html שרמי אישר) ══ */
+    /* ══ §796ה - "מה יש באתר": לשוניות + שורת מוצרים מהאתר של העסק (כמו biz-shop-demo.html שרמי אישר) ══ */
     .sheet-shop { margin: 22px -20px 0; padding: 16px 20px 18px; background: linear-gradient(180deg, #FFFBEA 0%, var(--surface) 100%); border-top: 1px solid var(--acc-line); }
     .sheet-shop h3 { margin: 0; font-size: 16.5px; font-weight: 800; color: var(--ink); }
     .sheet-shop .ss-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
@@ -1780,7 +1780,7 @@
       <div class="menu-toggle" id="menuToggle" onclick="openMenu()">
         <span class="hbg-line"></span><span class="hbg-line"></span><span class="hbg-line"></span>
       </div>
-      <!-- §710ח — רמי: "החיפוש והסינון מלכלכים את דף הבית – ליד הבורגר". במובייל הזכוכית תמיד גלויה ופותחת את
+      <!-- §710ח — רמי: "החיפוש והסינון מלכלכים את דף הבית - ליד הבורגר". במובייל הזכוכית תמיד גלויה ופותחת את
            גיליון החיפוש והסינון (sfOpen('search')); המספר עליה = כמה סינונים פעילים. (§415: הייתה רק אחרי ה-hero.)
            §761 — רמי: "לא רוצה שלוחצים על החיפוש ולא רואים את דף הבית". הזכוכית הופכת את ההדר עצמו לתיבת חיפוש
            (openNavSearch), בלי גיליון ובלי שכבה; התוצאות מתחלפות מתחת תוך כדי הקלדה. -->
@@ -1810,9 +1810,9 @@
   <div class="sf-chips2" id="sfChips"></div>
   <div class="sf-near" id="sfNear"></div>
 </header>
-<!-- §761 — הסינון נפתח כאן, בתוך הדף מתחת להדר (דוחף את התוכן למטה) – לא גיליון שמכסה. מצויר ע"י sfRender -->
+<!-- §761 — הסינון נפתח כאן, בתוך הדף מתחת להדר (דוחף את התוכן למטה) - לא גיליון שמכסה. מצויר ע"י sfRender -->
 <div class="sf-panel" id="sfPanel"></div>
-<!-- §762 — מפת העסקים: רק מתוך החיפוש (קיצור "מפה"). מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך – ברצועה מתחת למפה. -->
+<!-- §762 — מפת העסקים: רק מתוך החיפוש (קיצור "מפה"). מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך - ברצועה מתחת למפה. -->
 <div class="sf-map" id="sfMapWrap">
   <div class="sf-map-cats" id="sfMapCats"></div>
   <div class="sf-map-box">
@@ -1846,7 +1846,7 @@
       </g>
     </g>
   </svg><span class="hero-sub"><br>מה מחפשים היום?</span></div>
-  <!-- §645ד — רמי: "סינון" משמאל לתיבת החיפוש (מקצר אותה – "סבבה"), והקיצורים רק כשלוחצים על החיפוש -->
+  <!-- §645ד — רמי: "סינון" משמאל לתיבת החיפוש (מקצר אותה - "סבבה"), והקיצורים רק כשלוחצים על החיפוש -->
   <div class="sf-row" id="sfRow">
   <div class="search-bar">
     <span class="search-icon">🔍</span>
@@ -1875,12 +1875,12 @@
 <!-- ══ CATEGORIES ══ -->
 <!-- script קלאסי-חוסם, בכוונה כאן ולא ב-head (ר' ההערה שם) — צריך לסיים להיטען לפני ה-script
      המיידי למטה שמשתמש ב-window.CATEGORIES, אבל אין שום סיבה שיעכב את מה שמעל (המסך הצהוב). -->
-<script src="categories.js?v=7071"></script>
-<script src="hours.js?v=773"></script>
-<script src="il-cities.js?v=781"></script>
-<script src="maps-config.js?v=762"></script><!-- §762 — מפתח Google Maps (מוגבל לדומיין) --><!-- §645 — ישובים לפי אזור (סינון "אזור או עיר") -->
+<script src="categories.js?v=829"></script>
+<script src="hours.js?v=829"></script>
+<script src="il-cities.js?v=829"></script>
+<script src="maps-config.js?v=829"></script><!-- §762 — מפתח Google Maps (מוגבל לדומיין) --><!-- §645 — ישובים לפי אזור (סינון "אזור או עיר") -->
 <script src="social-links.js"></script>
-<script src="sections-policy.js?v=662"></script>
+<script src="sections-policy.js?v=829"></script>
 <div class="cats-section">
   <div class="cats-scroll" id="catPills">
     <div class="cat-item active" onclick="filterCat('all',this)">
@@ -1909,14 +1909,14 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
 <!-- ══ §610 — הקרוסלה מתחת לקטגוריות (רמי, 17.10): הטבה בלעדית · האוהד שמאחורי העסק · מי אנחנו · איך מממשים ·
      יש לכם עסק? · תביאו את החבר'ה. העיצוב והתוכן ב-weekly-render.js (אותו קובץ שמצייר את התצוגה המקדימה
      ב-admin-carousel.html). מצוירת מיד מהנוסח המאושר / מהמטמון, והמסמך homeCarousel/current מחליף אותה
-     כשהוא מגיע – כשל ברשת משאיר את מה שכבר מוצג. בלי מדידה חדשה (הקפאת הנתונים, 23.10). ══ -->
+     כשהוא מגיע - כשל ברשת משאיר את מה שכבר מוצג. בלי מדידה חדשה (הקפאת הנתונים, 23.10). ══ -->
 <div id="wkRoot"></div>
-<script src="weekly-render.js?v=828d"></script>
+<script src="weekly-render.js?v=829"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
 import { db } from './firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
-// §625 – הלב בגיליון "האוהד שמאחורי העסק" הוא הלב של העסק עצמו (likedBy) – ר' syncWkLike ליד toggleLike.
+// §625 - הלב בגיליון "האוהד שמאחורי העסק" הוא הלב של העסק עצמו (likedBy) - ר' syncWkLike ליד toggleLike.
 // WK.apply יכול להחליף את העסק (מפתח חדש), ולכן מסנכרנים מחדש אחריו.
 getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } }).catch(() => {});
 </script>
@@ -2013,7 +2013,7 @@ getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.appl
 <!-- ══ CATEGORY FILTER VIEW ══ -->
 <div id="catFeed" style="display:none;">
   <div class="section" style="padding-top:16px;">
-    <div id="sfCitySug"></div><!-- §761 – "כל העסקים ב-X" כשכתבו שם של עיר (runSearch) -->
+    <div id="sfCitySug"></div><!-- §761 - "כל העסקים ב-X" כשכתבו שם של עיר (runSearch) -->
     <div class="section-header">
       <div id="catFeedTitle"></div>
       <a class="see-all" onclick="showHome()">‹ חזרה לדף הבית</a>
@@ -2026,7 +2026,7 @@ getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.appl
      ⚠️ שניהם לא-חוסמים: דף שלא הצליח לטעון אותם מאבד את פריט-התפריט בלבד. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-link.js. -->
-<script src="native-google.js?v=650"></script>
+<script src="native-google.js?v=829"></script>
 <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
 <script src="signup-source.js"></script>
 <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
@@ -2038,7 +2038,7 @@ getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.appl
 <script src="area-badge.js"></script>
 <!-- §420ה — הרשמה לפוש נייטיב. script רגיל (לא module), חושף window.YZNativePush בלבד
      ואינו מבקש דבר מעצמו — הבקשה תמיד מגיעה מלחיצה של המשתמש. -->
-<script src="native-push.js?v=576"></script>
+<script src="native-push.js?v=829"></script>
 
 <footer class="site-footer">
   <img class="site-footer-logo" src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/>
@@ -2069,7 +2069,7 @@ let _hbPolicyArrived = false;
 // §590 — מי מקבל את תגית "חדש" על הכרטיס, כשהמנוע של "חדש אצלנו" פעיל. null = המנוע כבוי,
 // והתגית חוזרת לדגל הידני isNew/newUntil (ר' newBadgeFor). נקבע ב-sectionMembersFor('new').
 let _newBadgeIds = null;
-// §662 — כל מי שבחלון של "חדש אצלנו" (לא רק מי שעל המדף היום) – ל-boostNew. null = המנוע כבוי.
+// §662 — כל מי שבחלון של "חדש אצלנו" (לא רק מי שעל המדף היום) - ל-boostNew. null = המנוע כבוי.
 let _newWindowIds = null;
 
 // מחזיר Set של מזהי-עסקים לסקשן, או null = "אין מדיניות פעילה — התנהג בדיוק כמו קודם".
@@ -2106,9 +2106,9 @@ function sectionMembersFor(key) {
 }
 
 // §602 — 🐛 "חדש אצלנו" הציג "בקרוב..." בכל פתיחה עד שהמדיניות הגיעה מהשרת: הציור הראשון
-// (מ-hb_businesses_cache) רץ בלי מדיניות, נפל לדגל הידני isNew/newUntil – ואף עסק לא מסומן
+// (מ-hb_businesses_cache) רץ בלי מדיניות, נפל לדגל הידני isNew/newUntil - ואף עסק לא מסומן
 // בו. עכשיו המדיניות נשמרת בטלפון ונטענת לפני הציור הראשון (ר' DOMContentLoaded).
-// ⚠️ null מהשרת (כשל רשת – ה-getDoc למטה בולע שגיאות) לא דורס מדיניות שמורה.
+// ⚠️ null מהשרת (כשל רשת - ה-getDoc למטה בולע שגיאות) לא דורס מדיניות שמורה.
 window.loadSectionPolicy = function(policyRaw, stateRaw, fromCache) {
   if (!fromCache) _hbPolicyArrived = true;
   if (!policyRaw && !fromCache && sectionPolicyDoc) policyRaw = sectionPolicyDoc;
@@ -2161,10 +2161,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // isPreview=true — רינדור מיידי מ-cache מקומי (ר' ה-module script), רק מציג כרטיסים.
 // פעולות חד-פעמיות (פתיחת עסק מקישור-שיתוף) ממתינות לנתונים האמיתיים כדי לא לרוץ פעמיים.
 // §641 — "כשאני לוחץ לב על עסק בתוך קטגוריה הוא זז במסך, גם במסך הבית" (רמי 27.10, אחרי ההשקה).
-// כל פתיחת כרטיס של **כל** משתמש עושה clicks+1 ב-bizPublic, וכל לב משנה likedBy – וה-snapshot מגיע לכל
+// כל פתיחת כרטיס של **כל** משתמש עושה clicks+1 ב-bizPublic, וכל לב משנה likedBy - וה-snapshot מגיע לכל
 // מכשיר פתוח ובנה מחדש את כל הסקשנים ואת הפיד הפתוח (שורות עם scroll-snap). מאז ההשקה זה כל כמה שניות.
 // עכשיו: snapshot שבו השתנו **רק המונים** (clicks/likedBy) מעדכן את הלבבות במקום, בלי לבנות מחדש.
-// הסדר ב"הכי פופולריים/אהובים" ממילא מוקפא לביקור (§585). שינוי אמיתי (עסק, הטבה, תמונה…) – רינדור מלא כרגיל.
+// הסדר ב"הכי פופולריים/אהובים" ממילא מוקפא לביקור (§585). שינוי אמיתי (עסק, הטבה, תמונה…) - רינדור מלא כרגיל.
 const _HB_COUNTER_FIELDS = ['clicks', 'likedBy'];
 let _hbStableSig = null;
 function _hbStableSignature(list) {
@@ -2176,7 +2176,7 @@ function _hbMyLikedSig(list) {
 }
 let _hbMyLiked = null;
 // הקיצור רק אחרי רינדור חי מלא אחד: ה-snapshot החי הראשון (אחרי תצוגת ה-cache) חייב לעבור את כל
-// הפונקציה – _hbMarkReady, פתיחת עסק מקישור-שיתוף וכו' – גם כשהנתונים זהים ל-cache.
+// הפונקציה - _hbMarkReady, פתיחת עסק מקישור-שיתוף וכו' - גם כשהנתונים זהים ל-cache.
 let _hbLiveRendered = false;
 
 window.loadFirebaseData = function(data, isPreview) {
@@ -2193,10 +2193,10 @@ window.loadFirebaseData = function(data, isPreview) {
   _hbStableSig = stable;
   _hbMyLiked = _hbMyLikedSig(businesses);
   // §641 — מונים בלבד: הלבבות מתעדכנים במקום. "העסקים שאהבתי" (myLoved) כן נבנה מחדש כשהלבבות *שלי*
-  // השתנו – שם הלב קובע מי ברשימה.
+  // השתנו - שם הלב קובע מי ברשימה.
   if (!isPreview && _hbLiveRendered && stable !== null && prevStable !== null && stable === prevStable) {
     syncLiveCardFields();
-    // §641ג – לב שנוסף מתוך "העסקים שאהבתי" (לעסק שהוסר קודם) – כבר ברשימה; אין מה לבנות מחדש
+    // §641ג - לב שנוסף מתוך "העסקים שאהבתי" (לעסק שהוסר קודם) - כבר ברשימה; אין מה לבנות מחדש
     refreshSheetIfOpen();
     return;
   }
@@ -2239,8 +2239,8 @@ window.loadFirebaseData = function(data, isPreview) {
 
 // §591 — קישור לעסק שנפתח באפליקציה (app-links.js) כשהדף הזה כבר טעון: פותחים את הכרטיס כאן,
 // בלי לטעון את home.html?biz= מחדש. רמי (22.10, מ-Messenger): מסך-הפתיחה עם הלוגו, קפיצה, ואז
-// "מתחברים…" – הטעינה השנייה של דף הבית, בכתובת שמעולם לא נשמרה במטמון, ברגע הפתיחה הקרה.
-// לפני הנתונים החיים – נשמר ללשונית, ו-loadFirebaseData פותח אותו (אותו מסלול כמו חזרה מ-welcome).
+// "מתחברים…" - הטעינה השנייה של דף הבית, בכתובת שמעולם לא נשמרה במטמון, ברגע הפתיחה הקרה.
+// לפני הנתונים החיים - נשמר ללשונית, ו-loadFirebaseData פותח אותו (אותו מסלול כמו חזרה מ-welcome).
 // false = העסק לא נמצא, ו-app-links נופל לניווט הרגיל.
 window.yzOpenSharedBiz = function (param) {
   if (!param) return false;
@@ -2309,7 +2309,7 @@ function isNew(biz) {
 }
 
 // §590 — תגית "חדש" על הכרטיס = אותו מנוע של הסקשן "חדש אצלנו" (sections-policy.js).
-// לפני כן היא נשענה רק על הדגל הידני, וכל 11 העסקים שאושרו ב-20–21.10 הופיעו בסקשן בלי תגית.
+// לפני כן היא נשענה רק על הדגל הידני, וכל 11 העסקים שאושרו ב-20-21.10 הופיעו בסקשן בלי תגית.
 function newBadgeFor(biz) {
   return _newBadgeIds ? _newBadgeIds.has(biz.id) : isNew(biz);
 }
@@ -2355,12 +2355,12 @@ function bizHasPhoto(biz) {
 // renderSections() ומוערך גיאומטרית באותו רגע — לא מסתמך על מצב-פנימי-של-הדפדפן שנשבר בין רינדורים.
 // ── §753 — תמונות הכרטיסים דרך /view-image?w= של הוורקר ─────────────────────────────────
 // דווח בסרטון מאוהד (9.11): "התמונות עולות ממש לאט". בשורה "חדש אצלנו" הכרטיס עלה לבן והתמלא רק
-// אחרי שנייה-שתיים. נמדד על 149 העסקים: הכרטיס הוריד את הקבצים ישר מ-Firebase – לוגו עד 1.8MB
+// אחרי שנייה-שתיים. נמדד על 149 העסקים: הכרטיס הוריד את הקבצים ישר מ-Firebase - לוגו עד 1.8MB
 // (דפוס קשת 1,091KB, אצל אדרי 1,846KB) לתג של 58px, ל-50 מתוך 85 הלוגואים אין thumb בכלל, וכל
 // כרטיס הוריד **פעמיים** (thumb ואז הקובץ המלא לחדות, ממוצע 187KB ועד 833KB).
 // עכשיו: הקובץ המלא דרך הוורקר, מוקטן לגודל-התצוגה בפועל (רוחב-כרטיס × DPR, מעוגל לאחת המידות
 // הקבועות כדי שכל המכשירים יחלקו את אותו מטמון ב-edge). נמדד: 1,091KB→2KB, 1,846KB→9KB,
-// 833KB→77KB; מהמטמון 0.12–0.28 שנ' מול 1–1.6 שנ' ישירות. וחד – ההקטנה היא מהמקור, לא מה-thumb.
+// 833KB→77KB; מהמטמון 0.12-0.28 שנ' מול 1-1.6 שנ' ישירות. וחד - ההקטנה היא מהמקור, לא מה-thumb.
 // 🔑 api.yellowzone.co.il אינה נגישה מכל רשת (§359/§373) — לכן לכל תמונה יש data-direct (הכתובת
 // הישירה ל-Firebase, רשת אחרת): שגיאה → עוברת אליה מיד; אף תמונה מהוורקר לא הגיעה תוך 6 שנ' →
 // עוברת אליה, ומשם עד סוף הביקור כל הכרטיסים נטענים ישירות (_hbImgProxyOff).
@@ -2381,8 +2381,8 @@ function hbImgUseDirect(img) {
   return true;
 }
 // שומר-הזמן בודק את **הכתובת**, לא את התמונה: ברשת איטית תמונה תקינה יכולה לחכות בתור יותר מ-6 שנ'
-// (נמדד בסימולציית 4G איטי – השומר הראשון העביר הכול לישיר, הכבד פי 3, בלי שום תקלה). לכן מספיקה
-// תמונה אחת שהגיעה מהוורקר כדי לבטל את המעבר; רק כשאף אחת לא הגיעה תוך 6 שנ' – הכתובת תקועה.
+// (נמדד בסימולציית 4G איטי - השומר הראשון העביר הכול לישיר, הכבד פי 3, בלי שום תקלה). לכן מספיקה
+// תמונה אחת שהגיעה מהוורקר כדי לבטל את המעבר; רק כשאף אחת לא הגיעה תוך 6 שנ' - הכתובת תקועה.
 let _hbImgProxyOk = false;
 function hbImgArm(img) {
   if (!img.dataset.direct || img.dataset.armed) return;
@@ -2411,8 +2411,8 @@ const _imgLazyObserver = new IntersectionObserver(entries => {
     hbImgLoad(img);
     // §753 — 🔑 בשורת גלילה-הצידה ה-observer **לא רואה** כרטיס שמחוץ לשורה: החישוב חותך לפי
     // ה-overflow של .cards-scroll, ו-rootMargin חל רק על המסך עצמו (לכן ה-4000px שהיו כאן לא
-    // הקדימו כלום). כרטיס התחיל להיטען רק ברגע שהוחלק פנימה – וזה הלבן בסרטון. מקדימים: כשכרטיס
-    // בשורה נראה, נטענים גם 3 הכרטיסים שאחריו – בעדיפות נמוכה, כדי לא לגזול רוחב-פס ממה שעל המסך.
+    // הקדימו כלום). כרטיס התחיל להיטען רק ברגע שהוחלק פנימה - וזה הלבן בסרטון. מקדימים: כשכרטיס
+    // בשורה נראה, נטענים גם 3 הכרטיסים שאחריו - בעדיפות נמוכה, כדי לא לגזול רוחב-פס ממה שעל המסך.
     const card = img.closest('.biz-card');
     if (card && card.parentElement?.classList.contains('cards-scroll')) {
       let next = card.nextElementSibling;
@@ -2425,12 +2425,12 @@ const _imgLazyObserver = new IntersectionObserver(entries => {
 
 function observeLazyImages(container) {
   container?.querySelectorAll('img[data-src]').forEach(img => _imgLazyObserver.observe(img));
-  // תמונות שקיבלו src מיד (הסקשן הראשון, eager) – גם להן שומר-זמן מול כתובת תקועה
+  // תמונות שקיבלו src מיד (הסקשן הראשון, eager) - גם להן שומר-זמן מול כתובת תקועה
   container?.querySelectorAll('img[data-direct]:not([data-src])').forEach(hbImgArm);
 }
 
 // ── תמונת כרטיס — תמונת אווירה גדולה + לוגו קטן כ-badge בפינה (אם קיימים שני השדות) ──
-// eager=true – src ישיר בלי lazy. §753: אף סקשן כבר לא מבקש eager (גם "נבחרים" עבר ל-observer, ר׳ renderSections).
+// eager=true - src ישיר בלי lazy. §753: אף סקשן כבר לא מבקש eager (גם "נבחרים" עבר ל-observer, ר׳ renderSections).
 // כל שאר הסקשנים — data-src, נטען רק כשבאמת מתקרב למסך (ר' observeLazyImages, שנקרא ע"י renderSections).
 function bizCardImage(biz, eager, wide) {
   const hasCover = looksLikeImageUrl(biz.coverPhoto);
@@ -2460,8 +2460,8 @@ function bizCardImage(biz, eager, wide) {
   const srcAttr = url => eager ? `src="${url}"` : `data-src="${url}"`;
   // §753 — דרך הוורקר: הקובץ המלא מוקטן ל-px (ר' HB_IMG_PROXY למעלה), data-direct = הנפילה-לאחור
   // הישירה (thumb אם יש), ו-data-full נשאר כשלב הבא אם גם ה-thumb הישיר נכשל. **בלי** onload-upgrade
-  // כאן – התמונה מהוורקר כבר חדה, ושדרוג היה מוריד שוב את הקובץ המלא (בדיוק ההורדה הכפולה שתוקנה).
-  // כשאין וורקר (_hbImgProxyOff, או כתובת שאינה מה-bucket) – הטעינה הדו-שלבית הישנה, כמו שהייתה.
+  // כאן - התמונה מהוורקר כבר חדה, ושדרוג היה מוריד שוב את הקובץ המלא (בדיוק ההורדה הכפולה שתוקנה).
+  // כשאין וורקר (_hbImgProxyOff, או כתובת שאינה מה-bucket) - הטעינה הדו-שלבית הישנה, כמו שהייתה.
   const imgAttrs = (full, thumb, px, upgradeFn) => {
     const proxied = hbImgProxyUrl(full, px);
     if (proxied) return `${srcAttr(proxied)} data-direct="${thumb || full}"${thumb ? ` data-full="${full}"` : ''}`;
@@ -2469,13 +2469,13 @@ function bizCardImage(biz, eager, wide) {
   };
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   // תמונת השער עד 2× (נמדד: ב-4G איטי המסך הראשון נטען מהר יותר, וההבדל בחדות בכרטיס של 260px זניח);
-  // הלוגו נשאר עד 3× – הוא זעיר ממילא (2–9KB) ושם הטקסט הקטן הוא מה שנראה מטושטש.
+  // הלוגו נשאר עד 3× - הוא זעיר ממילא (2-9KB) ושם הטקסט הקטן הוא מה שנראה מטושטש.
   const coverDpr = Math.min(dpr, 2);
   // רוחב-הכרטיס בפועל: 260 בשורה במובייל, 294 בדסקטופ, ורוחב-מסך מלא ב"כל העסקים"/"רואה הכל" במובייל
   const cardW = wide && window.innerWidth <= 760 ? window.innerWidth : (window.innerWidth > 760 ? 294 : 260);
   if (cover) {
     const badge = logo
-      ? `<div class="biz-card-logo-badge${biz.logoFit === 'contain' ? ' fit' : ''}"><img ${imgAttrs(logo, logoThumb, 58 * dpr, 'upgradeCardLogo')} alt="${biz.name} – לוגו" decoding="async" onerror="cardLogoFailed(this)" /></div>`
+      ? `<div class="biz-card-logo-badge${biz.logoFit === 'contain' ? ' fit' : ''}"><img ${imgAttrs(logo, logoThumb, 58 * dpr, 'upgradeCardLogo')} alt="${biz.name} - לוגו" decoding="async" onerror="cardLogoFailed(this)" /></div>`
       : '';
     // מיקום-מיקוד נבחר ע"י מנהל באדמין (coverPhotoPosition, "X% Y%") — נגרר על תמונה-4:3 זהה
     // לכרטיס הזה בדיוק, ר' PROJECT_CONTEXT.md §184. ברירת-מחדל 50% 50% = התנהגות-object-position הרגילה.
@@ -2599,9 +2599,9 @@ function likeBadge(biz) {
 // ── CARD BUILDER ─────────────────────────────────────────────────────────────
 // eager=true — רק לקריאה מהסקשן הראשון שנראה בכניסה ("מומלצים"), ר' bizCardImage/renderSections.
 // ══ §710 — "איך מקבלים את השירות" ═══════════════════════════════════════════════════════════
-// המילון (service-terms-demo.html): 📍 מגיעים אליו · 🚗 עד אליך · 💻 מרחוק · 🌐 אונליין – אותן מילים ואייקונים
-// בכל מקום. חנות ואונליין – מההתחלה (מסוג העסק); נותן שירות – **רק כשנענה** (serviceModes), אחרת לא משתנה כלום
-// (רמי: "עד שבעל העסק או אני לא עונים – אל תציג שום שינוי"). בחוץ: אחת עם טקסט והשאר אייקונים, בסדר הקבוע.
+// המילון (service-terms-demo.html): 📍 מגיעים אליו · 🚗 עד אליך · 💻 מרחוק · 🌐 אונליין - אותן מילים ואייקונים
+// בכל מקום. חנות ואונליין - מההתחלה (מסוג העסק); נותן שירות - **רק כשנענה** (serviceModes), אחרת לא משתנה כלום
+// (רמי: "עד שבעל העסק או אני לא עונים - אל תציג שום שינוי"). בחוץ: אחת עם טקסט והשאר אייקונים, בסדר הקבוע.
 const SVC_TXT = { store: 'חנות', atMine: 'מגיעים אליו', toClient: 'עד אליך', remote: 'מרחוק', online: 'אונליין' };
 const SVC_SVG = {
   atMine:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -2611,7 +2611,7 @@ const SVC_SVG = {
 };
 function bizWays(biz) {
   const m = biz.serviceModes || [], w = [];
-  // §714 – store: real shop. atMine: only a service provider without a shop
+  // §714 - store: real shop. atMine: only a service provider without a shop
   if (biz.isPhysical) w.push('store'); else if (m.includes('atMine')) w.push('atMine');
   if (m.includes('toClient')) w.push('toClient');
   if (m.includes('remote')) w.push('remote');
@@ -2622,26 +2622,26 @@ SVC_SVG.store = SVC_SVG.atMine;
 const _svcPlus = (a) => a.length ? a[0] + (a.length > 1 ? ' +' + (a.length - 1) : '') : '';
 function wayShort(biz, k) {
   if (k === 'atMine' || k === 'store') return _svcPlus(biz.cities || []) || SVC_TXT[k];
-  return SVC_TXT[k];   // §715 – "עד אליך" בחוץ בלי אזור; האזורים בכרטיס בפנים
+  return SVC_TXT[k];   // §715 - "עד אליך" בחוץ בלי אזור; האזורים בכרטיס בפנים
 }
 function wayFull(biz, k) {
-  if (k === 'store') return SVC_TXT.store + ((biz.cities || []).length ? ' – ' + biz.cities.join(', ') : '');   // §714
+  if (k === 'store') return SVC_TXT.store + ((biz.cities || []).length ? ' - ' + biz.cities.join(', ') : '');   // §714
   if (k === 'atMine') return SVC_TXT.atMine + ((biz.cities || []).length ? ' · ' + biz.cities.join(', ') : '');
   if (k === 'toClient') return SVC_TXT.toClient + ((biz.regions || []).length ? ' · ' + biz.regions.join(', ') : '');
   return SVC_TXT[k];
 }
 function whereHtml(biz) {
-  // §715 – serviceHide: מה שהמנהל הסתיר מהכרטיס בחוץ. בפנים (renderSheetMeta) תמיד הכול
+  // §715 - serviceHide: מה שהמנהל הסתיר מהכרטיס בחוץ. בפנים (renderSheetMeta) תמיד הכול
   const w = bizWays(biz).filter(k => !(biz.serviceHide || []).includes(k));
   if (!w.length) return '';
-  // §715 – 3 דרכים ומעלה: רק סמלים, בלי טקסט
+  // §715 - 3 דרכים ומעלה: רק סמלים, בלי טקסט
   if (w.length >= 3) return `<span class="biz-where" title="${w.map(k => SVC_TXT[k]).join(' · ')}"><span class="biz-where-more">${w.map(k => `<i>${SVC_SVG[k]}</i>`).join('')}</span></span>`;
   const more = w.slice(1).map(k => `<i>${SVC_SVG[k]}</i>`).join('');
   return `<span class="biz-where" title="${w.map(k => SVC_TXT[k]).join(' · ')}">${SVC_SVG[w[0]]}<span class="biz-where-t">${wayShort(biz, w[0])}</span>${more ? `<span class="biz-where-more">${more}</span>` : ''}</span>`;
 }
-// מיקום השורה בכרטיס: ידני מהמנהל (servicePlace), אחרת אוטומטי – fitWhere מתקן אחרי הציור:
+// מיקום השורה בכרטיס: ידני מהמנהל (servicePlace), אחרת אוטומטי - fitWhere מתקן אחרי הציור:
 // ליד התגית אם התגית לא נחתכת; אחרת ליד ההטבה אם ההטבה לא נחתכת; אחרת ליד התגית עם "…".
-// תגית שנייה – רק כשיש לה מקום. שתי השורות בגובה קבוע, אז ההזזה לא מזיזה את הכרטיס.
+// תגית שנייה - רק כשיש לה מקום. שתי השורות בגובה קבוע, אז ההזזה לא מזיזה את הכרטיס.
 const _cut = (el) => !!el && el.scrollWidth > el.clientWidth + 1;
 function _fitTagRow(row) {
   const t = row && [...row.querySelectorAll('.biz-card-tag')];
@@ -2671,18 +2671,18 @@ function scheduleFitWhere(all) {
   cancelAnimationFrame(_fitWhereRaf);
   _fitWhereRaf = requestAnimationFrame(() => fitWhere(document));
 }
-// כל מקום שמצייר כרטיסים (סקשנים, קטגוריה, חיפוש) – בלי לגעת בכל אחד מהם
+// כל מקום שמצייר כרטיסים (סקשנים, קטגוריה, חיפוש) - בלי לגעת בכל אחד מהם
 new MutationObserver((ms) => { if (ms.some(m => m.addedNodes.length)) scheduleFitWhere(false); })
   .observe(document.documentElement, { childList: true, subtree: true });
 let _fitWhereResize = 0;
 window.addEventListener('resize', () => { clearTimeout(_fitWhereResize); _fitWhereResize = setTimeout(() => scheduleFitWhere(true), 200); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => scheduleFitWhere(true));
 
-function buildCard(biz, showNewBadge, eager, wide) {   // §753 – wide: כרטיס ברוחב-מסך במובייל (לגודל התמונה)
+function buildCard(biz, showNewBadge, eager, wide) {   // §753 - wide: כרטיס ברוחב-מסך במובייל (לגודל התמונה)
   const newTag   = (showNewBadge && newBadgeFor(biz)) ? `<div class="biz-badge">חדש</div>` : '';
   const tags    = (biz.tags || []).slice(0,2);
   const extraCount = (biz.additionalDiscounts || []).filter(d => d && d.text).length;
-  // §710 – "איפה": מתחיל ליד התגית (או ליד ההטבה, אם המנהל קבע כך); fitWhere מזיז באוטומטי
+  // §710 - "איפה": מתחיל ליד התגית (או ליד ההטבה, אם המנהל קבע כך); fitWhere מזיז באוטומטי
   const where = whereHtml(biz);
   const wPlace = !where ? '' : biz.servicePlace === 'deal' && biz.discount ? 'deal' : biz.servicePlace === 'tags' ? 'tags' : 'auto';
   const wInTags = where && wPlace !== 'deal';
@@ -2803,7 +2803,7 @@ function _rotate(arr, offset) {
 // מיקום גלילה בתוך שורה / להבהב) כשה-snapshot מ-Firestore חוזר עם אותה קבוצת עסקים באותו
 // סדר — זה קורה כמעט בכל עדכון חי (למשל לייק על עסק אחר, קליק, עריכה של עסק לא-קשור).
 let _lastRenderedOrder = {};
-// §714 – not only ids and order: a card drawn from the saved cache got the service answers later and was never redrawn
+// §714 - not only ids and order: a card drawn from the saved cache got the service answers later and was never redrawn
 function _idsKey(list) { return list.map(b => b.id + (b.serviceModes || []).join('+') + '|' + (b.regions || []).length + '|' + (b.servicePlace || '') + '|' + (b.serviceHide || []).join('+')).join(','); }
 // גובה-ריק זהה בדיוק לגובה כרטיס אמיתי (215px, ר' .biz-card) — כדי שמעבר בין "אין תוכן" ל"יש
 // תוכן" (למשל הלייק הראשון-אי-פעם) לא ישנה את גובה השורה בכלל, ולא ידרוש שום פיצוי-גלילה.
@@ -2930,7 +2930,7 @@ function renderSections() {
   // §641ב — רמי: "צומפי במקום ראשון גם בהכי אהובים וגם בהכי פופולריים, ואלה הסקשנים האורגניים היחידים…
   // עסק לא יכול להיות במקביל במקום 1 או 2 בשניהם (כחוק, גם XRAY). עדיף להוציא מהפופולריים, כי בהכי
   // אהובים רואים את כמות הלבבות". לכן: מי שבמקומות 1-2 של "הכי אהובים" יורד בפופולריים למקום 3 ואילך
-  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי, וגם עמוד "הכל" של פופולריים (filterCat) – רשימה מלאה.
+  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי, וגם עמוד "הכל" של פופולריים (filterCat) - רשימה מלאה.
   const lovedTop2 = new Set(loved.slice(0, 2).map(b => b.id));
   const byClicks = [...businesses].sort((a,b) => b.clicks - a.clicks);
   const popularHead = byClicks.filter(b => !lovedTop2.has(b.id)).slice(0, 2);
@@ -2977,7 +2977,7 @@ function renderSections() {
 
   const featured = _arranged.featured;
   _dailySectionOrder.featured = featured;
-  // §753 – גם 'נבחרים' דרך ה-observer (לא eager): eager הוריד את כל הכרטיסים בשורה בבת אחת ותפס את רוחב-הפס
+  // §753 - גם 'נבחרים' דרך ה-observer (לא eager): eager הוריד את כל הכרטיסים בשורה בבת אחת ותפס את רוחב-הפס
   // של מה שעל המסך (נמדד ב-4G איטי: 12.5 → 7.9 שנ' עד שהמסך הראשון מלא). הנראים נטענים מיד ממילא, ו-3 שאחריהם מוקדמים.
   _writeSectionIfChanged('featured', 'featuredBizScroll', featured, b => buildCard(b), _emptyRowHtml('בקרוב...'));
 
@@ -3014,8 +3014,8 @@ function renderSections() {
 }
 
 // §641ד — רמי: "הוא עדיין זז בקטגוריות אחרות" (בהסרת לב). עד עכשיו כל לב **החליף** את אלמנט הלב
-// (outerHTML) – בדיוק האלמנט שמתחת לאצבע. בטלפון, הסרת האלמנט שנלחץ גורמת לדפדפן לתקן את מיקום
-// הגלילה (scroll anchoring) – הקפיצה. עכשיו האלמנט נשאר, ומתעדכנים רק הצבע (liked) והמספר.
+// (outerHTML) - בדיוק האלמנט שמתחת לאצבע. בטלפון, הסרת האלמנט שנלחץ גורמת לדפדפן לתקן את מיקום
+// הגלילה (scroll anchoring) - הקפיצה. עכשיו האלמנט נשאר, ומתעדכנים רק הצבע (liked) והמספר.
 function syncLiveCardFields() {
   const myId = currentMemberId();
   document.querySelectorAll('.biz-card[data-id]').forEach(card => {
@@ -3045,7 +3045,7 @@ let _currentCatFeedKey = null;
 // §662 — רמי: "אם אני בקטגוריה תסנן רק את הקטגוריה". הקטגוריה/סקשן שממנו הופעל הסינון (null = כל העסקים).
 // נשמר כל עוד הסינון פעיל; ניקוי הסינון מחזיר אליה (לא לדף הבית). חיפוש בטקסט נשאר על כל העסקים, כמו היום.
 let _sfScopeCat = null;
-let _myLovedKeep = null;   // §641ג – מי מוצג ב"העסקים שאהבתי" מאז הכניסה (לב שהוסר לא מעלים את הכרטיס)
+let _myLovedKeep = null;   // §641ג - מי מוצג ב"העסקים שאהבתי" מאז הכניסה (לב שהוסר לא מעלים את הכרטיס)
 
 // טקסט החיפוש הפעיל ('' = אין חיפוש). **הכלל: יש טקסט בתיבה ⟺ מוצגות "תוצאות חיפוש".**
 // אין מצב-ביניים — ניווט לקטגוריה/לדף הבית מנקה את התיבה, וניקוי התיבה מחזיר לדף הבית.
@@ -3078,9 +3078,9 @@ function refreshOpenFeed() {
 }
 
 function filterCat(cat, el, internal) {
-  // §762ג – רמי: "חיפשתי קרוב אליי ואז בחרתי קטגוריה – שלא ימחק את החיפוש". במצב חיפוש לחיצה על קטגוריה
+  // §762ג - רמי: "חיפשתי קרוב אליי ואז בחרתי קטגוריה - שלא ימחק את החיפוש". במצב חיפוש לחיצה על קטגוריה
   // מצמצמת את התוצאות (טקסט + לידי + סינון נשארים) במקום לצאת מהחיפוש.
-  // 🔴 §762ד – רק לחיצה של המשתמש. קריאה פנימית (runSearch / showHome, internal=true) עוברת ישר: בלי זה
+  // 🔴 §762ד - רק לחיצה של המשתמש. קריאה פנימית (runSearch / showHome, internal=true) עוברת ישר: בלי זה
   //    runSearch('') → filterCat('all') → sfSearchCat → apply → runSearch('') … לולאה אינסופית (נתפס בבדיקה, 10.11).
   if (!internal && window.sfSearchCat && window.sfSearchCat(cat, el)) return;
   document.documentElement.classList.remove('sf-results');   // §761
@@ -3088,7 +3088,7 @@ function filterCat(cat, el, internal) {
   // כל ניווט מפורש (קטגוריה / חזרה לדף הבית) יוצא ממצב-חיפוש ומנקה את התיבה — אחרת נשאר
   // טקסט בתיבה בזמן שמוצג משהו אחר לגמרי, והתו הבא שמוקלד מצטרף אליו.
   if (_searchQuery) { _searchQuery = ''; syncSearchInputs(''); }
-  if (window.sfActive && window.sfActive() && window.sfReset) window.sfReset();   // §645 – ניווט מפורש מנקה גם את הסינון
+  if (window.sfActive && window.sfActive() && window.sfReset) window.sfReset();   // §645 - ניווט מפורש מנקה גם את הסינון
   _sfScopeCat = null;   // §662
   document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
   if (el) el.classList.add('active');
@@ -3107,8 +3107,8 @@ function filterCat(cat, el, internal) {
   }
 
   if (main.style.display !== 'none') _homeScrollY = window.scrollY;
-  // §707 — type 'section': blockId = הקטגוריה / הסקשן, channel = 'cat' (סרגל הקטגוריות – מגיע עם el)
-  // או 'section' ("הכל" של סקשן בדף הבית – el = null). חזרה ל-'all' לא נמדדת (יצאה למעלה).
+  // §707 — type 'section': blockId = הקטגוריה / הסקשן, channel = 'cat' (סרגל הקטגוריות - מגיע עם el)
+  // או 'section' ("הכל" של סקשן בדף הבית - el = null). חזרה ל-'all' לא נמדדת (יצאה למעלה).
   try { window.logEvent && window.logEvent('section', { blockId: String(cat).slice(0, 50), channel: el ? 'cat' : 'section' }); } catch (e) {}
 
   main.style.display = 'none';
@@ -3116,7 +3116,7 @@ function filterCat(cat, el, internal) {
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
   _currentCatFeedKey = cat;
-  _myLovedKeep = null;   // §641ג – כניסה מחדש ל"העסקים שאהבתי" מרעננת את הרשימה
+  _myLovedKeep = null;   // §641ג - כניסה מחדש ל"העסקים שאהבתי" מרעננת את הרשימה
   renderCatFeedContent(cat);
 }
 
@@ -3134,8 +3134,8 @@ function arrangeCategory(list, cat) {
 
 // ── §663 — "נבחרים": קבועים ותורנות לסירוגין ──────────────────────────────────────────────────
 // רמי: "מרגיש לי שאנחנו נותנים מקום לאותם העסקים… שהקבועים יהיו קבועים אבל משתנים בסדר, ותן לפחות עוד
-// 4 עסקים [מהתורנות] ושיהיו לא אחרונים בתור". מי נכנס – sections-policy (⭐ = קבועים, השאר = תורנות).
-// כאן רק הסדר: כל קבוצה מעורבבת מחדש בכל ביקור (לא סיבוב – סיבוב שומר על אותו סדר יחסי), ומשולבות
+// 4 עסקים [מהתורנות] ושיהיו לא אחרונים בתור". מי נכנס - sections-policy (⭐ = קבועים, השאר = תורנות).
+// כאן רק הסדר: כל קבוצה מעורבבת מחדש בכל ביקור (לא סיבוב - סיבוב שומר על אותו סדר יחסי), ומשולבות
 // קבוע-תורנות-קבוע-…, כך שעסק בתורנות לעולם לא בסוף השורה. `attempt` = ערבוב חלופי למניעת-הובלה-כפולה.
 function interleaveFeatured(list, attempt) {
   const fixed = list.filter(isFeatured), turn = list.filter(b => !isFeatured(b));
@@ -3153,8 +3153,8 @@ function interleaveFeatured(list, attempt) {
 
 // ── §662 — עסק חדש בכל משבצת שלישית בראש הרשימה ──────────────────────────────────────────────
 // רמי: "אני רוצה שכולם יקבלו חשיפה" (50 עסקים ביומיים, עוד 35 בדרך). הסבב ב"כל העסקים" ובקטגוריות הוגן,
-// אבל ברשימה של 114 רואים בפועל רק את הראשונים – ולחדשים אין עוד קליקים/לבבות שיעלו אותם בשום מקום
-// אחר (נמדד 28.10: 20 קליקים בממוצע מול 47). לכן במשבצות 3, 6, 9, 12, 15 (אינדקס 2,5,8,11,14) – עסק
+// אבל ברשימה של 114 רואים בפועל רק את הראשונים - ולחדשים אין עוד קליקים/לבבות שיעלו אותם בשום מקום
+// אחר (נמדד 28.10: 20 קליקים בממוצע מול 47). לכן במשבצות 3, 6, 9, 12, 15 (אינדקס 2,5,8,11,14) - עסק
 // מהחלון של "חדש אצלנו" (15 יום), בסבב לכל ביקור. מקומות 1-2 לא נגעים (מניעת-הובלה-כפולה), ועיגונים
 // ידניים עדיין גוברים (applyAnchors רץ אחרי). מנוע "חדש אצלנו" כבוי → אין שינוי.
 function boostNew(list, key) {
@@ -3207,7 +3207,7 @@ function catFeedList(cat) {
   else if (cat === 'loved')   { filtered = businesses.filter(b => (b.likedBy||[]).length > 0).sort((a,b)=>(b.likedBy||[]).length-(a.likedBy||[]).length); title = 'הכי אהובים'; }
   else if (cat === 'myLoved') {
     // §641ג — רמי: "בקטגוריה, כשאני מסיר לב זה זז". עסק שהלב הוסר ממנו נשאר במקומו (עם לב ריק) כל עוד
-    // נמצאים במסך הזה – אחרת הוא נעלם בעדכון הבא וכל מה שמתחתיו קופץ. הרשימה מתעדכנת בכניסה הבאה.
+    // נמצאים במסך הזה - אחרת הוא נעלם בעדכון הבא וכל מה שמתחתיו קופץ. הרשימה מתעדכנת בכניסה הבאה.
     const myId = currentMemberId();
     const liked = myId ? businesses.filter(b => (b.likedBy||[]).includes(myId)).map(b => b.id) : [];
     if (!_myLovedKeep) _myLovedKeep = new Set(liked);
@@ -3220,8 +3220,8 @@ function catFeedList(cat) {
   else {
     filtered = businesses.filter(b => mapCatKey(b.cat) === cat || (b.alsoUnderCategory && mapCatKey(b.alsoUnderCategory) === cat));
     filtered = applyAnchors(boostNew(arrangeCategory(filtered, cat), 'cat_' + cat), 'cat_' + cat);   // §662
-    // §762 – רמי: "בקטגוריה של אוכל זה לא משתנה לפי הערים שקרובות אליי". "לידי" פעיל → הכי קרוב קודם (לפי הסניף
-    // האמיתי), אחריו מי שמגיע אליך / כל הארץ – בסדר הרגיל של הקטגוריה (מיון יציב). ⚠️ גובר על העיגונים (§662) כל עוד לידי פעיל.
+    // §762 - רמי: "בקטגוריה של אוכל זה לא משתנה לפי הערים שקרובות אליי". "לידי" פעיל → הכי קרוב קודם (לפי הסניף
+    // האמיתי), אחריו מי שמגיע אליך / כל הארץ - בסדר הרגיל של הקטגוריה (מיון יציב). ⚠️ גובר על העיגונים (§662) כל עוד לידי פעיל.
     const nearCat = window.sfNearOn && window.sfNearOn() && window.sfPlaceKey;
     if (nearCat) filtered = filtered.map((b, i) => ({ b, i, k: window.sfPlaceKey(b) })).sort((x, y) => (x.k - y.k) || (x.i - y.i)).map(x => x.b);
     // אייקון תואם לעיגול-הקטגוריה למעלה (PNG החדש), לא האימוג'י הטקסטואלי הישן של catIcon().
@@ -3237,9 +3237,9 @@ function catFeedList(cat) {
 
 // ══ §641ז — "זה ממש מרצד עכשיו וזז" (סרטון אייפון 28.10 00:05) ═══════════════════════════════════
 // בפריים שאחרי הלב הכרטיס שמעל ריק-לבן: הרשימה **נבנתה מחדש** (innerHTML), התמונות נטענו מחדש, הגובה
-// השתנה והתוכן זז; הנעילה של §641ו החזירה פריים אחר כך – הריצוד. מה שגורם לבנייה מחדש בטלפון לא אותר,
-// ולכן הבנייה עצמה כבר לא הורסת: אם אותם עסקים באותו סדר – הכרטיסים נשארים (התמונות טעונות), ומוחלף רק
-// כרטיס שהתוכן שלו השתנה (בלי הלב – הוא מתעדכן במקום ב-syncLiveCardFields). סדר/רשימה אחרים → בנייה מלאה.
+// השתנה והתוכן זז; הנעילה של §641ו החזירה פריים אחר כך - הריצוד. מה שגורם לבנייה מחדש בטלפון לא אותר,
+// ולכן הבנייה עצמה כבר לא הורסת: אם אותם עסקים באותו סדר - הכרטיסים נשארים (התמונות טעונות), ומוחלף רק
+// כרטיס שהתוכן שלו השתנה (בלי הלב - הוא מתעדכן במקום ב-syncLiveCardFields). סדר/רשימה אחרים → בנייה מלאה.
 const _gridCardKey = new WeakMap();
 function _cardKeyOf(html) { return html.replace(/<div class="biz-card-like[\s\S]*?<\/div>/, ''); }
 function _patchGrid(grid, list, buildFn) {
@@ -3278,9 +3278,9 @@ function normalizeSearchText(s) {
     .trim();
 }
 
-// ── §707 — מדידת חיפוש: type 'search', channel = הטקסט המנורמל (עד 50 – תקרת החוקים), blockId = מספר
-// התוצאות. רק חיפוש "שהתייצב" – 1.5 שנ' בלי הקלדה, או יציאה מהתיבה – ולא כל אות. מ-2 תווים, ולא
-// אותו טקסט פעמיים באותו ביקור (sessionStorage – לשונית). _searchCount נקבע ב-runSearch.
+// ── §707 — מדידת חיפוש: type 'search', channel = הטקסט המנורמל (עד 50 - תקרת החוקים), blockId = מספר
+// התוצאות. רק חיפוש "שהתייצב" - 1.5 שנ' בלי הקלדה, או יציאה מהתיבה - ולא כל אות. מ-2 תווים, ולא
+// אותו טקסט פעמיים באותו ביקור (sessionStorage - לשונית). _searchCount נקבע ב-runSearch.
 let _searchCount = 0, _searchLogT = null;
 function _hbSearchSettle() {
   clearTimeout(_searchLogT); _searchLogT = null;
@@ -3309,7 +3309,7 @@ function handleSearch(val) {
 // שתי תיבות החיפוש (ההדר ממסך 640px, ה-hero מתחתיו) — רק אחת גלויה בכל רגע, אבל שתיהן
 // קיימות ב-DOM תמיד. משאירים אותן זהות כדי שסיבוב-מכשיר/שינוי-רוחב לא יחשוף תיבה עם טקסט אחר.
 function syncSearchInputs(val) {
-  ['searchInput', 'searchInputDesktop', 'sfSearchIn'].forEach(id => {   // §710ח – גם התיבה שבגיליון
+  ['searchInput', 'searchInputDesktop', 'sfSearchIn'].forEach(id => {   // §710ח - גם התיבה שבגיליון
     const el = document.getElementById(id);
     if (el && el.value !== val) el.value = val;
   });
@@ -3324,7 +3324,7 @@ function syncSearchInputs(val) {
 // ⚠️ **הסגירה היא על blur-כשריק בלבד**: סגירה על כל blur הייתה מכווצת את התיבה מתחת לאצבע
 // של מי שגלל את התוצאות תוך כדי חיפוש, ואיתה גם את הטקסט שהוא הקליד.
 // §761 — מצב חיפוש = .top-nav.searching: התיבה בהדר + שורת הקיצורים (sfChips). **לא נסגר ב-blur** (נגיעה בקיצור,
-// גלילה בתוצאות, סגירת המקלדת) – רק "ביטול" / Escape (closeSearchMode). בדסקטופ התיבה תמיד בהדר, והפוקוס בה פותח את הקיצורים.
+// גלילה בתוצאות, סגירת המקלדת) - רק "ביטול" / Escape (closeSearchMode). בדסקטופ התיבה תמיד בהדר, והפוקוס בה פותח את הקיצורים.
 window.openNavSearch = function () {
   document.querySelector('.top-nav')?.classList.add('searching');
   if (window.sfRender) window.sfRender();
@@ -3338,8 +3338,8 @@ window.navSearchFocus = function () {
 window.closeNavSearch = function () {
   document.querySelector('.top-nav')?.classList.remove('searching');
 };
-window.navSearchBlur = function () {};   // §761 – כבר לא סוגרים ב-blur (נשאר כי קוד ישן עשוי לקרוא לה)
-// "ביטול": מנקה טקסט, סינון ומיקום, סוגר את הפאנל וחוזר לדף הבית – בדיוק למקום שבו היה
+window.navSearchBlur = function () {};   // §761 - כבר לא סוגרים ב-blur (נשאר כי קוד ישן עשוי לקרוא לה)
+// "ביטול": מנקה טקסט, סינון ומיקום, סוגר את הפאנל וחוזר לדף הבית - בדיוק למקום שבו היה
 window.closeSearchMode = function () {
   clearTimeout(_searchDebounce);
   if (window.sfReset) window.sfReset();
@@ -3360,7 +3360,7 @@ window.closeSearchMode = function () {
   if (!bar || !nav || !('IntersectionObserver' in window)) return;
   new IntersectionObserver(([e]) => {
     nav.classList.toggle('past-hero', !e.isIntersecting);
-    // §761 – כבר לא סוגרים את מצב החיפוש בגלילה לראש הדף (תיבת ה-hero מוסתרת מאז §710ח)
+    // §761 - כבר לא סוגרים את מצב החיפוש בגלילה לראש הדף (תיבת ה-hero מוסתרת מאז §710ח)
   },{ rootMargin: '-64px 0px 0px 0px', threshold: 0 }).observe(bar);
 })();
 
@@ -3391,12 +3391,12 @@ window.sfScope = function () {
 function runSearch(val) {
   const sfOn = !!(window.sfActive && window.sfActive());   // §645
   const nearOn = !!(window.sfNearOn && window.sfNearOn());   // §761
-  if (window.sfMapRefresh) window.sfMapRefresh();   // §762 – מצב מפה: הנקודות מתעדכנות עם הטקסט/הסינון
+  if (window.sfMapRefresh) window.sfMapRefresh();   // §762 - מצב מפה: הנקודות מתעדכנות עם הטקסט/הסינון
   if (sfOn && !_sfScopeCat && _currentCatFeedKey) _sfScopeCat = _currentCatFeedKey;   // §662
   if (!val.trim() && !sfOn) {
     _searchQuery = '';
     syncSearchInputs('');
-    if (_sfScopeCat) {   // §662 – הסינון נוקה: חזרה לקטגוריה שממנה סיננו
+    if (_sfScopeCat) {   // §662 - הסינון נוקה: חזרה לקטגוריה שממנה סיננו
       const k = _sfScopeCat;
       _sfScopeCat = null;
       _currentCatFeedKey = k;
@@ -3405,7 +3405,7 @@ function runSearch(val) {
       renderCatFeedContent(k);
       return;
     }
-    filterCat('all', document.querySelector('.cat-item'), true);   // §762ד – פנימי
+    filterCat('all', document.querySelector('.cat-item'), true);   // §762ד - פנימי
     return;
   }
   _searchQuery = val.trim() ? val : '';
@@ -3442,9 +3442,9 @@ function runSearch(val) {
     })
     .filter(Boolean)
     .filter(x => !sfOn || window.sfMatch(x.b))   // §645
-    // בלי טקסט (סינון בלבד) – לפי פופולריות; עם טקסט – לפי ההתאמה; בתוך קטגוריה (§662) – הסדר שלה
-    // §761 – "לידי" / עיר: קודם מי שנמצא שם (לפי המרחק), אחריו מי שמגיע אליך, ובסוף כל הארץ / אונליין;
-    // בתוך כל קבוצה – הסדר הרגיל
+    // בלי טקסט (סינון בלבד) - לפי פופולריות; עם טקסט - לפי ההתאמה; בתוך קטגוריה (§662) - הסדר שלה
+    // §761 - "לידי" / עיר: קודם מי שנמצא שם (לפי המרחק), אחריו מי שמגיע אליך, ובסוף כל הארץ / אונליין;
+    // בתוך כל קבוצה - הסדר הרגיל
     .sort((a, b) => {
       if (scope) return 0;
       const pk = window.sfPlaceKey ? window.sfPlaceKey(a.b) - window.sfPlaceKey(b.b) : 0;
@@ -3452,7 +3452,7 @@ function runSearch(val) {
       return words.length ? b.score - a.score : (b.b.clicks || 0) - (a.b.clicks || 0);
     })
     .map(x => x.b);
-  _searchCount = results.length;   // §707 – למדידת החיפוש
+  _searchCount = results.length;   // §707 - למדידת החיפוש
 
   // רק במעבר *לתוך* מצב-חיפוש: שומרים את מיקום-הגלילה בדף הבית (כדי שניקוי החיפוש יחזיר
   // בדיוק לשם, כמו יציאה מקטגוריה) וקופצים לראש התוצאות. ברענון חי של חיפוש פעיל אין קפיצה.
@@ -3461,12 +3461,12 @@ function runSearch(val) {
     _homeScrollY = window.scrollY;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
-  // §761 – התוצאות עולות ישר מתחת לתיבה (כמו בדמו): הברכה, הקטגוריות והקרוסלה יורדים כל עוד יש תוצאות,
+  // §761 - התוצאות עולות ישר מתחת לתיבה (כמו בדמו): הברכה, הקטגוריות והקרוסלה יורדים כל עוד יש תוצאות,
   // וחוזרים ברגע שהטקסט/הסינון מתרוקן או ב"ביטול" (filterCat מסיר את המחלקה).
   document.documentElement.classList.add('sf-results');
   mainFeedEl.style.display = 'none';
   document.getElementById('catFeed').style.display = 'block';
-  // §761 – עיר שמופיעה בטקסט ("פיצה רחובות") → הצעה לסנן לפי העיר (כולל מי שמגיע אליה), והטקסט נשאר רק "פיצה"
+  // §761 - עיר שמופיעה בטקסט ("פיצה רחובות") → הצעה לסנן לפי העיר (כולל מי שמגיע אליה), והטקסט נשאר רק "פיצה"
   const cityHit = words.length && window.sfCityInText ? window.sfCityInText(val) : null;
   const citySug = cityHit ? `<button type="button" class="sf-citysug" data-city="${window.sfEsc(cityHit)}" onclick="sfPickCity(this.dataset.city)">📍 כל העסקים ב${window.sfEsc(cityHit)} <small>· כולל מי שמגיע אליה</small></button>` : '';
   const nearTxt = (window.sfCatLabel && window.sfCatLabel() ? ' · ' + window.sfEsc(window.sfCatLabel()) : '') +   // §762ג
@@ -3551,7 +3551,7 @@ let _shareData = null;
 function shareApp() {
   _shareData = {
     title: 'Yellow Zone',
-    text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים – מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
+    text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים - מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
     url: 'https://yellowzone.co.il/download?src=share',   // §499 — לחנות/לאפליקציה, לא לאתר (סגור לאוהדים מאז §497)
   };
   document.getElementById('shareSheetTitle').textContent = '📤 הזמינו חברים';
@@ -3580,7 +3580,7 @@ function shareBiz(event) {
     // (בדיוק מה שרצינו למנוע עם slugify). דפדפנים/וואטסאפ מציגים ומטפלים ב-Unicode גולמי ב-URL
     // כרגיל בלי בעיה; slugify כבר הסיר את התווים היחידים שבאמת עלולים לשבור את ה-query string.
     url: 'https://yellowzone.co.il/open?biz=' + slugify(b.name),
-    bizId: b.id,   // §695 – למדידה בלבד (_logShare)
+    bizId: b.id,   // §695 - למדידה בלבד (_logShare)
   };
   document.getElementById('shareSheetTitle').textContent = '📤 שיתוף העסק';
   document.getElementById('shareSheetSub').textContent = `שתפו את "${b.name}" עם חברים`;
@@ -3594,7 +3594,7 @@ function shareMyBiz() {
   if (!_myBizShare) return;
   _shareData = {
     title: _myBizShare.name,
-    text: (window.yzShareText && window.yzShareText('mybiz', _myBizShare.name)) || `העסק שלי "${_myBizShare.name}" נמצא ב-Yellow Zone – האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק – ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
+    text: (window.yzShareText && window.yzShareText('mybiz', _myBizShare.name)) || `העסק שלי "${_myBizShare.name}" נמצא ב-Yellow Zone - האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק - ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
     url: 'https://yellowzone.co.il/open?biz=' + slugify(_myBizShare.name),
     bizId: _myBizShare.id || null,   // §695
   };
@@ -3613,7 +3613,7 @@ function openShareSheet() {
 }
 // §695 — מדידת שיתוף: type 'share', blockId = ההקשר (biz-sheet = אוהד משתף עסק מהגיליון ·
 // biz-menu = בעל עסק משתף את העסק שלו · app = "הזמינו חברים"), channel = whatsapp / native / copy,
-// bizId = העסק (null ב-app). native נספר רק כשהשיתוף הושלם (ביטול לא נספר); whatsapp/copy – בלחיצה.
+// bizId = העסק (null ב-app). native נספר רק כשהשיתוף הושלם (ביטול לא נספר); whatsapp/copy - בלחיצה.
 // ⚠️ ה-context נקבע ב-dataset **אחרי** openShareSheet, ולכן נקרא כאן ברגע הפעולה ולא בפתיחה.
 function _logShare(channel) {
   if (!_shareData || typeof window.logEvent !== 'function') return;
@@ -3623,7 +3623,7 @@ function _logShare(channel) {
 async function nativeShareApp(event) {
   event.stopPropagation();
   if (!navigator.share || !_shareData) return;
-  // bizId פנימי בלבד – לא נשלח ל-navigator.share
+  // bizId פנימי בלבד - לא נשלח ל-navigator.share
   const { bizId, ...data } = _shareData;
   try { await navigator.share(data); _logShare('native'); } catch (e) { /* המשתמש ביטל או שאין תמיכה — לא באג, לא צריך לטפל */ }
 }
@@ -3672,22 +3672,22 @@ function copyContactEmail(event) {
 }
 
 function showHome() {
-  filterCat('all', document.querySelector('.cat-item'), true);   // §762ד – פנימי (לא "הכל" בתוך חיפוש)
+  filterCat('all', document.querySelector('.cat-item'), true);   // §762ד - פנימי (לא "הכל" בתוך חיפוש)
 }
 
 // ── BIZ SHEET ─────────────────────────────────────────────────────────────────
 let _openBizId = null;
-// §610ח — מדידת הפעולות בכרטיס העסק (רמי, 26.10: "לחיצות על בתי העסק – התקשרו, וואטסאפ, אינסטגרם").
+// §610ח — מדידת הפעולות בכרטיס העסק (רמי, 26.10: "לחיצות על בתי העסק - התקשרו, וואטסאפ, אינסטגרם").
 // עד היום נמדדו רק כפתורי "התקשר"/"WhatsApp" (bizContact). שורות הטלפון/וואטסאפ בפרטים הן אותה פנייה
-// בדיוק – ולכן גם הן bizContact (נספרות ל"פניות" של בעל העסק, §508). קישורים שאינם פנייה (אינסטגרם,
-// פייסבוק, אתר, מייל, ניווט) – אירוע נפרד bizLink, כדי לא לנפח את "פניות".
+// בדיוק - ולכן גם הן bizContact (נספרות ל"פניות" של בעל העסק, §508). קישורים שאינם פנייה (אינסטגרם,
+// פייסבוק, אתר, מייל, ניווט) - אירוע נפרד bizLink, כדי לא לנפח את "פניות".
 function _hbContact(ch) { window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: ch }); }
 function _hbLink(ch) { window.logEvent && window.logEvent('bizLink', { bizId: _openBizId, channel: ch }); }
 
-// ── §796ה – "מה יש באתר" בכרטיס העסק ─────────────────────────────────────────────────────────
+// ── §796ה - "מה יש באתר" בכרטיס העסק ─────────────────────────────────────────────────────────
 // רק עסקים שרמי סימן "מאושר לעלות לכרטיס" ב-admin-shops: הרשימה נטענת פעם אחת (/biz-shop-list),
 // והמוצרים (/biz-shop) רק כשנפתח כרטיס של עסק מהרשימה. כשל = הסקשן פשוט לא מופיע (לא שגיאה על המסך).
-// מדידה: bizLink עם channel 'shop' (מוצר) / 'shopMore' (לכל החנות) / 'shopTab:<לשונית>' – אותו אירוע כמו קישורי הכרטיס.
+// מדידה: bizLink עם channel 'shop' (מוצר) / 'shopMore' (לכל החנות) / 'shopTab:<לשונית>' - אותו אירוע כמו קישורי הכרטיס.
 const SS_HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api', 'https://habayit-hatsahov-worker.yellowzone.workers.dev'];
 const _ss = { ids: null, idsP: null, data: {}, cur: {} };
 function _ssGet(path, ms) {
@@ -3769,16 +3769,16 @@ function renderSheetMeta(b) {
   const tags    = (b.tags || []).slice(0,2);
   document.getElementById('sheetMeta').innerHTML = `
     ${catTxt ? `<span class="sheet-tag cat">${catTxt}</span>` : ''}
-    ${tags.map(t => `<span class="sheet-tag tag">${t}</span>`).join('')}${b.kosher ? '<span class="sheet-tag tag kosher">כשר</span>' : ''}`;   // §643 – רמי: "תציג מבפנים" (בכרטיס הפתוח, לא בכרטיס ברשימה)
+    ${tags.map(t => `<span class="sheet-tag tag">${t}</span>`).join('')}${b.kosher ? '<span class="sheet-tag tag kosher">כשר</span>' : ''}`;   // §643 - רמי: "תציג מבפנים" (בכרטיס הפתוח, לא בכרטיס ברשימה)
   document.getElementById('sheetHeroLikeWrap').innerHTML = sheetLikeHtml(b);
-  // §710 – "איך מקבלים את השירות": שורה קצרה ליד השם + בלוק מפורט מתחת למימוש. אין דרכים – שניהם ריקים.
+  // §710 - "איך מקבלים את השירות": שורה קצרה ליד השם + בלוק מפורט מתחת למימוש. אין דרכים - שניהם ריקים.
   const ways = bizWays(b);
   const SVC_DETAIL = {
     atMine:   () => (b.cities || []).length ? ((b.cities.length > 1 ? b.cities.length + ' סניפים: ' : '') + b.cities.join(' · ')) : 'הכתובת בפרטים למטה',
     store:    () => (b.cities || []).length ? ((b.cities.length > 1 ? b.cities.length + ' סניפים: ' : '') + b.cities.join(' · ')) : 'הכתובת בפרטים למטה',
-    toClient: () => 'הוא מגיע אליך – לבית, למשרד או לאירוע' + ((b.regions || []).length ? ' · באזור: ' + b.regions.join(', ') : ''),
-    remote:   () => 'בטלפון, בזום או במשלוח – לא צריך להגיע',
-    online:   () => 'קונים באתר – הקישור בפרטים למטה',
+    toClient: () => 'הוא מגיע אליך - לבית, למשרד או לאירוע' + ((b.regions || []).length ? ' · באזור: ' + b.regions.join(', ') : ''),
+    remote:   () => 'בטלפון, בזום או במשלוח - לא צריך להגיע',
+    online:   () => 'קונים באתר - הקישור בפרטים למטה',
   };
   document.getElementById('sheetHowLine').innerHTML = ways.map(k => `<span>${SVC_SVG[k]}${wayFull(b, k)}</span>`).join('');
   document.getElementById('sheetHowSection').innerHTML = ways.length ? `<div class="sheet-how">
@@ -3839,7 +3839,7 @@ function _paintLike() {
   syncWkLike();
 }
 
-// §625 — הלב בגיליון "האוהד שמאחורי העסק" (weekly-render.js) הוא **הלב של העסק** – אותו likedBy
+// §625 — הלב בגיליון "האוהד שמאחורי העסק" (weekly-render.js) הוא **הלב של העסק** - אותו likedBy
 // ואותו מספר (effectiveLikes) כמו בכרטיס באינדקס (רמי: "תרשום שם את כמות הלב שיש לו עכשיו").
 // הלחיצה שם עוברת ב-toggleLike כמו כל לב אחר, ו-_paintLike מחזיר את המצב לגיליון.
 function syncWkLike() {
@@ -3848,7 +3848,7 @@ function syncWkLike() {
   const id = WK.likeKey();
   const b = id && businesses.find(x => x.id === id);
   if (b) WK.setLike(id, effectiveLikes(b), !!(myId && (b.likedBy || []).includes(myId)));
-  // §775 – הלב של העסק בגיליון ההטבה (Glory Street): אותו likedBy, מצב נפרד בקרוסלה
+  // §775 - הלב של העסק בגיליון ההטבה (Glory Street): אותו likedBy, מצב נפרד בקרוסלה
   const bid = WK.benLikeKey && WK.benLikeKey();
   const bb = bid && businesses.find(x => x.id === bid);
   if (bb) WK.setBenLike(bid, effectiveLikes(bb), !!(myId && (bb.likedBy || []).includes(myId)));
@@ -3915,12 +3915,12 @@ window._likeDrainQueue = function() {
 };
 
 // §641ה — הסרטון של רמי (אייפון, 27.10 23:21): ב-9.0 שנ' הלב של "חומוס אליהו" עבר מצהוב לאפור ובאותה
-// עשירית-שנייה כל המסך קפץ 104px למעלה (בלי גלילה סביב – קפיצה בודדת); בלחיצה החוזרת (לייק) – כלום.
-// בדסקטופ לא משתחזר, והקוד לא בונה מחדש בעדכון מונים (§641) – לכן הגנה שלא תלויה בשורש: לחיצת לב
+// עשירית-שנייה כל המסך קפץ 104px למעלה (בלי גלילה סביב - קפיצה בודדת); בלחיצה החוזרת (לייק) - כלום.
+// בדסקטופ לא משתחזר, והקוד לא בונה מחדש בעדכון מונים (§641) - לכן הגנה שלא תלויה בשורש: לחיצת לב
 // "נועלת" את מיקום הגלילה ל-1.5 שנ'. קפיצה מעצמה (בלי שהאצבע זזה) מוחזרת; גלילה אמיתית מבטלת מיד.
-// §641ו — "עדיין קופץ": באייפון כנראה scrollY לא משתנה – התוכן זז מתחתיו (אין scroll anchoring שמפצה
+// §641ו — "עדיין קופץ": באייפון כנראה scrollY לא משתנה - התוכן זז מתחתיו (אין scroll anchoring שמפצה
 // על שינוי גובה מעל), ולכן הנעילה לפי scrollY לא ראתה כלום. עכשיו העוגן הוא **הכרטיס שנלחץ**: אם הוא זז
-// על המסך יותר מ-20px בלי גלילה של האצבע – מזיזים את הדף בדיוק בהפרש, מה שלא יהיה השורש.
+// על המסך יותר מ-20px בלי גלילה של האצבע - מזיזים את הדף בדיוק בהפרש, מה שלא יהיה השורש.
 let _likeScrollLock = null;   // { el, top, y, until }
 function _likeAnchorEl(id) {
   const vh = window.innerHeight;
@@ -3940,11 +3940,11 @@ function _likeLockScroll(id) {
     } else if (Math.abs(window.scrollY - L.y) > 20) {
       window.scrollTo({ top: L.y, left: 0, behavior: 'instant' });
     }
-    setTimeout(check, 16);   // טיימר ולא rAF – זהה בטלפון, ובודק גם כשהחלון ברקע
+    setTimeout(check, 16);   // טיימר ולא rAF - זהה בטלפון, ובודק גם כשהחלון ברקע
   };
   setTimeout(check, 0);
 }
-// גלילה אמיתית מבטלת – אבל לא רעד-אצבע של לחיצה (touchmove קטן קורה גם בהקשה רגילה)
+// גלילה אמיתית מבטלת - אבל לא רעד-אצבע של לחיצה (touchmove קטן קורה גם בהקשה רגילה)
 let _likeTouchY = null;
 window.addEventListener('touchstart', e => { _likeTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
 window.addEventListener('touchmove', e => {
@@ -3979,7 +3979,7 @@ function toggleLike(id) {
     _likeQueued.set(id, setTimeout(() => {
       _likeQueued.delete(id);
       _revertLike(id, myId, wanted);
-      showLikeNote('אין חיבור כרגע – הלב לא נשמר.');
+      showLikeNote('אין חיבור כרגע - הלב לא נשמר.');
     }, LIKE_QUEUE_MAX_MS));
     return;
   }
@@ -4065,7 +4065,7 @@ const SHEET_CARD_CROP_BIZ_IDS = new Set([
 function openBiz(id) {
   const b = businesses.find(x => x.id === id);
   if (!b) return;
-  window.sfDismissQuick && window.sfDismissQuick();   // §645ה – שורת הקיצורים נסגרת אחרי לחיצה על עסק
+  window.sfDismissQuick && window.sfDismissQuick();   // §645ה - שורת הקיצורים נסגרת אחרי לחיצה על עסק
   _openBizId = id;
   // §431 — הגארד אינו קישוט. _recordView מוגדר באותו מודול כמו _likeFirestoreToggle, ולכן
   // לחיצה על כרטיס בחלון-הטעינה זרקה כאן TypeError — ו**כל openBiz מתחת לשורה הזאת לא רץ**,
@@ -4124,7 +4124,7 @@ function openBiz(id) {
       const badge = document.createElement('div');
       badge.className = 'sheet-hero-logo-badge' + (b.logoFit === 'contain' ? ' fit' : '');
       const bimg = document.createElement('img');
-      bimg.alt = b.name + ' – לוגו';
+      bimg.alt = b.name + ' - לוגו';
       bimg.decoding = 'async';
       bimg.onerror = () => window.cardLogoFailed(bimg);
       // ר' .sheet-hero-logo-badge.fit.wide ב-CSS: לוגו רחב נעצר ממילא בתקרת-הרוחב, ולכן
@@ -4169,7 +4169,7 @@ function openBiz(id) {
     const isProOnly = b.isPro && !b.isPhysical;
     const storeTitle = isProOnly ? 'מימוש מול נותן השירות' : 'מימוש בחנות';
     // §603ב — השורה מתחת להטבה וכותרת כרטיס-המימוש = **מה שהעסק בחר** (רמי, 25.10: בעל העסק סימן
-    // "במעמד המכירה / השירות" – אז זה מה שכתוב בשני המקומות, לא "מימוש בחנות" לפי סוג העסק).
+    // "במעמד המכירה / השירות" - אז זה מה שכתוב בשני המקומות, לא "מימוש בחנות" לפי סוג העסק).
     // אותן מילים כמו בטופס (business.html renderRedeemModeGrid). אותו תנאי hasStore כמו בכרטיסים למטה.
     const redeemTitleFor = types => {
       const st = b.isPhysical || b.isPro;
@@ -4208,7 +4208,7 @@ function openBiz(id) {
     const area = document.getElementById('sheetCouponArea');
     const siteUrl = bizLinkUrl('website', b.website) || '';
     const storeDesc = (b.isPhysical && b.isPro) ? 'הציגו את תעודת החבר בקופה או מול נותן השירות, לאימות ההטבה'
-      : isProOnly ? 'הציגו את תעודת החבר בפגישה, או שלחו צילום מסך בוואטסאפ'   // §608 – "בשיחה" לא תאם את המדריך
+      : isProOnly ? 'הציגו את תעודת החבר בפגישה, או שלחו צילום מסך בוואטסאפ'   // §608 - "בשיחה" לא תאם את המדריך
       : 'הציגו את תעודת החבר בקופה, הצוות יאשר את ההטבה';
 
     // ── §271 — כל ערוץ-מימוש בקוביה משלו ──────────────────────────────────────────────
@@ -4247,10 +4247,10 @@ function openBiz(id) {
     ].map(u => ({ ...u, bizId: b.id, site: siteUrl }));
     window._hbRedeemUnits = redeemUnits;
     // §604 — "איך מממשים?" בכל כרטיס-מימוש: גיליון קטן עם המסלול של אותה הטבה בלבד (sOpenHowto, בסקריפט
-    // הקלאסי ליד bizOverlay). בלי מדידה – הקפאת הנתונים (23.10).
+    // הקלאסי ליד bizOverlay). בלי מדידה - הקפאת הנתונים (23.10).
     window._hbHowtoBiz = { name: b.name || '', isPhysical: !!b.isPhysical, isPro: !!b.isPro };
     const howtoLink = i => `<button class="howto-link" type="button" onclick="sOpenHowto(${i})"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>איך מממשים?</span></button>`;
-    // §643 — רמי (אפשרות א בדמו): "בעיה עם הקוד? פנו אלינו" כקובייה ליד "איך מממשים?" – רק בכרטיס עם קוד קופון.
+    // §643 — רמי (אפשרות א בדמו): "בעיה עם הקוד? פנו אלינו" כקובייה ליד "איך מממשים?" - רק בכרטיס עם קוד קופון.
     const howtoRow = i => `<div class="howto-row">${howtoLink(i)}<button class="howto-link coupon-help-link" type="button" onclick="sOpenCouponHelp(${i})">💬 בעיה עם הקוד? פנו אלינו</button></div>`;
     const multiBenefit = redeemUnits.length > 1;
     // כפתורי "צרו קשר" מופיעים **פעם אחת בלבד**, בכרטיס-החנות הראשון. אצל נותן שירות עם שלוש
@@ -4284,7 +4284,7 @@ function openBiz(id) {
           <div class="redeem-top">
             <div class="redeem-text">
               <div class="redeem-title">${redeemTitleFor(u.types)}</div>
-              <div class="redeem-desc">אותה הטבה בשתי הדרכים – קוד קופון לקנייה באתר, ותעודת החבר ${isProOnly ? 'מול נותן השירות' : 'בחנות'}</div>
+              <div class="redeem-desc">אותה הטבה בשתי הדרכים - קוד קופון לקנייה באתר, ותעודת החבר ${isProOnly ? 'מול נותן השירות' : 'בחנות'}</div>
             </div>
             <div class="redeem-icon-sq">${SHEET_ICONS.tag}</div>
           </div>
@@ -4389,7 +4389,7 @@ function openBiz(id) {
       <div class="info-body"><div class="info-label">שעות פעילות</div>${hoursRowHtml}</div>
     </div>`);
   }
-  if (b.isPro && b.regions && b.regions.length && !(b.serviceModes || []).length) {   // §710 – מי שנענה: בבלוק "איך מקבלים את השירות"
+  if (b.isPro && b.regions && b.regions.length && !(b.serviceModes || []).length) {   // §710 - מי שנענה: בבלוק "איך מקבלים את השירות"
     infoRows.push(`<div class="sheet-info-row">
       <span class="info-icon">${SHEET_ICONS.mapPin}</span>
       <div class="info-body"><div class="info-label">אזורי פעילות</div>${b.regions.join(' · ')}</div>
@@ -4778,7 +4778,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <!-- ══ §604 — "איך מממשים?" ליד כל הטבה (redeem-howto-demo.html) ══
-     גיליון קטן מעל גיליון העסק, עם המסלול של אותה הטבה בלבד – לפי מה שהעסק בחר (physical = בחנות,
+     גיליון קטן מעל גיליון העסק, עם המסלול של אותה הטבה בלבד - לפי מה שהעסק בחר (physical = בחנות,
      sale = במעמד המכירה / השירות, online = באתר). אותו נוסח כמו במדריך של בעל העסק (biz-guides.js,
      redemption-guide.html) ובקרוסלה. ⚠️ לא דרך closeModal/history: מעבר מודאל-למודאל סוגר את שניהם
      (§545). שכבת DOM בלבד; "חזרה" שסוגרת את גיליון העסק סוגרת גם אותה (popstate). בלי מדידה. -->
@@ -4839,7 +4839,7 @@ document.addEventListener('DOMContentLoaded', () => {
     border-radius: 12px; font-family: 'Rubik', sans-serif; font-size: 15px; font-weight: 800; color: #475467; cursor: pointer; }
 </style>
 <!-- ══ §645 — סינוני חיפוש (הדמו: search-filters-demo.html) ══════════════════════════════════════
-     רמי: "חיפוש לפי כשר/לא כשר, ערים ומחוזות, פתוח בשבת"; עיר – כל הערים בהקלדה; קיצור שלישי "אזור או עיר".
+     רמי: "חיפוש לפי כשר/לא כשר, ערים ומחוזות, פתוח בשבת"; עיר - כל הערים בהקלדה; קיצור שלישי "אזור או עיר".
      סינון פעיל = מסך התוצאות (גם בלי טקסט בחיפוש). ניווט לקטגוריה/לדף הבית מנקה, כמו את החיפוש. -->
 <style>
   .sf-row { display: flex; gap: 8px; align-items: center; }
@@ -4880,8 +4880,8 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-picked { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(255,212,0,.22);
     border: 1.5px solid var(--yellow); font-size: 13px; font-weight: 700; }
   .sf-picked button { background: none; border: 0; font-size: 14px; cursor: pointer; color: #0A2A66; padding: 0 2px; }
-  /* §710י — רמי: "המסך מאחורה נגלל בזמן הסינון – שיהיה קבוע". שלושה חלקים: הדף לא נגלל (html.sf-locked),
-     גלילה בתוך הגיליון לא "בורחת" לדף כשמגיעה לקצה (overscroll-behavior), ומגע ברקע הכהה לא גולל. בלי position:fixed –
+  /* §710י — רמי: "המסך מאחורה נגלל בזמן הסינון - שיהיה קבוע". שלושה חלקים: הדף לא נגלל (html.sf-locked),
+     גלילה בתוך הגיליון לא "בורחת" לדף כשמגיעה לקצה (overscroll-behavior), ומגע ברקע הכהה לא גולל. בלי position:fixed -
      הדף לא קופץ, וההדר נשאר במקומו. */
   html.sf-locked, html.sf-locked body { overflow: hidden; }
   .sf-sheet { overscroll-behavior: contain; }
@@ -4918,7 +4918,7 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-seg { display: inline-flex; border: 1.5px solid #E3E7EF; border-radius: 10px; overflow: hidden; }
   .sf-seg button { border: 0; background: #fff; padding: 5px 10px; font-family: 'Rubik', sans-serif; font-size: 12.5px; font-weight: 600; color: #0A2A66; cursor: pointer; }
   .sf-seg button.on { background: #0A2A66; color: #fff; }
-  /* §786 – שורת לידי אחת שלא נשברת: העיר מתקצרת (…) לפני שמשהו יורד שורה */
+  /* §786 - שורת לידי אחת שלא נשברת: העיר מתקצרת (…) לפני שמשהו יורד שורה */
   .sf-nr { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
   .sf-found { display: inline-flex; align-items: center; gap: 4px; color: #0A2A66; font-weight: 600; margin-inline-end: auto; white-space: nowrap; min-width: 0; }
   .sf-found b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -4940,8 +4940,8 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-citysug { display: flex; align-items: center; gap: 6px; width: 100%; text-align: right; background: #fff; border: 1.5px dashed #0A2A66; border-radius: 12px; padding: 11px 12px; margin: 0 0 12px;
     font-family: 'Rubik', sans-serif; font-size: 14px; font-weight: 700; color: #0A2A66; cursor: pointer; }
   .sf-citysug small { font-weight: 400; color: var(--ink-3); }
-  /* תוצאות חיפוש/סינון – ישר מתחת להדר (ר' runSearch) */
-  /* §762ג – שורת הקטגוריות נשארת מעל התוצאות (בחירה בה מצמצמת את החיפוש, sfSearchCat) */
+  /* תוצאות חיפוש/סינון - ישר מתחת להדר (ר' runSearch) */
+  /* §762ג - שורת הקטגוריות נשארת מעל התוצאות (בחירה בה מצמצמת את החיפוש, sfSearchCat) */
   html.sf-results .hero, html.sf-results #wkRoot,
   html.sf-results #bizFixCard, html.sf-results #appleLinkCard, html.sf-results #pushCard { display: none !important; }
 
@@ -4950,13 +4950,13 @@ document.addEventListener('DOMContentLoaded', () => {
   html.sf-map-on .sf-map { display: block; }
   html.sf-map-on .hero, html.sf-map-on .cats-section, html.sf-map-on #wkRoot, html.sf-map-on #mainFeed, html.sf-map-on #catFeed,
   html.sf-map-on #bizFixCard, html.sf-map-on #appleLinkCard, html.sf-map-on #pushCard { display: none !important; }
-  /* §778 – קטגוריה מתוך המפה (רמי: "כשהוא במפה כבר – רק לראות קטגוריה מסוימת") */
+  /* §778 - קטגוריה מתוך המפה (רמי: "כשהוא במפה כבר - רק לראות קטגוריה מסוימת") */
   .sf-map-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--surface-line, #E7E7E0); }
   .sf-map-cats::-webkit-scrollbar { display: none; }
   .sf-map-cats button { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #0A2A66; background: #fff; color: #0A2A66; border-radius: 999px;
     padding: 6px 12px; font-family: 'Rubik', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .sf-map-cats button.on { background: #0A2A66; color: #fff; }
-  .sf-map-cats button img { width: 18px; height: 18px; object-fit: contain; }   /* §780 – האייקונים של הקטגוריות (catIconFile), לא האימוג'י */
+  .sf-map-cats button img { width: 18px; height: 18px; object-fit: contain; }   /* §780 - האייקונים של הקטגוריות (catIconFile), לא האימוג'י */
   .sf-map-box { position: relative; }
   #sfMap { height: calc(100dvh - 210px); min-height: 340px; max-height: 760px; background: #E9EEF5; }
   .sf-map-count { position: absolute; top: 10px; right: 10px; z-index: 2; background: #fff; color: #0A2A66; border-radius: 999px; padding: 6px 12px;
@@ -4985,8 +4985,8 @@ document.addEventListener('DOMContentLoaded', () => {
 (function () {
   var PIN = '<svg class="sf-pin" width="14" height="14" viewBox="0 0 24 24"><path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z" fill="#FFD400" stroke="#0A2A66" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#0A2A66"/></svg>';
   var REGIONS = ['גוש דן', 'השרון', 'השפלה', 'ירושלים והסביבה', 'חיפה והצפון', 'הדרום'];
-  // §761 – near: {city, lat, lng} מהמיקום של המכשיר ("לידי"); radius בק"מ (0 = רק בעיר). near / city / region – אחד בכל פעם
-  var S = { region: [], city: '', kosher: '', sat: '', now: false, coupon: false, comes: false, near: null, radius: 10, cat: '' };   // §762ג cat – קטגוריה בתוך החיפוש
+  // §761 - near: {city, lat, lng} מהמיקום של המכשיר ("לידי"); radius בק"מ (0 = רק בעיר). near / city / region - אחד בכל פעם
+  var S = { region: [], city: '', kosher: '', sat: '', now: false, coupon: false, comes: false, near: null, radius: 10, cat: '' };   // §762ג cat - קטגוריה בתוך החיפוש
   var nearState = '';   // '' | 'loading' | הודעת שגיאה
   var panelOpen = false;
   var mapOn = false;   // §762
@@ -4994,12 +4994,12 @@ document.addEventListener('DOMContentLoaded', () => {
   window.sfEsc = esc;
   var C = function () { return window.YZ_CITIES || null; };
 
-  // §762 – "לידי" נשאר לכל הביקור (לא מתאפס ביציאה מהחיפוש): מסדר גם את הקטגוריות לפי קרבה. כמסנן הוא חל
-  // רק בתוך מצב החיפוש – מחוץ לו דף הבית נשאר דף הבית.
+  // §762 - "לידי" נשאר לכל הביקור (לא מתאפס ביציאה מהחיפוש): מסדר גם את הקטגוריות לפי קרבה. כמסנן הוא חל
+  // רק בתוך מצב החיפוש - מחוץ לו דף הבית נשאר דף הבית.
   function searching() { var n = document.querySelector('.top-nav'); return !!(n && n.classList.contains('searching')); }
   window.sfActive = function () { return !!(S.region.length || S.city || S.kosher || S.sat || S.now || S.coupon || S.comes || ((S.near || S.cat) && searching())); };
   window.sfNearOn = function () { return !!S.near; };
-  // §762ה – אפליקציה בלי הרשאת מיקום (לפני YZGeo/1) – "לידי" לא מוצג בכלל
+  // §762ה - אפליקציה בלי הרשאת מיקום (לפני YZGeo/1) - "לידי" לא מוצג בכלל
   function geoOk() {
     var ua = navigator.userAgent || '';
     var inApp = !!window.Capacitor || /YellowZoneApp/i.test(ua);
@@ -5011,11 +5011,11 @@ document.addEventListener('DOMContentLoaded', () => {
     try { if (S.near) sessionStorage.setItem('hb_near', JSON.stringify({ city: S.near.city, lat: S.near.lat, lng: S.near.lng, r: S.radius, at: Date.now() }));
       else sessionStorage.removeItem('hb_near'); } catch (e) {}
   }
-  try {   // שחזור באותה לשונית (עד 3 שעות) – בלי לבקש מיקום שוב
+  try {   // שחזור באותה לשונית (עד 3 שעות) - בלי לבקש מיקום שוב
     var sv = JSON.parse(sessionStorage.getItem('hb_near') || 'null');
     if (sv && typeof sv.lat === 'number' && Date.now() - sv.at < 3 * 3600e3) { S.near = { city: sv.city || '', lat: sv.lat, lng: sv.lng }; S.radius = sv.r == null ? 10 : sv.r; }
   } catch (e) {}
-  // §762 – נקודות אמיתיות לחישוב המרחק: branchGeo (הוורקר, דרך bizPublic) → biz-geo.json → מרכז העיר
+  // §762 - נקודות אמיתיות לחישוב המרחק: branchGeo (הוורקר, דרך bizPublic) → biz-geo.json → מרכז העיר
   var geoSeed = null, geoSeedP = null;
   function loadGeoSeed() {
     if (geoSeed || geoSeedP) return;
@@ -5040,8 +5040,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return out;
   }
   function nationwide(b) { return onlineOnly(b) || (b.regions || []).indexOf('כל הארץ') !== -1; }
-  // §761 – רמי: "יש בעלי מקצוע שמגיעים אליהם – תשים לב מי סימן". "מגיע אליך" רק למי שסימן toClient;
-  // מי שסימן רק atMine (מגיעים אליו) נמדד לפי הערים/הכתובת שלו, כמו חנות. מי שעוד לא נענה – כמו קודם (isPro).
+  // §761 - רמי: "יש בעלי מקצוע שמגיעים אליהם - תשים לב מי סימן". "מגיע אליך" רק למי שסימן toClient;
+  // מי שסימן רק atMine (מגיעים אליו) נמדד לפי הערים/הכתובת שלו, כמו חנות. מי שעוד לא נענה - כמו קודם (isPro).
   function comesToClient(b) { return (b.serviceModes || []).length ? b.serviceModes.indexOf('toClient') !== -1 : !!b.isPro; }
   function bizCities(b) { return (b.cities || []).concat(b.city ? [b.city] : []); }
   function km(a, b) {
@@ -5049,7 +5049,7 @@ document.addEventListener('DOMContentLoaded', () => {
     var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
     return 2 * R * Math.asin(Math.sqrt(h));
   }
-  // §762 – הנקודות של העסק: כל סניף בכתובת האמיתית שלו (branchGeo / biz-geo.json), אחרת מרכז העיר שלו
+  // §762 - הנקודות של העסק: כל סניף בכתובת האמיתית שלו (branchGeo / biz-geo.json), אחרת מרכז העיר שלו
   function bizPoints(b) {
     var Y = C(), pts = [];
     var src = (Array.isArray(b.branchGeo) && b.branchGeo.length) ? b.branchGeo : (geoSeed && geoSeed[b.id]) || null;
@@ -5063,7 +5063,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!pts.length && Y && Y.coordOf) bizCities(b).forEach(function (c) { var p = Y.coordOf(c); if (p) pts.push(p); });
     return pts;
   }
-  // המרחק מהמכשיר לסניף הקרוב של העסק (Infinity – אין מיקום / מגיע אליך / כל הארץ)
+  // המרחק מהמכשיר לסניף הקרוב של העסק (Infinity - אין מיקום / מגיע אליך / כל הארץ)
   function nearDist(b) {
     if (!S.near) return Infinity;
     var best = Infinity;
@@ -5071,8 +5071,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return best;
   }
   window.sfNearDist = nearDist;
-  // מפתח מיון לפי מקום (קטן = קודם): לידי – המרחק המדויק בק"מ (§762: היה מעוגל, ו-2.1 ק"מ קדם ל-1.8); עיר – 0 בעיר.
-  // מגיע אליך – 1000, כל הארץ – 2000
+  // מפתח מיון לפי מקום (קטן = קודם): לידי - המרחק המדויק בק"מ (§762: היה מעוגל, ו-2.1 ק"מ קדם ל-1.8); עיר - 0 בעיר.
+  // מגיע אליך - 1000, כל הארץ - 2000
   window.sfPlaceKey = function (b) {
     if (!S.near && !S.city) return 0;
     var Y = C();
@@ -5125,7 +5125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (S.sat && satState(b) !== S.sat) return false;
     if (S.now && !openNow(b)) return false;
     if (S.coupon && (b.discountTypes || []).indexOf('online') === -1) return false;
-    // §710 – "מגיעים אליי": מי שנענה – רק אם סימן "אני מגיע ללקוח"; נותן שירות שעוד לא נענה – כמו קודם
+    // §710 - "מגיעים אליי": מי שנענה - רק אם סימן "אני מגיע ללקוח"; נותן שירות שעוד לא נענה - כמו קודם
     if (S.comes && !((b.serviceModes || []).length ? b.serviceModes.includes('toClient') : b.isPro)) return false;
     return true;
   };
@@ -5135,14 +5135,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function quickHtml() {
     var n = activeCount();
     var q = function (on, onclick, label) { return '<button type="button" class="sf-q' + (on ? ' on' : '') + '" onclick="' + onclick + '">' + label + '</button>'; };
-    // §645ד – "סינון" עבר לצד תיבת החיפוש (#sfOpenBtn); כאן רק הקיצורים. "פתוח עכשיו" בצהוב (רמי)
+    // §645ד - "סינון" עבר לצד תיבת החיפוש (#sfOpenBtn); כאן רק הקיצורים. "פתוח עכשיו" בצהוב (רמי)
     return q(S.now, "sfToggle('now')", '🟡 פתוח עכשיו') +
       q(S.kosher === 'yes', "sfSet('kosher','yes')", 'כשר') +
       q(!!(S.region.length || S.city), "sfOpen('place')", PIN + ' ' + (placeLabel() ? esc(placeLabel()) : 'אזור או עיר') + ' ▾') +
       q(S.sat === 'open', "sfSet('sat','open')", 'פתוח בשבת') +
       q(S.coupon, "sfToggle('coupon')", '🌐 קוד קופון');
   }
-  // §761 – תוכן הסינון: פאנל בתוך הדף (#sfPanel) מתחת להדר, לא גיליון. התיבה עצמה בהדר.
+  // §761 - תוכן הסינון: פאנל בתוך הדף (#sfPanel) מתחת להדר, לא גיליון. התיבה עצמה בהדר.
   function panelHtml() {
     var chip = function (on, onclick, label) { return '<button type="button" class="sf-chip' + (on ? ' on' : '') + '" onclick="' + onclick + '">' + label + '</button>'; };
     var Y = C();
@@ -5159,18 +5159,18 @@ document.addEventListener('DOMContentLoaded', () => {
       '<div class="sf-grp"><div class="sf-gl">עוד</div><div class="sf-chips">' + chip(S.now, "sfToggle('now')", '🟡 פתוח עכשיו') + chip(S.coupon, "sfToggle('coupon')", '🌐 קוד קופון / קנייה באתר') + chip(S.comes, "sfToggle('comes')", 'מגיעים אליי') + '</div></div>' +
       '<div class="sf-actions"><button type="button" class="sf-btn g" onclick="sfClear()">ניקוי</button><button type="button" class="sf-btn y" onclick="sfClose()">' + resultsLabel() + '</button></div>';
   }
-  // §761 – שורת הקיצורים בהדר (מצב חיפוש): לידי · סינון · פתוח עכשיו · כשר
+  // §761 - שורת הקיצורים בהדר (מצב חיפוש): לידי · סינון · פתוח עכשיו · כשר
   function nearLabel() { return S.near ? (S.radius === 0 ? 'ב' + S.near.city : 'עד ' + S.radius + ' ק״מ ממך') : ''; }
   window.sfNearLabel = nearLabel;
   function chipsHtml() {
     var n = activeCount();
     var q = function (cls, onclick, label) { return '<button type="button" class="sf-q' + cls + '" onclick="' + onclick + '">' + label + '</button>'; };
-    // §762ה – רמי: "שלא יראו משהו שלא עובד". באפליקציה "לידי" מוצג רק בגרסה עם הרשאת מיקום (YZGeo/1 ב-UA:
-    // אנדרואיד 1.4 / iOS 1.0.2). גרסה ישנה – בלי הכפתור; נדלק לבד כשמעדכנים. באתר – תמיד.
+    // §762ה - רמי: "שלא יראו משהו שלא עובד". באפליקציה "לידי" מוצג רק בגרסה עם הרשאת מיקום (YZGeo/1 ב-UA:
+    // אנדרואיד 1.4 / iOS 1.0.2). גרסה ישנה - בלי הכפתור; נדלק לבד כשמעדכנים. באתר - תמיד.
     var loc = !geoOk() ? ''
       : nearState === 'loading' ? q(' dark', '', '<span class="sf-spin"></span>מאתר מיקום…')
       : q(' dark' + (S.near ? ' on' : ''), 'sfNear()', PIN + ' ' + (S.near ? 'לידך' + (S.near.city ? ' · ' + esc(S.near.city) : '') : 'לידי'));
-    // §762 – "מפה" ⇄ "רשימה"
+    // §762 - "מפה" ⇄ "רשימה"
     var MAPI = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>';
     return loc +
       q(' dark' + (mapOn ? ' on' : ''), 'sfToggleMap()', MAPI + (mapOn ? ' רשימה' : ' מפה')) +
@@ -5179,22 +5179,22 @@ document.addEventListener('DOMContentLoaded', () => {
       q(S.kosher === 'yes' ? ' on' : '', "sfSet('kosher','yes')", 'כשר');
   }
   function nearRowHtml() {
-    // §762ד – בהודעת כשל: "בחירת עיר" (פותח את הסינון על שדה העיר) · "סגירה"
+    // §762ד - בהודעת כשל: "בחירת עיר" (פותח את הסינון על שדה העיר) · "סגירה"
     if (nearState && nearState !== 'loading') return '<span>' + esc(nearState) + '</span><button type="button" class="sf-lnk" onclick="sfNearMsgOff();sfOpen(\'place\')">בחירת עיר</button><button type="button" class="sf-lnk" style="margin-inline-start:10px" onclick="sfNearMsgOff()">סגירה</button>';
     if (!S.near) return '';
-    // §762 – רמי: "אחרי שזה מאתר מיקום – לרשום את העיר שמצא"
-    // §786 – רמי: "📍 אדום" + "מצאנו אותך" פתח שורה משלו מעל "עדכון מיקום". עכשיו שורה אחת:
+    // §762 - רמי: "אחרי שזה מאתר מיקום - לרשום את העיר שמצא"
+    // §786 - רמי: "📍 אדום" + "מצאנו אותך" פתח שורה משלו מעל "עדכון מיקום". עכשיו שורה אחת:
     // [סיכה צהובה-כחולה] העיר · עדכון   [רק בעיר | 10 | 25]   ✕ (ביטול). העיר כבר כתובה בהתחלה, לכן "רק בעיר".
-    var segs = S.near.city ? [[0, 'רק בעיר'], [10, '10 ק״מ'], [25, '25 ק״מ']] : [[10, '10 ק״מ'], [25, '25 ק״מ'], [50, '50 ק״מ']];   // §780 – בלי עיר
+    var segs = S.near.city ? [[0, 'רק בעיר'], [10, '10 ק״מ'], [25, '25 ק״מ']] : [[10, '10 ק״מ'], [25, '25 ק״מ'], [50, '50 ק״מ']];   // §780 - בלי עיר
     return '<div class="sf-nr"><span class="sf-found">' + PIN + '<b>' + (S.near.city ? esc(S.near.city) : 'המיקום שלך') + '</b>' +
-      '<button type="button" class="sf-upd" onclick="sfNear(true)">עדכון</button></span>' +   // §782 – המיקום נשמר; כאן מרעננים
+      '<button type="button" class="sf-upd" onclick="sfNear(true)">עדכון</button></span>' +   // §782 - המיקום נשמר; כאן מרעננים
       '<span class="sf-seg">' + segs.map(function (o) {
       return '<button type="button" class="' + (S.radius === o[0] ? 'on' : '') + '" onclick="sfRadius(' + o[0] + ')">' + esc(o[1]) + '</button>';
     }).join('') + '</span><button type="button" class="sf-x" onclick="sfNearOff()" aria-label="ביטול לידי" title="ביטול">✕</button></div>';
   }
   function noText() { return !(typeof _searchQuery !== 'undefined' && _searchQuery); }
   function resultsLabel() {
-    var sc = noText() && window.sfScope ? window.sfScope() : null;   // §662 – בתוך קטגוריה סופרים רק אותה
+    var sc = noText() && window.sfScope ? window.sfScope() : null;   // §662 - בתוך קטגוריה סופרים רק אותה
     var list = (sc ? sc.list : (typeof businesses !== 'undefined' ? businesses : [])).filter(window.sfMatch);
     var q = (typeof _searchQuery !== 'undefined' && _searchQuery) ? _searchQuery : '';
     if (q && typeof window.sfTextMatch === 'function') list = list.filter(function (b) { return window.sfTextMatch(b, q); });
@@ -5220,7 +5220,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inp.addEventListener('focus', function () { focusIn = true; dismissed = false; syncQuick(); });
     inp.addEventListener('blur', function () { setTimeout(function () { focusIn = document.activeElement === inp; syncQuick(); }, 150); });
     inp.addEventListener('input', syncQuick);
-    // לחיצה על קיצור לא "מוציאה" מהתיבה – אחרת השורה הייתה נעלמת באמצע הלחיצה
+    // לחיצה על קיצור לא "מוציאה" מהתיבה - אחרת השורה הייתה נעלמת באמצע הלחיצה
     if (qEl) qEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
   }
   window.sfRender = function () {
@@ -5229,27 +5229,27 @@ document.addEventListener('DOMContentLoaded', () => {
     syncQuick();
     var ob = document.getElementById('sfOpenBtn'), cnt = activeCount();
     if (ob) ob.innerHTML = 'סינון' + (cnt ? ' <span class="n">' + cnt + '</span>' : '');
-    // §710ח – המספר על הזכוכית (מובייל) ועל "סינון" בהדר (דסקטופ)
+    // §710ח - המספר על הזכוכית (מובייל) ועל "סינון" בהדר (דסקטופ)
     var nb = document.getElementById('navSfBadge'); if (nb) { nb.textContent = cnt || ''; nb.style.display = cnt ? '' : 'none'; }
     var nf = document.getElementById('navFilterN'); if (nf) nf.textContent = cnt ? String(cnt) : '';
-    // §761 – קיצורים + "כמה רחוק" בהדר, והפאנל מתחתיו
+    // §761 - קיצורים + "כמה רחוק" בהדר, והפאנל מתחתיו
     var ch = document.getElementById('sfChips'); if (ch) ch.innerHTML = chipsHtml();
-    // §786ב – באייפון השורה לא הופיעה (צילום של רמי). התצוגה כבר לא תלויה ב-:empty (WebKit לא תמיד מעדכן
-    // אותו אחרי innerHTML) – מחלקה מפורשת כשיש תוכן.
+    // §786ב - באייפון השורה לא הופיעה (צילום של רמי). התצוגה כבר לא תלויה ב-:empty (WebKit לא תמיד מעדכן
+    // אותו אחרי innerHTML) - מחלקה מפורשת כשיש תוכן.
     var nr = document.getElementById('sfNear');
     if (nr) { var nrh = ''; try { nrh = nearRowHtml(); } catch (e) { console.warn('sfNear row', e); } nr.innerHTML = nrh; nr.classList.toggle('has', !!nrh); }
     var pn = document.getElementById('sfPanel');
     if (pn) {
       pn.classList.toggle('open', panelOpen);
       if (panelOpen) {
-        // ציור מחדש – בלי לאבד הקלדה שבאמצע בתיבת העיר
+        // ציור מחדש - בלי לאבד הקלדה שבאמצע בתיבת העיר
         var a = document.activeElement, keepC = a && a.id === 'sfCityIn' ? a.value : null;
         pn.innerHTML = panelHtml();
         if (keepC != null) { var ci = document.getElementById('sfCityIn'); if (ci) { ci.value = keepC; ci.focus(); window.sfSuggest(); } }
       } else pn.innerHTML = '';
     }
   };
-  // "הצגת N עסקים" מתעדכן תוך כדי הקלדה בתיבה שבהדר (החיפוש עצמו רץ אחרי 120ms – handleSearch)
+  // "הצגת N עסקים" מתעדכן תוך כדי הקלדה בתיבה שבהדר (החיפוש עצמו רץ אחרי 120ms - handleSearch)
   var labelT = null;
   window.sfLabelSoon = function () {
     clearTimeout(labelT);
@@ -5257,7 +5257,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window.sfSearchClear = function () { if (typeof clearSearch === 'function') clearSearch(); window.sfLabelSoon(); };
   function apply() {
-    dismissed = false;   // §645ה – שינוי סינון מחזיר את השורה
+    dismissed = false;   // §645ה - שינוי סינון מחזיר את השורה
     window.sfRender();
     // סינון פעיל (או חיפוש) → מסך התוצאות; בלי שניהם → דף הבית
     if (typeof runSearch === 'function') runSearch(typeof _searchQuery !== 'undefined' ? (_searchQuery || '') : '');
@@ -5265,7 +5265,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   // §707 — מדידת סינון: type 'search', blockId 'filter', channel = הסינונים הפעילים מופרדים ב-'|'
   // (now · coupon · comes · kosher:yes/no · sat:open/closed · city:<עיר> · region:<אזור>), עד 50 תווים.
-  // כמו בחיפוש – רק המצב שהתייצב (1.5 שנ' אחרי השינוי האחרון; כמה לחיצות מהירות = אירוע אחד),
+  // כמו בחיפוש - רק המצב שהתייצב (1.5 שנ' אחרי השינוי האחרון; כמה לחיצות מהירות = אירוע אחד),
   // לא סינון ריק (ניקוי), ולא אותו צירוף פעמיים ברצף.
   var logT = null, lastLogged = '';
   function filterKeys() {
@@ -5295,17 +5295,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!v || !Y) { box.innerHTML = ''; return; }
     var list = Object.keys(Y.CITY_REGION).filter(function (c) { return c.indexOf(v) !== -1; }).slice(0, 8);
     box.innerHTML = list.length ? list.map(function (c) { return '<button type="button" data-city="' + esc(c) + '" onclick="sfCity(this.dataset.city)">' + esc(c) + ' <small>· ' + esc(Y.CITY_REGION[c]) + '</small></button>'; }).join('')
-      : '<button type="button" disabled><small>לא נמצאה עיר – אפשר לבחור את האזור למעלה</small></button>';
+      : '<button type="button" disabled><small>לא נמצאה עיר - אפשר לבחור את האזור למעלה</small></button>';
   };
   window.sfClear = function () { S.region = []; S.city = ''; S.kosher = ''; S.sat = ''; S.now = false; S.coupon = false; S.comes = false; apply(); };
-  // ניווט מפורש (קטגוריה/דף הבית) / "ביטול" – מנקה בלי לרנדר תוצאות. §761 – גם את "לידי"
-  // §762 – "לידי" לא מתאפס כאן (נשאר לכל הביקור, מסדר את הקטגוריות); מכבים אותו רק בקיצור עצמו / "ביטול" שבשורת המיקום
+  // ניווט מפורש (קטגוריה/דף הבית) / "ביטול" - מנקה בלי לרנדר תוצאות. §761 - גם את "לידי"
+  // §762 - "לידי" לא מתאפס כאן (נשאר לכל הביקור, מסדר את הקטגוריות); מכבים אותו רק בקיצור עצמו / "ביטול" שבשורת המיקום
   window.sfReset = function () { S.region = []; S.city = ''; S.kosher = ''; S.sat = ''; S.now = false; S.coupon = false; S.comes = false; S.cat = ''; nearState = ''; setMap(false); window.sfRender(); };
-  // §762ג – קטגוריה בתוך מצב החיפוש: מצמצמת (לחיצה שנייה / "הכל" – מבטלת). מחוץ לחיפוש – false, והניווט הרגיל ממשיך.
+  // §762ג - קטגוריה בתוך מצב החיפוש: מצמצמת (לחיצה שנייה / "הכל" - מבטלת). מחוץ לחיפוש - false, והניווט הרגיל ממשיך.
   window.sfSearchCat = function (cat, el) {
     if (!searching()) return false;
     var known = cat === 'all' || (window.CATEGORIES || []).some(function (c) { return c.key === cat; });
-    if (!known) return false;   // "העסקים שאהבתי" וסקשנים – ניווט רגיל
+    if (!known) return false;   // "העסקים שאהבתי" וסקשנים - ניווט רגיל
     S.cat = (cat === 'all' || S.cat === cat) ? '' : cat;
     document.querySelectorAll('.cat-item').forEach(function (c) { c.classList.remove('active'); });
     var on = S.cat ? el : document.querySelector('.cat-item');
@@ -5314,13 +5314,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   };
   window.sfCatLabel = function () { return S.cat && typeof catLabel === 'function' ? catLabel(S.cat) : ''; };
-  // §778 – הקטגוריה הנבחרת (לשורת הקטגוריות שמעל המפה), ובחירה ממנה = אותה בחירה כמו בשורה העגולה
+  // §778 - הקטגוריה הנבחרת (לשורת הקטגוריות שמעל המפה), ובחירה ממנה = אותה בחירה כמו בשורה העגולה
   window.sfCatKey = function () { return S.cat; };
   window.sfMapCat = function (cat) {
     var el = cat === 'all' ? document.querySelector('.cat-item') : document.querySelector('.cat-item[onclick*="\'' + cat + '\'"]');
     window.sfSearchCat(cat, el);
   };
-  // §762 – מצב מפה (בתוך מצב החיפוש). הציור עצמו – sfMapRefresh בסקריפט המפה למטה.
+  // §762 - מצב מפה (בתוך מצב החיפוש). הציור עצמו - sfMapRefresh בסקריפט המפה למטה.
   function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); }
   window.sfMapOn = function () { return mapOn; };
   window.sfToggleMap = function () {
@@ -5336,7 +5336,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.sfPlaceState = function () { return { near: S.near, city: S.city, radius: S.radius, region: S.region.slice() }; };
   window.sfComesToClient = function (b) { return comesToClient(b); };
   window.sfNearestCity = function (lat, lng) { return nearestCity(lat, lng); };
-  // §761 – "סינון" פותח/סוגר את הפאנל שבתוך הדף. נכנס גם למצב חיפוש (הקיצורים בהדר), בלי להקפיץ מקלדת.
+  // §761 - "סינון" פותח/סוגר את הפאנל שבתוך הדף. נכנס גם למצב חיפוש (הקיצורים בהדר), בלי להקפיץ מקלדת.
   window.sfOpen = function (focus) {
     if (focus === 'search') { if (window.openNavSearch) window.openNavSearch(); return; }
     var nav = document.querySelector('.top-nav'); if (nav) nav.classList.add('searching');
@@ -5350,27 +5350,27 @@ document.addEventListener('DOMContentLoaded', () => {
   // §785 — "חזור" באנדרואיד (app-links.js) סוגר את פאנל הסינון לפני שיוצא מהדף
   (window.yzBackHooks = window.yzBackHooks || []).push(function () { if (!panelOpen) return false; window.sfClose(); return true; });
 
-  // ── §761 "לידי" – מיקום המכשיר → העיר הקרובה (מחושב במכשיר; שום דבר לא נשלח) ──
+  // ── §761 "לידי" - מיקום המכשיר → העיר הקרובה (מחושב במכשיר; שום דבר לא נשלח) ──
   function nearestCity(lat, lng) {
     var Y = C(); if (!Y || !Y.COORDS) return null;
     var best = null, bd = Infinity;
     Object.keys(Y.COORDS).forEach(function (c) { var d = km([lat, lng], Y.COORDS[c]); if (d < bd) { bd = d; best = c; } });
-    // §781 – ערים גדולות: גם נקודות בשכונות (אחרת בדרום-מזרח ת"א יוצא "אזור")
+    // §781 - ערים גדולות: גם נקודות בשכונות (אחרת בדרום-מזרח ת"א יוצא "אזור")
     var NP = Y.NEAR_POINTS || {};
     Object.keys(NP).forEach(function (c) { NP[c].forEach(function (pt) { var d = km([lat, lng], pt); if (d < bd) { bd = d; best = c; } }); });
     return bd <= 20 ? best : null;
   }
-  // §782 – רמי: "כל פעם שאני לוחץ לידי זה שואל מחדש – שישאל פעם אחת". המיקום האחרון נשמר במכשיר (localStorage hb_loc,
-  //   לא נשלח לשום מקום) ומשמש בלחיצות הבאות ובמפה בלי לשאול שוב. "עדכון מיקום" בשורת לידי – שואל מחדש.
+  // §782 - רמי: "כל פעם שאני לוחץ לידי זה שואל מחדש - שישאל פעם אחת". המיקום האחרון נשמר במכשיר (localStorage hb_loc,
+  //   לא נשלח לשום מקום) ומשמש בלחיצות הבאות ובמפה בלי לשאול שוב. "עדכון מיקום" בשורת לידי - שואל מחדש.
   function loadLoc() { try { var v = JSON.parse(localStorage.getItem('hb_loc') || 'null'); return v && typeof v.lat === 'number' && typeof v.lng === 'number' ? v : null; } catch (e) { return null; } }
   function saveLoc(lat, lng) { try { localStorage.setItem('hb_loc', JSON.stringify({ lat: lat, lng: lng, at: Date.now() })); } catch (e) {} }
   window.sfLoadLoc = loadLoc; window.sfSaveLoc = saveLoc;
-  // ↩️ (18.11, רמי: "לא, אם אני לוחץ לידי שיעבור לרשימה כמו שהיה – זה היה הגיוני") – הניסיון להישאר בדף הבית
+  // ↩️ (18.11, רמי: "לא, אם אני לוחץ לידי שיעבור לרשימה כמו שהיה - זה היה הגיוני") - הניסיון להישאר בדף הבית
   //   ולמיין את הסקשנים לפי קרבה (§782 הראשון) בוטל. נשאר רק "שואל פעם אחת".
   window.sfNear = function (fresh) {
     if (S.near && !fresh) { window.sfNearOff(); return; }
     if (nearState === 'loading') return;
-    // §762ד – רמי: "לחצתי לידי וזה לא הצליח למצוא את המיקום". מדידת הסיבה (search/near, channel fail:<סיבה>:<איפה>),
+    // §762ד - רמי: "לחצתי לידי וזה לא הצליח למצוא את המיקום". מדידת הסיבה (search/near, channel fail:<סיבה>:<איפה>),
     // ניסיון שני מדויק כשהראשון לא הספיק (timeout / unavailable), וכפתור "בחירת עיר" בהודעה.
     var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
     var where = (inApp ? 'app' : 'web') + ':' + (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'ios' : /Android/i.test(navigator.userAgent || '') ? 'android' : 'desktop');
@@ -5388,7 +5388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     var ok = function (p, fromStore) {
       if (done) return; done = true; clearTimeout(guard);
       var c = nearestCity(p.coords.latitude, p.coords.longitude);
-      // §780 – רמי: "שלידי יעבוד בכל זאת". המיקום התקבל אבל אין עיר מוכרת עד 20 ק"מ (היה fail:nocity) →
+      // §780 - רמי: "שלידי יעבוד בכל זאת". המיקום התקבל אבל אין עיר מוכרת עד 20 ק"מ (היה fail:nocity) →
       // לידי לפי הנקודה עצמה, בלי שם עיר; "רק בעיר" לא זמין, והרדיוס לפחות 25 ק"מ.
       nearState = '';
       S.near = { city: c || '', lat: p.coords.latitude, lng: p.coords.longitude };
@@ -5407,7 +5407,7 @@ document.addEventListener('DOMContentLoaded', () => {
       done = true; clearTimeout(guard);
       fail(code === 1 ? denyMsg : failMsg, code === 1 ? 'denied' : code === 2 ? 'unavailable' : code === 3 ? 'timeout' : 'err');
     };
-    var saved = !fresh && loadLoc();   // §782 – כבר נתן מיקום פעם → בלי לשאול שוב
+    var saved = !fresh && loadLoc();   // §782 - כבר נתן מיקום פעם → בלי לשאול שוב
     if (saved) { ok({ coords: { latitude: saved.lat, longitude: saved.lng } }, true); return; }
     navigator.geolocation.getCurrentPosition(ok, bad, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
   };
@@ -5419,7 +5419,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window.sfNearMsgOff = function () { nearState = ''; window.sfRender(); };
   window.sfRadius = function (r) { S.radius = r; saveNear(); apply(); };
-  // §761 – עיר בתוך הטקסט: שם מלא ("פיצה רחובות") או התחלה של המילה האחרונה, 3 אותיות ומעלה ("פיצה רחו")
+  // §761 - עיר בתוך הטקסט: שם מלא ("פיצה רחובות") או התחלה של המילה האחרונה, 3 אותיות ומעלה ("פיצה רחו")
   window.sfCityInText = function (t) {
     var Y = C(); if (!Y || typeof normalizeSearchText !== 'function') return null;
     var n = normalizeSearchText(t); if (n.length < 2) return null;
@@ -5447,16 +5447,16 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
-// ══ §762 — מפת העסקים (מתוך החיפוש בלבד – רמי: "החיפוש וכל הלפי מיקום רק דרך פה") ═══════════════════
+// ══ §762 — מפת העסקים (מתוך החיפוש בלבד - רמי: "החיפוש וכל הלפי מיקום רק דרך פה") ═══════════════════
 // • נקודה = סניף אמיתי: biz-geo.json (כתובת כל סניף → lat/lng, Google Geocoding, 10.11). כתובת שהשתנתה / עסק חדש
-//   שעוד לא הומר → מרכז העיר, מסומן "משוער" (לא ממירים מהדפדפן של האוהד – תקרת 330 ביום משותפת לכולם).
-// • מי מקבל נקודה: חנות (isPhysical) ובעל מקצוע שסימן atMine ("מגיעים אליו"). מי שרק מגיע ללקוח (toClient) – בלי נקודה,
-//   ברצועה "בעלי מקצוע שמגיעים ל<אזור>" מתחת למפה, לפי האזור שבמרכז המפה. אונליין בלבד – לא במפה.
+//   שעוד לא הומר → מרכז העיר, מסומן "משוער" (לא ממירים מהדפדפן של האוהד - תקרת 330 ביום משותפת לכולם).
+// • מי מקבל נקודה: חנות (isPhysical) ובעל מקצוע שסימן atMine ("מגיעים אליו"). מי שרק מגיע ללקוח (toClient) - בלי נקודה,
+//   ברצועה "בעלי מקצוע שמגיעים ל<אזור>" מתחת למפה, לפי האזור שבמרכז המפה. אונליין בלבד - לא במפה.
 // • Google Maps נטען רק בלחיצה הראשונה על "מפה", ונוצר פעם אחת לטעינת דף (= טעינת מפה אחת לחיוב; תקרה 330 ביום).
 // • הסיכה: הצהוב שלנו עם ה-Z (מתוך yellowzone-mark-square.png, משורטט כ-SVG).
 (function () {
   var map = null, markers = [], meMarker = null, loadP = null, geo = null, geoP = null, selId = null, lastFitKey = null, lastPlaceKey = null, rT = null, prosKey = '';
-  // §778 – המפה נפתחת על המיקום של המשתמש (נקודה כחולה; רק למרכוז ולמרחק – לא מסנן כמו "לידי"), ובלי מיקום – על תל אביב
+  // §778 - המפה נפתחת על המיקום של המשתמש (נקודה כחולה; רק למרכוז ולמרחק - לא מסנן כמו "לידי"), ובלי מיקום - על תל אביב
   var meLoc = null, meAsked = false, TLV = { lat: 32.0809, lng: 34.7806 };
   var cluster = null, clusterP = null;   // קיבוץ סיכות קרובות לעיגול עם מספר (MarkerClusterer של גוגל); נכשל → סיכות רגילות
   var esc = function (x) { return window.sfEsc ? window.sfEsc(x) : String(x == null ? '' : x); };
@@ -5464,7 +5464,7 @@ document.addEventListener('DOMContentLoaded', () => {
     '<path d="M429 242H918L831 328 389 327Z" fill="#FFD400"/>' +
     '<path d="M348 415H757L421 749 638 751 622 837H183L548 500H308Z" fill="#fff"/>';
   function pinUrl(sel) {
-    // §778 – נבחרת: מסגרת לבנה (רמי: "במקום אדום"), עם קו כחול דק מבחוץ כדי שהלבן ייראה על רקע המפה הבהיר
+    // §778 - נבחרת: מסגרת לבנה (רמי: "במקום אדום"), עם קו כחול דק מבחוץ כדי שהלבן ייראה על רקע המפה הבהיר
     var P = 'M20 48C20 48 37 31 37 19A17 17 0 0 0 3 19C3 31 20 48 20 48Z';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="' + (sel ? '-1.5 -1.5 43 53' : '0 0 40 50') + '">' +
       (sel ? '<path d="' + P + '" fill="none" stroke="#0A2A66" stroke-width="6.5" stroke-linejoin="round"/>' : '') +
@@ -5520,12 +5520,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (geoP) return geoP;
     geoP = fetch('biz-geo.json?v=762').then(function (r) { return r.json(); })
       .then(function (j) { geo = j || {}; return geo; })
-      .catch(function () { geoP = null; geo = {}; return geo; });   // בלי הקובץ – כולם במרכז העיר (משוער)
+      .catch(function () { geoP = null; geo = {}; return geo; });   // בלי הקובץ - כולם במרכז העיר (משוער)
     return geoP;
   }
   function placed(b) { return !!(b.isPhysical || (b.serviceModes || []).indexOf('atMine') !== -1); }
   function pointsOf(b) {
-    // §762ב – קודם branchGeo מהעסק עצמו (מתעדכן אוטומטית בוורקר), אחר כך biz-geo.json, ובסוף מרכז העיר
+    // §762ב - קודם branchGeo מהעסק עצמו (מתעדכן אוטומטית בוורקר), אחר כך biz-geo.json, ובסוף מרכז העיר
     var Y = window.YZ_CITIES, g = (b.branchGeo && b.branchGeo.length) ? b.branchGeo : ((geo && geo[b.id]) || []);
     return (b.branches || []).filter(function (br) { return br && (br.city || br.address); }).map(function (br) {
       var a = String(br.address || '').trim(), c = String(br.city || '').trim();
@@ -5563,7 +5563,7 @@ document.addEventListener('DOMContentLoaded', () => {
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '') +
       '<div class="b"><div class="n">' + esc(o.b.name) + '</div>' +
       '<div class="m">' + esc([o.p.addr, o.p.city].filter(Boolean).join(', ')) + (d != null ? ' · <b>' + (d < 1 ? Math.round(d * 1000) + ' מ׳' : d.toFixed(1) + ' ק״מ') + '</b>' : '') + (n > 1 ? ' · ' + n + ' סניפים' : '') + '</div>' +
-      (o.p.ap ? '<div class="ap">המיקום משוער – ' + (o.p.ap === 'city' ? 'לפי העיר' : 'לפי הרחוב') + '</div>' : '') +
+      (o.p.ap ? '<div class="ap">המיקום משוער - ' + (o.p.ap === 'city' ? 'לפי העיר' : 'לפי הרחוב') + '</div>' : '') +
       (o.b.discount ? '<span class="d">' + esc(o.b.discount) + '</span>' : '') + '</div>';
     card.onclick = function () { if (typeof openBiz === 'function') openBiz(o.b.id); };
     card.classList.add('show');
@@ -5573,10 +5573,10 @@ document.addEventListener('DOMContentLoaded', () => {
     var st = window.sfPlaceState ? window.sfPlaceState() : {};
     return st.near ? { lat: st.near.lat, lng: st.near.lng } : meLoc;
   }
-  // §778 – בפתיחת המפה: מבקשים מיקום (פעם אחת לביקור). באפליקציה ישנה בלי הרשאת מיקום (sfGeoOk) – לא מבקשים.
+  // §778 - בפתיחת המפה: מבקשים מיקום (פעם אחת לביקור). באפליקציה ישנה בלי הרשאת מיקום (sfGeoOk) - לא מבקשים.
   function askMe() {
     if (meAsked || meLoc) return; meAsked = true;
-    var sv = window.sfLoadLoc && window.sfLoadLoc();   // §782 – מיקום שכבר ניתן – בלי לשאול שוב
+    var sv = window.sfLoadLoc && window.sfLoadLoc();   // §782 - מיקום שכבר ניתן - בלי לשאול שוב
     if (sv) { meLoc = { lat: sv.lat, lng: sv.lng }; var st0 = window.sfPlaceState ? window.sfPlaceState() : {};
       if (map && !st0.near && !st0.city && !(st0.region || []).length) { map.setCenter(meLoc); map.setZoom(13); } drawMe(); return; }
     if (!navigator.geolocation || (window.sfGeoOk && !window.sfGeoOk())) return;
@@ -5597,7 +5597,7 @@ document.addEventListener('DOMContentLoaded', () => {
     meMarker = new google.maps.Marker({ map: map, position: me, clickable: false, zIndex: 2000,
       icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#2F80ED', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 } });
   }
-  // §778 – שורת קטגוריות מעל המפה: בחירה מצמצמת את הסיכות (S.cat, כמו §762ג), לחיצה שנייה / "הכל" מבטלת
+  // §778 - שורת קטגוריות מעל המפה: בחירה מצמצמת את הסיכות (S.cat, כמו §762ג), לחיצה שנייה / "הכל" מבטלת
   function renderCats() {
     var box = el('sfMapCats'); if (!box) return;
     var cur = window.sfCatKey ? window.sfCatKey() : '';
@@ -5609,10 +5609,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function fit(pins, placeOnly) {
     var st = window.sfPlaceState ? window.sfPlaceState() : {};
     if (st.near) { map.setCenter({ lat: st.near.lat, lng: st.near.lng }); map.setZoom(st.radius === 0 ? 13 : st.radius === 10 ? 12 : st.radius >= 50 ? 10 : 11); return; }
-    // §778 – בלי עיר/אזור: על המיקום שלך, ואם אין – תל אביב (לא כל הארץ)
+    // §778 - בלי עיר/אזור: על המיקום שלך, ואם אין - תל אביב (לא כל הארץ)
     if (!st.city && !(st.region || []).length) {
       if (!placeOnly) { map.setCenter(meLoc || TLV); map.setZoom(13); return; }
-      // שינוי טקסט/קטגוריה: לא מזיזים את המפה – אלא אם אין אף סיכה בתצוגה
+      // שינוי טקסט/קטגוריה: לא מזיזים את המפה - אלא אם אין אף סיכה בתצוגה
       var b = map.getBounds();
       if (!pins.length || (b && pins.some(function (o) { return b.contains({ lat: o.p.lat, lng: o.p.lng }); }))) return;
     }
@@ -5625,7 +5625,7 @@ document.addEventListener('DOMContentLoaded', () => {
     map.fitBounds(bnd, 48);
     google.maps.event.addListenerOnce(map, 'idle', function () { if (map.getZoom() > 15) map.setZoom(15); });
   }
-  // בעלי מקצוע שמגיעים אליך – לפי האזור שבמרכז המפה (מתעדכן בגרירה)
+  // בעלי מקצוע שמגיעים אליך - לפי האזור שבמרכז המפה (מתעדכן בגרירה)
   function renderPros() {
     var box = el('sfMapPros'); if (!box || !map) return;
     var c = map.getCenter(), city = c && window.sfNearestCity ? window.sfNearestCity(c.lat(), c.lng()) : null;
@@ -5637,7 +5637,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (key === prosKey) return;
     prosKey = key;
     box.innerHTML = '<h3>בעלי מקצוע שמגיעים ל' + esc(region) + ' (' + local.length + ')</h3>' +
-      '<p>אין להם חנות – הם מגיעים אליך, ולכן הם לא נקודה במפה. הרשימה מתחלפת לפי האזור שרואים במפה.</p>' +
+      '<p>אין להם חנות - הם מגיעים אליך, ולכן הם לא נקודה במפה. הרשימה מתחלפת לפי האזור שרואים במפה.</p>' +
       (local.length ? '<div class="row">' + local.slice(0, 20).map(function (b) { return buildCard(b, false, true, false); }).join('') + '</div>' : '<p>אין כרגע בעלי מקצוע שמגיעים לאזור הזה.</p>');
   }
   function draw(forceFit) {
@@ -5677,7 +5677,7 @@ document.addEventListener('DOMContentLoaded', () => {
       var st = window.sfPlaceState ? window.sfPlaceState() : {};
       drawMe();
       renderCats();
-      // §778 – שינוי מקום (לידי / עיר / אזור) או פתיחה → מרכוז מלא; שינוי טקסט / קטגוריה → המפה נשארת במקום
+      // §778 - שינוי מקום (לידי / עיר / אזור) או פתיחה → מרכוז מלא; שינוי טקסט / קטגוריה → המפה נשארת במקום
       var placeKey = JSON.stringify(st);
       var q = (typeof _searchQuery !== 'undefined' && _searchQuery) || '';
       var fitKey = placeKey + '|' + q + '|' + pins.length;
@@ -5700,7 +5700,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (function () {
   var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var TITLE = { store: 'מימוש בחנות', pro: 'מימוש במעמד המכירה / השירות', online: 'מימוש באתר' };
-  var OPEN_STEP = 'לוחצים <b>"לקבלת ההטבה"</b> – נפתחת תעודת החבר, ומתחתיה פס כחול עם שם העסק ושעון חי.';
+  var OPEN_STEP = 'לוחצים <b>"לקבלת ההטבה"</b> - נפתחת תעודת החבר, ומתחתיה פס כחול עם שם העסק ושעון חי.';
   var timer = null;
   function tick() {
     var n = new Date();
@@ -5717,9 +5717,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return r;
   }
   function stepsFor(rt, onlineOnly, hasSite) {
-    if (rt === 'store') return [OPEN_STEP, 'מציגים בקופה <b>את המסך עצמו</b> – לא צילום מסך.'];
-    if (rt === 'pro') return [OPEN_STEP, 'בפגישה – מציגים את המסך עצמו.',
-      'בטלפון או בוואטסאפ – שולחים בוואטסאפ <b>צילום מסך</b> כשבעל העסק מבקש – רואים בו את התעודה ואת הפס הכחול.'];
+    if (rt === 'store') return [OPEN_STEP, 'מציגים בקופה <b>את המסך עצמו</b> - לא צילום מסך.'];
+    if (rt === 'pro') return [OPEN_STEP, 'בפגישה - מציגים את המסך עצמו.',
+      'בטלפון או בוואטסאפ - שולחים בוואטסאפ <b>צילום מסך</b> כשבעל העסק מבקש - רואים בו את התעודה ואת הפס הכחול.'];
     return [
       'לוחצים <b>"' + (onlineOnly ? 'לקבלת קוד הקופון' : 'לקבלת ההטבה') + '"</b> ומעתיקים את קוד הקופון.',
       hasSite ? 'לוחצים <b>"לרכישה באתר"</b> ומדביקים את הקוד בהזמנה.' : 'מדביקים את הקוד בהזמנה באתר של העסק.'
@@ -5734,12 +5734,12 @@ document.addEventListener('DOMContentLoaded', () => {
     var h = '<div class="howto-grab"></div><div class="howto-who">' + esc(biz.name) + ' · ' + esc(u.text) + '</div><h2>איך מממשים</h2>';
     routes.forEach(function (rt) {
       h += '<div class="howto-route"><div class="howto-route-h">' + TITLE[rt] + '</div>' +
-        // §608 (רמי): בלי מספור – כמו המדריך מתפריט הצד
+        // §608 (רמי): בלי מספור - כמו המדריך מתפריט הצד
         stepsFor(rt, onlineOnly, !!u.site).map(function (s) {
           return '<p class="howto-line">' + s + '</p>';
         }).join('') + '</div>';
     });
-    // §606 (רמי, 25.10): לאוהד בלי "מה בודקים" ובלי הפס הכחול לדוגמה – זה חלק של בעל העסק
+    // §606 (רמי, 25.10): לאוהד בלי "מה בודקים" ובלי הפס הכחול לדוגמה - זה חלק של בעל העסק
     // (biz-guides.js / redemption-guide.html), לא של מי שמממש.
     show(h);
   };
@@ -5756,17 +5756,17 @@ document.addEventListener('DOMContentLoaded', () => {
   // how-to-redeem.html לדף הבית נפלה ל"מתחברים…" (error.html של האפליקציה). כאן אין ניווט בכלל.
   // מ-profile/terms מגיעים ב-home.html?howto=1. אותו נוסח כמו how-to-redeem.html (לכתובת במיילים).
   window.sOpenHowtoGeneral = function () {
-    // §607 (רמי): בלי מספור ובלי נקודות – "סתם נראה מבולגן"
+    // §607 (רמי): בלי מספור ובלי נקודות - "סתם נראה מבולגן"
     var h = '<div class="howto-grab"></div><div class="howto-who">מדריך קצר</div><h2>איך מממשים הטבה</h2>' +
-      '<p class="howto-p">נכנסים לכרטיס העסק ולוחצים <b>"לקבלת ההטבה"</b> – נפתחת תעודת החבר, ומתחתיה פס כחול עם שם העסק ושעון חי. בהטבה באתר בלבד הכפתור נקרא <b>"לקבלת קוד הקופון"</b>.</p>' +
-      '<p class="howto-p">ואז – לפי מה שכתוב בכרטיס:</p>' +
+      '<p class="howto-p">נכנסים לכרטיס העסק ולוחצים <b>"לקבלת ההטבה"</b> - נפתחת תעודת החבר, ומתחתיה פס כחול עם שם העסק ושעון חי. בהטבה באתר בלבד הכפתור נקרא <b>"לקבלת קוד הקופון"</b>.</p>' +
+      '<p class="howto-p">ואז - לפי מה שכתוב בכרטיס:</p>' +
       ['store', 'pro', 'online'].map(function (rt) {
         var s = stepsFor(rt, false, true).slice(1);
         if (rt === 'online') s = ['מעתיקים את קוד הקופון.', 'לוחצים <b>"לרכישה באתר"</b> ומדביקים את הקוד בהזמנה.'];
         return '<div class="howto-route"><div class="howto-route-h">' + TITLE[rt] + '</div>' +
           s.map(function (x) { return '<p class="howto-line">' + x + '</p>'; }).join('') + '</div>';
       }).join('') +
-      '<div class="howto-tip">💡 בכל כרטיס עסק, מתחת לכפתור ההטבה, יש <b>"איך מממשים?"</b> – ההסבר של אותה הטבה בלבד.</div>' +
+      '<div class="howto-tip">💡 בכל כרטיס עסק, מתחת לכפתור ההטבה, יש <b>"איך מממשים?"</b> - ההסבר של אותה הטבה בלבד.</div>' +
       '<div class="howto-biz"><b>יש לכם עסק?</b> המדריך שלכם ב"האזור שלי" ← "העסק שלי".</div>';
     show(h);
   };
@@ -5790,7 +5790,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('popstate', window.sCloseHowto);
 
   // ── §643 — "בעיה עם הקוד? פנו אלינו" ─────────────────────────────────────────────────────
-  // גיליון בתוך הכרטיס (לא מעבר לדף "הודעות" – באייפון "חזרה" מדף חדש נופלת ל"מתחברים…", §606).
+  // גיליון בתוך הכרטיס (לא מעבר לדף "הודעות" - באייפון "חזרה" מדף חדש נופלת ל"מתחברים…", §606).
   // השליחה: window._couponHelpSend (במודול) → שיחה ב-conversations עם bizId של העסק.
   var REASONS = ['הקוד לא עובד באתר', 'כתוב שהקוד פג תוקף', 'ההנחה לא חושבה נכון', 'אחר'];
   var chReason = '';
@@ -5803,7 +5803,7 @@ document.addEventListener('DOMContentLoaded', () => {
       '<h2>בעיה עם קוד הקופון</h2>' +
       '<p class="howto-p">הפנייה מגיעה ישירות לצוות Yellow Zone. נחזור אליכם ב"האזור שלי" ← "הודעות".</p>' +
       '<div class="ch-chips" id="chChips">' + REASONS.map(function (r) { return '<button type="button" class="ch-chip" onclick="sPickCouponReason(this)">' + esc(r) + '</button>'; }).join('') + '</div>' +
-      '<textarea class="ch-ta" id="chText" maxlength="1500" placeholder="ספרו לנו מה קרה – למשל: הכנסתי את הקוד בעגלה וכתוב שהוא לא קיים"></textarea>' +
+      '<textarea class="ch-ta" id="chText" maxlength="1500" placeholder="ספרו לנו מה קרה - למשל: הכנסתי את הקוד בעגלה וכתוב שהוא לא קיים"></textarea>' +
       '<div class="ch-ctx">יצורפו אוטומטית: העסק "' + esc(biz.name) + '"' + (u.code ? ', הקוד ' + esc(u.code) : '') + ' ופרטי החבר שלך</div>' +
       '<div class="ch-err" id="chErr"></div>' +
       '<button type="button" class="ch-send" id="chSend" onclick="sSendCouponHelp(' + i + ')">שליחת הפנייה</button>';
@@ -5821,7 +5821,7 @@ document.addEventListener('DOMContentLoaded', () => {
     var err = document.getElementById('chErr'), btn = document.getElementById('chSend');
     err.style.display = 'none';
     if (!chReason && !text) { err.textContent = 'בחרו סיבה או כתבו לנו מה קרה'; err.style.display = 'block'; return; }
-    if (typeof window._couponHelpSend !== 'function') { err.textContent = 'רגע, האפליקציה עוד נטענת – נסו שוב בעוד שנייה'; err.style.display = 'block'; return; }
+    if (typeof window._couponHelpSend !== 'function') { err.textContent = 'רגע, האפליקציה עוד נטענת - נסו שוב בעוד שנייה'; err.style.display = 'block'; return; }
     btn.disabled = true; btn.textContent = 'שולח…';
     try {
       await window._couponHelpSend({ bizId: u.bizId, bizName: biz.name, code: u.code, reason: chReason, text: text });
@@ -5830,7 +5830,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '<button class="howto-close" type="button" onclick="sCloseHowto()">חזרה לכרטיס</button>';
     } catch (e) {
       console.error('coupon help failed:', e && (e.code || e.message));
-      // הטקסט נשאר בתיבה – לא מאבדים מה שנכתב
+      // הטקסט נשאר בתיבה - לא מאבדים מה שנכתב
       err.textContent = 'לא הצלחנו לשלוח. בדקו את החיבור ונסו שוב.'; err.style.display = 'block';
       btn.disabled = false; btn.textContent = 'שליחת הפנייה';
     }
@@ -5849,7 +5849,7 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
     <div class="sheet-content">
       <div class="sheet-name"  id="sheetName"></div>
-      <div class="sheet-how-line" id="sheetHowLine"></div>   <!-- §710 – ליד השם: כל הדרכים -->
+      <div class="sheet-how-line" id="sheetHowLine"></div>   <!-- §710 - ליד השם: כל הדרכים -->
       <div class="sheet-meta"  id="sheetMeta"></div>
       <div class="sheet-desc"  id="sheetDesc"></div>
       <div id="sheetBenefitWrap" style="display:none">
@@ -5860,8 +5860,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="sheet-benefit-secondary-list" id="sheetBenefitSecondary"></div>
       </div>
       <div id="sheetCouponArea"></div>
-      <div id="sheetShopSection"></div>   <!-- §796ה – "מה יש באתר": רק לעסק שסומן "מאושר לעלות" ב-admin-shops -->
-      <div id="sheetHowSection"></div>   <!-- §710 – "איך מקבלים את השירות", מתחת למימוש -->
+      <div id="sheetShopSection"></div>   <!-- §796ה - "מה יש באתר": רק לעסק שסומן "מאושר לעלות" ב-admin-shops -->
+      <div id="sheetHowSection"></div>   <!-- §710 - "איך מקבלים את השירות", מתחת למימוש -->
       <div id="sheetGallerySection" style="display:none">
         <div class="sheet-section-label">גלריה</div>
         <div class="sheet-gallery-wrap">
@@ -5978,7 +5978,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="sheet-handle"></div>
     <button class="sheet-close" onclick="closeContactSheet()">✕</button>
     <div class="contact-sheet-title">📞 יצירת קשר</div>
-    <div class="contact-sheet-sub">נשמח לעזור – הצוות שלנו כאן בשבילכם</div>
+    <div class="contact-sheet-sub">נשמח לעזור - הצוות שלנו כאן בשבילכם</div>
     <div class="contact-options" id="contactOptionsFan" style="display:none">
       <div class="contact-option" onclick="window.location.href='mailto:yellowzonemta@gmail.com'">
         <span class="contact-option-icon">✉️</span>
@@ -6079,7 +6079,7 @@ function computeDiscountTypesLive(bizTypes, hasCode, redeemMode) {
 }
 
 // ══ §517ב — הרשימה מההעתק הציבורי (bizPublic), והקודים בנפרד (bizCodes, חברים בלבד) ══════════
-// מסמך העסק המלא (businesses) כולל טלפון/מייל של הבעלים, מנוי, אימות וקודי קופון – והיה קריא לכל אחד.
+// מסמך העסק המלא (businesses) כולל טלפון/מייל של הבעלים, מנוי, אימות וקודי קופון - והיה קריא לכל אחד.
 // ההעתק נבנה בוורקר (worker/src/bizpublic.js) מרשימת-היתר של שדות; במקום הקוד יש בו hasCode.
 // שני המאזינים (למטה) שומרים את מה שקיבלו, וכל אחד מהם מצייר מחדש דרך הפונקציה הזאת.
 let _hbPubSnap = null;
@@ -6137,7 +6137,7 @@ function _hbRenderBusinesses() {
       likesOverride:      b.likesOverride ?? null,
       likesOverrideUntil: b.likesOverrideUntil || null,
       online:       bizTypes.includes('online'),
-      // §710 – רק לנותן שירות שנענה (בהרשמה / בדשבורד / במסך המעבר). servicePlace – מיקום השורה שהמנהל קבע ('' = אוטומטי)
+      // §710 - רק לנותן שירות שנענה (בהרשמה / בדשבורד / במסך המעבר). servicePlace - מיקום השורה שהמנהל קבע ('' = אוטומטי)
       serviceModes: bizTypes.includes('pro') && Array.isArray(b.serviceModes) ? b.serviceModes : [],
       servicePlace: b.servicePlace || '',
       serviceHide:  Array.isArray(b.serviceHide) ? b.serviceHide : [],   // §715
@@ -6161,7 +6161,7 @@ function _hbRenderBusinesses() {
       coverPhotoBg: b.coverPhotoBg || '',
       photos:       b.photos || [],
       branches:     b.branches || [],
-      branchGeo:    Array.isArray(b.branchGeo) ? b.branchGeo : [],   // §762ב – נקודה לכל סניף (הוורקר, bizgeo.js)
+      branchGeo:    Array.isArray(b.branchGeo) ? b.branchGeo : [],   // §762ב - נקודה לכל סניף (הוורקר, bizgeo.js)
       hours:        b.hours || '',
       hoursMode:    b.hoursMode || '',
       hoursDays:    b.hoursDays || null,
@@ -6181,7 +6181,7 @@ function _hbRenderBusinesses() {
 }
 // §649 — 💸 טעינה חד-פעמית, לא onSnapshot. כל פתיחת כרטיס (clicks+1) וכל לב (likedBy) של **כל** משתמש
 // כותבים ל-bizPublic, ומאזין חי שלח כל כתיבה כזו לכל מכשיר פתוח = קריאה לכל לחיצה × כל מי שפתוח.
-// ביום ההשקה (26.10) זה היה 400–480 אלף קריאות בשעה. המונים ממילא לא זזו על המסך (§641 – רק הלב),
+// ביום ההשקה (26.10) זה היה 400-480 אלף קריאות בשעה. המונים ממילא לא זזו על המסך (§641 - רק הלב),
 // והלב של המשתמש עצמו מתעדכן מקומית (toggleLike). עסק חדש / עריכה מגיעים בחזרה לאפליקציה אחרי
 // 10+ דקות ברקע, או בפתיחה הבאה. כשל רשת = ניסיון חוזר (onSnapshot עשה את זה לבד).
 const _hbPubQuery = query(collection(db, 'bizPublic'), where('status', '==', 'approved'));
@@ -6190,7 +6190,7 @@ function _hbLoadPub() {
   if (_hbPubLoading) return;
   _hbPubLoading = true;
   getDocs(_hbPubQuery).then(snap => {
-    // בלי רשת getDocs עלול לחזור מהמטמון (גם ריק) – מציירים מה שיש, אבל זה לא נחשב טעינה
+    // בלי רשת getDocs עלול לחזור מהמטמון (גם ריק) - מציירים מה שיש, אבל זה לא נחשב טעינה
     if (snap.metadata.fromCache) throw Object.assign(new Error('bizPublic from cache'), { snap });
     _hbPubLoading = false; _hbPubRetry = 0; _hbPubLoadedAt = Date.now();
     _hbPubSnap = snap;
@@ -6291,7 +6291,7 @@ await new Promise(resolve => {
   setTimeout(() => {
     if (opened) return;
     if (!localStorage.getItem('hb_memberId')) { location.href = 'welcome.html'; return; }
-    console.warn('auth gate timed out – ממשיך עם hb_memberId שמור');
+    console.warn('auth gate timed out - ממשיך עם hb_memberId שמור');
     openGate();
   }, HB_AUTH_GATE_MS);
   const unsub = onAuthStateChanged(auth, async user => {
@@ -6397,7 +6397,7 @@ const hbApiFetch = (path, opts) => {
         // ⚠️ מי ביטל: הדד-ליין שלנו מקדם, ביטול של הקורא עוצר. ר' §402.
         if (outer && outer.aborted) throw err;
         if (last) throw err;
-        console.warn('§374 – ' + HB_API_HOSTS[i] + ' unreachable, trying ' + HB_API_HOSTS[i + 1]);
+        console.warn('§374 - ' + HB_API_HOSTS[i] + ' unreachable, trying ' + HB_API_HOSTS[i + 1]);
         return tryHost(i + 1);
       }
     );
@@ -6493,12 +6493,12 @@ const hbApiFetch = (path, opts) => {
 //
 // ── §521 — ספירת כניסות (visitDays + lastVisitDay) ──────────────────────────────────────
 // עד כאן הייתה רק "כניסה אחרונה", ולכן "נכנס פעם אחת ולא חזר" לא היה ניתן לדעת. עכשיו: יום שבו
-// נכנס = כניסה אחת (כמה טעינות באותו יום, או כמה מכשירים – אחת). החוק (visitCountOk) מוודא +1 ויום חדש.
-// 🔑 **הכתיבה עברה לתוך קריאת הברכה ולא נשארה כאן ברמת-המודול** – כי ההחלטה תלויה במה שהיה על
+// נכנס = כניסה אחת (כמה טעינות באותו יום, או כמה מכשירים - אחת). החוק (visitCountOk) מוודא +1 ויום חדש.
+// 🔑 **הכתיבה עברה לתוך קריאת הברכה ולא נשארה כאן ברמת-המודול** - כי ההחלטה תלויה במה שהיה על
 // הרשומה לפני הכניסה הזאת: בפעם הראשונה, lastSeenAt מיום קודם = "נכנס כבר לפני שהתחלנו לספור" → 2,
 // כדי שוותיק לא ייספר "נכנס פעם אחת". אם lastSeenAt של **הטעינה הזאת** היה נכתב קודם, הקריאה הייתה
-// רואה "היום" ומחליטה 1 – מרוץ שאי-אפשר לראות.
-// בלי רשומה (קריאה נכשלה / אורח) – רק lastSeenAt, כמו קודם; הספירה תשלים בכניסה הבאה.
+// רואה "היום" ומחליטה 1 - מרוץ שאי-אפשר לראות.
+// בלי רשומה (קריאה נכשלה / אורח) - רק lastSeenAt, כמו קודם; הספירה תשלים בכניסה הבאה.
 // 'en-CA' נותן YYYY-MM-DD; שעון ישראל, כדי שחצות יחתוך יום כמו שהאוהד חווה אותו.
 function hbIsraelDay(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); }
 function hbMarkSeen(data) {
@@ -6517,7 +6517,7 @@ function hbMarkSeen(data) {
     }
   }
   updateDoc(doc(db, 'members', uid), upd).catch(() => {
-    // מכשיר אחר כבר ספר את היום (החוק דוחה) – lastSeenAt עדיין חשוב, אז בלי הספירה.
+    // מכשיר אחר כבר ספר את היום (החוק דוחה) - lastSeenAt עדיין חשוב, אז בלי הספירה.
     if (upd.visitDays) updateDoc(doc(db, 'members', uid), { lastSeenAt: serverTimestamp() }).catch(() => {});
   });
 }
@@ -6535,13 +6535,13 @@ window._likeFirestoreToggle = async function(id, memberId, liked) {
 // שביניהן יכולה לזרוק ולהשאיר את התור תקוע — וזו בדיוק תקלה שאינה משאירה שום עקבה.
 window._likeDrainQueue && window._likeDrainQueue();
 
-// §643 — "בעיה עם הקוד? פנו אלינו": שיחה חדשה ב-conversations (אותו מבנה כמו conversations.js – החוקים
+// §643 — "בעיה עם הקוד? פנו אלינו": שיחה חדשה ב-conversations (אותו מבנה כמו conversations.js - החוקים
 // מתירים source 'app' ו-bizId). bizId = העסק שעליו התלונה, כדי שתופיע גם בשיפוט המהיר של העסק
 // (bizInquiries). הבעלים לא רואה אותה: קריאה רק לפי memberId (isConvOwner).
 window._couponHelpSend = async function({ bizId, bizName, code, reason, text }) {
   const memberId = localStorage.getItem('hb_memberId') || '';
   if (!memberId || /^demo_/.test(memberId)) throw new Error('not-member');
-  const subject = ('בעיה עם קוד הקופון – ' + (bizName || '')).slice(0, 80);
+  const subject = ('בעיה עם קוד הקופון - ' + (bizName || '')).slice(0, 80);
   const body = [reason ? 'סיבה: ' + reason : '', code ? 'הקוד: ' + code : '', text || ''].filter(Boolean).join('\n').slice(0, 2000);
   const ref = doc(collection(db, 'conversations'));
   const b = writeBatch(db);
@@ -6846,7 +6846,7 @@ window.enablePushNotifications = async function() {
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-      alert('לא ניתנה הרשאה להתראות – אפשר לשנות את זה בהגדרות הדפדפן בכל שלב.');
+      alert('לא ניתנה הרשאה להתראות - אפשר לשנות את זה בהגדרות הדפדפן בכל שלב.');
       return;
     }
     const reg = await navigator.serviceWorker.ready;
@@ -6871,16 +6871,16 @@ window.enablePushNotifications = async function() {
 // דיווח על אדמין שגם בעל עסק לא ראה "דשבורד ניהול" בהמבורגר (2026-07-21) — לוג אבחון זמני, ר' PROJECT_CONTEXT.md.
 // ══ §672 — "צריך לתקן" בראש דף הבית לבעל עסק מחובר ════════════════════════════════════════════
 // רמי (29.10): "צריך לתקן… קופץ לו באפליקציה". בעל עסק שכבר מאושר כחבר (נריה, N.r.g gas) נכנס ישר
-// לדף הבית – מסך "העסק שלך אצלנו" (§664/§666) שבמסך הכניסה לא מגיע אליו. כאן: מה חסר (מה שרמי סימן
+// לדף הבית - מסך "העסק שלך אצלנו" (§664/§666) שבמסך הכניסה לא מגיע אליו. כאן: מה חסר (מה שרמי סימן
 // ב"סיכום ושליחה", §671) + "לתיקון" ← "העסק שלי" ב"האזור שלי", שם הדשבורד עם "✅ תיקנתי". אחרי
-// שליחה (fixSubmittedAt) – "קיבלנו, נבדוק". נבנה ב-textContent – בלי HTML מהשדות.
+// שליחה (fixSubmittedAt) - "קיבלנו, נבדוק". נבנה ב-textContent - בלי HTML מהשדות.
 const BIZ_FIX_LABELS = { cover: 'תמונה ראשית', logo: 'לוגו', deal: 'פרטי ההטבה', owner: 'אימות שאתם אוהדים', desc: 'תיאור העסק' };
 function renderBizFixCard(b, bizId, tok) {
   const card = document.getElementById('bizFixCard');
   if (!card) return;
   const on = !!b && b.inReview === true && (b.status === 'pending' || b.status === 'approved');
-  // §709 – עסק ממתין בלי בקשת תיקון: עד עכשיו בעליו (כבר אוהד מאושר) לא ראה כאן כלום, ולא ידע
-  // אם העסק בכלל הגיע. בלי כפתור – מה שאפשר לעשות זה לחכות. בקשת תיקון מחליפה אותו ב"צריך לתקן".
+  // §709 - עסק ממתין בלי בקשת תיקון: עד עכשיו בעליו (כבר אוהד מאושר) לא ראה כאן כלום, ולא ידע
+  // אם העסק בכלל הגיע. בלי כפתור - מה שאפשר לעשות זה לחכות. בקשת תיקון מחליפה אותו ב"צריך לתקן".
   const wait = !!b && !on && b.status === 'pending';
   card.hidden = !on && !wait;
   card.textContent = '';
@@ -6888,35 +6888,35 @@ function renderBizFixCard(b, bizId, tok) {
   if (wait) {
     const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
     card.appendChild(el('div', 'pc-badge', '⏳ ממתין לאישור'));
-    card.appendChild(el('div', 'pc-h', `"${b.name || 'העסק שלך'}" אצלנו – בבדיקה`));
-    card.appendChild(el('div', 'pc-b', 'אין צורך לעשות כלום. כשנאשר, העסק יעלה לאפליקציה ונעדכן אותך. אם יחסר משהו – נכתוב לך כאן.'));
+    card.appendChild(el('div', 'pc-h', `"${b.name || 'העסק שלך'}" אצלנו - בבדיקה`));
+    card.appendChild(el('div', 'pc-b', 'אין צורך לעשות כלום. כשנאשר, העסק יעלה לאפליקציה ונעדכן אותך. אם יחסר משהו - נכתוב לך כאן.'));
     return;
   }
   if (!on) return;
   const sent = !!b.fixSubmittedAt;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   card.appendChild(el('div', 'pc-badge', sent ? '🔁 נשלח לבדיקה' : '✏️ צריך לתקן'));
-  card.appendChild(el('div', 'pc-h', sent ? `קיבלנו את התיקון של "${b.name || 'העסק'}" – נבדוק ונעדכן` : `נשאר עוד צעד קטן ב"${b.name || 'העסק שלך'}"`));
-  { const d = b.inReviewAt && b.inReviewAt.toDate ? b.inReviewAt.toDate() : (b.inReviewAt ? new Date(b.inReviewAt) : null);   // §735 – מתי ביקשנו
+  card.appendChild(el('div', 'pc-h', sent ? `קיבלנו את התיקון של "${b.name || 'העסק'}" - נבדוק ונעדכן` : `נשאר עוד צעד קטן ב"${b.name || 'העסק שלך'}"`));
+  { const d = b.inReviewAt && b.inReviewAt.toDate ? b.inReviewAt.toDate() : (b.inReviewAt ? new Date(b.inReviewAt) : null);   // §735 - מתי ביקשנו
     if (d && !isNaN(d)) { const n = el('div', 'pc-note', 'ביקשנו ב-' + d.toLocaleDateString('he-IL') + ' בשעה ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })); n.style.color = '#6B7A9B'; n.style.marginTop = '2px'; card.appendChild(n); } }
   if (!sent) {
     const keys = (Array.isArray(b.inReviewReasons) ? b.inReviewReasons : []).filter(k => BIZ_FIX_LABELS[k]);
     const other = String(b.inReviewOther || '').trim();
-    // §675ד – סיבה אחת + הערה = אותו תיקון, שורה אחת
-    const items = keys.length === 1 && other && !other.includes(' · ') ? [BIZ_FIX_LABELS[keys[0]] + ' – ' + other] : keys.map(k => BIZ_FIX_LABELS[k]).concat(other ? other.split(' · ').map(t => t.trim()).filter(Boolean) : []);   // §691
+    // §675ד - סיבה אחת + הערה = אותו תיקון, שורה אחת
+    const items = keys.length === 1 && other && !other.includes(' · ') ? [BIZ_FIX_LABELS[keys[0]] + ' - ' + other] : keys.map(k => BIZ_FIX_LABELS[k]).concat(other ? other.split(' · ').map(t => t.trim()).filter(Boolean) : []);   // §691
     card.appendChild(el('div', 'pc-b', 'כדי שהכרטיס יהיה מושלם חסר לנו:'));
     const ul = el('ul', 'pc-list');
     items.forEach(t => ul.appendChild(el('li', '', t)));
     card.appendChild(ul);
-    // §675 – איפה העסק עומד, בכל אחת מ-3 הצורות (מאושר שנשאר באתר לא ידע שהוא עדיין באתר)
+    // §675 - איפה העסק עומד, בכל אחת מ-3 הצורות (מאושר שנשאר באתר לא ידע שהוא עדיין באתר)
     if (b.status === 'pending' && b.fixHidden === true) card.appendChild(el('div', 'pc-note', 'העסק מוסתר מהאתר עד התיקון.'));
-    else { const n = el('div', 'pc-note', b.status === 'approved' ? 'העסק שלך באתר – אפשר לתקן בזמן שהוא מוצג.' : 'העסק עוד לא באתר – נעלה אותו אחרי שנבדוק את התיקון.'); n.style.color = '#33466f'; card.appendChild(n); }
+    else { const n = el('div', 'pc-note', b.status === 'approved' ? 'העסק שלך באתר - אפשר לתקן בזמן שהוא מוצג.' : 'העסק עוד לא באתר - נעלה אותו אחרי שנבדוק את התיקון.'); n.style.color = '#33466f'; card.appendChild(n); }
     const row = el('div', 'pc-actions');
     const go = el('button', 'pc-yes', 'לתיקון או לכתוב לנו ←');
     go.type = 'button';
     go.onclick = () => { location.href = 'profile.html?tab=biz'; };
     row.appendChild(go);
-    // §696 – עסק מאושר שנשאר באתר יכול לוותר: הכרטיס נעלם, ורמי מקבל התראה
+    // §696 - עסק מאושר שנשאר באתר יכול לוותר: הכרטיס נעלם, ורמי מקבל התראה
     if (b.status === 'approved' && bizId && tok) {
       const no = el('button', 'pc-no', 'לא מעוניין לתקן');
       no.type = 'button';
@@ -6928,7 +6928,7 @@ function renderBizFixCard(b, bizId, tok) {
           const d = await r.json();
           if (!d.ok) throw new Error(d.error || 'failed');
           renderBizFixCard({ ...b, inReview: false });
-        } catch (e) { console.error('fix decline failed', e); no.disabled = false; no.textContent = 'לא מעוניין לתקן'; alert('לא הצלחנו לשמור – נסו שוב, או כתבו לנו ב"הודעות".'); }
+        } catch (e) { console.error('fix decline failed', e); no.disabled = false; no.textContent = 'לא מעוניין לתקן'; alert('לא הצלחנו לשמור - נסו שוב, או כתבו לנו ב"הודעות".'); }
       };
       row.appendChild(no);
     }
@@ -7010,7 +7010,7 @@ async function initBizNavItem() {
   }
   if (!token || !approved) return;
 
-  // §596 – שורת "העסק שלי" הוסרה מהתפריט: העסק מנוהל מ"האזור שלי" (לשונית "העסק שלי", גם בדפדפן).
+  // §596 - שורת "העסק שלי" הוסרה מהתפריט: העסק מנוהל מ"האזור שלי" (לשונית "העסק שלי", גם בדפדפן).
   // הדגל נשאר ל"צור קשר" (אפשרויות בעל עסק).
   window._yzBizOwner = true;
 }
@@ -7050,10 +7050,10 @@ initBizNavItem();
 
 // ══ §581 — חיבור Apple אחרי כניסה בקוד / Google ════════════════════════════════════════════
 // welcome.html שומר את הזיהוי של Apple כשהוא לא זוהה (מייל מוסתר / מייל אחר). אם באותו סשן
-// החבר נכנס בדרך אחרת – שאלה אחת: לחבר? "כן" → `/apple-link` (טוקן Apple + טוקן החבר). מאותו
+// החבר נכנס בדרך אחרת - שאלה אחת: לחבר? "כן" → `/apple-link` (טוקן Apple + טוקן החבר). מאותו
 // רגע Apple מכניס אותו ישר. 🔑 **שואלים ולא מחברים לבד:** אם אדם אחר נכנס מאותו טלפון תוך
-// דקות, ה-Apple של הראשון היה מתחבר לחשבון של השני – ונכנס אליו בלחיצה. שאלה אחת חוסמת את זה.
-// הטוקן של אפל תקף ~10 דק'; ישן מזה – לא שואלים (לא יעבוד).
+// דקות, ה-Apple של הראשון היה מתחבר לחשבון של השני - ונכנס אליו בלחיצה. שאלה אחת חוסמת את זה.
+// הטוקן של אפל תקף ~10 דק'; ישן מזה - לא שואלים (לא יעבוד).
 (async function maybeOfferAppleLink() {
   const box = document.getElementById('appleLinkCard');
   let pend = null;
@@ -7064,7 +7064,7 @@ initBizNavItem();
   box.innerHTML =
     '<div class="pc-h">להיכנס בפעם הבאה עם Apple?</div>' +
     '<div class="pc-b">ניסיתם להיכנס עם Apple ולא זיהינו את החשבון' + (pend.why === 'privateEmail' ? ' (המייל הוסתר)' : '') +
-    '. אם זה חשבון ה-Apple שלכם – נחבר אותו, ומעכשיו הכניסה תהיה בלחיצה אחת.</div>' +
+    '. אם זה חשבון ה-Apple שלכם - נחבר אותו, ומעכשיו הכניסה תהיה בלחיצה אחת.</div>' +
     '<div class="pc-actions"><button type="button" class="pc-yes">כן, לחבר את Apple</button>' +
     '<button type="button" class="pc-later">לא, תודה</button></div><div class="pc-msg" style="display:none"></div>';
   box.hidden = false;
@@ -7087,17 +7087,17 @@ initBizNavItem();
     window.logEvent && window.logEvent('formStep', { blockId: 'appleLinkAfter', channel: res && res.ok ? 'ok:' + (pend.why || '') : 'err:' + (err || 'network') });
     if (res && res.ok) { say('✓ Apple חובר. מעכשיו אפשר להיכנס עם Apple.', true); remove(2500); }
     else if (err === 'apple_already_linked') { say('חשבון ה-Apple הזה כבר מחובר לחשבון אחר אצלנו.', false); remove(4000); }
-    else if (err === 'invalid_apple_token') { say('עבר יותר מדי זמן מהניסיון עם Apple. בפעם הבאה – לחצו Apple ומיד אחר כך היכנסו כאן, ונחבר.', false); remove(5000); }
+    else if (err === 'invalid_apple_token') { say('עבר יותר מדי זמן מהניסיון עם Apple. בפעם הבאה - לחצו Apple ומיד אחר כך היכנסו כאן, ונחבר.', false); remove(5000); }
     else { say('לא הצלחנו לחבר עכשיו. אפשר לנסות שוב בכניסה הבאה.', false); remove(4000); }
   });
 })();
 
 // ══ §569 — כרטיס התראות חד-פעמי בדף הבית ═══════════════════════════════════════════════════
-// נמדד (20.10): מתוך 317 מאושרים – טוקן פוש **1**. הבקשה הייתה רק בסוף ההרשמה (§502) ובתפריט,
-// ורוב האוהדים נרשמו באתר לפני האפליקציה – כלומר מעולם לא נשאלו. דמו: push-card-demo.html.
+// נמדד (20.10): מתוך 317 מאושרים - טוקן פוש **1**. הבקשה הייתה רק בסוף ההרשמה (§502) ובתפריט,
+// ורוב האוהדים נרשמו באתר לפני האפליקציה - כלומר מעולם לא נשאלו. דמו: push-card-demo.html.
 //   · אפליקציה בלבד (גשר פוש), ורק כשמערכת ההפעלה עוד **לא שאלה** את המכשיר ('prompt').
 //   · "לא עכשיו" → פעם אחת למכשיר (localStorage). ההפעלה נשארת בתפריט.
-//   · חלון המערכת רק אחרי לחיצה על "כן" – באייפון אפשר לשאול פעם אחת בלבד.
+//   · חלון המערכת רק אחרי לחיצה על "כן" - באייפון אפשר לשאול פעם אחת בלבד.
 // אחרי enableNativePush ולא registerAndStash: כאן כבר יש זהות, והטוקן נכתב ישר לרשומה.
 const PUSH_CARD_KEY = 'yz_pushcard_dismissed';
 (async function maybeShowPushCard() {
@@ -7107,7 +7107,7 @@ const PUSH_CARD_KEY = 'yz_pushcard_dismissed';
     const np = window.YZNativePush;
     if (!np || !np.available() || !auth.currentUser) return;
     const st = await np.permissionState();
-    // §572 — ההרשאה כבר ניתנה (אנדרואיד 12 ומטה – אוטומטית בהתקנה; או שאושרה בעבר) → אין מה
+    // §572 — ההרשאה כבר ניתנה (אנדרואיד 12 ומטה - אוטומטית בהתקנה; או שאושרה בעבר) → אין מה
     // לשאול, אבל ייתכן שאין טוקן על **החבר הזה** (מעולם לא נרשם / חבר אחר באותו מכשיר / טוקן
     // שהתחלף). רישום שקט, בלי שום חלון, פעם בשבוע לכל חבר במכשיר.
     if (st === 'granted') {
@@ -7126,13 +7126,13 @@ const PUSH_CARD_KEY = 'yz_pushcard_dismissed';
 
   box.innerHTML =
     '<div class="pc-h">רוצים שנעדכן אתכם?</div>' +
-    '<div class="pc-b">תהיו חלק מהקהילה הצהובה – עסקים חדשים של אוהדים, מה קורה אצלנו ותשובות מהצוות, ישר לטלפון.</div>' +
+    '<div class="pc-b">תהיו חלק מהקהילה הצהובה - עסקים חדשים של אוהדים, מה קורה אצלנו ותשובות מהצוות, ישר לטלפון.</div>' +
     '<div class="pc-actions"><button type="button" class="pc-yes">כן, תעדכנו אותי</button>' +
     '<button type="button" class="pc-later">לא עכשיו</button></div>' +
     '<div class="pc-msg" style="display:none"></div>';
   box.hidden = false;
   // §707 — type 'pushCard', channel: shown (פעם לביקור) · accept ("כן") · decline ("לא עכשיו") ·
-  // granted / denied (תשובת מערכת ההפעלה) · error (כשל טכני – הכרטיס יופיע שוב בטעינה הבאה).
+  // granted / denied (תשובת מערכת ההפעלה) · error (כשל טכני - הכרטיס יופיע שוב בטעינה הבאה).
   const pcLog = (ch) => { try { window.logEvent && window.logEvent('pushCard', { channel: ch }); } catch (e) {} };
   try { if (!sessionStorage.getItem('hb_pushcard_shown')) { sessionStorage.setItem('hb_pushcard_shown', '1'); pcLog('shown'); } } catch (e) { pcLog('shown'); }
   const remove = () => { box.classList.add('leaving'); setTimeout(() => { box.hidden = true; box.innerHTML = ''; }, 260); };
@@ -7155,7 +7155,7 @@ const PUSH_CARD_KEY = 'yz_pushcard_dismissed';
       pcLog('denied'); forget(); say('בסדר, בלי התראות. אפשר להפעיל אותן בכל זמן מהתפריט.', false); setTimeout(remove, 2500);
     } else {
       pcLog('error');
-      // כשל טכני (לא סירוב) – לא שורפים את הכרטיס: יופיע שוב בטעינה הבאה.
+      // כשל טכני (לא סירוב) - לא שורפים את הכרטיס: יופיע שוב בטעינה הבאה.
       say('לא הצלחנו להפעיל התראות עכשיו. ננסה שוב בפעם הבאה, או מהתפריט.', false); setTimeout(remove, 3000);
     }
     if (window.updatePushMenuItem) updatePushMenuItem();
@@ -7167,7 +7167,7 @@ let _memberCardData = null;
 async function loadMemberCardData() {
   if (_memberCardData) return _memberCardData;
   const memberId = auth.currentUser?.uid;
-  if (!memberId) throw new Error('אין session מחובר – לא ניתן לטעון תעודת חבר');
+  if (!memberId) throw new Error('אין session מחובר - לא ניתן לטעון תעודת חבר');
   const snap = await getDoc(doc(db, 'members', memberId));
   _memberCardData = snap.exists() ? snap.data() : {};
   return _memberCardData;
@@ -7215,7 +7215,7 @@ window.renderMemberCard = async function(box) {
       const reason = e?.code || e?.message || 'שגיאה לא ידועה';
       box.innerHTML = `<div class="validity-strip">
         <div class="validity-bizname">לא ניתן לטעון את תעודת החבר כרגע</div>
-        <div class="validity-msg">קוד שגיאה: ${reason} – נסה/י לרענן את הדף ולנסות שוב</div>
+        <div class="validity-msg">קוד שגיאה: ${reason} - נסה/י לרענן את הדף ולנסות שוב</div>
       </div>`;
       return;
     }
@@ -7267,6 +7267,6 @@ window.renderMemberCard = async function(box) {
 };
 </script>
 
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

@@ -40,7 +40,7 @@ export async function uploadToFirebaseStorage(env, accessToken, path, bytes, con
 // לכן הטוקן נכתב **בהעלאה עצמה**: GCS multipart (objects.insert, מספיק read_write) עם
 // `metadata.firebaseStorageDownloadTokens`. נבדק חי: Firebase מזהה את הטוקן ו-/view-image מחזיר 200.
 async function uploadWithDownloadToken(env, accessToken, path, bytes, contentType, objectUrl) {
-  if (!/^image\/[A-Za-z0-9.+-]+$/.test(String(contentType))) contentType = 'image/jpeg';   // נכנס לכותרת – מהלקוח
+  if (!/^image\/[A-Za-z0-9.+-]+$/.test(String(contentType))) contentType = 'image/jpeg';   // נכנס לכותרת - מהלקוח
   const token = crypto.randomUUID();
   const boundary = 'yz' + crypto.randomUUID();
   const meta = JSON.stringify({

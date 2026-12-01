@@ -110,7 +110,7 @@ function injectStyle() {
 //  §523 — embedded: בתוך "הודעות" המאוחד (my-messages.js). הרשימה שלנו לא מוצגת (השיחות מופיעות
 //  ברשימה המאוחדת), נשארים רק השרשור והכתיבה; "חזרה" וביטול קוראים ל-onBack.
 // §615 — readOnly: תצוגת מנהל (profile.html?previewMemberId=…). רואים את השיחות כמו החבר, אבל
-// לא מסמנים "נקרא" בשמו ולא שולחים – בלי כפתורי כתיבה ובלי memberReadAt.
+// לא מסמנים "נקרא" בשמו ולא שולחים - בלי כפתורי כתיבה ובלי memberReadAt.
 export function mountConversations({ db, memberId, root, onUnread, savePushToken, source = 'app', bizId = null, embedded = false, onBack = null, readOnly = false }) {
   injectStyle();
   const state = { convs: [], loaded: false, loadErr: false, openId: null, msgs: [], msgsErr: false, composing: false, pushOffer: false, newMeta: null };
@@ -125,7 +125,7 @@ export function mountConversations({ db, memberId, root, onUnread, savePushToken
       </div>
       <div class="cv-composer first" data-cv="new" data-cv-hidden>
         <div class="cv-ref" data-cv="newRef" data-cv-hidden></div>
-        <textarea class="cv-ta" data-cv="newText" maxlength="${MAX}" placeholder="כתבו לנו – שאלה, הצעה, משהו שלא עובד..."></textarea>
+        <textarea class="cv-ta" data-cv="newText" maxlength="${MAX}" placeholder="כתבו לנו - שאלה, הצעה, משהו שלא עובד..."></textarea>
         <div class="cv-err" data-cv="newErr" data-cv-hidden></div>
         <div class="cv-actions">
           <button type="button" class="cv-btn" data-cv="newSend">שליחה</button>
@@ -167,7 +167,7 @@ export function mountConversations({ db, memberId, root, onUnread, savePushToken
     // ⚠️ כל סיבה בנוסח משלה; ותמיד עם דרך חלופית — הודעה שלא נשלחה היא אדם שמחכה לשווא.
     return e && e.message === 'conv-timeout'
       ? 'החיבור איטי והשליחה לא הושלמה. נסו שוב, או כתבו לנו במייל ' + CONTACT_MAIL
-      : 'ההודעה לא נשלחה – נסו שוב, או כתבו לנו במייל ' + CONTACT_MAIL;
+      : 'ההודעה לא נשלחה - נסו שוב, או כתבו לנו במייל ' + CONTACT_MAIL;
   }
 
   // ── רשימה ──
@@ -258,7 +258,7 @@ export function mountConversations({ db, memberId, root, onUnread, savePushToken
 
   // §523 — meta: { source, bizId } לשיחה הזאת (בעל עסק בוחר "על העסק" / "משהו אחר" ב"הודעות" המאוחד)
   // §623 — meta.refTitle: "כתבו לנו" מתחת להודעה שקיבל. הנושא נקבע "בנוגע ל: <כותרת>" (ולא מתחילת
-  // הטקסט) – כך מרכז הניהול יודע על איזו הודעה מדובר ומציג אותה בראש השיחה. בלי שדה חדש (hasOnly בחוקים).
+  // הטקסט) - כך מרכז הניהול יודע על איזו הודעה מדובר ומציג אותה בראש השיחה. בלי שדה חדש (hasOnly בחוקים).
   function startNew(meta) {
     closeView();
     state.newMeta = meta || null;
@@ -267,7 +267,7 @@ export function mountConversations({ db, memberId, root, onUnread, savePushToken
     $('newRef').innerHTML = ref ? 'בנוגע להודעה: <b>' + esc(ref) + '</b>' : '';
     show('newRef', !!ref);
     // §524ב — 🐛 ב-embedded closeView() הסתיר את כל אזור הרשימה (composing עוד היה false), והכתיבה
-    // נפתחה בתוך אזור מוסתר – "כתבו לנו" נראה תקוע. מציגים אותו מחדש אחרי שהדגל הודלק.
+    // נפתחה בתוך אזור מוסתר - "כתבו לנו" נראה תקוע. מציגים אותו מחדש אחרי שהדגל הודלק.
     show('list', true);
     show('new', true);
     renderList();

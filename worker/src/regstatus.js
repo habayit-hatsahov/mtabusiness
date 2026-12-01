@@ -8,7 +8,7 @@
 // 🔑 **המפתח הוא הוכחת-זהות של המכשיר שנרשם**, כמו סשן. מי שאין לו את המפתח לא יכול
 // לגזור אותו מה-hash, וה-hash לבדו (גם אם נחשף) לא מכניס.
 // ⚠️ שתילת hash ברשומה של אחר בלתי אפשרית מהטופס: ה-create הציבורי יוצר רק רשומה חדשה
-// (pending) – מי ששותל hash ברשומה שהוא עצמו יצר מקבל כניסה לרשומה של עצמו, אחרי שאישרנו אותה.
+// (pending) - מי ששותל hash ברשומה שהוא עצמו יצר מקבל כניסה לרשומה של עצמו, אחרי שאישרנו אותה.
 // ⚠️ מונה הקצב בזיכרון (memQuota) ולא ב-KV: הבדיקה רצה בכל פתיחת אפליקציה של כל ממתין,
 // ותקרת הכתיבות החינמית של KV היא 1,000 ביום (§611).
 import { getGoogleAccessToken, mintFirebaseCustomToken } from './jwt.js';
@@ -54,10 +54,10 @@ export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
     // §668 — method: איך הוא נכנס בפעם הבאה (welcome זוכר ומסמן בחלון הכניסה)
     return { status: 'approved', customToken, firstName, method: loginMethodOf(f) };
   }
-  // §628 – דחייה עם הזדמנות שנייה: הכרטיס מציג טופס תיקון (handleRegRetry למטה)
-  // ⚠️ רק לדף שמכיר את המצב (v>=2). דף ישן מהמטמון מקבל 'rejected' – לא מצב שהוא לא יודע לצייר.
-  // §635 – הודעה של רמי למה לא עבר (רשות), מוצגת מעל טופס התיקון
-  // §735 – askedAt: מתי ביקשנו (rejectedAt); replies: מה הוא כבר כתב לנו (3 האחרונות) – כדי שיראה שזה הגיע
+  // §628 - דחייה עם הזדמנות שנייה: הכרטיס מציג טופס תיקון (handleRegRetry למטה)
+  // ⚠️ רק לדף שמכיר את המצב (v>=2). דף ישן מהמטמון מקבל 'rejected' - לא מצב שהוא לא יודע לצייר.
+  // §635 - הודעה של רמי למה לא עבר (רשות), מוצגת מעל טופס התיקון
+  // §735 - askedAt: מתי ביקשנו (rejectedAt); replies: מה הוא כבר כתב לנו (3 האחרונות) - כדי שיראה שזה הגיע
   if (f.status === 'rejected' && f.retryAllowed === true && Number(v) >= 2) return { status: 'retry', firstName, note: typeof f.retryNote === 'string' ? f.retryNote.slice(0, 400) : '',
     askedAt: f.rejectedAt || null, replies: (Array.isArray(f.fixReplies) ? f.fixReplies : []).filter((r) => r && typeof r.text === 'string').slice(-3).map((r) => ({ text: r.text.slice(0, 1000), at: r.at || null })) };
   if (f.status === 'rejected') return { status: 'rejected', firstName };
@@ -66,13 +66,13 @@ export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
 
 // ══ §628 — "האימות לא עבר": הזדמנות שנייה, רק למי שרמי בחר ══════════════════════════════════
 // מרכז הניהול דוחה עם retryAllowed:true (או false = דחייה סופית). /reg-status מחזיר אז 'retry'
-// והכרטיס ב-welcome.html מציג טופס: תמונה ביציע שרואים בה אותך + קישור לפרופיל – **שניהם חובה**.
-// התמונה עולה קודם דרך /upload-member-proof (כמו בהרשמה) – כאן מגיעה רק הכתובת שלה.
+// והכרטיס ב-welcome.html מציג טופס: תמונה ביציע שרואים בה אותך + קישור לפרופיל - **שניהם חובה**.
+// התמונה עולה קודם דרך /upload-member-proof (כמו בהרשמה) - כאן מגיעה רק הכתובת שלה.
 // 🔑 אותה הוכחת-מכשיר של §612 (ticket ↔ regTicketHash). פעם אחת בלבד: retryAllowed נסגר.
 const PROOF_URL_PREFIX = 'https://firebasestorage.googleapis.com/v0/b/';
 const PROFILE_HOSTS = { instagram: /^(www\.)?instagram\.com$/, facebook: /^(www\.|m\.)?facebook\.com$/ };
 
-// §735 – רמי: "תן לו אופציה לכתוב לי… להגיב גם בכתב". אוהד ב"צריך לתקן" (rejected + retryAllowed) כותב תגובה בלי
+// §735 - רמי: "תן לו אופציה לכתוב לי… להגיב גם בכתב". אוהד ב"צריך לתקן" (rejected + retryAllowed) כותב תגובה בלי
 // לשלוח תמונה (למשל "אין לי אינסטגרם"). אותה הוכחת-מכשיר (ticket). לא משנה סטטוס ולא סוגר את retryAllowed. התראה לרמי.
 export async function handleRegReply({ memberId, ticket, text } = {}, env) {
   if (typeof memberId !== 'string' || !MEMBER_ID_RE.test(memberId)) return { error: 'invalid' };
@@ -86,7 +86,7 @@ export async function handleRegReply({ memberId, ticket, text } = {}, env) {
   if (!f.regTicketHash || !sameHex(f.regTicketHash, await sha256Hex(ticket))) return { error: 'invalid' };
   const name = [f.firstName, f.lastName].filter((x) => typeof x === 'string' && x).join(' ') || 'אוהד';
   const phone = typeof f.phone === 'string' ? f.phone : '';
-  // §766 – מאושר שהכניסה שלו נתקעה ("הכניסה מתעכבת" – בד"כ VPN / חוסם שחוסם את Google). הכרטיס כותב דרכנו,
+  // §766 - מאושר שהכניסה שלו נתקעה ("הכניסה מתעכבת" - בד"כ VPN / חוסם שחוסם את Google). הכרטיס כותב דרכנו,
   // כי מהמכשיר הזה כתיבה ישירה ל-helpRequests לא תגיע. נוחת בפניות העזרה (source loginFail, errCode authTimeout).
   if (f.status === 'approved') {
     const now = new Date();
@@ -98,7 +98,7 @@ export async function handleRegReply({ memberId, ticket, text } = {}, env) {
     await alertAdmins(env, accessToken, {
       title: `🆘 ${name} מאושר ולא מצליח להיכנס`,
       line: t.slice(0, 120),
-      rows: [['מה קרה', 'כרטיס "אושרתם" – הכניסה נתקעה (בד"כ VPN / חוסם פרסומות)'], ['מה כתב', t], ['שם', name], ['טלפון', phone], ['מזהה חבר', memberId]],
+      rows: [['מה קרה', 'כרטיס "אושרתם" - הכניסה נתקעה (בד"כ VPN / חוסם פרסומות)'], ['מה כתב', t], ['שם', name], ['טלפון', phone], ['מזהה חבר', memberId]],
     });
     return { ok: true, at: now.toISOString() };
   }
@@ -122,7 +122,7 @@ export async function handleRegRetry({ memberId, ticket, photoUrl, net, profileU
   try { pu = new URL(String(photoUrl || '')); } catch (e) { return { error: 'bad_photo' }; }
   const path = decodeURIComponent((pu.pathname.split('/o/')[1] || ''));
   if (!String(photoUrl).startsWith(PROOF_URL_PREFIX) || !path.startsWith(`members/proofs/${memberId}_`)) return { error: 'bad_photo' };
-  // הפרופיל: קישור מלא לאינסטגרם או לפייסבוק, לא קישור-שיתוף (§628 – 64/76 לא נפתחו)
+  // הפרופיל: קישור מלא לאינסטגרם או לפייסבוק, לא קישור-שיתוף (§628 - 64/76 לא נפתחו)
   if (net !== 'instagram' && net !== 'facebook') return { error: 'bad_profile' };
   let pr;
   try { pr = new URL(String(profileUrl || '')); } catch (e) { return { error: 'bad_profile' }; }
@@ -150,12 +150,12 @@ export async function handleRegRetry({ memberId, ticket, photoUrl, net, profileU
   return { ok: true, status: 'pending' };
 }
 
-// ══ §757 – טוקן פוש על רשומה ממתינה: הפוש "ההרשמה אושרה" צריך לדעת לאן לשלוח ═══════════════════
+// ══ §757 - טוקן פוש על רשומה ממתינה: הפוש "ההרשמה אושרה" צריך לדעת לאן לשלוח ═══════════════════
 // עד כאן הטוקן מההרשמה נשמר רק במכשיר (registerAndStash) ונכתב לרשומה בכניסה הראשונה (flushPushStash
-// ב-home.html) – כלומר **אחרי** האישור. ברגע האישור לא היה לאן לשלוח, והפוש של התבנית `login` יצא
+// ב-home.html) - כלומר **אחרי** האישור. ברגע האישור לא היה לאן לשלוח, והפוש של התבנית `login` יצא
 // noToken. כאן הוא נכתב מיד, באותה הוכחת-מכשיר של §612 (ticket ↔ regTicketHash).
 // 🔑 אותו מבנה בדיוק כמו flushPushStash: מפתח = מזהה-התקנה, { token, platform, updatedAt }. הכניסה
-//   הראשונה תכתוב את אותו מפתח שוב – בלי כפילות.
+//   הראשונה תכתוב את אותו מפתח שוב - בלי כפילות.
 // ⚠️ לא לרשומה שנדחתה (אין מה לבשר לה), ולא יותר מ-5 התקנות לרשומה (בלם ספאם על אותו מפתח).
 const INSTALL_RE = /^[A-Za-z0-9]{4,40}$/;
 const FCM_TOKEN_RE = /^[A-Za-z0-9:_-]{20,4096}$/;

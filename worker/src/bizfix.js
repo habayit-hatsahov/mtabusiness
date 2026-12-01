@@ -1,10 +1,10 @@
 // ══ §672 — "צריך לתקן" (שלב 2): בעל העסק מסמן שתיקן, ורמי מקבל התראה ═══════════════════════════
 // רמי (29.10): "המסלול: צריך לתקן ← הוא שולח תיקון ← חוזר לממתין עם 🔁 תוקן… ושיתריע לי מבקשות מבעלי
 // עסקים". שלושה מקורות לתיקון/בקשה, אותה התראה (פוש לכל מנהל עם מכשיר + מייל, כמו §548):
-//   1. /biz-fix-done – "✅ תיקנתי – שליחה לבדיקה" בדשבורד העסק. הזיהוי – טוקן העסק בלבד (כמו
-//      /biz-reg-status). עסק שלא ב"צריך לתקן" – לא נכתב כלום.
-//   2. /upload-biz-media על עסק ב"צריך לתקן" (מסך "העסק שלך אצלנו", §664) – markFixFromUpload.
-//   3. בקשת שינוי מהדשבורד (pendingChanges נכתב מהדפדפן, בלי וורקר) – runBizRequestAlerts בסריקה
+//   1. /biz-fix-done - "✅ תיקנתי - שליחה לבדיקה" בדשבורד העסק. הזיהוי - טוקן העסק בלבד (כמו
+//      /biz-reg-status). עסק שלא ב"צריך לתקן" - לא נכתב כלום.
+//   2. /upload-biz-media על עסק ב"צריך לתקן" (מסך "העסק שלך אצלנו", §664) - markFixFromUpload.
+//   3. בקשת שינוי מהדשבורד (pendingChanges נכתב מהדפדפן, בלי וורקר) - runBizRequestAlerts בסריקה
 //      של ה-cron: עסק עם pendingChangesAt חדש מ-adminAlertedChangesAt. רבע שעה שקטה לעסק, כדי
 //      שבעל עסק ששומר חמש פעמים ברצף לא יקפיץ חמש התראות.
 // fixSubmittedAt = "🔁 תוקן" במרכז הניהול; "סיכום ושליחה" מאפס אותו בסבב הבא/באישור/בדחייה.
@@ -53,7 +53,7 @@ async function markFixed(env, accessToken, bizId, f, how) {
   } catch (e) { console.error('fixDone activity failed', e); }
   const name = str(f, 'name') || 'עסק';
   await alertAdmins(env, accessToken, {
-    title: `🔁 ${name} תיקן – מחכה לבדיקה`,
+    title: `🔁 ${name} תיקן - מחכה לבדיקה`,
     line: `${str(f, 'ownerFirst') || 'בעל העסק'} שלח תיקון (${how}).`,
     rows: [['מה קרה', 'בעל העסק שלח תיקון ל"צריך לתקן"'], ['איך', how], ['שם העסק', name], ['בעל העסק', str(f, 'ownerFirst')], ['מזהה עסק', bizId]],
   });
@@ -72,8 +72,8 @@ export async function handleBizFixDone({ bizId, token } = {}, env) {
   return { ok: true };
 }
 
-// §696 – רמי: "במידה והוא מאושר ושלחתי לו צריך לתקן והוא בחר שלא – תודיע לי, ושיהיה לו האופציה לא לתקן ושההודעה
-// תיעלם לו ממסך הבית". רק עסק מאושר שנשאר באתר (status approved): ממתין/מוסתר חייב לתקן כדי לעלות. הזיהוי – טוקן העסק
+// §696 - רמי: "במידה והוא מאושר ושלחתי לו צריך לתקן והוא בחר שלא - תודיע לי, ושיהיה לו האופציה לא לתקן ושההודעה
+// תיעלם לו ממסך הבית". רק עסק מאושר שנשאר באתר (status approved): ממתין/מוסתר חייב לתקן כדי לעלות. הזיהוי - טוקן העסק
 // בלבד (כמו /biz-fix-done). "צריך לתקן" יורד (inReview:false), fixDeclinedAt נרשם, רשומה ביומן והתראה לרמי.
 export async function handleBizFixDecline({ bizId, token } = {}, env) {
   if (typeof bizId !== 'string' || !BIZ_ID_RE.test(bizId)) return { error: 'invalid' };
@@ -99,15 +99,15 @@ export async function handleBizFixDecline({ bizId, token } = {}, env) {
   const name = str(f, 'name') || 'עסק';
   await alertAdmins(env, accessToken, {
     title: `🙅 ${name} בחר לא לתקן`,
-    line: `${str(f, 'ownerFirst') || 'בעל העסק'} בחר לא לתקן – העסק נשאר באתר כמו שהוא.`,
+    line: `${str(f, 'ownerFirst') || 'בעל העסק'} בחר לא לתקן - העסק נשאר באתר כמו שהוא.`,
     rows: [['מה קרה', 'בעל העסק בחר "לא מעוניין לתקן"'], ['מה ביקשנו', what], ['שם העסק', name], ['בעל העסק', str(f, 'ownerFirst')], ['מזהה עסק', bizId]],
   });
   return { ok: true };
 }
 
-// §735 – רמי: "כאשר אני שולח צריך לתקן… תן לו אופציה לכתוב לי… כי לפעמים אני רושם לו דברים, ואני לא מבין למה אני לא
-// מקבל תגובה". תגובה בכתב מהפס "צריך לתקן" (דשבורד העסק). הזיהוי – טוקן העסק בלבד (כמו /biz-fix-done). נשמרת על העסק
-// (fixReplies – 20 האחרונות, fixReplyAt) ולא מסמנת "תיקנתי": תגובה היא לא תיקון. רשומה ביומן + התראה לרמי.
+// §735 - רמי: "כאשר אני שולח צריך לתקן… תן לו אופציה לכתוב לי… כי לפעמים אני רושם לו דברים, ואני לא מבין למה אני לא
+// מקבל תגובה". תגובה בכתב מהפס "צריך לתקן" (דשבורד העסק). הזיהוי - טוקן העסק בלבד (כמו /biz-fix-done). נשמרת על העסק
+// (fixReplies - 20 האחרונות, fixReplyAt) ולא מסמנת "תיקנתי": תגובה היא לא תיקון. רשומה ביומן + התראה לרמי.
 export async function handleBizFixReply({ bizId, token, text } = {}, env) {
   if (typeof bizId !== 'string' || !BIZ_ID_RE.test(bizId)) return { error: 'invalid' };
   if (typeof token !== 'string' || token.length < 16 || token.length > 200) return { error: 'invalid' };
@@ -148,7 +148,7 @@ export async function markFixFromUpload(env, accessToken, bizId, uploadedFields)
 
 // הסריקה: בקשות שינוי חדשות מהדשבורד (pendingChanges). רצה מה-cron כל 5 דקות.
 export async function runBizRequestAlerts(env, accessToken) {
-  const since = new Date(Date.now() - 30 * 60 * 1000);   // הסריקה כל 5 דק' – חצי שעה מספיקה, ובפריסה לא מתפרצות התראות על בקשות ישנות
+  const since = new Date(Date.now() - 30 * 60 * 1000);   // הסריקה כל 5 דק' - חצי שעה מספיקה, ובפריסה לא מתפרצות התראות על בקשות ישנות
   const rows = await firestoreRunRangeQuery(env, accessToken, 'businesses', 'pendingChangesAt', 'GREATER_THAN_OR_EQUAL', since, 50);
   let sent = 0;
   for (const { id, fields: f } of rows) {
@@ -161,7 +161,7 @@ export async function runBizRequestAlerts(env, accessToken) {
     await firestorePatch(env, accessToken, `businesses/${id}`, { adminAlertedChangesAt: new Date() });
     await alertAdmins(env, accessToken, {
       title: `📝 ${name} ביקש שינויים`,
-      line: `${keys.length || 'כמה'} שינויים מחכים לך${inFix(f) ? ' – העסק ב"צריך לתקן"' : ''}.`,
+      line: `${keys.length || 'כמה'} שינויים מחכים לך${inFix(f) ? ' - העסק ב"צריך לתקן"' : ''}.`,
       rows: [['מה קרה', 'בקשת שינוי מדשבורד העסק'], ['שם העסק', name], ['שדות', keys.join(', ')], ['צריך לתקן', inFix(f) ? 'כן' : ''], ['מזהה עסק', id]],
     });
     sent++;

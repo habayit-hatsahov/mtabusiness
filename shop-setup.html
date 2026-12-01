@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Yellow Zone – מה יוצג בכרטיס שלכם</title>
-<!-- §796ו/יב – בעל עסק אונליין בוחר בעצמו מה יוצג בכרטיס העסק: אילו לשוניות (אוטומטי / עד 6 קטגוריות) ואילו מוצרים בכל לשונית.
-     הקישור נוצר ב-admin-shops ("🔗 קישור לבעל העסק") וחתום – POST /shop-owner. בלי כניסה, בלי logEvent. -->
+<title>Yellow Zone - מה יוצג בכרטיס שלכם</title>
+<!-- §796ו/יב - בעל עסק אונליין בוחר בעצמו מה יוצג בכרטיס העסק: אילו לשוניות (אוטומטי / עד 6 קטגוריות) ואילו מוצרים בכל לשונית.
+     הקישור נוצר ב-admin-shops ("🔗 קישור לבעל העסק") וחתום - POST /shop-owner. בלי כניסה, בלי logEvent. -->
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root { --ink: #0A2A66; --ink-2: #3A4C7A; --ink-3: #6B7A9B; --line: #E7E7E0; --field: #F2F2EC; --acc: #FFD400; --acc-soft: #FFF7DB; --acc-line: #FFE9A3; --ok: #067647; --ok-bg: #ECFDF3; --bad: #3A4C7A;   /* בלי אדום (רמי, 23.11) */ }
@@ -66,8 +66,8 @@
   <span class="yz">Yellow Zone</span>
   <h1 id="h1">מה יוצג בכרטיס העסק שלכם</h1>
   <div class="card" id="intro" style="background:var(--acc-soft);border-color:var(--acc-line)">
-    <h2 style="font-size:17px">המוצרים מהאתר שלכם – בכרטיס העסק ב-Yellow Zone</h2>
-    <div class="sub" style="color:var(--ink-2);font-size:14px;margin-bottom:8px">בכרטיס העסק שלכם באפליקציה יש סקשן <b>"מה יש באתר"</b>: עד 6 לשוניות לפי קטגוריות, בכל אחת עד 12 מוצרים עם תמונה ומחיר – ולחיצה מובילה את האוהד <b>ישר לדף המוצר אצלכם</b>. המוצרים מתעדכנים לבד מהאתר.</div>
+    <h2 style="font-size:17px">המוצרים מהאתר שלכם - בכרטיס העסק ב-Yellow Zone</h2>
+    <div class="sub" style="color:var(--ink-2);font-size:14px;margin-bottom:8px">בכרטיס העסק שלכם באפליקציה יש סקשן <b>"מה יש באתר"</b>: עד 6 לשוניות לפי קטגוריות, בכל אחת עד 12 מוצרים עם תמונה ומחיר - ולחיצה מובילה את האוהד <b>ישר לדף המוצר אצלכם</b>. המוצרים מתעדכנים לבד מהאתר.</div>
     <ul class="how" style="margin:0 0 10px"><li>✓ אוהדים רואים מה אתם מוכרים עוד לפני שנכנסו לאתר</li><li>✓ המבצעים והאאוטלט שלכם מקבלים מקום בולט</li><li>✓ נראה לכם כמה רכישות נעשו בקוד הקופון של Yellow Zone</li></ul>
     <a href="https://yellowzone.co.il/biz-shop-demo.html" target="_blank" rel="noopener" style="display:inline-block;background:var(--ink);color:var(--acc);text-decoration:none;font-weight:800;font-size:14px;border-radius:12px;padding:10px 14px">👀 ככה זה נראה אצל Glory Street</a>
     <div class="sub" style="margin:10px 0 0">4 שלבים קצרים (כ-5 דקות): <b>1</b> מחברים את האתר · <b>2</b> בוחרים לשוניות · <b>3</b> בוחרים מוצרים · <b>4</b> שומרים.</div>
@@ -80,8 +80,8 @@
 </div></div>
 
 <script>
-// §796יב – בעל עסק אונליין בוחר בעצמו (קישור חתום, POST /shop-owner): שלב 1 – אילו לשוניות (אוטומטי / עד 6 קטגוריות),
-// שלב 2 – בכל לשונית: 📌 מוצרים קבועים במקום 1–12, ✕ הסרת מוצר מכל הכרטיס, 🔍 הוספת מוצר. בלי כניסה, בלי logEvent.
+// §796יב - בעל עסק אונליין בוחר בעצמו (קישור חתום, POST /shop-owner): שלב 1 - אילו לשוניות (אוטומטי / עד 6 קטגוריות),
+// שלב 2 - בכל לשונית: 📌 מוצרים קבועים במקום 1-12, ✕ הסרת מוצר מכל הכרטיס, 🔍 הוספת מוצר. בלי כניסה, בלי logEvent.
 (function () {
   'use strict';
   var HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api', 'https://habayit-hatsahov-worker.yellowzone.workers.dev'];
@@ -93,7 +93,7 @@
   function api(body) {
     body.biz = BIZ; body.k = K;
     var go = function (i) {
-      if (i >= HOSTS.length) return Promise.reject(new Error('אין חיבור – נסו שוב'));
+      if (i >= HOSTS.length) return Promise.reject(new Error('אין חיבור - נסו שוב'));
       var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { ac && ac.abort(); }, i + 1 < HOSTS.length ? 20000 : 30000);
       return fetch(HOSTS[i] + '/shop-owner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
         .then(function (r) { clearTimeout(tm); return r.json(); }, function () { clearTimeout(tm); return go(i + 1); });
@@ -103,14 +103,14 @@
   function curTab() { var t = (S.shop && S.shop.tabs) || []; return t.filter(function (x) { return x.k === S.tab; })[0] || t[0] || null; }
   function pins(k) { return S.tabPins[k] || (S.tabPins[k] = []); }
   function isHid(id) { return S.hidden.some(function (x) { return x.id === id; }); }
-  // §800 – הסדר כפי שיוצג אחרי שמירה: הקבועים (לפי הסדר) ואחריהם הנמכרים שלא הוסרו
+  // §800 - הסדר כפי שיוצג אחרי שמירה: הקבועים (לפי הסדר) ואחריהם הנמכרים שלא הוסרו
   function viewOf(T) {
     var pl = pins(T.k), ids = {}; pl.forEach(function (x) { ids[x.id] = 1; });
     var head = pl.map(function (x) { var f = findProd(x.id); return f ? Object.assign({}, x, f) : x; });
     return head.concat(T.products.filter(function (p) { return !ids[p.id] && !isHid(p.id); })).slice(0, MAXP);
   }
   function posOpts(sel, max) { var o = ''; for (var k = 1; k <= Math.min(MAXP, max); k++) o += '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + k + '</option>'; return o; }
-  // קובע את prod במקום N. קבועים קיימים נשארים; אם N נמוך מסוף הקבועים – המוצרים המוצגים מעליו נקבעים גם הם, כדי שהמקום יחזיק.
+  // קובע את prod במקום N. קבועים קיימים נשארים; אם N נמוך מסוף הקבועים - המוצרים המוצגים מעליו נקבעים גם הם, כדי שהמקום יחזיק.
   function placeAt(T, prod, N) {
     if (!prod || !N) return;
     var pl = pins(T.k), k = pl.filter(function (x) { return x.id !== prod.id; }).length;
@@ -120,7 +120,7 @@
     S.tabPins[T.k] = vw.slice(0, Math.min(MAXP, Math.max(k + 1, N))).map(function (p) { return { id: p.id, n: p.n, img: p.img }; });
     S.hidden = S.hidden.filter(function (x) { return x.id !== prod.id; });
   }
-  // §799 – התאמת קטגוריה לחיפוש: כל מילה בחיפוש צריכה להופיע (גם כחלק ממילה). סיומות ה/ת/ות/ים נחתכות – "בריכה" ← "בריכ" מוצא "בריכות".
+  // §799 - התאמת קטגוריה לחיפוש: כל מילה בחיפוש צריכה להופיע (גם כחלק ממילה). סיומות ה/ת/ות/ים נחתכות - "בריכה" ← "בריכ" מוצא "בריכות".
   function catNorm(s) { return String(s || '').toLowerCase().replace(/[׳'"״\-_.,/()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function catMatch(name, q) {
     var words = catNorm(q).split(' ').filter(Boolean); if (!words.length) return true;
@@ -142,48 +142,48 @@
   }
   function render() {
     var man = S.mode === 'manual', h = '';
-    // ── שלב 1 – חיבור האתר (חובה) ──
+    // ── שלב 1 - חיבור האתר (חובה) ──
     h += keyCard();
     // ── שלב 2 ──
     h += '<div class="card"><h2><span class="step">2</span>אילו לשוניות יופיעו?</h2>' +
       '<label class="opt' + (!man ? ' on' : '') + '"><input type="radio" name="m" value="auto"' + (!man ? ' checked' : '') + '><div><b>אוטומטי (מומלץ)</b><span>אנחנו בוחרים בשבילכם: "הכי נמכרים" + 4 הקטגוריות שהכי נמכרות אצלכם + קטגוריית מבצעים/אאוטלט אם יש. מתעדכן לבד לפי המכירות באתר.</span></div></label>' +
-      '<label class="opt' + (man ? ' on' : '') + '"><input type="radio" name="m" value="manual"' + (man ? ' checked' : '') + '><div><b>אני בוחר עד 6 לשוניות</b><span>אתם בוחרים אילו קטגוריות מהאתר יופיעו כלשוניות, ובאיזה סדר – וגם אם תהיה לשונית "' + esc((S.allCats.find(function (x) { return x.top; }) || {}).n || 'הכי נמכרים') + '".</span></div></label>';
+      '<label class="opt' + (man ? ' on' : '') + '"><input type="radio" name="m" value="manual"' + (man ? ' checked' : '') + '><div><b>אני בוחר עד 6 לשוניות</b><span>אתם בוחרים אילו קטגוריות מהאתר יופיעו כלשוניות, ובאיזה סדר - וגם אם תהיה לשונית "' + esc((S.allCats.find(function (x) { return x.top; }) || {}).n || 'הכי נמכרים') + '".</span></div></label>';
     if (man) {
-      h += '<div class="sec">הקטגוריות שלכם <span class="count">(' + S.cats.length + '/6)</span></div><div class="sub">לחצו לפי הסדר שתרצו – הראשונה שתלחצו תהיה הלשונית הראשונה. לחיצה נוספת מבטלת.</div>' +
-        // §799 – חיפוש קטגוריה תוך כדי הקלדה (גם חצי מילה; "בריכה" מוצא גם "בריכות"). הנבחרות תמיד מוצגות.
-        (S.allCats.length > 8 ? '<div class="srch" style="margin-bottom:8px"><input id="cq" type="search" placeholder="🔍 חיפוש קטגוריה – למשל: בריכה" autocomplete="off" value="' + esc(S.cq || '') + '"></div>' : '') +
+      h += '<div class="sec">הקטגוריות שלכם <span class="count">(' + S.cats.length + '/6)</span></div><div class="sub">לחצו לפי הסדר שתרצו - הראשונה שתלחצו תהיה הלשונית הראשונה. לחיצה נוספת מבטלת.</div>' +
+        // §799 - חיפוש קטגוריה תוך כדי הקלדה (גם חצי מילה; "בריכה" מוצא גם "בריכות"). הנבחרות תמיד מוצגות.
+        (S.allCats.length > 8 ? '<div class="srch" style="margin-bottom:8px"><input id="cq" type="search" placeholder="🔍 חיפוש קטגוריה - למשל: בריכה" autocomplete="off" value="' + esc(S.cq || '') + '"></div>' : '') +
         '<div class="chips" id="catChips">' +
         S.allCats.map(function (c) { var n = S.cats.findIndex(function (x) { return x.id === c.id; });
           return '<button type="button" class="chip' + (n >= 0 ? ' on' : '') + '" data-c="' + c.id + '"' + (n < 0 && !c.top && !catMatch(c.n, S.cq) ? ' style="display:none"' : '') + '>' + (n >= 0 ? (n + 1) + '. ' : '') + esc(c.n) + ' <small>(' + fmt(c.c) + ')</small></button>'; }).join('') + '</div>' +
-        '<div class="sub" id="cqNone" style="display:none;margin-top:6px">לא נמצאה קטגוריה כזו – נסו מילה אחרת או חלק ממנה.</div>';
+        '<div class="sub" id="cqNone" style="display:none;margin-top:6px">לא נמצאה קטגוריה כזו - נסו מילה אחרת או חלק ממנה.</div>';
     }
     h += '</div>';
     // ── שלב 3 ──
     var T = curTab();
     h += '<div class="card"><h2><span class="step">3</span>אילו מוצרים יופיעו בכל לשונית?</h2>' +
-      '<div class="sub">בכל לשונית מוצגים 12 מוצרים – אוטומטית, הנמכרים ביותר באותה קטגוריה. לא חייבים לגעת. אם רוצים:</div>' +
-      '<ul class="how"><li><b>המספר</b> ליד מוצר = המקום שלו בלשונית. בוחרים מספר אחר – והמוצר עובר לשם.</li>' +
-      '<li>📌 <b>לקבוע</b> – המוצר נשאר במקום שלו גם כשהמכירות משתנות (והמוצרים שמעליו נקבעים איתו, כדי שהמקום יחזיק). לחיצה על "📌 קבוע" מבטלת.</li>' +
-      '<li>✕ <b>להסיר</b> – המוצר לא יופיע בכרטיס, והבא בתור ייכנס במקומו.</li>' +
-      '<li>🔍 <b>להוסיף מוצר שלא מופיע</b> – חיפוש לפי שם, ובוחרים לו מקום.</li></ul>';
+      '<div class="sub">בכל לשונית מוצגים 12 מוצרים - אוטומטית, הנמכרים ביותר באותה קטגוריה. לא חייבים לגעת. אם רוצים:</div>' +
+      '<ul class="how"><li><b>המספר</b> ליד מוצר = המקום שלו בלשונית. בוחרים מספר אחר - והמוצר עובר לשם.</li>' +
+      '<li>📌 <b>לקבוע</b> - המוצר נשאר במקום שלו גם כשהמכירות משתנות (והמוצרים שמעליו נקבעים איתו, כדי שהמקום יחזיק). לחיצה על "📌 קבוע" מבטלת.</li>' +
+      '<li>✕ <b>להסיר</b> - המוצר לא יופיע בכרטיס, והבא בתור ייכנס במקומו.</li>' +
+      '<li>🔍 <b>להוסיף מוצר שלא מופיע</b> - חיפוש לפי שם, ובוחרים לו מקום.</li></ul>';
     if (!T) h += '<div class="sub">המוצרים יופיעו כאן אחרי השמירה הראשונה.</div>';
     else {
       h += '<div class="sec">בחרו לשונית:</div><div class="chips" style="margin-bottom:6px">' + S.shop.tabs.map(function (t) {
         var n = (S.tabPins[t.k] || []).length;
         return '<button type="button" class="chip' + (t.k === T.k ? ' on' : '') + '" data-tab="' + esc(t.k) + '">' + esc(t.t) + (n ? ' · 📌' + n : '') + '</button>'; }).join('') + '</div>' +
-        (man ? '<div class="sub">שיניתם קטגוריות בשלב 1? לחצו "שמירה" – והלשוניות החדשות יופיעו כאן.</div>' : '');
+        (man ? '<div class="sub">שיניתם קטגוריות בשלב 1? לחצו "שמירה" - והלשוניות החדשות יופיעו כאן.</div>' : '');
       var pl = pins(T.k);
-      // §803 – רמי: "למה יש את 2 הרשימות פעמיים, תמזג". רשימת "קבועים" נפרדת בוטלה – רשימה אחת עם מקום, קביעה והסרה.
-      // §800 – המספר ליד כל מוצר = בחירת מקום. בחירה קובעת את המוצר במקום הזה (והמוצרים שמעליו נקבעים כפי שהם מוצגים).
+      // §803 - רמי: "למה יש את 2 הרשימות פעמיים, תמזג". רשימת "קבועים" נפרדת בוטלה - רשימה אחת עם מקום, קביעה והסרה.
+      // §800 - המספר ליד כל מוצר = בחירת מקום. בחירה קובעת את המוצר במקום הזה (והמוצרים שמעליו נקבעים כפי שהם מוצגים).
       var vw = viewOf(T);
-      // §802 – רמי: "את ההוספת מוצר תשים מעל 'מוצגים עכשיו בלשונית' – זה כרגע נבלע למטה"
+      // §802 - רמי: "את ההוספת מוצר תשים מעל 'מוצגים עכשיו בלשונית' - זה כרגע נבלע למטה"
       if (pl.length < MAXP) {
         h += '<div class="sec">🔍 הוספת מוצר ללשונית</div><div class="srch"><input id="q" placeholder="שם המוצר…" enterkeyhint="search"><button type="button" class="b" id="go">חיפוש</button></div>' +
           (res ? (res.length ? res.map(function (p, i) { var has = pl.some(function (x) { return x.id === p.id; });
             return '<div class="item"><img src="' + esc(p.img) + '" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="t">' + esc(p.n) + '<small>' + fmt(p.p) + ' ₪</small></span>' + (has ? '<span class="pinned-tag">📌 קבוע</span>' : '<select class="pos" data-addat="' + i + '" aria-label="לקבוע במקום" style="width:auto"><option value="">📌 לקבוע במקום…</option>' + posOpts(0, Math.min(MAXP, vw.length + 1)) + '</select>') + '</div>'; }).join('') : '<div class="msg">לא נמצאו מוצרים</div>') : '');
       }
       h += '<div class="sec">המוצרים בלשונית "' + esc(T.t) + '"' + (pl.length ? ' <span class="count">(' + (pl.length === 1 ? 'קבוע אחד' : pl.length + ' קבועים') + ')</span>' : '') + '</div>' +
-        (pl.length ? '' : '<div class="sub">עוד לא קבעתם מוצרים – מוצגים הנמכרים ביותר.</div>') + vw.map(function (p, i) {
+        (pl.length ? '' : '<div class="sub">עוד לא קבעתם מוצרים - מוצגים הנמכרים ביותר.</div>') + vw.map(function (p, i) {
         var pin = i < pl.length;
         return '<div class="item"><select class="pos" data-place="' + p.id + '" aria-label="מקום בלשונית">' + posOpts(i + 1, vw.length) + '</select>' + (p.img ? '<img src="' + esc(p.img) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : '') + '<span class="t">' + esc(p.n) + (p.p != null ? '<small>' + fmt(p.p) + ' ₪</small>' : '') + '</span>' +
           (pin ? '<button type="button" class="pinned-tag" style="cursor:pointer;font-family:inherit" data-unpin="' + i + '" title="לחיצה מבטלת את הקביעה">📌 קבוע</button>' : (pl.length < MAXP ? '<button type="button" class="pinb" data-pin="' + p.id + '">📌 לקבוע</button>' : '')) + '<button type="button" class="x" data-hide="' + p.id + '" aria-label="להסיר מהכרטיס">✕</button></div>';
@@ -193,33 +193,33 @@
       return '<div class="item"><img src="' + esc(p.img) + '" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="t">' + esc(p.n) + '</span><button type="button" class="b" data-unhide="' + p.id + '">החזרה</button></div>'; }).join('');
     h += '</div>';
     // ── שלב 4 ──
-    h += '<div class="tip"><span class="step">4</span><b>לוחצים "שמירה"</b> למטה – והכרטיס מתעדכן. כפתור "👀 איך זה נראה" מראה את התוצאה.<br>ותמיד אפשר לחזור ולשנות – מהקישור הזה או מ<b>האזור האישי של העסק</b> באפליקציה.</div>' +
+    h += '<div class="tip"><span class="step">4</span><b>לוחצים "שמירה"</b> למטה - והכרטיס מתעדכן. כפתור "👀 איך זה נראה" מראה את התוצאה.<br>ותמיד אפשר לחזור ולשנות - מהקישור הזה או מ<b>האזור האישי של העסק</b> באפליקציה.</div>' +
       '<div class="msg" id="msg"></div>';
     $('app').innerHTML = h;
     catFilter();
   }
-  // §796יג – חיבור האתר: מפתח קריאה של WooCommerce (חובה כדי לשמור). רק הזמנות בקוד: סכום, תאריך ושם הקונה (§810) – בלי טלפון/כתובת/מייל.
-  // §797ג – Shopify: אפליקציה בחשבון של בעל העסק → Client ID + Client secret + כתובת ה-myshopify (נבדק מיד, נשמר רק אם עבד)
+  // §796יג - חיבור האתר: מפתח קריאה של WooCommerce (חובה כדי לשמור). רק הזמנות בקוד: סכום, תאריך ושם הקונה (§810) - בלי טלפון/כתובת/מייל.
+  // §797ג - Shopify: אפליקציה בחשבון של בעל העסק → Client ID + Client secret + כתובת ה-myshopify (נבדק מיד, נשמר רק אם עבד)
   var INP = ' dir="ltr" autocomplete="off" spellcheck="false" style="width:100%;font:inherit;font-size:14px;border:1px solid #D5D9E2;border-radius:12px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace"';
   function shopifyKeyCard() {
     return '<div class="card" id="keyCard" style="border-color:var(--acc)"><h2><span class="step">1</span>מחברים את החנות <span class="count">(חובה)</span></h2>' +
-      '<div class="sub" style="color:var(--ink-2)">כדי שהמוצרים שלכם יעלו לכרטיס, וכדי שנוכל להראות לכם <b>כמה רכישות נעשו בקוד הקופון של Yellow Zone</b>' + (S.code ? ' (<b dir="ltr">' + esc(S.code) + '</b>)' : '') + ' – יוצרים בחשבון ה-Shopify שלכם אפליקציה קטנה עם <b>הרשאות קריאה בלבד</b>.</div>' +
+      '<div class="sub" style="color:var(--ink-2)">כדי שהמוצרים שלכם יעלו לכרטיס, וכדי שנוכל להראות לכם <b>כמה רכישות נעשו בקוד הקופון של Yellow Zone</b>' + (S.code ? ' (<b dir="ltr">' + esc(S.code) + '</b>)' : '') + ' - יוצרים בחשבון ה-Shopify שלכם אפליקציה קטנה עם <b>הרשאות קריאה בלבד</b>.</div>' +
       '<div style="background:#F2F6FF;border:1px solid #D6E0F5;border-radius:14px;padding:12px 14px;margin:8px 0 4px">' +
         '<div style="font-weight:800;font-size:15px;margin-bottom:6px">🛡️ למה זה בטוח</div>' +
         '<ul class="how" style="margin:0"><li>🔒 <b>האפליקציה נוצרת בחשבון שלכם ובשליטתכם</b>, עם הרשאות קריאה בלבד: <bdi dir="ltr" style="white-space:nowrap">read_discounts, read_orders</bdi>. היא לא יכולה להוסיף, לשנות או למחוק שום דבר בחנות: לא מוצרים, לא מחירים, לא הזמנות ולא הנחות.</li>' +
-        '<li>🔒 <b>לא נותנת כניסה לניהול החנות</b> – לא לסיסמאות, לא לצוות ולא לכסף.</li>' +
-        '<li>🔒 <b>במסך ההתקנה Shopify כותבת <bdi dir="ltr" style="white-space:nowrap">"View customer data"</bdi></b> – זה הנוסח הקבוע של הרשאת קריאת ההזמנות. מה אנחנו קוראים בפועל: רק ההזמנות שנעשו עם קוד הקופון של Yellow Zone: סכום, תאריך ושם הקונה (כדי לדעת אילו מהחברים שלנו קנו). אנחנו <b>לא מושכים ולא שומרים</b> טלפונים, כתובות או מיילים של לקוחות, ושום דבר על הזמנות בלי הקוד.</li>' +
-        '<li>🔒 <b>הפרטים נשמרים אצלנו במקום סגור</b> שרק המערכת ניגשת אליו – הם לא מוצגים באפליקציה ולא מועברים לאף גורם אחר.</li>' +
-        '<li>🔒 <b>השליטה אצלכם:</b> מסירים את האפליקציה מהחנות (בניהול החנות: <bdi dir="ltr">Settings › Apps</bdi>) או מוחקים אותה ב-<bdi dir="ltr">dev.shopify.com</bdi> – והגישה נסגרת מיד.</li></ul>' +
+        '<li>🔒 <b>לא נותנת כניסה לניהול החנות</b> - לא לסיסמאות, לא לצוות ולא לכסף.</li>' +
+        '<li>🔒 <b>במסך ההתקנה Shopify כותבת <bdi dir="ltr" style="white-space:nowrap">"View customer data"</bdi></b> - זה הנוסח הקבוע של הרשאת קריאת ההזמנות. מה אנחנו קוראים בפועל: רק ההזמנות שנעשו עם קוד הקופון של Yellow Zone: סכום, תאריך ושם הקונה (כדי לדעת אילו מהחברים שלנו קנו). אנחנו <b>לא מושכים ולא שומרים</b> טלפונים, כתובות או מיילים של לקוחות, ושום דבר על הזמנות בלי הקוד.</li>' +
+        '<li>🔒 <b>הפרטים נשמרים אצלנו במקום סגור</b> שרק המערכת ניגשת אליו - הם לא מוצגים באפליקציה ולא מועברים לאף גורם אחר.</li>' +
+        '<li>🔒 <b>השליטה אצלכם:</b> מסירים את האפליקציה מהחנות (בניהול החנות: <bdi dir="ltr">Settings › Apps</bdi>) או מוחקים אותה ב-<bdi dir="ltr">dev.shopify.com</bdi> - והגישה נסגרת מיד.</li></ul>' +
       '</div>' +
       '<div class="sec">איך יוצרים את האפליקציה (כ-10 דקות):</div>' +
       '<ul class="how"><li><b>1.</b> נכנסים ל-<b dir="ltr">dev.shopify.com</b> עם אותו חשבון של החנות</li>' +
       '<li><b>2.</b> לוחצים <b>Create an app</b></li>' +
       '<li><b>3.</b> ב-<b>App name</b> כותבים Yellow Zone, ובשדה <b>Scopes</b> מדביקים בדיוק: <b dir="ltr" style="white-space:nowrap">read_discounts,read_orders</b></li>' +
-      '<li><b>4.</b> <b>Create app</b> (למעלה), ובחלון שנפתח – <b>Release</b></li>' +
+      '<li><b>4.</b> <b>Create app</b> (למעלה), ובחלון שנפתח - <b>Release</b></li>' +
       '<li><b>5.</b> בדף האפליקציה, בכרטיס <b>Installs</b>: <b>Test app</b> ← בוחרים את החנות ← <b>Install</b></li>' +
-      '<li><b>6.</b> בכרטיס <b>Credentials</b> מעתיקים את <b>Client ID</b> ואת <b>Client secret</b>. בהעתקת הסוד Shopify שולחת למייל קוד בן 6 ספרות – מזינים אותו ואז אפשר להעתיק</li></ul>' +
-      '<div class="sec">כתובת החנות <small>(מסתיימת ב-<bdi dir="ltr">myshopify.com</bdi> – מופיעה כשבוחרים את החנות בשלב 5)</small></div><input id="sshop" placeholder="your-store.myshopify.com"' + INP + '>' +
+      '<li><b>6.</b> בכרטיס <b>Credentials</b> מעתיקים את <b>Client ID</b> ואת <b>Client secret</b>. בהעתקת הסוד Shopify שולחת למייל קוד בן 6 ספרות - מזינים אותו ואז אפשר להעתיק</li></ul>' +
+      '<div class="sec">כתובת החנות <small>(מסתיימת ב-<bdi dir="ltr">myshopify.com</bdi> - מופיעה כשבוחרים את החנות בשלב 5)</small></div><input id="sshop" placeholder="your-store.myshopify.com"' + INP + '>' +
       '<div class="sec">Client ID</div><input id="scid"' + INP + '>' +
       '<div class="sec">Client secret <small>(מתחיל ב-<bdi dir="ltr">shpss_</bdi>)</small></div><input id="scsec"' + INP + '>' +
       '<div style="margin-top:10px"><button type="button" class="save" id="conn" style="width:100%">חיבור החנות</button></div>' +
@@ -227,28 +227,28 @@
       '<div class="sub" style="margin-top:8px">מסתבכים? שלחו לנו הודעה ונעשה את זה יחד בטלפון 💛</div></div>';
   }
   function keyCard() {
-    // §811 – חנות שמחוברת במייל (MUGS): שלב 1 = הכתובת האישית + סטטוס ההתראות + מה צריך בהתראה
+    // §811 - חנות שמחוברת במייל (MUGS): שלב 1 = הכתובת האישית + סטטוס ההתראות + מה צריך בהתראה
     if (S.mail) { var M = S.mail, got = M.mails > 0;
       return '<div class="card" style="border-color:#ABEFC6"><h2><span class="step">1</span>ספירת הרכישות בקוד <span class="count" style="color:var(--ok)">✓ מחובר במייל</span></h2>' +
-        '<div class="sub">' + (got ? 'קיבלנו ' + M.mails + ' התראות על הזמנות עם הקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.' : 'מחכים להתראה הראשונה על הזמנה עם הקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.') + ' ההתראה נשלחת לכתובת <b dir="ltr">' + esc(M.addr) + '</b> – ובה קוד, סכום, תאריך, מספר הזמנה ושם הלקוח.</div></div>'; }
+        '<div class="sub">' + (got ? 'קיבלנו ' + M.mails + ' התראות על הזמנות עם הקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.' : 'מחכים להתראה הראשונה על הזמנה עם הקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.') + ' ההתראה נשלחת לכתובת <b dir="ltr">' + esc(M.addr) + '</b> - ובה קוד, סכום, תאריך, מספר הזמנה ושם הלקוח.</div></div>'; }
     var K2 = S.key || {};
     if (!K2.connected && S.platform === 'shopify') return shopifyKeyCard();
     if (K2.connected) return '<div class="card" style="border-color:#ABEFC6"><h2><span class="step">1</span>חיבור האתר <span class="count" style="color:var(--ok)">✓ מחובר</span></h2>' +
-      '<div class="sub">האתר שלכם מחובר: המוצרים יעלו לכרטיס, ונראה לכם כמה רכישות נעשו בקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.' + (K2.found === false ? ' <b>שימו לב:</b> הקוד שלנו לא נמצא באתר – נבדוק אתכם.' : '') + '</div>' +
-      '<div class="sub" style="margin-top:6px">🔒 החיבור והקוד נעולים. כאן משנים רק לשוניות ומוצרים. לשינוי החיבור או הקוד – כתבו לנו.</div></div>';
+      '<div class="sub">האתר שלכם מחובר: המוצרים יעלו לכרטיס, ונראה לכם כמה רכישות נעשו בקוד' + (S.code ? ' <b dir="ltr">' + esc(S.code) + '</b>' : '') + '.' + (K2.found === false ? ' <b>שימו לב:</b> הקוד שלנו לא נמצא באתר - נבדוק אתכם.' : '') + '</div>' +
+      '<div class="sub" style="margin-top:6px">🔒 החיבור והקוד נעולים. כאן משנים רק לשוניות ומוצרים. לשינוי החיבור או הקוד - כתבו לנו.</div></div>';
     return '<div class="card" id="keyCard" style="border-color:var(--acc)"><h2><span class="step">1</span>מחברים את האתר <span class="count">(חובה)</span></h2>' +
-      '<div class="sub" style="color:var(--ink-2)">כדי שהמוצרים שלכם יעלו לכרטיס, וכדי שנוכל להראות לכם <b>כמה רכישות נעשו בקוד הקופון של Yellow Zone</b>' + (S.code ? ' (<b dir="ltr">' + esc(S.code) + '</b>)' : '') + ' – מחברים את האתר עם <b>מפתח קריאה בלבד</b>.</div>' +
-      // §796יח – רמי: "תסביר לבעל העסק על נושא האבטחה, תן לו ביטחון לגבי המידע שהוא נותן" (Max Sport חשש). רק טענות נכונות.
+      '<div class="sub" style="color:var(--ink-2)">כדי שהמוצרים שלכם יעלו לכרטיס, וכדי שנוכל להראות לכם <b>כמה רכישות נעשו בקוד הקופון של Yellow Zone</b>' + (S.code ? ' (<b dir="ltr">' + esc(S.code) + '</b>)' : '') + ' - מחברים את האתר עם <b>מפתח קריאה בלבד</b>.</div>' +
+      // §796יח - רמי: "תסביר לבעל העסק על נושא האבטחה, תן לו ביטחון לגבי המידע שהוא נותן" (Max Sport חשש). רק טענות נכונות.
       '<div style="background:#F2F6FF;border:1px solid #D6E0F5;border-radius:14px;padding:12px 14px;margin:8px 0 4px">' +
         '<div style="font-weight:800;font-size:15px;margin-bottom:6px">🛡️ למה זה בטוח</div>' +
-        '<ul class="how" style="margin:0"><li>🔒 <b>קריאה בלבד – WooCommerce עצמה אוכפת את זה.</b> מפתח מסוג "קריאה" לא יכול להוסיף, לשנות או למחוק שום דבר באתר: לא מוצרים, לא מחירים, לא הזמנות.</li>' +
-        '<li>🔒 <b>לא נותן כניסה לניהול האתר</b> – לא לסיסמאות, לא למשתמשים, ולא לכסף. פרטי אשראי בכלל לא נשמרים באתר – הם אצל חברת הסליקה שלכם.</li>' +
+        '<ul class="how" style="margin:0"><li>🔒 <b>קריאה בלבד - WooCommerce עצמה אוכפת את זה.</b> מפתח מסוג "קריאה" לא יכול להוסיף, לשנות או למחוק שום דבר באתר: לא מוצרים, לא מחירים, לא הזמנות.</li>' +
+        '<li>🔒 <b>לא נותן כניסה לניהול האתר</b> - לא לסיסמאות, לא למשתמשים, ולא לכסף. פרטי אשראי בכלל לא נשמרים באתר - הם אצל חברת הסליקה שלכם.</li>' +
         '<li>🔒 <b>מה אנחנו קוראים בפועל:</b> רק ההזמנות שנעשו עם קוד הקופון של Yellow Zone: סכום, תאריך ושם הקונה (כדי לדעת אילו מהחברים שלנו קנו). אנחנו <b>לא מושכים ולא שומרים</b> טלפונים, כתובות או מיילים של לקוחות, ושום דבר על הזמנות בלי הקוד.</li>' +
-        '<li>🔒 <b>המפתח נשמר אצלנו במקום סגור</b> שרק המערכת ניגשת אליו – הוא לא מוצג באפליקציה ולא מועבר לאף גורם אחר.</li>' +
+        '<li>🔒 <b>המפתח נשמר אצלנו במקום סגור</b> שרק המערכת ניגשת אליו - הוא לא מוצג באפליקציה ולא מועבר לאף גורם אחר.</li>' +
         '<li>🔒 <b>השליטה אצלכם:</b> רואים באתר מתי המפתח היה בשימוש לאחרונה, ומבטלים אותו בלחיצה בכל רגע (WooCommerce ← הגדרות ← מתקדם ← REST API ← ביטול ליד "Yellow Zone"). הגישה נסגרת מיד.</li></ul>' +
       '</div>' +
       '<div class="sec">איך מקבלים את המפתח (3 דקות):</div>' +
-      '<ul class="how"><li><b>1.</b> נכנסים לניהול האתר (WordPress)</li><li><b>2.</b> <b>WooCommerce ← הגדרות ← מתקדם ← REST API</b></li><li><b>3.</b> <b>הוספת מפתח</b> – תיאור: Yellow Zone, הרשאות: <b>קריאה (Read)</b> ← יצירת מפתח</li><li><b>4.</b> מעתיקים לכאן את שני הקודים שמופיעים</li></ul>' +
+      '<ul class="how"><li><b>1.</b> נכנסים לניהול האתר (WordPress)</li><li><b>2.</b> <b>WooCommerce ← הגדרות ← מתקדם ← REST API</b></li><li><b>3.</b> <b>הוספת מפתח</b> - תיאור: Yellow Zone, הרשאות: <b>קריאה (Read)</b> ← יצירת מפתח</li><li><b>4.</b> מעתיקים לכאן את שני הקודים שמופיעים</li></ul>' +
       '<div class="sec">Consumer key (מתחיל ב-ck_)</div><input id="ck" dir="ltr" autocomplete="off" spellcheck="false" style="width:100%;font:inherit;font-size:14px;border:1px solid #D5D9E2;border-radius:12px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace">' +
       '<div class="sec">Consumer secret (מתחיל ב-cs_)</div><input id="cs" dir="ltr" autocomplete="off" spellcheck="false" style="width:100%;font:inherit;font-size:14px;border:1px solid #D5D9E2;border-radius:12px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace">' +
       '<div style="margin-top:10px"><button type="button" class="save" id="conn" style="width:100%">חיבור האתר</button></div>' +
@@ -259,14 +259,14 @@
     var b = $('conn'), km = $('kmsg'), creds, label = b.textContent;
     if (S.platform === 'shopify') {
       creds = { shop: ($('sshop') || {}).value || '', clientId: ($('scid') || {}).value || '', clientSecret: ($('scsec') || {}).value || '' };
-      if (!creds.shop.trim() || !creds.clientId.trim() || !creds.clientSecret.trim()) { km.textContent = 'ממלאים את שלושת השדות – כתובת החנות, Client ID ו-Client secret'; km.className = 'msg bad'; return; }
+      if (!creds.shop.trim() || !creds.clientId.trim() || !creds.clientSecret.trim()) { km.textContent = 'ממלאים את שלושת השדות - כתובת החנות, Client ID ו-Client secret'; km.className = 'msg bad'; return; }
     } else {
       creds = { ck: ($('ck') || {}).value || '', cs: ($('cs') || {}).value || '' };
-      if (!creds.ck.trim() || !creds.cs.trim()) { km.textContent = 'מדביקים את שני הקודים – ck_ ו-cs_'; km.className = 'msg bad'; return; }
+      if (!creds.ck.trim() || !creds.cs.trim()) { km.textContent = 'מדביקים את שני הקודים - ck_ ו-cs_'; km.className = 'msg bad'; return; }
     }
     b.disabled = true; b.textContent = 'בודק את החיבור…';
     api({ action: 'saveKey', creds: creds }).then(function (r) {
-      if (r.ok) { S.key = r.key; render(); msg('✓ ' + (S.platform === 'shopify' ? 'החנות מחוברת' : 'האתר מחובר') + '! עכשיו בוחרים לשוניות ומוצרים – ושומרים.', true); }
+      if (r.ok) { S.key = r.key; render(); msg('✓ ' + (S.platform === 'shopify' ? 'החנות מחוברת' : 'האתר מחובר') + '! עכשיו בוחרים לשוניות ומוצרים - ושומרים.', true); }
       else { b.disabled = false; b.textContent = label; km.textContent = r.error || 'החיבור לא הצליח'; km.className = 'msg bad'; }
     }).catch(function (er) { b.disabled = false; b.textContent = label; km.textContent = er.message; km.className = 'msg bad'; });
   }
@@ -287,7 +287,7 @@
       return render(); }
     if (d.tab != null) { S.tab = d.tab; res = null; return render(); }
     if (d.unpin != null) { pins(T.k).splice(+d.unpin, 1); return render(); }
-    // §803 – "📌 לקבוע" ברשימה המאוחדת = נשאר במקום שבו הוא מוצג עכשיו (כמו בחירת אותו מספר)
+    // §803 - "📌 לקבוע" ברשימה המאוחדת = נשאר במקום שבו הוא מוצג עכשיו (כמו בחירת אותו מספר)
     if (d.pin) { var vw0 = viewOf(T), ix = vw0.findIndex(function (x) { return x.id === +d.pin; }); if (ix >= 0) placeAt(T, vw0[ix], ix + 1); return render(); }
     if (d.add != null) {
       var p = res[+d.add], pl = pins(T.k);
@@ -300,7 +300,7 @@
     if (t.id === 'conn') connect();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'q') { e.preventDefault(); search(); } });
-  // §799 – סינון בלי render, כדי שהמקלדת לא תיסגר באמצע הקלדה
+  // §799 - סינון בלי render, כדי שהמקלדת לא תיסגר באמצע הקלדה
   document.addEventListener('input', function (e) { if (S && e.target.id === 'cq') { S.cq = e.target.value; catFilter(); } });
   function search() {
     var q = ($('q') || {}).value || ''; if (q.trim().length < 2) return;
@@ -310,25 +310,25 @@
   }
   $('save').onclick = function () {
     if (busy || !S) return;
-    if (!S.key || !S.key.connected) { msg('קודם מחברים את האתר (שלב 1) – ואז שומרים'); var kc = $('keyCard'); if (kc) kc.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!S.key || !S.key.connected) { msg('קודם מחברים את האתר (שלב 1) - ואז שומרים'); var kc = $('keyCard'); if (kc) kc.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (S.mode === 'manual' && !S.cats.length) return msg('בחרו לפחות קטגוריה אחת, או "אוטומטי"');
     busy = true; $('save').disabled = true; $('save').textContent = 'שומר…';
     var tp = {}; Object.keys(S.tabPins).forEach(function (k) { if (S.tabPins[k].length) tp[k] = S.tabPins[k]; });
     api({ action: 'save', shopMode: S.mode, shopCats: S.cats, tabPins: tp, hidden: S.hidden }).then(function (r) {
       busy = false; $('save').disabled = false; $('save').textContent = 'שמירה';
       if (r.ok && r.shop) { S.shop = r.shop; res = null; render(); }
-      if (r.ok) msg('✓ נשמר! הכרטיס שלכם עודכן. לחצו "👀 איך זה נראה" לראות – ותמיד אפשר לחזור ולשנות.', true); else msg(r.error || 'השמירה נכשלה');
+      if (r.ok) msg('✓ נשמר! הכרטיס שלכם עודכן. לחצו "👀 איך זה נראה" לראות - ותמיד אפשר לחזור ולשנות.', true); else msg(r.error || 'השמירה נכשלה');
     }).catch(function (er) { busy = false; $('save').disabled = false; $('save').textContent = 'שמירה'; msg(er.message); });
   };
-  // §804 – רמי: "תן לה אופציה למלא את הלינק – שתכניס לשם כל מה שצריך". חנות בלי חיבור API (MUGS ב-Wix):
+  // §804 - רמי: "תן לה אופציה למלא את הלינק - שתכניס לשם כל מה שצריך". חנות בלי חיבור API (MUGS ב-Wix):
   // ההתראה שהחנות שולחת על הזמנה עם הקוד → הכתובת האישית שלנו → נספר במרכז הנתונים. כאן: הכתובת, איך מפנים, מה חייב להופיע, וסטטוס.
   function mailPage(r) {
-    $('h1').textContent = 'ספירת הרכישות בקוד – ' + r.name;
+    $('h1').textContent = 'ספירת הרכישות בקוד - ' + r.name;
     var intro = $('intro'); if (intro) intro.style.display = 'none';   // הפתיחה על מוצרים ולשוניות לא רלוונטית במצב מייל
     var got = r.mails > 0, A = esc(r.mailAddr);
     $('app').innerHTML =
       '<div class="card" style="border-color:' + (got ? '#ABEFC6' : 'var(--acc)') + '"><h2><span class="step">✓</span>' + (got ? 'ההתראות מגיעות אלינו' : 'מחכים להתראה הראשונה') + '</h2>' +
-        '<div class="sub">' + (got ? 'קיבלנו ' + r.mails + ' התראות על הזמנות עם הקוד' + (r.code ? ' <b dir="ltr">' + esc(r.code) + '</b>' : '') + (r.last ? ', האחרונה ב-' + esc(new Date(r.last).toLocaleDateString('he-IL')) : '') + '.' + (r.mails > r.withAmount ? ' <b>שימו לב:</b> ב-' + (r.mails - r.withAmount) + ' מהן לא מצאנו סכום – בדקו שהסכום מופיע בהתראה.' : '')
+        '<div class="sub">' + (got ? 'קיבלנו ' + r.mails + ' התראות על הזמנות עם הקוד' + (r.code ? ' <b dir="ltr">' + esc(r.code) + '</b>' : '') + (r.last ? ', האחרונה ב-' + esc(new Date(r.last).toLocaleDateString('he-IL')) : '') + '.' + (r.mails > r.withAmount ? ' <b>שימו לב:</b> ב-' + (r.mails - r.withAmount) + ' מהן לא מצאנו סכום - בדקו שהסכום מופיע בהתראה.' : '')
           : 'אחרי ההפניה, ההזמנה הבאה עם הקוד תופיע כאן כ"התקבלה".') + '</div></div>' +
       '<div class="card"><h2><span class="step">1</span>הכתובת שלכם אצלנו</h2>' +
         '<div class="sub">לכתובת הזו מפנים את ההתראה שהחנות שולחת על הזמנה עם הקוד' + (r.code ? ' <b dir="ltr">' + esc(r.code) + '</b>' : '') + ':</div>' +
@@ -337,19 +337,19 @@
         '<ul class="how"><li><b>1.</b> פותחים את האוטומציה שבניתם, שמתריעה על הזמנה עם הקוד.</li>' +
         '<li><b>2.</b> בנמען של ההתראה מוסיפים את הכתובת שלמעלה (אפשר להשאיר גם את המייל שלכם).</li>' +
         '<li><b>3.</b> מוודאים שבהתראה מופיעים <b>קוד הקופון</b>, <b>סכום ההזמנה</b>, <b>תאריך</b>, <b>מספר הזמנה</b> ו<b>שם הלקוח</b> ("שם הלקוח: …").</li>' +
-        '<li><b>4.</b> שומרים – וזהו. מההזמנה הבאה, הכל נספר אצלנו לבד.</li></ul></div>' +
+        '<li><b>4.</b> שומרים - וזהו. מההזמנה הבאה, הכל נספר אצלנו לבד.</li></ul></div>' +
       '<div class="card"><h2>🛡️ למה זה בטוח</h2><ul class="how" style="margin:0">' +
-        '<li>🔒 <b>אין לנו שום גישה לחנות שלכם</b> – לא להזמנות, לא למוצרים ולא לחשבון. מגיע אלינו רק מה שאתם בוחרים לשלוח בהתראה.</li>' +
-        // §808 – רמי רוצה לדעת אילו חברים רוכשים: שם הלקוח אפשרי (MUGS הוסיפה וציינה במדיניות שלה). טלפון/מייל/כתובת – לא.
+        '<li>🔒 <b>אין לנו שום גישה לחנות שלכם</b> - לא להזמנות, לא למוצרים ולא לחשבון. מגיע אלינו רק מה שאתם בוחרים לשלוח בהתראה.</li>' +
+        // §808 - רמי רוצה לדעת אילו חברים רוכשים: שם הלקוח אפשרי (MUGS הוסיפה וציינה במדיניות שלה). טלפון/מייל/כתובת - לא.
         '<li>🔒 <b>מה צריך:</b> קוד, סכום, תאריך, מספר הזמנה ושם הלקוח (כדי שנדע אם הקונה רשום ב-Yellow Zone). <b>לא</b> טלפון, כתובת או מייל.</li>' +
-        '<li>🔒 <b>השליטה אצלכם:</b> מוחקים את הכתובת מהאוטומציה – וההתראות מפסיקות להגיע.</li></ul></div>' +
+        '<li>🔒 <b>השליטה אצלכם:</b> מוחקים את הכתובת מהאוטומציה - וההתראות מפסיקות להגיע.</li></ul></div>' +
       '<div class="tip">משהו לא ברור? כתבו לנו ונעשה את זה יחד 💛</div>';
     $('mcopy').onclick = function () { var i = $('maddr'); try { navigator.clipboard.writeText(i.value); this.textContent = '✓ הועתק'; } catch (e) { i.select(); } };
   }
   if (!BIZ || !K) { $('app').innerHTML = '<div class="boot">הקישור לא שלם. בקשו מאיתנו קישור חדש 💛</div>'; return; }
   api({ action: 'get' }).then(function (r) {
     if (!r.ok) { $('app').innerHTML = '<div class="boot">' + (r.error === 'bad_link' ? 'הקישור לא תקף (אולי הוחלף בקישור חדש). בקשו מאיתנו קישור חדש 💛' : r.error === 'not_open_woo' ? 'לעסק הזה עוד אין חנות שאפשר להציג.' : esc(r.error || 'משהו השתבש')) + '</div>'; return; }
-    if (r.mailMode) return mailPage(r);   // §804 – חנות שמחוברת במייל: רק הוראות ההפניה + סטטוס
+    if (r.mailMode) return mailPage(r);   // §804 - חנות שמחוברת במייל: רק הוראות ההפניה + סטטוס
     S = { mail: r.mail || null, platform: r.platform || 'woocommerce', key: r.key || {}, code: r.code || '', mode: r.mode, cats: r.cats || [], tabPins: r.tabPins || {}, hidden: r.hidden || [], allCats: r.allCats || [], shop: r.shop || null, tab: '' };
     $('h1').textContent = 'מה יוצג בכרטיס של ' + r.name;
     $('pv').href = 'biz-shop-demo.html?biz=' + encodeURIComponent(BIZ);

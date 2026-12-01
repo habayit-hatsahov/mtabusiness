@@ -1,14 +1,14 @@
-// ══ §517ג — קישור בעל העסק לרשומת חבר בהרשמת עסק – בצד השרת ════════════════════════════════
+// ══ §517ג — קישור בעל העסק לרשומת חבר בהרשמת עסק - בצד השרת ════════════════════════════════
 // עד היום business.html (אנונימי) עשה את זה בעצמו: /check-member-exists החזיר memberId לכל טלפון/מייל,
 // והדף כתב על רשומת החבר הקיימת (ענף (א) של members update) ועל ownerMemberId של העסק (ענף (א) של
-// businesses update). שני היתרי-כתיבה אנונימיים על רשומות של אנשים אחרים – זה מה שאיפשר את §517.
-// 🔑 עכשיו: ההוכחה היא **טוקן העסק** (bizToken) – נוצר בדף שיצר את העסק הזה, ולא קיים בשום מקום אחר.
+// businesses update). שני היתרי-כתיבה אנונימיים על רשומות של אנשים אחרים - זה מה שאיפשר את §517.
+// 🔑 עכשיו: ההוכחה היא **טוקן העסק** (bizToken) - נוצר בדף שיצר את העסק הזה, ולא קיים בשום מקום אחר.
 //    החבר הקיים נמצא לפי הטלפון/המייל **שעל מסמך העסק** (לא לפי מה שהלקוח שולח עכשיו).
 //
 // POST /link-biz-owner { bizId, accessToken, ownerBirthDate?, newMemberId? }
 //   • בלי newMemberId: מחפש חבר קיים. נמצא → משלים אותו (isBusinessOwner, linkedBusinessId; תאריך לידה
-//     ושם רק אם חסרים – בדיוק כמו business.html עד היום) ומקשר את העסק → { memberId }.
-//     לא נמצא → { memberId: null } – הדף יוצר רשומה חדשה (members create, כמו היום) וקורא שוב:
+//     ושם רק אם חסרים - בדיוק כמו business.html עד היום) ומקשר את העסק → { memberId }.
+//     לא נמצא → { memberId: null } - הדף יוצר רשומה חדשה (members create, כמו היום) וקורא שוב:
 //   • עם newMemberId: מוודא שהרשומה החדשה pending ומקושרת לעסק הזה → מקשר את העסק → { memberId }.
 // אידמפוטנטי: עסק שכבר מקושר מחזיר את הקישור הקיים.
 import { getGoogleAccessToken } from './jwt.js';
@@ -62,7 +62,7 @@ export async function handleLinkBizOwner(input, env) {
   if (!existing) return { memberId: null };
   const f = existing.fields;
   const patch = { isBusinessOwner: true, linkedBusinessId: bizId };
-  // השלמה ולא דריסה (אירוע 2026-07-24: טלפון/מייל משותפים לשני אנשים) – כמו business.html עד היום
+  // השלמה ולא דריסה (אירוע 2026-07-24: טלפון/מייל משותפים לשני אנשים) - כמו business.html עד היום
   if (empty(f.birthDate) && typeof ownerBirthDate === 'string' && DATE_RE.test(ownerBirthDate)) patch.birthDate = ownerBirthDate;
   if (empty(f.firstName)) {
     patch.firstName = String(biz.ownerFirst || '').slice(0, 60);
@@ -74,10 +74,10 @@ export async function handleLinkBizOwner(input, env) {
 }
 
 // ══ כותרת ההטבה הקצרה בהרשמת עסק (13.10) ════════════════════════════════════════════════════
-// עד היום business.html קיצר ב-AI וכתב `discountText` בעצמו – והחוקים (businesses update, ענף (א))
+// עד היום business.html קיצר ב-AI וכתב `discountText` בעצמו - והחוקים (businesses update, ענף (א))
 // דחו את הכתיבה מאז ומעולם, בשקט. כל עסק הגיע לאישור עם כותרת ריקה, והמנהל יצר אותה ב"✨ צור מתיאור".
 // POST /biz-short-title { bizId, accessToken, title } → שומר את הכותרת שהדף יצר (/shorten-benefit +
-// מדידת רוחב הכרטיס בפיקסלים – בדיוק כמו "✨ צור מתיאור" במרכז הניהול; את המדידה אפשר לעשות רק בדפדפן).
+// מדידת רוחב הכרטיס בפיקסלים - בדיוק כמו "✨ צור מתיאור" במרכז הניהול; את המדידה אפשר לעשות רק בדפדפן).
 // רק לעסק pending שעדיין אין לו כותרת, ורק למי שמחזיק את טוקן העסק. כותרת שתולה אינה מוסיפה כוח:
 // אותו אדם כותב ממילא את `discountTextFull`, והמנהל רואה ועורך את שניהם לפני האישור.
 export async function handleBizShortTitle(input, env) {

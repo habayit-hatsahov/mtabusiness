@@ -8,8 +8,8 @@
 <title>אימות הטבה · Yellow Zone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<!-- §816 – הקישור לעובדי החנות: קוד מהאוהד ← "זכאי" + שם ← סניף (בכל עסקה מחדש; לחיצה = נשמר).
-     §816יז (רמי): בלי סכום – לא מהחנות ולא מהאוהד; הסכומים מגיעים מהאינטגרציה.
+<!-- §816 - הקישור לעובדי החנות: קוד מהאוהד ← "זכאי" + שם ← סניף (בכל עסקה מחדש; לחיצה = נשמר).
+     §816יז (רמי): בלי סכום - לא מהחנות ולא מהאוהד; הסכומים מגיעים מהאינטגרציה.
      הטוקן ב-?t= הוא הסוד (storeLinks/{t} ב-Firestore, לא בריפו). כל הנתונים דרך הוורקר (/store-*). -->
 <style>
   *{box-sizing:border-box}
@@ -69,13 +69,13 @@
   <div id="note"></div>
   <div id="main"></div>
   <details class="how" id="how" open hidden>
-    <summary>איך מממשים – הסבר לעובדים</summary>
+    <summary>איך מממשים - הסבר לעובדים</summary>
     <ol>
-      <li><b>צריך רק את הקוד.</b> לא תעודה, לא צילום מסך ולא מספר חבר – רק 4 הספרות שהאוהד מקריא מהאפליקציה של Yellow Zone (בהטבה, בכפתור "לקוד לקנייה בחנות").</li>
-      <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> לכן האוהד פותח אותו כשהוא כבר בחנות, ליד הקופה – והאפליקציה צריכה להיות מחוברת לאינטרנט. קוד שפג או שכבר שומש – האוהד לוחץ "קוד חדש".</li>
-      <li><b>מזינים את הקוד כאן</b> ← מופיע "✓ זכאי להטבה" עם השם ← לוחצים על הסניף – וזהו, נותנים את ההנחה. לא צריך להזין סכום.</li>
+      <li><b>צריך רק את הקוד.</b> לא תעודה, לא צילום מסך ולא מספר חבר - רק 4 הספרות שהאוהד מקריא מהאפליקציה של Yellow Zone (בהטבה, בכפתור "לקוד לקנייה בחנות").</li>
+      <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> לכן האוהד פותח אותו כשהוא כבר בחנות, ליד הקופה - והאפליקציה צריכה להיות מחוברת לאינטרנט. קוד שפג או שכבר שומש - האוהד לוחץ "קוד חדש".</li>
+      <li><b>מזינים את הקוד כאן</b> ← מופיע "✓ זכאי להטבה" עם השם ← לוחצים על הסניף - וזהו, נותנים את ההנחה. לא צריך להזין סכום.</li>
     </ol>
-    <div class="fam">אוהד שהעביר את הקוד לבן משפחה או לחבר – זה בסדר, אנחנו מפרגנים. מכבדים את הקוד כרגיל, גם אם השם שמופיע הוא של האוהד ולא של מי שקונה.</div>
+    <div class="fam">אוהד שהעביר את הקוד לבן משפחה או לחבר - זה בסדר, אנחנו מפרגנים. מכבדים את הקוד כרגיל, גם אם השם שמופיע הוא של האוהד ולא של מי שקונה.</div>
   </details>
   <div class="log" id="logWrap" hidden><h3>מימושים היום מהקישור הזה</h3><div id="log"></div></div>
 </div>
@@ -97,7 +97,7 @@
     }
     return next();
   }
-  var NET = 'אין חיבור כרגע – בדקו את האינטרנט ונסו שוב.';
+  var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
 
   function load() {
     return api('/store-info').then(function (j) {
@@ -118,7 +118,7 @@
     var br = info.branches || [];
     if (view === 'code') {
       h = '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד מקריא קוד בן 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להנחה.</p>' +
-        '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="––––" dir="ltr">' +
+        '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="----" dir="ltr">' +
         '<button class="btn" id="check" type="button" disabled>' + (busy ? 'בודק…' : 'בדיקה') + '</button>' + (err ? '<div class="err">' + err + '</div>' : '') + '</div>';
     } else if (view === 'ok') {
       h = '<div class="card">' + (cur.fresh ? '<div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.name) + '</span><small>חבר Yellow Zone מאושר' + (info.label ? ' · ' + esc(info.label) : '') + '</small></div>'
@@ -146,14 +146,14 @@
     var n = document.getElementById('cancel'); if (n) n.onclick = function () { view = 'code'; cur = null; err = ''; render(); };
     var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
   }
-  var ERR = { bad_code: 'הקוד לא נמצא או שתוקפו נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".', too_many_attempts: 'יותר מדי ניסיונות – חכו כמה דקות ונסו שוב.', bad_link: 'הקישור לא תקין – בקשו מ-Yellow Zone קישור חדש.' };
+  var ERR = { bad_code: 'הקוד לא נמצא או שתוקפו נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".', too_many_attempts: 'יותר מדי ניסיונות - חכו כמה דקות ונסו שוב.', bad_link: 'הקישור לא תקין - בקשו מ-Yellow Zone קישור חדש.' };
   function check(code) {
     if (busy) return;
     busy = true; err = ''; render();
     api('/store-verify', { code: code }).then(function (j) {
       busy = false;
       if (j && j.ok) { cur = { rid: j.rid, name: j.name, fresh: true, at: Date.now() }; branch = ''; view = 'ok'; render(); load(); return; }
-      err = j && j.error === 'used' ? 'הקוד הזה כבר שומש היום ב-' + hm(j.at) + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש – נסו שוב.');
+      err = j && j.error === 'used' ? 'הקוד הזה כבר שומש היום ב-' + hm(j.at) + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש - נסו שוב.');
       render(); var c = document.getElementById('code'); if (c) { c.value = code; document.getElementById('check').disabled = false; }
     }, function () { busy = false; err = NET; render(); });
   }
@@ -162,7 +162,7 @@
     api('/store-branch', { rid: cur.rid, branch: branch }).then(function (j) {
       busy = false;
       if (j && j.ok) { view = 'done'; render(); load(); return; }
-      err = j && j.error === 'bad_branch' ? 'הסניף לא נמצא – נסו שוב.' : 'לא נשמר – נסו שוב.'; render();
+      err = j && j.error === 'bad_branch' ? 'הסניף לא נמצא - נסו שוב.' : 'לא נשמר - נסו שוב.'; render();
     }, function () { busy = false; err = NET; render(); });
   }
   function renderLog() {

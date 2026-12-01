@@ -1,20 +1,20 @@
 // ══ §816י — התוצאות בקרוסלה לבעל העסק (הטבה בלעדית / "האוהד שמאחורי העסק") ═══════════════════════════
 // רמי (29.11): "המטרה שבעל העסק יראה את התוצאות… כל עסק שעושים לו שיהיה לו את הנתונים" + "כן להראות רכישות בקוד".
 //
-// • carouselHistory/{kind}_{start}_{bizId} – כל תקופה שעסק היה בקרוסלה (kind = ben / fan). נוצר לבד מ-homeCarousel/current
+// • carouselHistory/{kind}_{start}_{bizId} - כל תקופה שעסק היה בקרוסלה (kind = ben / fan). נוצר לבד מ-homeCarousel/current
 //   (cron פעם בשעה + בכל בקשה של בעלים), כך שכל הטבה/סיפור עתידיים נכנסים בלי עבודה ידנית. התקופות שלפני §816 נזרעו פעם אחת.
-//   code / site נלקחים בזמן הצילום: הקוד מכרטיס העסק (discountCode), האתר – רק אם מחובר ב-SITES (benefitsales.js).
-// • carouselStats/{histId} – תוצאה מחושבת (מטמון): אירועי carousel בתקופה (אוהדים שונים לפי memberId/sessionId, בלי מנהלים
+//   code / site נלקחים בזמן הצילום: הקוד מכרטיס העסק (discountCode), האתר - רק אם מחובר ב-SITES (benefitsales.js).
+// • carouselStats/{histId} - תוצאה מחושבת (מטמון): אירועי carousel בתקופה (אוהדים שונים לפי memberId/sessionId, בלי מנהלים
 //   ובלי בעל העסק), רכישות בקוד מ-WooCommerce (אם מחובר), מימושים בחנות (storeRedemptions). מחושב מחדש כל 3 שעות בזמן שבאוויר,
-//   ופעם אחרונה אחרי שהתקופה נגמרה – אחר כך נקרא בלבד (שאילתת events בתקופה = אלפי קריאות; לא בכל פתיחה של האזור).
-// • שני האוספים בלי חוקים = סגורים לכל לקוח. POST /biz-carousel-stats – אימות בעלים כמו /biz-weekly-stats.
+//   ופעם אחרונה אחרי שהתקופה נגמרה - אחר כך נקרא בלבד (שאילתת events בתקופה = אלפי קריאות; לא בכל פתיחה של האזור).
+// • שני האוספים בלי חוקים = סגורים לכל לקוח. POST /biz-carousel-stats - אימות בעלים כמו /biz-weekly-stats.
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDocWithId, firestoreRunQuery, bizIdFromToken } from './firestore.js';
 import { SITES, couponSalesRange } from './benefitsales.js';
 
 const BASE = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 const LIVE_TTL_MS = 3 * 3600 * 1000;
-const dayStartIL = (d) => new Date(d + 'T00:00:00+02:00').getTime();   // דצמבר–מרץ: UTC+2 (בקיץ שעה הפרש – זניח לתקופה)
+const dayStartIL = (d) => new Date(d + 'T00:00:00+02:00').getTime();   // דצמבר-מרץ: UTC+2 (בקיץ שעה הפרש - זניח לתקופה)
 const nextDay = (d) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
 export const histId = (kind, start, bizId) => `${kind}_${start}_${bizId}`;
 
@@ -57,7 +57,7 @@ export function entriesFromCarousel(car) {
   return out;
 }
 
-// צילום לתוך carouselHistory (רק מה שעוד לא קיים). הקוד – מכרטיס העסק ברגע הצילום (בזמן ההטבה = קוד ההטבה)
+// צילום לתוך carouselHistory (רק מה שעוד לא קיים). הקוד - מכרטיס העסק ברגע הצילום (בזמן ההטבה = קוד ההטבה)
 export async function snapshotCarousel(env, t, d = D) {
   const car = await d.get(env, t, 'homeCarousel/current');
   let made = 0;
@@ -71,8 +71,8 @@ export async function snapshotCarousel(env, t, d = D) {
   return made;
 }
 
-// §823 – אותם נתונים לבעל העסק ולמרכז הנתונים (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק… שיהיה קבוע").
-// כל שורה: מספר = אוהדים שונים (memberId / sessionId), clk[שורה] = כמה לחיצות בסך הכול. STATS_V – גרסת החישוב במטמון.
+// §823 - אותם נתונים לבעל העסק ולמרכז הנתונים (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק… שיהיה קבוע").
+// כל שורה: מספר = אוהדים שונים (memberId / sessionId), clk[שורה] = כמה לחיצות בסך הכול. STATS_V - גרסת החישוב במטמון.
 export const STATS_V = 2;
 const uniq = (rows) => { const s = new Set(); for (const r of rows) { const k = r.memberId || r.sessionId; if (k) s.add(k); } return s.size; };
 const has = (chs) => (r) => chs.some((c) => (c instanceof RegExp ? c.test(r.channel) : r.channel === c));
@@ -81,20 +81,20 @@ export function computeStats(h, events, skip, extra) {
   const ev = events.filter((r) => r.blockId === h.kind && !(r.memberId && skip.has(r.memberId)));
   const s = {}, clk = {};
   const put = (k, rows, clicks) => { s[k] = uniq(rows); clk[k] = clicks == null ? rows.length : clicks; };
-  // לב – לפי המצב בסוף (מי שהוריד ונתן שוב – נספר). האירועים לפי הזמן, מהישן לחדש
+  // לב - לפי המצב בסוף (מי שהוריד ונתן שוב - נספר). האירועים לפי הזמן, מהישן לחדש
   const lk = {}; let likeN = 0;
   for (const r of ev.slice().sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')))) {
     const k = r.memberId || r.sessionId; if (!k) continue;
     if (r.channel === 'like') { lk[k] = 1; likeN++; } else if (r.channel === 'unlike') lk[k] = 0;
   }
   put('seen', ev.filter(has(['view']))); put('opened', ev.filter(has(['open'])));
-  // §695: view של התיבה נספר חסר עד 31.10 – "ראו" לא יכול להיות פחות מ"פתחו"
+  // §695: view של התיבה נספר חסר עד 31.10 - "ראו" לא יכול להיות פחות מ"פתחו"
   if (s.seen < s.opened) s.seen = s.opened;
   put('readEnd', ev.filter(has(['readEnd'])));
   s.hearts = Object.values(lk).filter(Boolean).length; clk.hearts = likeN;
   if (h.kind === 'ben') {
     put('code', ev.filter(has(['coupon', 'copy', 'siteCopy'])));
-    // siteCopy נרשם יחד עם הכפתור שנלחץ (siteGo ב-weekly-render) – נספר באוהדים, לא כלחיצה נוספת
+    // siteCopy נרשם יחד עם הכפתור שנלחץ (siteGo ב-weekly-render) - נספר באוהדים, לא כלחיצה נוספת
     const site = ev.filter(has(['siteCopy', 'siteBtn', 'site', 'product', /^p:/]));
     put('site', site, site.filter((r) => r.channel !== 'siteCopy').length);
     put('shop', ev.filter(has(['shopTab', 'product', /^p:/])));
@@ -120,7 +120,7 @@ async function statsFor(env, t, h, skip, d) {
   }
   if (h.store) {
     const rs = (await d.query(env, t, 'storeRedemptions', 'bizId', h.bizId, 2000)).map((r) => r.fields).filter((r) => r.benStart === h.start);
-    extra.store = { n: rs.length };   // §816יז – בלי סכומים מהחנות/מהאוהד (מגיעים מהאינטגרציה)
+    extra.store = { n: rs.length };   // §816יז - בלי סכומים מהחנות/מהאוהד (מגיעים מהאינטגרציה)
   }
   const st = computeStats(h, events, skip, extra);
   await d.patch(env, t, `carouselStats/${cacheId}`, { json: JSON.stringify(st), at: new Date(now) });
@@ -131,7 +131,7 @@ export async function handleBizCarouselStats(body, env, d = D) {
   const { accessToken: bizToken, idToken, bizId: reqBizId, admin } = body || {};
   const t = await d.getToken(env);
   let bizId = null;
-  // §823 – מרכז הנתונים קורא את אותו חישוב בדיוק (מנהל + bizId)
+  // §823 - מרכז הנתונים קורא את אותו חישוב בדיוק (מנהל + bizId)
   if (admin) {
     try { await d.verifyAdmin(env, idToken); } catch (e) { return { error: 'not_admin' }; }
     const b = reqBizId ? await d.get(env, t, `businesses/${encodeURIComponent(reqBizId)}`) : null;

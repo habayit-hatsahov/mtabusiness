@@ -1,18 +1,18 @@
 // ══ §523 — "הודעות" ב"האזור שלי": לשונית אחת במקום "עדכונים" + "הודעות" (§504ה, הדמו my-area-messages-demo.html) ══
-// רמי (13.10): "קצת מבלבל – עדכון מ-Yellow Zone, הודעות, הודעות לכולם... יהיה נכון לאחד הכל. חשוב שהתווית
+// רמי (13.10): "קצת מבלבל - עדכון מ-Yellow Zone, הודעות, הודעות לכולם... יהיה נכון לאחד הכל. חשוב שהתווית
 // תופיע והוא גם יוכל לסנן... להפריד בין ההודעות של אוהד והודעות של עסק".
 //
-// רשימה אחת לפי זמן: כל מה שנשלח אליו (members/{id}/inbox – הוורקר כותב, §503/§522) + השיחות שלו עם
-// הצוות (conversations, §501). על כל פריט – תווית למי זה נשלח, ופס צבע בצד: כחול = העסק, צהוב = כאוהד,
-// תכלת = שיחה. הודעה שלא נקראה צבועה **עד שלוחצים עליה** (§522ג) – צפייה לא מסמנת.
-// השיחה עצמה (השרשור והכתיבה) – conversations.js במצב embedded, באותו מקום.
+// רשימה אחת לפי זמן: כל מה שנשלח אליו (members/{id}/inbox - הוורקר כותב, §503/§522) + השיחות שלו עם
+// הצוות (conversations, §501). על כל פריט - תווית למי זה נשלח, ופס צבע בצד: כחול = העסק, צהוב = כאוהד,
+// תכלת = שיחה. הודעה שלא נקראה צבועה **עד שלוחצים עליה** (§522ג) - צפייה לא מסמנת.
+// השיחה עצמה (השרשור והכתיבה) - conversations.js במצב embedded, באותו מקום.
 //
 // פוש = ה"צלצול" של פריט כאן (§504ו): /profile.html?tab=msgs&item=<id> פותח ומסמן אותו.
 // ⚠️ חייב אותה גרסת SDK כמו firebase-config.js (ר' conversations.js).
 import {
   collection, doc, query, where, orderBy, limit, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
-import { mountConversations, isUnread as convUnread } from './conversations.js?v=623';   // §615 — readOnly · §623 — refTitle
+import { mountConversations, isUnread as convUnread } from './conversations.js?v=829';   // §615 — readOnly · §623 — refTitle
 
 const TS_ESTIMATE = { serverTimestamps: 'estimate' };   // ר' conversations.js
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +73,7 @@ function injectStyle() {
   document.head.appendChild(s);
 }
 
-//  db, memberId — תיבת החבר (בדשבורד העסק: ownerMemberId בזהות העסק – החוקים מכירים בה).
+//  db, memberId — תיבת החבר (בדשבורד העסק: ownerMemberId בזהות העסק - החוקים מכירים בה).
 //  isOwner/bizName/ownerBizId — בעל עסק: תוויות "העסק", סינון, ו"כתבו לנו" על העסק.
 //  onUnread(n) — מונה אחד (הודעות שלא נקראו + שיחות עם תשובה חדשה) ללשונית ולפעמון.
 //  openItem / openConv / compose — מהכתובת (?item= / ?conv= / ?new=1).
@@ -108,7 +108,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     return inbox.concat(convs).sort((a, b) => b.at - a.at);
   }
   // §523ב (רמי, 14.10): בלי לבבות; "אליך" לא היה מובן → "הודעה אישית"; והודעות לכולם בסינון משלהן
-  // ("מ-Yellow Zone" ערבב לכולם + אישיות). push ישן – תמיד שודר לקבוצה, ולכן עם "לכל האוהדים".
+  // ("מ-Yellow Zone" ערבב לכולם + אישיות). push ישן - תמיד שודר לקבוצה, ולכן עם "לכל האוהדים".
   const isPersonal = (r) => r.t === 'in' && r.block === 'personal';
   const isFanMass = (r) => r.t === 'in' && r.side === 'fan' && r.block !== 'personal';
   const FILTERS = () => isOwner
@@ -135,14 +135,14 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
       <div class="mm-tt">${esc(r.title)}</div>${r.text ? `<div class="mm-tx">${esc(r.text)}</div>` : ''}
       ${r.link && open ? `<span class="mm-go" data-go="${esc(r.link)}">לפרטים ›</span>` : ''}${canAsk(r) ? `<span class="mm-ask" data-ask="${esc(r.id)}">✉️ כתבו לנו</span>` : ''}</button>`;
   }
-  // §623 — "כתבו לנו" מתחת להודעה לעסק: אין "השב" על הודעה – פותחים שיחה חדשה, והנושא שלה אומר
+  // §623 — "כתבו לנו" מתחת להודעה לעסק: אין "השב" על הודעה - פותחים שיחה חדשה, והנושא שלה אומר
   // לצוות על איזו הודעה מדובר (conversations.js, refTitle).
   const canAsk = (r) => !readOnly && isOwner && r.t === 'in' && r.block === 'myBiz' && !!r.title;
-  // §623 — רמי: "תדחוף לאישור התראות". רק באפליקציה עם גשר פוש, רק כשעוד לא נשאל (denied לא נשאל שוב –
-  // הכפתור היה נראה מת), ורק לבעל עסק – הודעות על העסק הן הסיבה. אותו מנגנון של conversations.js.
+  // §623 — רמי: "תדחוף לאישור התראות". רק באפליקציה עם גשר פוש, רק כשעוד לא נשאל (denied לא נשאל שוב -
+  // הכפתור היה נראה מת), ורק לבעל עסק - הודעות על העסק הן הסיבה. אותו מנגנון של conversations.js.
   function pushAskHtml() {
     if (state.pushMsg) return `<div class="mm-push">${esc(state.pushMsg)}</div>`;
-    return state.pushAsk ? '<div class="mm-push"><b>🔔 רוצים לדעת מיד כשאנחנו כותבים לכם?</b><br>הפעילו התראות – ונעדכן אתכם על כל החלטה ושינוי בעסק, ועל תשובות מהצוות.<br><button type="button" data-pushask="1">כן, להפעיל התראות</button></div>' : '';
+    return state.pushAsk ? '<div class="mm-push"><b>🔔 רוצים לדעת מיד כשאנחנו כותבים לכם?</b><br>הפעילו התראות - ונעדכן אתכם על כל החלטה ושינוי בעסק, ועל תשובות מהצוות.<br><button type="button" data-pushask="1">כן, להפעיל התראות</button></div>' : '';
   }
   async function checkPushAsk() {
     try {
@@ -151,7 +151,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
       const st = await np.permissionState();
       state.pushAsk = st === 'prompt' || st === 'prompt-with-rationale';
       if (state.pushAsk && state.mode === 'feed') renderFeed();
-    } catch (e) { /* בלי גשר – פשוט בלי הכרטיס */ }
+    } catch (e) { /* בלי גשר - פשוט בלי הכרטיס */ }
   }
   async function acceptPush() {
     let msg;
@@ -204,7 +204,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     conv.startNew(isOwner && ownerBizId ? { source: 'bizDashboard', bizId: ownerBizId } : null);
   }
 
-  // §615 — readOnly (תצוגת מנהל): לא נוגעים ב-readAt/clickedAt של החבר – זה גם היה משבש את הסטטיסטיקה של ההודעה.
+  // §615 — readOnly (תצוגת מנהל): לא נוגעים ב-readAt/clickedAt של החבר - זה גם היה משבש את הסטטיסטיקה של ההודעה.
   function markRead(ids) {
     if (readOnly) return;
     const un = ids.map((id) => state.items.find((x) => x.id === id)).filter((it) => it && !it.readAt);
@@ -228,7 +228,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
 
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-go],[data-ask],[data-pushask],[data-in],[data-mmcv],[data-f],[data-write],[data-readall],[data-about]');
-    // ⚠️ data-mmcv ולא data-cv: conversations.js (בתוך אותו root) משתמש ב-data-cv לכפתורים שלו –
+    // ⚠️ data-mmcv ולא data-cv: conversations.js (בתוך אותו root) משתמש ב-data-cv לכפתורים שלו -
     // שם משותף גרם ל"חזרה"/"שליחה" שלו להיתפס כאן כ"פתיחת שיחה" (נתפס בהרנס).
     if (!t || !root.contains(t) || t.closest('[data-mm="convRoot"]')) return;
     if (t.dataset.go) {
@@ -260,7 +260,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     if (t.dataset.in) {
       const id = t.dataset.in;
       state.expanded[id] = !state.expanded[id];
-      markRead([id]);   // הצבע יורד רק כאן – בלחיצה (§522ג)
+      markRead([id]);   // הצבע יורד רק כאן - בלחיצה (§522ג)
       renderFeed();
     }
   });
@@ -268,7 +268,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
   onSnapshot(query(collection(db, 'members', memberId, 'inbox'), orderBy('sentAt', 'desc'), limit(150)),
     (snap) => { state.inLoaded = true; state.inErr = false; state.items = snap.docs.map((d) => ({ id: d.id, ...d.data(TS_ESTIMATE) })); if (state.mode === 'feed') renderFeed(); else if (onUnread) onUnread(rows().filter((r) => r.unread).length); },
     (e) => { console.error('inbox load failed:', e && (e.code || e.message)); state.inErr = true; state.inLoaded = true; renderFeed(); });
-  // where(memberId) בלבד – כמו conversations.js (בלי אינדקס מורכב)
+  // where(memberId) בלבד - כמו conversations.js (בלי אינדקס מורכב)
   onSnapshot(query(collection(db, 'conversations'), where('memberId', '==', memberId)),
     (snap) => { state.cvLoaded = true; state.cvErr = false; state.convs = snap.docs.map((d) => ({ id: d.id, ...d.data(TS_ESTIMATE) })); if (state.mode === 'feed') renderFeed(); else if (onUnread) onUnread(rows().filter((r) => r.unread).length); },
     (e) => { console.error('conversations load failed:', e && (e.code || e.message)); state.cvErr = true; state.cvLoaded = true; renderFeed(); });

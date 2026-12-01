@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
-       העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 – בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
+       העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
 <script>
@@ -14,7 +14,7 @@
   // נשארים כאן גם בדפדפן כשיש ?login=1: הקישור במיילי האישור (MEMBER_LOGIN_URL) והכניסה של מנהלים.
   (function () {
     var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
-    if (inApp) document.documentElement.classList.add('yz-app');   // §629 – שורת ההרשמה בחלון ההתחברות
+    if (inApp) document.documentElement.classList.add('yz-app');   // §629 - שורת ההרשמה בחלון ההתחברות
     var p = new URLSearchParams(location.search);
     var deleteFlow = false;
     try { deleteFlow = sessionStorage.getItem('yz_delete_flow') === '1'; } catch (e) {}
@@ -29,13 +29,13 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="theme-color" content="#FFD400"/>
-<title>Yellow Zone – קונים כחול-צהוב</title>
+<title>Yellow Zone - קונים כחול-צהוב</title>
 <!-- Open Graph — כרטיס התצוגה המקדימה בוואטסאפ/פייסבוק (§266). בלי אלה הסורק מנחש,
      והכרטיס יוצא בלי שורת-תיאור. og:image חייבת להיות כתובת מוחלטת. -->
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Yellow Zone"/>
 <meta property="og:url" content="https://yellowzone.co.il/welcome.html"/>
-<meta property="og:title" content="Yellow Zone – אוהדי מכבי קונים כחול־צהוב"/>
+<meta property="og:title" content="Yellow Zone - אוהדי מכבי קונים כחול־צהוב"/>
 <meta property="og:description" content="כל העסקים של אוהדי מכבי תל אביב במקום אחד: הטבות בלעדיות והמלצות אמיתיות. מורידים את האפליקציה ונרשמים."/>
 <meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"/>
 <meta property="og:image:width" content="1080"/>
@@ -56,11 +56,11 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <!-- §435 — כניסה נייטיב עם Google באפליקציה. בלי defer: hbRenderGoogleLoginBtn קורא ל-mode()
      ברגע פתיחת המודאל, והקובץ חייב להתקיים לפני כן (§310/§312). -->
-<script src="native-google.js?v=650"></script>
+<script src="native-google.js?v=829"></script>
 <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
 <script src="signup-source.js"></script>
 <!-- §575 — הגשר להתראות לטופס ההרשמה שבמסגרת (#joinFrame): fan-register משתמש ב-YZNativePush של הדף הזה. -->
-<script src="native-push.js?v=576"></script>
+<script src="native-push.js?v=829"></script>
 <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
 <script src="usage-track.js"></script>
 <!-- §452 — כניסה נייטיב עם Apple באפליקציית iOS. ⚠️ **בלי defer, מאותו נימוק בדיוק כמו
@@ -68,7 +68,7 @@
      חייב להתקיים לפני כן (§310/§312/§425).
      ⚠️ **ואין כאן תגית ל-SDK של אפל** — הוא נטען מתוך הדף עצמו ורק כשהמודאל נפתח (§430),
      ובמסלול הנייטיב אינו נטען כלל. -->
-<script src="native-apple.js?v=618"></script>
+<script src="native-apple.js?v=829"></script>
 <script>
   // §458ו — באפליקציית האייפון `ios.contentInset: always` (§458ב) מזיז את **הדף** מתחת לשורת
   // השעה, אבל לא אלמנטים ב-`position:fixed` — המודאלים נפתחים מראש המסך ונכנסים מתחתיה (נצפה
@@ -164,7 +164,7 @@ function openJoinModal(opts) {
   window.logEvent && window.logEvent('formOpen', { blockId: 'joinModal' });
   const f = document.getElementById('joinFrame');
   // §639 — resume: "להמשיך מאיפה שעצרתי". טעינה מחדש תמיד, כדי שהטיוטה העדכנית תשוחזר והטופס
-  // יגלול לשלב האימות; fresh: "להתחיל מחדש" – הטיוטה כבר נמחקה, ולכן גם כאן טעינה נקייה.
+  // יגלול לשלב האימות; fresh: "להתחיל מחדש" - הטיוטה כבר נמחקה, ולכן גם כאן טעינה נקייה.
   const resume = !!(opts && opts.resume), fresh = !!(opts && opts.fresh);
   const wantedSrc = 'fan-register.html?embed=1' + (resume ? '&resume=1' : '');
   if (resume || fresh) f.removeAttribute('src');
@@ -199,7 +199,7 @@ function openJoinModal(opts) {
 // ── §668 — "בפעם הקודמת נכנסתם מהמכשיר הזה עם…" ─────────────────────────────────────────
 // רמי: "שהטלפון יזכור איך נכנסו בפעם הקודמת ויסמן את זה בחלון הכניסה". עץ אורן ניחש Apple
 // כשנרשם עם קוד. heroFinishLogin שומר yz_last_login = {via: code|google|apple}; ההתנתקות לא
-// מוחקת אותו (בכוונה – זה בדיוק הרגע שצריך אותו), מחיקת חשבון כן. רק הדרך, בלי מייל/טלפון.
+// מוחקת אותו (בכוונה - זה בדיוק הרגע שצריך אותו), מחיקת חשבון כן. רק הדרך, בלי מייל/טלפון.
 function yzShowLastLogin() {
   const box = document.getElementById('yzLastLogin');
   if (!box) return;
@@ -211,11 +211,11 @@ function yzShowLastLogin() {
   box.textContent = '';
   box.append('בפעם הקודמת נכנסתם מהמכשיר הזה עם ');
   const b = document.createElement('b'); b.textContent = N[via]; box.append(b);
-  if (via === 'code') box.append(' – הקוד נמצא במייל (חפשו: yellowzone)');
+  if (via === 'code') box.append(' - הקוד נמצא במייל (חפשו: yellowzone)');
   box.hidden = false;
   const hl = document.getElementById(via === 'google' ? 'gsLoginBtnHost' : via === 'apple' ? 'asLoginBtnHost' : 'heroCodePath');
   if (hl) hl.classList.add('yz-last-hl');
-  // קוד – פותחים את השדות מיד, כמו אחרי כשל (§415ב)
+  // קוד - פותחים את השדות מיד, כמו אחרי כשל (§415ב)
   if (via === 'code') setTimeout(() => { window.heroShowCodePath && window.heroShowCodePath(); }, 0);
   window.logEvent && window.logEvent('formStep', { blockId: 'lastLogin', channel: via });
 }
@@ -242,7 +242,7 @@ function openLoginModal() {
   // בלבד. ⚠️ שתיהן מוגנות ב-`&&` **רק** מפני קובץ שלא נטען כלל; הן עצמן קלאסיות (§425),
   // כלומר קיימות מרגע הפרסור — וזה בדיוק מה שמונע את הדילוג-השקט שמתועד למטה.
   window.hbRenderAppleLoginBtn && window.hbRenderAppleLoginBtn();
-  // §403 — החימום מתחיל **כאן**, ברגע שהמודאל נפתח: מכאן ועד הלחיצה על "התחברו" יש 10–30
+  // §403 — החימום מתחיל **כאן**, ברגע שהמודאל נפתח: מכאן ועד הלחיצה על "התחברו" יש 10-30
   // שניות של הקלדה, וזה בדיוק החלון שבו משתלם לשלם DNS+TLS+קר-סטארט. ⚠️ מוגן ב-`&&` מאותה
   // סיבה כמו השורה מעליו — הוא מוגדר בסקריפט-מודול שרץ אחרי הסקריפט הקלאסי הזה (§310/§312).
   window.hbApiWarm && window.hbApiWarm();
@@ -272,8 +272,8 @@ function heroGoHome() {
 function goToRealHome() { heroGoHome(); }
 window.shareLandingPage = async function() {
   const shareData = {
-    title: 'Yellow Zone – קונים כחול-צהוב',
-    text: 'מצאתי אינדקס עסקים והטבות של אוהדי מכבי – עסקים, הטבות והמלצות אמיתיות מהאוהדים. מורידים את האפליקציה ומצטרפים:',
+    title: 'Yellow Zone - קונים כחול-צהוב',
+    text: 'מצאתי אינדקס עסקים והטבות של אוהדי מכבי - עסקים, הטבות והמלצות אמיתיות מהאוהדים. מורידים את האפליקציה ומצטרפים:',
     // §499 — לחנות/לאפליקציה. היה location.href (welcome.html), שבדפדפן כבר לא מכניס להרשמה (§492/§497)
     url: 'https://yellowzone.co.il/download?src=share',
   };
@@ -369,9 +369,9 @@ window.heroOpenForgotFromGoogle = function () {
 };
 
 // ══ §545 — "נראה שעוד לא נרשמתם" ═══════════════════════════════════════════════════════════
-// 🔑 נמדד (§541–§543): אנשים חדשים לוחצים "כניסה" (9 מתוך 10), ומי שקיבל "לא מחובר" עם Google/
+// 🔑 נמדד (§541-§543): אנשים חדשים לוחצים "כניסה" (9 מתוך 10), ומי שקיבל "לא מחובר" עם Google/
 // Apple ראה הודעת-כשל שמדברת אל חבר, וההרשמה בשורה קטנה בתחתית. כאן המסך מתהפך: הרשמה ראשית,
-// והחשבון שכבר נבחר עובר לטופס (fan-register.html, hbApplyRegPrefill) – בלי לבחור אותו שוב.
+// והחשבון שכבר נבחר עובר לטופס (fan-register.html, hbApplyRegPrefill) - בלי לבחור אותו שוב.
 // ⚠️ הטוקן נשמר ב-sessionStorage (נמחק עם הלשונית/האפליקציה, ונצרך פעם אחת בטופס). גוגל: שעה;
 // אפל: 10 דקות — הטופס בודק את התפוגה בעצמו.
 var HB_NL_ICONS = {
@@ -445,7 +445,7 @@ window.heroNlRegister = function () {
 };
 // §629 — "עוד לא נרשמתם? להרשמה" בראש חלון ההתחברות. ביום ההשקה כ-95 איש לחצו "להתחברות"
 // לפני שנרשמו ונכשלו ב-Google/Apple/קוד. מדידה נפרדת: formOpen loginModalReg (ואחריו joinModal).
-// אותו מעבר בין המודאלים כמו heroNlRegister – בלי closeModal (ר' ההערה שם).
+// אותו מעבר בין המודאלים כמו heroNlRegister - בלי closeModal (ר' ההערה שם).
 window.heroLoginRegister = function () {
   window.logEvent && window.logEvent('formOpen', { blockId: 'loginModalReg' });
   document.getElementById('loginOverlay').classList.remove('open');
@@ -457,35 +457,35 @@ window.heroLoginRegister = function () {
 // לא הגיע. כפתור-עזרה מת בדיוק כשצריך אותו הוא גרוע יותר מכפתור שלא קיים (§312).
 // ניסוח לפי סיבת-הכשל: מי שהקוד שלו שגוי צריך משפט אחר ממי שהמערכת לא ענתה לו.
 window.HB_LOGIN_HELP_SUBS = {
-  badCode:       'הקוד או הטלפון לא התאימו. אם אתם בטוחים שהם נכונים – ספרו לנו ונבדוק מולכם.',
-  pending:       'הבקשה שלכם עדיין ממתינה לאישור. אם היא ממתינה כבר הרבה זמן – כתבו לנו ונזרז.',
+  badCode:       'הקוד או הטלפון לא התאימו. אם אתם בטוחים שהם נכונים - ספרו לנו ונבדוק מולכם.',
+  pending:       'הבקשה שלכם עדיין ממתינה לאישור. אם היא ממתינה כבר הרבה זמן - כתבו לנו ונזרז.',
   rejected:      'ספרו לנו מה קרה ונבדוק את זה מולכם.',
-  tooManyAttempts: 'יותר מדי ניסיונות. אם אינכם מצליחים להיכנס בכלל – כתבו לנו ונטפל בזה.',
+  tooManyAttempts: 'יותר מדי ניסיונות. אם אינכם מצליחים להיכנס בכלל - כתבו לנו ונטפל בזה.',
   // §350 — 'timeout' התפצל לשניים. הוא נשאר כאן כנפילה-לאחור בלבד: אירועים היסטוריים
   // נושאים אותו, ואסור שפנייה ישנה תאבד את הניסוח שלה. קוד חדש לא פולט אותו יותר.
-  timeout:       'החיבור נקטע מהצד שלנו – זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
-  fetchTimeout:  'החיבור נקטע מהצד שלנו – זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
+  timeout:       'החיבור נקטע מהצד שלנו - זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
+  fetchTimeout:  'החיבור נקטע מהצד שלנו - זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
   // ⚠️ ניסוח שונה במכוון: כאן הכניסה **הצליחה** בשרת ורק ההשלמה מתעכבת. "נכשלתם" יהיה שקר,
   // והפנייה שתגיע מכאן היא של מי שכנראה כבר נכנס — המנהל צריך לדעת את זה לפני שהוא עונה.
-  authTimeout:   'הכניסה אושרה אצלנו וההשלמה התעכבה במכשיר שלכם. אם לא נכנסתם תוך דקה – כתבו לנו.',
-  moduleTimeout: 'משהו לא נטען כמו שצריך מהצד שלנו – זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
+  authTimeout:   'הכניסה אושרה אצלנו וההשלמה התעכבה במכשיר שלכם. אם לא נכנסתם תוך דקה - כתבו לנו.',
+  moduleTimeout: 'משהו לא נטען כמו שצריך מהצד שלנו - זו לא תקלה אצלכם. השאירו פרטים ונחזור אליכם.',
   // §353 — התקרה הקשיחה (35 שנ') נסגרה בלי תשובה בכלל. שונה מ-fetchTimeout: שם רק הספינר
   // ירד והבקשה עוד הייתה בחיים, כאן היא באמת מתה. הפנייה שתגיע מכאן היא הקשה מכולן לאבחון
   // — האוהד המתין יותר מחצי דקה — ולכן חשוב שהמנהל יראה שזה לא "עוד badCode".
-  fetchHardAbort: 'הבקשה לא חזרה אלינו בכלל, גם אחרי המתנה ארוכה. זו תקלה מהצד שלנו – השאירו פרטים ונטפל בזה.',
+  fetchHardAbort: 'הבקשה לא חזרה אלינו בכלל, גם אחרי המתנה ארוכה. זו תקלה מהצד שלנו - השאירו פרטים ונטפל בזה.',
   // ⚠️ שלושת אלה חייבים להופיע כאן, אחרת הפאנל נשאר על טקסט ברירת-המחדל: העדכון מותנה
   // ב-`if (HB_LOGIN_HELP_SUBS[base])`, כלומר מפתח חסר נכשל **בשקט** ולא מורגש בבדיקה.
-  lateError:      'הבקשה נכשלה אחרי שכבר המתנתם. זו תקלה מהצד שלנו – השאירו פרטים ונחזור אליכם.',
+  lateError:      'הבקשה נכשלה אחרי שכבר המתנתם. זו תקלה מהצד שלנו - השאירו פרטים ונחזור אליכם.',
   // ⚠️ שני אלה הם המקרה של authTimeout, רק מאוחר יותר: הטוקן **הונפק** והכניסה אושרה
   // בשרת. "נכשלתם" יהיה שקר, והמנהל צריך לדעת שהפונה כנראה כבר מחובר בפועל.
-  lateAuthTimeout: 'הכניסה אושרה אצלנו וההשלמה במכשיר לא נסגרה גם אחרי המתנה ארוכה. אם לא נכנסתם – כתבו לנו.',
+  lateAuthTimeout: 'הכניסה אושרה אצלנו וההשלמה במכשיר לא נסגרה גם אחרי המתנה ארוכה. אם לא נכנסתם - כתבו לנו.',
   lateAuthError:   'הכניסה אושרה אצלנו אבל ההשלמה במכשיר נכשלה. השאירו פרטים ונטפל בזה.',
   error:         'משהו השתבש מהצד שלנו. השאירו פרטים ונחזור אליכם.',
 };
 
 // ── §359 — כשלי-רשת רצופים: מתי להפסיק להגיד "נסו שוב" ─────────────────────────────────────
 // המקרה שזה נולד ממנו: אוהד מאושר (•••) ניסה חמש פעמים ב-1.9, בשני טעינות-דף
-// נפרדות, וכל חמשת הניסיונות מתו בשלב ה-fetch. הוורקר עצמו נמדד 0.6–0.9 שנ' באותן דקות,
+// נפרדות, וכל חמשת הניסיונות מתו בשלב ה-fetch. הוורקר עצמו נמדד 0.6-0.9 שנ' באותן דקות,
 // ו**אירועי ה-loginFail שלו עצמם נכתבו ל-Firestore בהצלחה** — כלומר האינטרנט שלו תקין
 // לגמרי, ורק הכתובת `*.workers.dev` אינה נגישה אצלו (אושר: הדפדפן שלו מציג "לא ניתן לגשת
 // לאתר הזה" על הכתובת הישירה). סינון-תוכן סלולרי חוסם את הסיומת הגנרית הזאת לרוחב.
@@ -519,8 +519,8 @@ window.hbBumpNetFail = function (reason) {
 window.HB_NETFAIL_ESCALATE_AT = 2;
 // ⚠️ הניסוח מודה שהבעיה **אצלם** — היפוך מכוון של "זו לא תקלה אצלכם" שבשאר ההודעות.
 // זו לא האשמה אלא הדבר היחיד שנותן להם מה לעשות: מי שמאמין שהתקלה אצלנו פשוט מחכה.
-window.HB_NET_BLOCKED_MSG = 'הבקשה שלנו לא יוצאת מהרשת שלכם – הקוד עצמו כנראה תקין. מה שעוזר: לעבור מ-Wi-Fi לרשת הסלולרית (או להיפך), או לפתוח את הדף בדפדפן אחר. אם גם זה לא עוזר – כתבו לנו כאן ונכניס אתכם ידנית.';
-window.HB_LOGIN_HELP_BLOCKED = 'ניסיתם כמה פעמים והבקשה לא מגיעה אלינו בכלל – כמעט תמיד זו חסימה ברשת שלכם ולא הקוד. נסו רשת אחרת או דפדפן אחר, ואם זה לא עוזר השאירו פרטים ונכניס אתכם ידנית.';
+window.HB_NET_BLOCKED_MSG = 'הבקשה שלנו לא יוצאת מהרשת שלכם - הקוד עצמו כנראה תקין. מה שעוזר: לעבור מ-Wi-Fi לרשת הסלולרית (או להיפך), או לפתוח את הדף בדפדפן אחר. אם גם זה לא עוזר - כתבו לנו כאן ונכניס אתכם ידנית.';
+window.HB_LOGIN_HELP_BLOCKED = 'ניסיתם כמה פעמים והבקשה לא מגיעה אלינו בכלל - כמעט תמיד זו חסימה ברשת שלכם ולא הקוד. נסו רשת אחרת או דפדפן אחר, ואם זה לא עוזר השאירו פרטים ונכניס אתכם ידנית.';
 
 // מסמן את הכניסה כדחופה אחרי כשל אמיתי, ומעדכן את הניסוח. לא פותח את הפאנל בכפייה —
 // האוהד שעדיין רוצה לנסות שוב לא צריך טופס שקופץ לו על המסך.
@@ -563,7 +563,7 @@ window.sendLoginHelp = function () {
 // מצב-ביניים בכלל — הוא לוחץ, והוא נכנס. שומר-הזמן כאן הוא אותו גבול-זמן של הכניסה עצמה,
 // כדי שמודול שלא מגיע לעולם (CDN חסום) לא ישאיר כפתור תקוע — בדיוק הבאג של §312.
 window.HB_LOGIN_TIMEOUT_MS = 8000;
-window.HB_TIMEOUT_MSG = 'החיבור נקטע – זו לא תקלה בקוד שלכם. נסו שוב, ואם זה חוזר – רעננו את הדף.';
+window.HB_TIMEOUT_MSG = 'החיבור נקטע - זו לא תקלה בקוד שלכם. נסו שוב, ואם זה חוזר - רעננו את הדף.';
 function heroQueueUntilReady(flag, btnId, errId, busyText) {
   window[flag] = true;
   clearTimeout(window['_hbWatch_' + flag]);
@@ -731,7 +731,7 @@ window.hbRenderGoogleLoginBtn = function (tries) {
       const sub = document.getElementById('loginModalSub');
       if (!drawn) {
         host.style.display = 'none';
-        console.warn('google-login: הכפתור לא צויר (origin לא מאושר?) – הבלוק הוסתר');
+        console.warn('google-login: הכפתור לא צויר (origin לא מאושר?) - הבלוק הוסתר');
         // §415ג — כאן הקוד הוא המסלול **היחיד**, ולכן הפוקוס שייך לו. זו בדיוק ההתנהגות
         // שהייתה בדף עד היום, ומי שמגיע מדפדפן משובץ ימשיך לקבל אותה במדויק.
         document.getElementById('heroPhoneInput')?.focus();
@@ -741,7 +741,7 @@ window.hbRenderGoogleLoginBtn = function (tries) {
       // §415 — התנאי מתאר את המייל, לא קישור שנעשה בעבר.
       // §465 — "בלי קוד" ולא "עם Google": אחידות עם הכותרת שמתחת (שמונה את Google ו-Apple),
       // ובלי להבטיח את אפל — היא עוד לא בהכרח צוירה ברגע הזה.
-      if (sub) sub.textContent = 'נכנסים בלי קוד – או עם הטלפון והקוד בן 6 הספרות';
+      if (sub) sub.textContent = 'נכנסים בלי קוד - או עם הטלפון והקוד בן 6 הספרות';
 
       // ══ §415ב — 🔴 **כאן, ורק כאן, מסלול הקוד מתקפל** ═════════════════════════════
       // זה הענף היחיד בקובץ שיודע בוודאות שכפתור גוגל **צויר על המסך**. כל שאר המצבים —
@@ -766,7 +766,7 @@ window.hbRenderGoogleLoginBtn = function (tries) {
     setTimeout(gSettle, 120);
     return;
   }
-  if (tries > 40) { console.warn('google-login: ספריית Google לא נטענה – הכפתור לא יוצג'); return; }
+  if (tries > 40) { console.warn('google-login: ספריית Google לא נטענה - הכפתור לא יוצג'); return; }
   setTimeout(() => window.hbRenderGoogleLoginBtn(tries + 1), 150);
 };
 
@@ -901,7 +901,7 @@ function hbAppleExchange(idToken, code, redirectUri) {
   var go = function () {
     if (typeof window.hbApiFetch !== 'function') {
       if (Date.now() - t0 < 15000) { setTimeout(go, 200); return; }
-      console.warn('apple-login: hbApiFetch לא נטען – הקוד לא נשלח');
+      console.warn('apple-login: hbApiFetch לא נטען - הקוד לא נשלח');
       return;
     }
     try {
@@ -992,13 +992,13 @@ async function hbAppleLoginClickNative() {
     // האבחון, ובלעדיו שניהם נראים כמו מסך שחזר לעצמו. ר' §439.
     window.logEvent && window.logEvent('loginFail', {
       // §586 — הקוד האמיתי בזנב (`:1000` וכו') כשזו שגיאה. 3 שורות "חלון Apple נכשל" ב-30 יום
-      // ואין שום דרך לדעת למה – עכשיו מרכז הניהול מציג אותו (hbLoginFailParts מפרק את הזנב).
+      // ואין שום דרך לדעת למה - עכשיו מרכז הניהול מציג אותו (hbLoginFailParts מפרק את הזנב).
       channel: ('apple:native:' + r.reason + (r.reason === 'error' && r.detail
         ? ':' + String(r.detail).replace(/[^\w.-]+/g, '_') : '')).slice(0, 50),
       blockId: window._hbEnvTag,
     });
     if (r.reason === 'canceled') { window.hbAsMsg(''); return; }
-    console.warn('apple-login: כניסה נייטיב נכשלה –', r.reason, r.detail || '');
+    console.warn('apple-login: כניסה נייטיב נכשלה -', r.reason, r.detail || '');
     window.hbAsMsg('⚠️ משהו השתבש מול Apple. היכנסו עם הטלפון והקוד, או נסו שוב.', 'warn');
   } finally {
     if (btn) btn.disabled = false;
@@ -1069,12 +1069,12 @@ window.hbRenderAppleLoginBtn = function (tries) {
   }
 
   if (!HB_APPLE_SERVICES_ID) {
-    console.warn('apple-login: Services ID ריק – הבלוק לא יוצג');
+    console.warn('apple-login: Services ID ריק - הבלוק לא יוצג');
     return;
   }
 
   // §531 — אייפון בדפדפן: הכפתור לא מוצג. חלון אפל נשאר שם פתוח מעל האתר ואי-אפשר לסגור
-  // אותו (§468ב), וזרימת-ההפניה שעקפה את זה (§468ג, `/apple-callback`) הוסרה – אוהדים כבר לא
+  // אותו (§468ב), וזרימת-ההפניה שעקפה את זה (§468ג, `/apple-callback`) הוסרה - אוהדים כבר לא
   // באתר (§497), ובכניסה מהדפדפן באייפון אף אחד לא השתמש בה. Google והקוד נשארים.
   // ⚠️ אותה החלטה ב-`apple-signup.js`. ⚠️ בלי `hbLoadAppleSdk()` — אין בו צורך כאן.
   if (hbIsIOSWeb()) {
@@ -1094,7 +1094,7 @@ window.hbRenderAppleLoginBtn = function (tries) {
         usePopup: true,
       });
     } catch (e) {
-      console.warn('apple-login: AppleID.auth.init נכשל – הבלוק לא יוצג', e);
+      console.warn('apple-login: AppleID.auth.init נכשל - הבלוק לא יוצג', e);
       return;
     }
     btnHost.innerHTML =
@@ -1112,7 +1112,7 @@ window.hbRenderAppleLoginBtn = function (tries) {
     // נענית מ-`loginOk` עם `channel: 'apple'`. ר' [[feedback_measurement_field_limits]].
     return;
   }
-  if (tries > 40) { console.warn('apple-login: ספריית Apple לא נטענה – הכפתור לא יוצג'); return; }
+  if (tries > 40) { console.warn('apple-login: ספריית Apple לא נטענה - הכפתור לא יוצג'); return; }
   setTimeout(function () { window.hbRenderAppleLoginBtn(tries + 1); }, 150);
 };
 
@@ -1254,7 +1254,7 @@ html.lp-checking body { visibility: hidden; }
 html.lp-checking .lp-splash { display: flex; }
 .lp-splash img { width: min(240px, 60vw); height: auto; } /* §515 — זהה ל-.hb-splash ב-home.html: בלי קפיצה במעבר */
 </style>
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -1265,7 +1265,7 @@ html.lp-checking .lp-splash { display: flex; }
      המוסתר מתחתיו. -->
 <div class="lp-splash"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד). סינכרוני בכוונה: השכבה היא הציור הראשון.
-     יורדת ב-yzSplashPhotoDone: אורח – ב-DOMContentLoaded; מחובר – כשהשער נפתח (ומעבר ל-home ממשיך אותה שם). -->
+     יורדת ב-yzSplashPhotoDone: אורח - ב-DOMContentLoaded; מחובר - כשהשער נפתח (ומעבר ל-home ממשיך אותה שם). -->
 <!-- §557ב — מחובר (lp-checking) = בדרך ל-home: לא מציגים כאן את התמונה, היא מופיעה פעם אחת ב-home. -->
 <script>if (document.documentElement.classList.contains('lp-checking')) window.YZ_SPLASH_HOLD = true;</script>
 <script src="splash-photo.js"></script>
@@ -1477,7 +1477,7 @@ button { font-family: inherit; }
 .rp-retry .rr-hint { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; line-height: 1.5; }
 .reg-pending .rp-retry .rp-btn-send { display: flex; margin-top: 16px; }
 .reg-pending .rp-retry .rr-reply-btn { display: flex; margin-top: 8px; background: #fff; color: #0A2A66; border: 1.5px solid #0A2A66; }   /* §735 */
-/* §766 – מאושר שהכניסה שלו נתקעה: "כתבו לנו" בתוך הכרטיס, נשלח דרך הוורקר (/reg-reply) */
+/* §766 - מאושר שהכניסה שלו נתקעה: "כתבו לנו" בתוך הכרטיס, נשלח דרך הוורקר (/reg-reply) */
 .reg-pending .rp-stuck { display: none; margin-top: 16px; border-top: 1px solid #EAE3C8; padding-top: 12px; }
 .reg-pending[data-state="approved"].is-stuck .rp-stuck { display: block; }
 .rp-stuck label { display: block; font-size: 13.5px; font-weight: 800; color: var(--ink); margin: 0 0 6px; }
@@ -1485,7 +1485,7 @@ button { font-family: inherit; }
 .rp-stuck .rs-msg { font-size: 13px; line-height: 1.6; margin-top: 8px; color: #B4351C; display: none; }
 .rp-stuck .rs-msg.on { display: block; }
 .reg-pending .rp-stuck .rp-btn { display: flex; margin-top: 8px; background: #fff; color: #0A2A66; border: 1.5px solid #0A2A66; }
-/* §664 — בעל עסק ממתין: "העסק שלך אצלנו", ואם חסרות תמונות חובה – העלאה מכאן */
+/* §664 — בעל עסק ממתין: "העסק שלך אצלנו", ואם חסרות תמונות חובה - העלאה מכאן */
 #bizPendingBlock[data-state="missing"] .rp-badge { background: #FFF1E0; border-color: #FFD2A8; color: #C2570C; }
 #bizPendingBlock[data-state="missing"] .rp-dot, #bizPendingBlock[data-state="sent"] .rp-dot { display: none; }
 #bizPendingBlock[data-state="sent"] .rp-badge { background: #E7F6EC; border-color: #BFE6CC; color: #1B8A4B; }
@@ -1856,7 +1856,7 @@ html.yz-app .lm-reg-wrap { display: block; }
 .ap-step[hidden], .ap-or[hidden], .ap-reg[hidden] { display: none; }
 .ap-av { background: #000 !important; border-color: #000 !important; }
 .ap-mode #loginHead, .ap-mode #asLoginHost, .ap-mode #heroCodeToggle,
-.ap-mode #gsLoginNote, .ap-mode .code-path-note, .ap-mode .gs-login-or { display: none !important; }   /* הסברי המסך הרגיל – מבלבלים כאן */
+.ap-mode #gsLoginNote, .ap-mode .code-path-note, .ap-mode .gs-login-or { display: none !important; }   /* הסברי המסך הרגיל - מבלבלים כאן */
 .ap-mode .ap-or { order: 20; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 12.5px; }
 .ap-mode .ap-or::before, .ap-mode .ap-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .ap-mode #gsLoginHost { order: 21; }
@@ -2095,7 +2095,7 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div class="reg-card-body">
         <div>
           <div class="reg-card-title">מצטרפים כאוהד</div>
-          <div class="reg-card-sub">זו הדרך היחידה להצטרף לאינדקס. ההרשמה נפתחת כאן בחלון קצר – בלי לצאת מהדף.</div>
+          <div class="reg-card-sub">זו הדרך היחידה להצטרף לאינדקס. ההרשמה נפתחת כאן בחלון קצר - בלי לצאת מהדף.</div>
         </div>
         <button class="reg-cta-btn" onclick="openJoinModal()">
           להרשמה כאוהד
@@ -2117,12 +2117,12 @@ html.yz-app .lm-reg-wrap { display: block; }
   </div>
   <script>
   // ── §639 — "ההרשמה שלכם מחכה" ───────────────────────────────────────────────────────────────
-  // 26–27.10: 840 מכשירים פתחו את האפליקציה ולא נרשמו; 708 פתחו את הטופס, 417 כבר בחרו מסלול-
-  // אימות – ואף אחד מהם לא שלח. אין לנו אליהם שום ערוץ (אין רשומה, אין פוש), ולכן הפנייה היא
+  // 26-27.10: 840 מכשירים פתחו את האפליקציה ולא נרשמו; 708 פתחו את הטופס, 417 כבר בחרו מסלול-
+  // אימות - ואף אחד מהם לא שלח. אין לנו אליהם שום ערוץ (אין רשומה, אין פוש), ולכן הפנייה היא
   // כאן, כשהם חוזרים. הטיוטה נשמרת אוטומטית ב-fan-register.html (אותו origin, גם מתוך ה-iframe).
-  // ⚠️ רק טיוטה עם חותמת-זמן (נוספה עם השמירה האוטומטית) ובת פחות מ-30 יום – טיוטות ישנות
+  // ⚠️ רק טיוטה עם חותמת-זמן (נוספה עם השמירה האוטומטית) ובת פחות מ-30 יום - טיוטות ישנות
   // מהמעבר לתקנון לא מקפיצות כרטיס. ⚠️ שליחה מוצלחת מוחקת את הטיוטה, ולכן הכרטיס נעלם לבד.
-  // ההחלטות (רמי, 27.10): בלי כפתור וואטסאפ/עזרה, והאימות נשאר חובה – הכרטיס רק מחזיר לטופס.
+  // ההחלטות (רמי, 27.10): בלי כפתור וואטסאפ/עזרה, והאימות נשאר חובה - הכרטיס רק מחזיר לטופס.
   (function () {
     var KEY = '_hb_regDraft';
     var body = document.querySelector('#guestRegBlock .reg-card-body');
@@ -2149,7 +2149,7 @@ html.yz-app .lm-reg-wrap { display: block; }
       body.dataset.resume = '1';
       body.innerHTML =
         '<div><div class="reg-card-title">ההרשמה שלכם מחכה</div>' +
-        '<div class="reg-card-sub">התחלתם להירשם ועצרתם באמצע. שמרנו את מה שמילאתם – ' +
+        '<div class="reg-card-sub">התחלתם להירשם ועצרתם באמצע. שמרנו את מה שמילאתם - ' +
           (oneLeft ? 'נשאר רק שלב אחד.' : 'זה לוקח עוד כשתי דקות.') + '</div></div>' +
         '<div class="fr-steps">' +
           step(idDone ? 'done' : 'next', 1, 'פרטים אישיים') +
@@ -2165,7 +2165,7 @@ html.yz-app .lm-reg-wrap { display: block; }
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg></button>';
       if (!shownLogged) {
         shownLogged = true;
-        // ⚠️ הרינדור הראשון רץ לפני ש-window.logEvent מוגדר (הוא בסקריפט מאוחר יותר בדף) – ולכן ב-load
+        // ⚠️ הרינדור הראשון רץ לפני ש-window.logEvent מוגדר (הוא בסקריפט מאוחר יותר בדף) - ולכן ב-load
         var ch = oneLeft ? 'shown:verify' : 'shown:early';
         var send = function () { window.logEvent && window.logEvent('formStep', { blockId: 'resumeCard', channel: ch }); };
         if (document.readyState === 'complete') send(); else window.addEventListener('load', send, { once: true });
@@ -2193,41 +2193,41 @@ html.yz-app .lm-reg-wrap { display: block; }
   </div>
 
   <!-- §612 — "הבקשה שלך בבדיקה": מי שנרשם מהמכשיר הזה ועוד לא נכנס. במקום ההרשמה וההתחברות.
-       המצב מגיע מ-/reg-status (worker/src/regstatus.js); כשאושר – נכנסים לבד. -->
+       המצב מגיע מ-/reg-status (worker/src/regstatus.js); כשאושר - נכנסים לבד. -->
   <div class="reg-member-box reg-pending" id="pendingRegBlock" data-state="pending">
     <span class="rp-badge"><span class="rp-dot"></span><span id="rpBadge">ממתין לאימות</span></span>
     <div class="rp-title" id="rpTitle">הבקשה שלך אצלנו</div>
-    <p class="rp-text" id="rpText">נאשר אתכם בהקדם. אין צורך לעשות כלום – כשתאושרו, פשוט פותחים את האפליקציה ונכנסים.</p>
+    <p class="rp-text" id="rpText">נאשר אתכם בהקדם. אין צורך לעשות כלום - כשתאושרו, פשוט פותחים את האפליקציה ונכנסים.</p>
     <ul class="rp-steps">
       <li><span class="rp-chk done">✓</span><span id="rpStep1">נרשמתם</span></li>
-      <li><span class="rp-chk now">2</span><span><b>אימות על ידי הצוות</b> – עכשיו</span></li>
+      <li><span class="rp-chk now">2</span><span><b>אימות על ידי הצוות</b> - עכשיו</span></li>
       <li><span class="rp-chk next">3</span><span>נכנסים לכל העסקים וההטבות</span></li>
     </ul>
     <!-- §628 — "האימות לא עבר": רק למי שרמי אפשר לו תיקון (retryAllowed). שניהם חובה. -->
     <div class="rp-retry" id="rpRetry">
       <div class="rr-note" id="rrNote" hidden><b>הודעה מהצוות</b><span id="rrNoteText"></span></div>
-      <div class="rr-hint" id="rrAsked" hidden style="margin:-6px 0 10px"></div>   <!-- §735 – מתי ביקשנו -->
+      <div class="rr-hint" id="rrAsked" hidden style="margin:-6px 0 10px"></div>   <!-- §735 - מתי ביקשנו -->
 
       <label class="rr-label" for="rrPhoto">תמונה ביציע שרואים בה אותך <span class="req">*</span></label>
       <input type="file" id="rrPhoto" accept="image/*">
       <div class="rr-hint">תמונה שלך ביציע, או שלך עם חולצה/צעיף של מכבי. צילום של המגרש או הקהל בלי הפנים שלך לא יאושר.</div>
-      <label class="rr-label" for="rrProfile">קישור לפרופיל – אינסטגרם או פייסבוק <span class="req">*</span></label>
+      <label class="rr-label" for="rrProfile">קישור לפרופיל - אינסטגרם או פייסבוק <span class="req">*</span></label>
       <div class="rr-net" id="rrNet"><button type="button" data-net="instagram" class="on">אינסטגרם</button><button type="button" data-net="facebook">פייסבוק</button></div>
       <input type="text" id="rrProfile" class="rr-input" placeholder="שם המשתמש, או קישור לפרופיל" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="rr-hint">הפרופיל צריך להיות של אותו אדם שבתמונה – כדי שנוכל לזהות ולאמת אותך.</div>
+      <div class="rr-hint">הפרופיל צריך להיות של אותו אדם שבתמונה - כדי שנוכל לזהות ולאמת אותך.</div>
       <div class="rr-msg" id="rrMsg"></div>
       <button class="lp-btn lp-btn-yellow rp-btn rp-btn-send" id="rrSend" type="button" onclick="window.yzRetrySubmit()">שליחה לבדיקה</button>
-      <!-- §735 – תגובה בכתב בלי תמונה ("אין לי אינסטגרם…") → /reg-reply. מה שכבר כתב – עם תאריך. -->
+      <!-- §735 - תגובה בכתב בלי תמונה ("אין לי אינסטגרם…") → /reg-reply. מה שכבר כתב - עם תאריך. -->
       <div class="rr-reply" style="margin-top:16px;border-top:1px solid #EAE3C8;padding-top:12px">
         <label class="rr-label" for="rrReply">אין לך תמונה או פרופיל? רוצה לכתוב לנו משהו?</label>
         <div id="rrReplies"></div>
-        <textarea id="rrReply" class="rr-input" maxlength="1000" style="min-height:76px;resize:vertical;width:100%;box-sizing:border-box;font:inherit" placeholder="כתבו לנו כאן – ונחזור אליכם"></textarea>
+        <textarea id="rrReply" class="rr-input" maxlength="1000" style="min-height:76px;resize:vertical;width:100%;box-sizing:border-box;font:inherit" placeholder="כתבו לנו כאן - ונחזור אליכם"></textarea>
         <div class="rr-msg" id="rrReplyMsg"></div>
         <button class="lp-btn rp-btn rr-reply-btn" id="rrReplyBtn" type="button" onclick="window.yzRegReplySend()">שליחת ההודעה לצוות</button>
       </div>
     </div>
     <button class="lp-btn lp-btn-yellow rp-btn rp-btn-in" id="rpEnterBtn" type="button">כניסה לכל העסקים וההטבות</button>
-    <!-- §766 – מופיע רק כשהכניסה נתקעה (is-stuck). דרך הוורקר: מהמכשיר הזה כתיבה ישירה ל-Firestore כנראה חסומה -->
+    <!-- §766 - מופיע רק כשהכניסה נתקעה (is-stuck). דרך הוורקר: מהמכשיר הזה כתיבה ישירה ל-Firestore כנראה חסומה -->
     <div class="rp-stuck" id="rpStuck">
       <label for="rpStuckText">עדיין לא נכנסתם? כתבו לנו ונכניס אתכם</label>
       <textarea id="rpStuckText" maxlength="1000" placeholder="מה קורה אצלכם? למשל: נשאר על &quot;נכנסים…&quot;"></textarea>
@@ -2319,7 +2319,7 @@ html.yz-app .lm-reg-wrap { display: block; }
 <section class="lp-preview-section" id="previewSection">
   <div class="lp-section-kicker">תצוגה חיה</div>
   <div class="lp-section-title">ככה נראה <span style="color:var(--ink)">האינדקס</span> מבפנים</div>
-  <div class="lp-section-sub">גללו והתרשמו – הפתיחה המלאה של כרטיסי עסק, יצירת קשר ושמירת מועדפים שמורה לאוהדים מאושרים</div>
+  <div class="lp-section-sub">גללו והתרשמו - הפתיחה המלאה של כרטיסי עסק, יצירת קשר ושמירת מועדפים שמורה לאוהדים מאושרים</div>
 
   <div class="preview-frame">
     <div class="preview-frame-bar">
@@ -2338,8 +2338,8 @@ html.yz-app .lm-reg-wrap { display: block; }
     </div>
     <div class="preview-topnav-stripe-blue"></div>
     <div class="preview-body">
-      <script src="categories.js?v=7071"></script>
-      <script src="sections-policy.js?v=662"></script>
+      <script src="categories.js?v=829"></script>
+      <script src="sections-policy.js?v=829"></script>
       <div class="preview-cats">
         <div class="cat-item active">
           <div class="cat-circle" style="background:#ffffff;border:1px solid #E7E7E0"><img src="images/categories/zmark-full.png" alt=""></div>
@@ -2415,7 +2415,7 @@ html.yz-app .lm-reg-wrap { display: block; }
 <section class="lp-final-section" id="lpFinalSection">
   <div class="lp-final-box">
     <div class="lp-final-title">מוכנים להצטרף?</div>
-    <div class="lp-final-sub">ההרשמה לוקחת פחות משתי דקות – ואתם בפנים.</div>
+    <div class="lp-final-sub">ההרשמה לוקחת פחות משתי דקות - ואתם בפנים.</div>
     <div class="lp-final-actions">
       <button class="lp-final-btn lp-final-btn-ink" onclick="window.logEvent && window.logEvent('landingBlockClick',{blockId:'yellowBox'});openJoinModal()">להרשמה כאוהד</button>
       <a class="lp-final-btn lp-final-btn-white" href="business.html?ctx=landing" onclick="window.logEvent && window.logEvent('landingBlockClick',{blockId:'yellowBox'})">רשמו את העסק שלכם</a>
@@ -2444,11 +2444,11 @@ html.yz-app .lm-reg-wrap { display: block; }
   <div class="modal-box">
     <button class="modal-close" onclick="closeModal('loginOverlay')">✕</button>
     <div class="login-modal-body">
-      <!-- §584 — "נשאר צעד אחד – פעם אחת ונגמר": Apple לא זוהה (מייל מוסתר / מייל אחר). אותו
-           מודאל ואותם שדות טלפון+קוד – רק כותרת וחשבון ה-Apple מעליהם, ו-Apple מתחבר בכניסה.
+      <!-- §584 — "נשאר צעד אחד - פעם אחת ונגמר": Apple לא זוהה (מייל מוסתר / מייל אחר). אותו
+           מודאל ואותם שדות טלפון+קוד - רק כותרת וחשבון ה-Apple מעליהם, ו-Apple מתחבר בכניסה.
            דמו: apple-one-step-demo.html. מופעל ע"י heroEnterAppleStep. -->
       <div class="ap-step" id="apStep" hidden>
-        <div class="login-modal-title">נשאר צעד אחד –<br>פעם אחת ונגמר</div>
+        <div class="login-modal-title">נשאר צעד אחד -<br>פעם אחת ונגמר</div>
         <div class="nl-acct"><div class="nl-av ap-av" aria-hidden="true"><svg width="16" height="18" viewBox="0 0 16 19" fill="#fff"><path d="M13.2 10.1c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8C3.2 4.7 1.7 5.7.9 7.2c-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-.9-2.4-4zM10.8 3c.7-.8 1.1-1.9 1-3-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.4z"/></svg></div>
           <div class="nl-who"><b>חשבון Apple</b><span id="apEmail" dir="ltr"></span></div>
           <button type="button" class="nl-swap" onclick="heroExitAppleStep()">חשבון אחר</button></div>
@@ -2482,7 +2482,7 @@ html.yz-app .lm-reg-wrap { display: block; }
            שקובע אם מסלול הקוד מתקפל** — ר' ההערה על .code-path מתחת. -->
       <!-- §668 — הטלפון זוכר איך נכנסו ממנו בפעם הקודמת (yz_last_login, נשמר ב-heroFinishLogin) -->
       <div class="yz-last-login" id="yzLastLogin" hidden></div>
-      <div class="ap-or" id="apOr" hidden>או – כניסה עם Google, ונחבר את Apple</div>
+      <div class="ap-or" id="apOr" hidden>או - כניסה עם Google, ונחבר את Apple</div>
       <div class="gs-login-host" id="gsLoginHost">
         <!-- §415 — 🔑 **השאלה הוחלפה בתנאי, כי היא הפכה לא-נכונה.** "כבר חיברתם?" נכתב
              ב-§399 כשהכפתור באמת עבד רק למי שקישר מראש, וכל השאר קיבלו שגיאה — ואז הסינון
@@ -2494,7 +2494,7 @@ html.yz-app .lm-reg-wrap { display: block; }
              ⚠️ **התנאי מתאר מצב ולא פעולה בעבר**: "המייל שאיתו נרשמתם" הוא מה שבאמת קובע.
              ⚠️ §415ב — הבלוק הזה עלה מאז מעל טלפון+קוד. ר' ההערה הגדולה שמעליו. -->
         <!-- §465 — הכותרת מכסה את שני הכפתורים (Google ו-Apple יושבים תחתיה, ר' §446). -->
-        <div class="gs-login-or"><span>נכנסים בלי קוד – עם Google או Apple</span></div>
+        <div class="gs-login-or"><span>נכנסים בלי קוד - עם Google או Apple</span></div>
         <div class="gs-login-btn" id="gsLoginBtnHost"></div>
         <div class="gs-login-msg" id="gsLoginMsg"></div>
         <!-- ⚠️ הערה קבועה, ולא הודעת-שגיאה: היא נועדה להיקרא **לפני** הלחיצה. אותה
@@ -2511,7 +2511,7 @@ html.yz-app .lm-reg-wrap { display: block; }
              ⚠️ **הקישור מתוך האתר לא נמחק מהעולם**, רק ירד מכאן: הוא רלוונטי למי שכבר בפנים
              (הבאנר של §388), והזכרתו במסך-הכניסה הזיזה אנשים למסלול הארוך. -->
         <div class="gs-login-note" id="gsLoginNote">
-          <b>גם אם לא חיברתם חשבון קודם</b> – הלחיצה הראשונה מחברת ומכניסה, כשחשבון ה-Google
+          <b>גם אם לא חיברתם חשבון קודם</b> - הלחיצה הראשונה מחברת ומכניסה, כשחשבון ה-Google
           הוא זה שנושא את המייל שאיתו נרשמתם.<br>
           אין לכם חשבון Google עם המייל הזה? היכנסו עם הטלפון והקוד.
         </div>
@@ -2547,7 +2547,7 @@ html.yz-app .lm-reg-wrap { display: block; }
              על אפל. עכשיו זו קריאה לפעולה מותנית ("מתחברים עם Apple? …"). ⚠️ עדיין בלי "חובה",
              בלי "אל תסתירו", ועם הנימוק בלבד (כך נזהה אתכם) — 4.8 אוסרת לחייב שיתוף, לא להסביר אותו. -->
         <div class="as-login-note" id="asLoginNote">
-          מתחברים עם Apple? בחלון של Apple לחצו על <b>"שתף את המייל שלי"</b> – כך נזהה את החשבון שלכם.
+          מתחברים עם Apple? בחלון של Apple לחצו על <b>"שתף את המייל שלי"</b> - כך נזהה את החשבון שלכם.
         </div>
       </div>
 
@@ -2573,9 +2573,9 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div class="code-path" id="heroCodePath">
       <!-- §458ו — נצפה על מכשיר: מי שהמסלול נפתח לו אחרי כשל הבין "חייבים טלפון וקוד". מוצג
            רק כשיש כפתורי Google/Apple מעליו (`google-first`); בלעדיהם הקוד הוא המסלול היחיד. -->
-      <!-- §667 — היה "הטלפון והקוד הם דרך נוספת – רק למי שלא הצליח להיכנס עם Google או Apple". זה שלח
+      <!-- §667 — היה "הטלפון והקוד הם דרך נוספת - רק למי שלא הצליח להיכנס עם Google או Apple". זה שלח
            דווקא את מי שנרשם עם קוד לנסות קודם Google/Apple (עץ אורן, 28.10: שני ניסיונות Apple לפני הקוד). -->
-      <div class="code-path-note">נרשמתם עם טלפון וקוד? את הקוד שלחנו לכם במייל כשאושרתם – חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.</div>
+      <div class="code-path-note">נרשמתם עם טלפון וקוד? את הקוד שלחנו לכם במייל כשאושרתם - חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.</div>
       <div>
         <span class="field-label">מספר טלפון</span>
         <input type="tel" id="heroPhoneInput" class="field-input" placeholder="05X-XXXXXXX"
@@ -2608,16 +2608,16 @@ html.yz-app .lm-reg-wrap { display: block; }
            אין פנייה, ואין לו שום דרך להגיע אלינו — הוא פשוט מפסיק לנסות. זה בדיוק מה שקרה
            ב-§322 עצמו. הפאנל **בתוך המודאל** ולא דף נפרד, מאותה סיבה כמו §303: מי שנתקע
            ונשלח למקום אחר לא חוזר. -->
-      <div class="ap-reg" id="apReg" hidden>עוד לא נרשמתם? <a href="#" onclick="event.preventDefault();heroNlRegister();">להרשמה</a> – Apple יתחבר להרשמה.</div>
+      <div class="ap-reg" id="apReg" hidden>עוד לא נרשמתם? <a href="#" onclick="event.preventDefault();heroNlRegister();">להרשמה</a> - Apple יתחבר להרשמה.</div>
       <button class="login-help-cta" id="heroLoginHelpCta" onclick="openLoginHelp()">לא מצליחים להיכנס? כתבו לנו ונטפל בזה</button>
       <div class="login-help-panel" id="heroLoginHelpPanel">
-        <div class="login-help-sub" id="heroLoginHelpSub">ספרו לנו מה קרה ונחזור אליכם. אין צורך להירשם מחדש – החשבון שלכם קיים.</div>
+        <div class="login-help-sub" id="heroLoginHelpSub">ספרו לנו מה קרה ונחזור אליכם. אין צורך להירשם מחדש - החשבון שלכם קיים.</div>
         <div>
           <span class="field-label">שם מלא</span>
           <input type="text" id="heroHelpName" class="field-input" placeholder="איך קוראים לך?" autocomplete="name"/>
         </div>
         <div>
-          <span class="field-label">טלפון או מייל – כדי שנוכל לחזור אליכם</span>
+          <span class="field-label">טלפון או מייל - כדי שנוכל לחזור אליכם</span>
           <input type="text" id="heroHelpContact" class="field-input" placeholder="05x-xxxxxxx או name@mail.com"/>
         </div>
         <div>
@@ -2648,9 +2648,9 @@ html.yz-app .lm-reg-wrap { display: block; }
         <div class="nl-who"><b id="nlName"></b><span id="nlEmail" dir="ltr"></span></div>
         <button type="button" class="nl-swap" onclick="heroNlBack()">חשבון אחר</button>
       </div>
-      <button type="button" class="nl-primary" onclick="heroNlRegister()">להרשמה – השם והמייל יוזנו אוטומטית</button>
+      <button type="button" class="nl-primary" onclick="heroNlRegister()">להרשמה - השם והמייל יוזנו אוטומטית</button>
       <div class="nl-member">
-        <p><b>כבר חברים?</b> כנראה נרשמתם עם מייל אחר, או עם טלפון וקוד. את הקוד שלחנו לכם במייל כשאושרתם – חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.</p>
+        <p><b>כבר חברים?</b> כנראה נרשמתם עם מייל אחר, או עם טלפון וקוד. את הקוד שלחנו לכם במייל כשאושרתם - חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.</p>
         <button type="button" class="nl-outline" onclick="heroNlBack('code')">כניסה עם טלפון וקוד</button>
         <button type="button" class="nl-link" onclick="heroNlBack('forgot')">לא זוכרים את הקוד? שלחו לי קוד חדש למייל</button>
       </div>
@@ -2685,7 +2685,7 @@ window.applyMemberUI = function(isMember, name) {
   document.getElementById('previewFadeCtasGuest').style.display = isMember ? 'none' : 'flex';
   document.getElementById('previewFadeCtasMember').style.display = isMember ? 'flex' : 'none';
   document.getElementById('previewFadeTitle').textContent = isMember
-    ? 'זה רק טעימה – כל האינדקס מחכה לכם בפנים'
+    ? 'זה רק טעימה - כל האינדקס מחכה לכם בפנים'
     : 'הגישה המלאה לאינדקס זמינה לאוהדים מאושרים בלבד';
 };
 // §360 — מילוי הטלפון הידוע בטופס הכניסה. מוגדר כאן (סקריפט קלאסי, לפני המודול) כדי שיהיה
@@ -2702,8 +2702,8 @@ window._hbPrefillKnownPhone = function() {
 
 // ── §612 — "הבקשה שלך בבדיקה" ────────────────────────────────────────────────────────────
 // `yz_reg` נכתב ב-fan-register.html אחרי הרשמה מוצלחת מהמכשיר הזה ({memberId, ticket, name}).
-// כאן (סקריפט קלאסי, לפני המודול) רק התצוגה – כדי שכרטיס ההרשמה לא יבליח לפני הכרטיס.
-// הבדיקה מול השרת והכניסה לבד – במודול (yzRegCheck), אחרי שער ה-auth.
+// כאן (סקריפט קלאסי, לפני המודול) רק התצוגה - כדי שכרטיס ההרשמה לא יבליח לפני הכרטיס.
+// הבדיקה מול השרת והכניסה לבד - במודול (yzRegCheck), אחרי שער ה-auth.
 window.yzRegGet = function () {
   try {
     if (window._hbForceGuest || localStorage.getItem('hb_memberId') || sessionStorage.getItem('yz_reg_skip')) return null;
@@ -2723,24 +2723,24 @@ window.yzRegShow = function (state, name, note) {
   box.dataset.state = state;
   const hi = name ? 'היי ' + name + ', ' : '';
   const T = {
-    pending:  ['ממתין לאימות', hi + 'הבקשה שלך אצלנו', 'נאשר אתכם בהקדם. אין צורך לעשות כלום – כשתאושרו, פשוט פותחים את האפליקציה ונכנסים.'],
-    // §665 – בעל עסק שאושר: שם העסק מגיע מ-yzBizCheck (window._yzRegBizName)
+    pending:  ['ממתין לאימות', hi + 'הבקשה שלך אצלנו', 'נאשר אתכם בהקדם. אין צורך לעשות כלום - כשתאושרו, פשוט פותחים את האפליקציה ונכנסים.'],
+    // §665 - בעל עסק שאושר: שם העסק מגיע מ-yzBizCheck (window._yzRegBizName)
     approved: window._yzRegBizName ? ['✓ אושר', '"' + window._yzRegBizName + '" אושר! 🎉', 'מכניסים אותך לאפליקציה…'] : ['✓ אושרתם', 'ברוכים הבאים ל-Yellow Zone' + (name ? ', ' + name : '') + '!', 'החברות אושרה. נכנסים…'],
     rejected: ['לא אושר', hi + 'לא הצלחנו לאמת את הבקשה', 'זה קורה בדרך כלל כשחסר פרט שמאפשר לנו לוודא שאתם אוהדים. כתבו לנו ונבדוק יחד.'],
     // §628
-    retry:    ['האימות לא עבר', hi + 'לא הצלחנו לאמת את הפרופיל שלך', 'כדי שנוכל לזהות ולאמת אותך, צריך את שניהם: תמונה ביציע שרואים בה אותך, וקישור לפרופיל שלך בפייסבוק או באינסטגרם – שרואים בו שזה אותו אדם.'],
-    fixed:    ['ממתין לאימות', 'קיבלנו' + (name ? ', ' + name : '') + ' – תודה!', 'הפרטים החדשים אצלנו והבקשה חזרה לבדיקה. כשתאושרו – פותחים את האפליקציה ונכנסים, בלי לעשות כלום.'],
+    retry:    ['האימות לא עבר', hi + 'לא הצלחנו לאמת את הפרופיל שלך', 'כדי שנוכל לזהות ולאמת אותך, צריך את שניהם: תמונה ביציע שרואים בה אותך, וקישור לפרופיל שלך בפייסבוק או באינסטגרם - שרואים בו שזה אותו אדם.'],
+    fixed:    ['ממתין לאימות', 'קיבלנו' + (name ? ', ' + name : '') + ' - תודה!', 'הפרטים החדשים אצלנו והבקשה חזרה לבדיקה. כשתאושרו - פותחים את האפליקציה ונכנסים, בלי לעשות כלום.'],
   }[state] || [];
   document.getElementById('rpBadge').textContent = T[0] || '';
   document.getElementById('rpTitle').textContent = T[1] || '';
   document.getElementById('rpText').textContent = T[2] || '';
   document.getElementById('rpNotMe').textContent = name ? 'לא ' + name + '? ' : '';
-  // §635 – למה האימות לא עבר (רמי, רשות). textContent בלבד.
+  // §635 - למה האימות לא עבר (רמי, רשות). textContent בלבד.
   const nt = state === 'retry' && note ? String(note) : '';
   document.getElementById('rrNoteText').textContent = nt;
   document.getElementById('rrNote').hidden = !nt;
 };
-// "כניסה עם חשבון אחר" – לחלון הזה בלבד. המפתח נשאר: בפתיחה הבאה הכרטיס חוזר.
+// "כניסה עם חשבון אחר" - לחלון הזה בלבד. המפתח נשאר: בפתיחה הבאה הכרטיס חוזר.
 window.yzRegSkip = function () {
   try { sessionStorage.setItem('yz_reg_skip', '1'); } catch (e) {}
   window.yzRegShow(null);
@@ -2750,7 +2750,7 @@ window.yzRegSkip = function () {
 
 // ── §628 — "האימות לא עבר": שליחת תמונה + פרופיל מהמכשיר שנרשם ─────────────────────────────
 // התמונה עולה ל-/upload-member-proof (כמו בהרשמה, §565), ואז /reg-retry עם המפתח של §612.
-// שניהם חובה. קישור-שיתוף של פייסבוק (facebook.com/share/…) לא נפתח אצלנו – נחסם עם הסבר.
+// שניהם חובה. קישור-שיתוף של פייסבוק (facebook.com/share/…) לא נפתח אצלנו - נחסם עם הסבר.
 (function () {
   let net = 'instagram';
   const netBox = document.getElementById('rrNet');
@@ -2764,7 +2764,7 @@ window.yzRegSkip = function () {
   function profileUrl(raw) {
     let v = String(raw || '').trim();
     if (!v) return { err: 'נא להוסיף קישור לפרופיל או שם משתמש.' };
-    if (/facebook\.com\/share\//i.test(v)) return { err: 'הקישור הזה (קישור שיתוף של פייסבוק) לא נפתח אצלנו. כתבו את שם המשתמש שלכם באינסטגרם – או העתיקו את כתובת הפרופיל מהדפדפן.' };
+    if (/facebook\.com\/share\//i.test(v)) return { err: 'הקישור הזה (קישור שיתוף של פייסבוק) לא נפתח אצלנו. כתבו את שם המשתמש שלכם באינסטגרם - או העתיקו את כתובת הפרופיל מהדפדפן.' };
     const isIg = /instagram\.com|instagr\.am/i.test(v), isFb = /facebook\.com|fb\.com/i.test(v);
     if (isIg || isFb) {
       if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
@@ -2777,10 +2777,10 @@ window.yzRegSkip = function () {
     }
     const h = v.replace(/^@/, '');
     if (net === 'instagram' ? !/^[A-Za-z0-9._]{2,30}$/.test(h) : !/^[A-Za-z0-9.]{5,50}$/.test(h))
-      return { err: net === 'instagram' ? 'שם משתמש באינסטגרם – אותיות באנגלית, ספרות, נקודה וקו תחתון.' : 'שם משתמש בפייסבוק – אותיות באנגלית, ספרות ונקודה. אפשר גם להדביק את הקישור לפרופיל.' };
+      return { err: net === 'instagram' ? 'שם משתמש באינסטגרם - אותיות באנגלית, ספרות, נקודה וקו תחתון.' : 'שם משתמש בפייסבוק - אותיות באנגלית, ספרות ונקודה. אפשר גם להדביק את הקישור לפרופיל.' };
     return { url: (net === 'instagram' ? 'https://www.instagram.com/' : 'https://www.facebook.com/') + h, net };
   }
-  // דחיסה ל-JPEG (עד 1600px). תמונה שהדפדפן לא מצליח לפענח (HEIC באנדרואיד) – נשלחת כמו שהיא.
+  // דחיסה ל-JPEG (עד 1600px). תמונה שהדפדפן לא מצליח לפענח (HEIC באנדרואיד) - נשלחת כמו שהיא.
   function shrink(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -2859,7 +2859,7 @@ window.yzRegSkip = function () {
       const j = await r.json().catch(() => ({}));
       if (!j.ok) throw new Error(j.error || String(r.status));
       ta.value = ''; ta.hidden = true; btn.hidden = true;
-      say('✓ קיבלנו – נחזור אליכם בהקדם בטלפון שנרשמתם איתו.', true);
+      say('✓ קיבלנו - נחזור אליכם בהקדם בטלפון שנרשמתם איתו.', true);
       window.logEvent && window.logEvent('formStep', { blockId: 'regPending', channel: 'stuckSent' });
     } catch (e) {
       console.warn('reg stuck reply failed:', e);
@@ -2907,7 +2907,7 @@ window.yzRegSkip = function () {
       x.replies = (x.replies || []).concat([{ text: text.slice(0, 1000), at: j.at || new Date().toISOString() }]).slice(-3);
       ta.value = '';
       window.yzRegReplyRender();
-      say('✓ ההודעה הגיעה אלינו – נחזור אליך.', true);
+      say('✓ ההודעה הגיעה אלינו - נחזור אליך.', true);
       window.logEvent && window.logEvent('formStep', { blockId: 'regReply', channel: 'ok' });
     } catch (e) {
       console.warn('reg-reply failed:', e);
@@ -2925,7 +2925,7 @@ window.yzRegSkip = function () {
 //   pending בלי חוסר חובה → 'pending' (או 'sent' אחרי העלאה מכאן) · rejected → 'rejected' + פנייה לצוות
 //   approved → הכרטיס נעלם והמפתח נמחק: נכנסים כרגיל (Google / קוד) · gone/invalid → נמחק.
 // 🔑 fail-open כמו §612: רשת שלא עונה משאירה את מה שכבר מוצג, ו"כניסה עם חשבון אחר" תמיד שם.
-// חובה (רמי אישר): תמונה ראשית; צילום אימות – רק במסלול אימות בתמונה. לוגו ועוד תמונות – רשות.
+// חובה (רמי אישר): תמונה ראשית; צילום אימות - רק במסלול אימות בתמונה. לוגו ועוד תמונות - רשות.
 (function () {
   const SLOTS = {
     cover:   { n: 'התמונה הראשית של העסק', h: 'הדבר הראשון שאוהד רואה בכרטיס שלכם.', req: true },
@@ -2935,17 +2935,17 @@ window.yzRegSkip = function () {
   };
   let missing = null, busy = false, checking = false;
   // §666 — "למה ממתינים" של רמי (/biz-reg-status → reasons/other). תמונה שהוא ביקש ושכבר עלתה
-  // מכאן (r.sent) לא מוצגת שוב – הסיבה עצמה נשארת עד שרמי מסיר אותה, אחרי שבדק.
+  // מכאן (r.sent) לא מוצגת שוב - הסיבה עצמה נשארת עד שרמי מסיר אותה, אחרי שבדק.
   let reasons = [], otherText = '';
   const R = (k) => reasons.includes(k);
   const ASKED = { cover: 'cover', logo: 'logo', proof: 'owner' };
   const sentKeys = () => { const r = window.yzBizRegGet(); return r && Array.isArray(r.sent) ? r.sent : []; };
   const needSlot = (k) => !!missing && (!!missing[k] || (!!ASKED[k] && R(ASKED[k]) && !sentKeys().includes(k)));
   const slotReq = (k) => SLOTS[k].req || (k === 'logo' && R('logo'));
-  const TODO = { deal: 'פרטי ההטבה – מה בדיוק מקבלים אוהדי מכבי ואיך מממשים', desc: 'תיאור קצר של העסק – מה אתם עושים ולמי' };
-  // §675ד – סיבה אחת (הטבה/תיאור) + הערה = אותו תיקון, שורה אחת
+  const TODO = { deal: 'פרטי ההטבה - מה בדיוק מקבלים אוהדי מכבי ואיך מממשים', desc: 'תיאור קצר של העסק - מה אתם עושים ולמי' };
+  // §675ד - סיבה אחת (הטבה/תיאור) + הערה = אותו תיקון, שורה אחת
   const TODO_SHORT = { deal: 'פרטי ההטבה', desc: 'תיאור העסק' };
-  const todoItems = () => { const ks = reasons.filter((k) => k !== 'other'); if (ks.length === 1 && TODO[ks[0]] && R('other') && otherText && !otherText.includes(' · ')) return [TODO_SHORT[ks[0]] + ' – ' + otherText]; return [...['deal', 'desc'].filter(R).map((k) => TODO[k]), ...(R('other') && otherText ? otherText.split(' · ').map((t) => t.trim()).filter(Boolean) : [])]; };
+  const todoItems = () => { const ks = reasons.filter((k) => k !== 'other'); if (ks.length === 1 && TODO[ks[0]] && R('other') && otherText && !otherText.includes(' · ')) return [TODO_SHORT[ks[0]] + ' - ' + otherText]; return [...['deal', 'desc'].filter(R).map((k) => TODO[k]), ...(R('other') && otherText ? otherText.split(' · ').map((t) => t.trim()).filter(Boolean) : [])]; };
   const needsAction = () => Object.keys(SLOTS).some((k) => needSlot(k) && slotReq(k)) || todoItems().length > 0;
   const $ = (id) => document.getElementById(id);
   const msg = (t) => { const m = $('bpMsg'); if (m) { m.textContent = t || ''; m.classList.toggle('on', !!t); } };
@@ -2962,7 +2962,7 @@ window.yzRegSkip = function () {
     if (!box) return;
     const on = !!state;
     box.style.display = on ? 'block' : 'none';
-    // מה שמסתירים – בדיוק כמו yzRegShow (§612). כרטיס האוהד, אם מוצג, מנהל אותם בעצמו.
+    // מה שמסתירים - בדיוק כמו yzRegShow (§612). כרטיס האוהד, אם מוצג, מנהל אותם בעצמו.
     const fanOn = $('pendingRegBlock') && $('pendingRegBlock').style.display === 'block';
     if (!fanOn) {
       $('guestRegBlock').style.display = on ? 'none' : 'block';
@@ -2976,11 +2976,11 @@ window.yzRegSkip = function () {
     const T = {
       missing:  reasons.length
         ? ['חסרים פרטים', hi + 'כמעט שם', '"' + name + '" ממתין לאישור. כדי שנוכל לאשר את העסק, חסרים לנו:']
-        : ['חסרות תמונות', hi + 'העסק שלך אצלנו', '"' + name + '" ממתין לאישור – אבל התמונות לא עלו בזמן ההרשמה (כנראה החיבור נפל לרגע). ' + (missing && missing.cover ? 'בלי תמונה ראשית לא נוכל לאשר את העסק.' : 'בלי צילום האימות לא נוכל לאשר את העסק.')],
-      pending:  ['ממתין לאישור', hi + 'העסק שלך אצלנו', '"' + name + '" בבדיקה. אין צורך לעשות כלום – כשנאשר, פשוט פותחים את האפליקציה ונכנסים.'],
-      sent:     ['ממתין לאישור', 'קיבלנו את התמונות – תודה!', 'הכול אצלנו, ו-"' + name + '" בבדיקה. כשנאשר – פשוט פותחים את האפליקציה ונכנסים.'],
+        : ['חסרות תמונות', hi + 'העסק שלך אצלנו', '"' + name + '" ממתין לאישור - אבל התמונות לא עלו בזמן ההרשמה (כנראה החיבור נפל לרגע). ' + (missing && missing.cover ? 'בלי תמונה ראשית לא נוכל לאשר את העסק.' : 'בלי צילום האימות לא נוכל לאשר את העסק.')],
+      pending:  ['ממתין לאישור', hi + 'העסק שלך אצלנו', '"' + name + '" בבדיקה. אין צורך לעשות כלום - כשנאשר, פשוט פותחים את האפליקציה ונכנסים.'],
+      sent:     ['ממתין לאישור', 'קיבלנו את התמונות - תודה!', 'הכול אצלנו, ו-"' + name + '" בבדיקה. כשנאשר - פשוט פותחים את האפליקציה ונכנסים.'],
       rejected: ['לא אושר', hi + 'לא הצלחנו לאשר את העסק', 'כתבו לנו ונבדוק יחד.'],
-      mailed:   ['ממתין לאישור', 'העסק שלך אצלנו', ''],   // §709 – הטקסט נבנה למטה (כתובת LTR בתוך עברית)
+      mailed:   ['ממתין לאישור', 'העסק שלך אצלנו', ''],   // §709 - הטקסט נבנה למטה (כתובת LTR בתוך עברית)
     }[state] || [];
     $('bpBadge').textContent = T[0] || '';
     $('bpTitle').textContent = T[1] || '';
@@ -2990,7 +2990,7 @@ window.yzRegSkip = function () {
       const t = $('bpText'), bd = document.createElement('bdi');
       bd.textContent = (r && r.sentTo) || '';
       t.append((r && r.already ? 'כבר שלחנו בשעה האחרונה קישור לדף העסק למייל ' : 'שלחנו קישור לדף העסק למייל '), bd,
-        '. בדף העסק רואים אם חסר משהו, ואפשר לתקן משם. כשנאשר – יישלח אליך מייל עם קוד כניסה, ונכנסים איתו כאן. המייל לא הגיע? בדקו בקידום מכירות ובספאם.');
+        '. בדף העסק רואים אם חסר משהו, ואפשר לתקן משם. כשנאשר - יישלח אליך מייל עם קוד כניסה, ונכנסים איתו כאן. המייל לא הגיע? בדקו בקידום מכירות ובספאם.');
     }
     if (state === 'missing') renderSlots();
   };
@@ -3025,7 +3025,7 @@ window.yzRegSkip = function () {
       box.appendChild(el);
     });
   }
-  // דחיסה ל-JPEG. תמונה שהדפדפן לא מצליח לפענח (HEIC באנדרואיד) – נשלחת כמו שהיא.
+  // דחיסה ל-JPEG. תמונה שהדפדפן לא מצליח לפענח (HEIC באנדרואיד) - נשלחת כמו שהיא.
   function shrink(file, max, q) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -3057,7 +3057,7 @@ window.yzRegSkip = function () {
       if (!data) return;
       // §665 — אושר, ויש מפתח-מכשיר לרשומת הבעלים (נוצרה בהרשמת העסק) → מעבירים אותו ל-§612:
       // yz_reg + yzRegCheck = אותה כניסה לבד של אוהד (/reg-status, custom token). בלי מפתח
-      // (נרשם לפני §665, או קושר לחבר קיים) – כמו קודם: הכרטיס נעלם ונכנסים כרגיל.
+      // (נרשם לפני §665, או קושר לחבר קיים) - כמו קודם: הכרטיס נעלם ונכנסים כרגיל.
       if (data.status === 'approved' && typeof r.memberId === 'string' && typeof r.ticket === 'string') {
         try { localStorage.setItem('yz_reg', JSON.stringify({ memberId: r.memberId, ticket: r.ticket, name: data.ownerFirst || r.ownerFirst || '', t: Date.now() })); } catch (e) {}
         forget();
@@ -3133,7 +3133,7 @@ window.yzRegSkip = function () {
     }
   };
   // §666 — בעל עסק ממתין שהתחבר עם Google/Apple ממכשיר אחר: הוורקר מצרף ל-'pending' את
-  // biz = {bizId, token, name, ownerFirst, memberId?, ticket?}. שומרים אותו כאילו נרשם מכאן –
+  // biz = {bizId, token, name, ownerFirst, memberId?, ticket?}. שומרים אותו כאילו נרשם מכאן -
   // ומכאן הכול כמו §664/§665: המסך, מה חסר, העלאה, וכניסה לבד באישור.
   window.yzBizFromLogin = function (biz, via) {
     if (!biz || typeof biz.bizId !== 'string' || typeof biz.token !== 'string') return false;
@@ -3150,7 +3150,7 @@ window.yzRegSkip = function () {
     return true;
   };
   // §709 — כניסה עם קוד של בעל עסק ממתין (הטלפון אינו הוכחת זהות): הוורקר שלח את הקישור לדשבורד
-  // למייל שברשומה, ומחזיר רק {sentTo, already?}. בלי טוקן ובלי מפתח, ולכן גם בלי yz_biz_reg –
+  // למייל שברשומה, ומחזיר רק {sentTo, already?}. בלי טוקן ובלי מפתח, ולכן גם בלי yz_biz_reg -
   // הכרטיס מוצג עד רענון, ו"כניסה עם חשבון אחר" מחזירה למסך הרגיל.
   window.yzBizMailed = function (mail) {
     if (!mail || typeof mail.sentTo !== 'string' || !mail.sentTo) return false;
@@ -3168,10 +3168,10 @@ window.yzRegSkip = function () {
   // התצוגה הראשונית מהמכשיר (בלי לחכות לשרת), כדי שמסך הכניסה לא יבליח לפני הכרטיס
   const r0 = window.yzBizRegGet();
   if (r0 && !window.yzRegGet()) window.yzBizShow(r0.last === 'sent' || r0.last === 'rejected' ? r0.last : 'pending', r0);
-  // הרשמת העסק רצה בתוך iframe (joinFrame) – כשהיא כותבת את yz_biz_reg, הדף הזה מקבל storage event
+  // הרשמת העסק רצה בתוך iframe (joinFrame) - כשהיא כותבת את yz_biz_reg, הדף הזה מקבל storage event
   window.addEventListener('storage', (e) => { if (e.key === 'yz_biz_reg') window.yzBizCheck(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.yzBizCheck(); });
-  // hbApiFetch מוגדר מעט אחרי הסקריפט הזה – הבדיקה הראשונה רצה כשהדף נטען
+  // hbApiFetch מוגדר מעט אחרי הסקריפט הזה - הבדיקה הראשונה רצה כשהדף נטען
   window.addEventListener('load', () => window.yzBizCheck());
 })();
 </script>
@@ -3180,7 +3180,7 @@ window.yzRegSkip = function () {
 <script type="module">
 // אתחול עצמאי כמו landing-demo.html — firestore-lite (136KB) כי יש רק getDocs חד-פעמי, בלי onSnapshot.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { attachAppCheck } from "./app-check.js?v=767";   // §519 — App Check (שלב מדידה, בלי אכיפה)
+import { attachAppCheck } from "./app-check.js?v=829";   // §519 — App Check (שלב מדידה, בלי אכיפה)
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore-lite.js";
 import { getAuth, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
@@ -3204,7 +3204,7 @@ if (window.yzSplashPhotoInApp) {
 }
 // ── §374 — שלוש כתובות על שתי רשתות שונות ────────────────────────────────────────────────
 // §364 הניח שהבעיה היא **השם** `workers.dev` (סיומת גנרית שעל רשימות סינון), ולכן הוסיף שם
-// משלנו. שובל צרפתי (2.9, 10:31–10:32) הפריך את ההנחה: שלוש שורות `loginFail` רצופות
+// משלנו. שובל צרפתי (2.9, 10:31-10:32) הפריך את ההנחה: שלוש שורות `loginFail` רצופות
 // שכולן נשאו `fb` — כלומר הכתובת החדשה נכשלה, נפלנו לישנה, **וגם היא נכשלה**. שתיהן יושבות
 // על קלאודפלייר (188.114.96/97.7 מול 104.21/172.67), וכל מה שכן עבד אצלו באותן שניות —
 // האתר מ-GitHub Pages, והמדידה שנכתבה ל-Firestore — אינו קלאודפלייר.
@@ -3283,7 +3283,7 @@ const HB_API_HOSTS = [
 // השנייה יוצאת רק אחרי שהראשונה כבר איבדה 3.5 שניות.
 const HB_HOST_TIMEOUT_MS = 3500;
 // ══ §403 — חימום: לשלם את הרשת בזמן שהאוהד מקליד, לא אחרי ═══════════════════════════════
-// 🔑 **בין פתיחת המודאל לבין הלחיצה על "התחברו" עוברות 10–30 שניות של הקלדה — וכל הזמן הזה
+// 🔑 **בין פתיחת המודאל לבין הלחיצה על "התחברו" עוברות 10-30 שניות של הקלדה — וכל הזמן הזה
 // הרשת יושבת בטלה.** ה-DNS, ה-TLS והקר-סטארט של הוורקר משולמים היום *אחרי* הלחיצה, כלומר
 // בדיוק בשניות שבהן האוהד מסתכל על "בודק...". החימום מזיז אותם אל תוך זמן ההקלדה.
 //
@@ -3416,9 +3416,9 @@ function _hbSurface() {
 }
 // §586 — מזהה-המכשיר (usage-track.js, `yz_dev`) נוסף ל-blockId של loginFail/loginOk בלבד.
 // מרכז הניהול טוען עכשיו רק אירועי כניסה/הרשמה (שאילתה ממוקדת, 30 יום), ובלי זה לא היה יודע
-// ש"נכנס מאותו מכשיר אחרי שסגר ופתח" – המידע ישב רק על אירועי visit, שאינם נטענים שם.
+// ש"נכנס מאותו מכשיר אחרי שסגר ופתח" - המידע ישב רק על אירועי visit, שאינם נטענים שם.
 // ⚠️ רק כשהתוצאה עדיין ≤50 תווים: firestore.rules אוכפת blockId.size() <= 50, ושדה חורג
-// **מוחק את כל האירוע בשקט** – עדיף אירוע בלי מכשיר מאשר בלי אירוע.
+// **מוחק את כל האירוע בשקט** - עדיף אירוע בלי מכשיר מאשר בלי אירוע.
 function _hbWithDev(type, b) {
   if (type !== 'loginFail' && type !== 'loginOk') return b;
   let d = null;
@@ -3490,7 +3490,7 @@ if (!['yellowzone.co.il', 'www.yellowzone.co.il'].includes(location.hostname)) r
 };
 
 // ══ §326 — עומק-גלילה בדף הנחיתה ══════════════════════════════════════════════════════════
-// במדידת 26–29.8: 147 סשנים נחתו כאן, **88 מהם (60%) לא עשו שום דבר** — לא הרשמה, לא כניסה,
+// במדידת 26-29.8: 147 סשנים נחתו כאן, **88 מהם (60%) לא עשו שום דבר** — לא הרשמה, לא כניסה,
 // לא לחיצה על ריבוע. זו הנשירה הגדולה במערכת, וגדולה בהרבה מכל מה שקורה בתוך טופס ההרשמה
 // (שם 71% ממי שנוגע בשדה מסיים). ועד היום לא ידענו עליהם **כלום**.
 //
@@ -3752,7 +3752,7 @@ function heroShowErr(msg) {
   el.textContent = msg; el.classList.add('show');
 }
 // §586 — אחרי קוד שגוי: "שלחו לי את הקוד למייל" בלחיצה אחת, עם הטלפון שכבר הוקלד.
-// נמדד 20–21.10: 5 מתוך 9 האנשים שנשארו בחוץ היו חברים מאושרים שהקלידו קוד שגוי ולא
+// נמדד 20-21.10: 5 מתוך 9 האנשים שנשארו בחוץ היו חברים מאושרים שהקלידו קוד שגוי ולא
 // מצאו את "שכחתי את הקוד" (קישור קטן מתחת לכפתור). הכפתור נמחק עם ההודעה (heroHideErr
 // בהקלדה, heroShowErr הבא דורס את התוכן), ולכן אין צורך לנקות אותו.
 function heroOfferResend(phoneRaw) {
@@ -3782,7 +3782,7 @@ function heroNormalizePhoneDigits(raw) {
 // מידה: ה-fetch לוורקר, וגם signInWithCustomToken — שנשען על IndexedDB ויודע להיתקע במובייל
 // גם כשהרשת מצוינת. אצל אוהד אמיתי (28.8) ההבטחה התעוררה מעצמה רק אחרי שעה וחצי.
 // §313 — 8 שניות, ו**דדליין אחד משותף** לשני ה-await ולא 8 לכל אחד: ההמתנה הגרועה ביותר
-// שהאוהד רואה היא 8 שניות סה"כ. הוורקר נמדד 0.54–0.71 שנ', כלומר פי-11 מרווח.
+// שהאוהד רואה היא 8 שניות סה"כ. הוורקר נמדד 0.54-0.71 שנ', כלומר פי-11 מרווח.
 const HERO_TIMEOUT_MS = window.HB_LOGIN_TIMEOUT_MS || 8000;
 // §353 — התקרה הקשיחה של שלב ה-fetch. **לא** מחליפה את HERO_TIMEOUT_MS אלא מצטרפת אליו:
 // 8 השניות נשארות מה שהן היו מלכתחילה — מתי מפסיקים להראות ספינר — והמספר הזה הוא הגבול
@@ -3828,16 +3828,16 @@ const HERO_TIMEOUT_MSG = window.HB_TIMEOUT_MSG;
 // §350 — הודעה נפרדת ל-authTimeout. לא ניסוח יפה יותר לאותו דבר: זה מצב **שונה**. הקוד
 // התקבל, הטוקן הונפק, והכניסה כבר בדרך — ולכן "נסו שוב, ואם זה חוזר רעננו את הדף" הוא
 // לא רק לא-מדויק אלא מזיק: רענון מוחק את המאזין שאמור להעביר אותם ל-home.html.
-// §766 – כשהשרת שלנו ענה אבל Firebase Auth (שרת של Google) לא נסגר, הסיבה הנפוצה היא VPN / חוסם
+// §766 - כשהשרת שלנו ענה אבל Firebase Auth (שרת של Google) לא נסגר, הסיבה הנפוצה היא VPN / חוסם
 // פרסומות / DNS שחוסם את Google (מקרה 11.11: עשרות כניסות, אף אירוע ישיר ל-Google). מתווסף לכל הודעת authTimeout.
-const HERO_VPN_HINT = 'יש לכם VPN או חוסם פרסומות דלוק? הוא יכול לחסום את הכניסה – כבו אותו לרגע. אחרי שנכנסתם אפשר להדליק בחזרה.';
-const HERO_AUTH_TIMEOUT_MSG = 'הקוד התקבל והכניסה כבר בדרך – היא פשוט לוקחת יותר מהרגיל. השאירו את הדף פתוח, נעביר אתכם ברגע שזה ייסגר. ' + HERO_VPN_HINT;
+const HERO_VPN_HINT = 'יש לכם VPN או חוסם פרסומות דלוק? הוא יכול לחסום את הכניסה - כבו אותו לרגע. אחרי שנכנסתם אפשר להדליק בחזרה.';
+const HERO_AUTH_TIMEOUT_MSG = 'הקוד התקבל והכניסה כבר בדרך - היא פשוט לוקחת יותר מהרגיל. השאירו את הדף פתוח, נעביר אתכם ברגע שזה ייסגר. ' + HERO_VPN_HINT;
 // §353 — הודעה נפרדת גם ל-fetchTimeout, מאותה סיבה בדיוק שבגללה §350 פיצל את הודעת ה-auth:
 // מרגע שיש רשת-הצלה גם לשלב הזה (ר' ההערה בגוף heroLogin), HB_TIMEOUT_MSG הפך למזיק —
 // הוא מורה "רעננו את הדף", ורענון **הורג** את הבקשה שעומדת להכניס אותם. ההבדל מ-auth הוא
 // רק במידת-הוודאות: שם הטוקן כבר בידינו ואפשר להבטיח כניסה, כאן עוד לא ידוע אם הקוד נכון —
 // ולכן "אם הקוד נכון" ולא "נעביר אתכם".
-const HERO_FETCH_TIMEOUT_MSG = 'הרשת מגיבה לאט מהרגיל. השאירו את הדף פתוח – אם הקוד נכון נעביר אתכם בעוד רגע, בלי לנסות שוב.';
+const HERO_FETCH_TIMEOUT_MSG = 'הרשת מגיבה לאט מהרגיל. השאירו את הדף פתוח - אם הקוד נכון נעביר אתכם בעוד רגע, בלי לנסות שוב.';
 function heroWithTimeout(promise, ms) {
   let t;
   return Promise.race([
@@ -3913,7 +3913,7 @@ let _hbLoginVia = 'code';
 
 // ══ §460ה — 🔴 האירוע לא נשלח מכאן, אלא מ-home.html ═══════════════════════════════════════
 // עד §460ה הוא נשלח כאן, "לפני heroGoHome". אבל `addDoc` הוא בקשת-רשת (שקודם מביאה טוקן),
-// והניווט 60ms אחריו **מבטל אותה**. נמדד 16.9–4.10: ~9 מתוך ~20 כניסות מוצלחות מדף הנחיתה
+// והניווט 60ms אחריו **מבטל אותה**. נמדד 16.9-4.10: ~9 מתוך ~20 כניסות מוצלחות מדף הנחיתה
 // נגמרו בלי `loginOk`, בכל המסלולים ובכל המשטחים. ("לפני" בקוד ≠ "יצא לרשת" — §410 עבד כי
 // localStorage סינכרוני, ו-addDoc לא.)
 // עכשיו: נשמר ב-sessionStorage (סינכרוני, שורד ניווט באותה לשונית, ושם גם ה-sessionId),
@@ -3921,17 +3921,17 @@ let _hbLoginVia = 'code';
 const HB_PENDING_LOGIN_KEY = 'hb_pending_loginOk';
 // ── §581 — Apple שלא זוהה מתחבר אוטומטית בכניסה הבאה באותו סשן ─────────────────────────
 // רמי (20.10): *"זה ממש בעיה… רוב המשתמשים באייפון"*. נמדד היום: 11 כשלי privateEmail + 3
-// notLinked – Apple מסרה מייל שאינו על הרשומה (מוסתר, או מייל אחר), ולכן אין זיהוי, **ובכל
-// כניסה הבאה זה חוזר** – לא היה שום מסלול שמחבר את Apple לחשבון. (שורת "חיבור Apple" בפרופיל
+// notLinked - Apple מסרה מייל שאינו על הרשומה (מוסתר, או מייל אחר), ולכן אין זיהוי, **ובכל
+// כניסה הבאה זה חוזר** - לא היה שום מסלול שמחבר את Apple לחשבון. (שורת "חיבור Apple" בפרופיל
 // הוסרה ב-§456ד: "סתם מעיק".) עכשיו בלי שום שורה: הזיהוי מ-Apple נשמר ל-sessionStorage, ואם
-// באותו סשן החבר נכנס בקוד או ב-Google – home.html קורא ל-`/apple-link` (טוקן Apple + טוקן החבר,
+// באותו סשן החבר נכנס בקוד או ב-Google - home.html קורא ל-`/apple-link` (טוקן Apple + טוקן החבר,
 // הנתיב החזק שקיים בוורקר מ-§456 ומקבל גם מייל מוסתר). מאותו רגע Apple מכניס אותו ישר.
-// ⚠️ הטוקן של אפל תקף כ-10 דק' – כניסה בקוד שלוקחת יותר לא תחבר (ינסה שוב בלחיצה הבאה על Apple).
+// ⚠️ הטוקן של אפל תקף כ-10 דק' - כניסה בקוד שלוקחת יותר לא תחבר (ינסה שוב בלחיצה הבאה על Apple).
 const HB_APPLE_LINK_KEY = 'yz_apple_link_pending';
 let _hbApInline = null;   // §584 — {idToken, why, t} כשהמודאל במצב "צעד אחד"
 const HB_AP_TEXT = {
-  privateEmail: 'בחרתם להסתיר את המייל ב-Apple, ולכן עוד לא יודעים מי אתם. היכנסו <b>פעם אחת</b> עם הטלפון וקוד הכניסה – ונחבר את Apple לחשבון שלכם.<br>מהפעם הבאה – לחיצה על Apple ונכנסים.<br>את הקוד שלחנו לכם במייל כשאושרתם – חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.',
-  notLinked: 'המייל הזה לא מופיע אצלנו – כנראה נרשמתם עם מייל אחר. היכנסו <b>פעם אחת</b> עם הטלפון וקוד הכניסה – ונחבר את Apple לחשבון שלכם.<br>מהפעם הבאה – לחיצה על Apple ונכנסים.',
+  privateEmail: 'בחרתם להסתיר את המייל ב-Apple, ולכן עוד לא יודעים מי אתם. היכנסו <b>פעם אחת</b> עם הטלפון וקוד הכניסה - ונחבר את Apple לחשבון שלכם.<br>מהפעם הבאה - לחיצה על Apple ונכנסים.<br>את הקוד שלחנו לכם במייל כשאושרתם - חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.',
+  notLinked: 'המייל הזה לא מופיע אצלנו - כנראה נרשמתם עם מייל אחר. היכנסו <b>פעם אחת</b> עם הטלפון וקוד הכניסה - ונחבר את Apple לחשבון שלכם.<br>מהפעם הבאה - לחיצה על Apple ונכנסים.',
 };
 window.heroEnterAppleStep = function (why, idToken, email, ticket) {
   const step = document.getElementById('apStep');
@@ -3973,7 +3973,7 @@ function heroFinishLogin(uid, phoneDigits) {
   }
   if (phoneDigits) localStorage.setItem('hb_phone', phoneDigits);
   localStorage.setItem('hb_memberId', uid);
-  // §668 — איך נכנסו מכאן. כניסה לבד (regTicket) – הדרך שהשרת מחזיר (/reg-status → method)
+  // §668 — איך נכנסו מכאן. כניסה לבד (regTicket) - הדרך שהשרת מחזיר (/reg-status → method)
   try {
     const via = { code: 'code', google: 'google', googleLink: 'google', apple: 'apple', appleLink: 'apple' }[_hbLoginVia]
       || (_hbLoginVia === 'regTicket' ? window._yzRegMethod : '');
@@ -3982,7 +3982,7 @@ function heroFinishLogin(uid, phoneDigits) {
   // §359 — האיפוס חייב לשבת כאן, בנקודת-הסיום היחידה: כניסה שהגיעה מרשת-ההצלה המאוחרת
   // עוברת רק דרך הפונקציה הזאת, ובלי זה מי שנכנס בזכותה נושא מונה-חסימה דולף לכניסה הבאה.
   try { localStorage.removeItem(window.HB_NETFAIL_KEY); } catch (_) {}
-  // §584 — נכנס מתוך "צעד אחד" (קוד או Google): מחברים את ה-Apple שלו לפני הבית. בלי שאלה –
+  // §584 — נכנס מתוך "צעד אחד" (קוד או Google): מחברים את ה-Apple שלו לפני הבית. בלי שאלה -
   // הוא עצמו לחץ Apple והוא עצמו נכנס, באותו חלון. כשל → הכרטיס בבית (§581) כגיבוי.
   const ap = _hbApInline;
   if (ap && ap.idToken && Date.now() - ap.t < 9 * 60000 && auth.currentUser && auth.currentUser.uid === uid) {
@@ -4003,7 +4003,7 @@ async function heroAppleLinkInline(ap) {
   window.logEvent && window.logEvent('formStep', { blockId: 'appleLinkInline', channel: res && res.ok ? 'ok:' + ap.why : 'err:' + ((res && res.error) || 'network') });
   if (res && res.ok) {
     try { sessionStorage.removeItem(HB_APPLE_LINK_KEY); } catch (e) {}   // אין צורך בכרטיס בבית
-    heroAMsg('✓ Apple חובר לחשבון שלכם. מעכשיו – לחיצה על Apple ונכנסים.');
+    heroAMsg('✓ Apple חובר לחשבון שלכם. מעכשיו - לחיצה על Apple ונכנסים.');
     await new Promise((r) => setTimeout(r, 1200));
   }
 }
@@ -4069,14 +4069,14 @@ function heroRunAuth(customToken, onDone) {
 // התצוגה הראשונית כבר צוירה בסקריפט הקלאסי (yzRegShow). כאן שואלים את /reg-status:
 //   pending → נשאר הכרטיס · rejected → כרטיס עם פנייה לצוות (נזכר במכשיר)
 //   approved → custom token → אותו heroRunAuth/heroFinishLogin של כל מסלול כניסה, ו-yz_reg נמחק.
-//   gone/invalid → המפתח לא שייך לשום רשומה (נמחקה) – נמחק, וחוזרים לדף הרגיל.
+//   gone/invalid → המפתח לא שייך לשום רשומה (נמחקה) - נמחק, וחוזרים לדף הרגיל.
 // 🔑 fail-open: רשת/שרת שלא עונים משאירים את הכרטיס כמו שהוא, ו"כניסה עם חשבון אחר" תמיד שם.
 const YZ_REG_MIN_SHOW_MS = 1500;   // "ברוכים הבאים" נשאר על המסך רגע לפני המעבר
 let _yzRegBusy = false;
-// §783 – רמי: "תוסיף מדידה". 22 מאושרים פתחו את האפליקציה מהטלפון שנרשמו ממנו, הדף והנתונים נטענו – ולא
+// §783 - רמי: "תוסיף מדידה". 22 מאושרים פתחו את האפליקציה מהטלפון שנרשמו ממנו, הדף והנתונים נטענו - ולא
 // נכנסו לבד, ואין שום אירוע שאומר למה. כאן נרשם פעם אחת לסשן **אם המכשיר זוכר את ההרשמה** (yz_reg)
-// ומה חסם אותה, ואם כן – מה ענה /reg-status. formStep, blockId 'regDiag|d_…' (המכשיר – כדי להצליב מול
-// usageDaily.submits ולדעת מי זה גם בלי memberId). ⚠️ blockId/channel ≤50 (firestore.rules) – אחרת כל האירוע נמחק.
+// ומה חסם אותה, ואם כן - מה ענה /reg-status. formStep, blockId 'regDiag|d_…' (המכשיר - כדי להצליב מול
+// usageDaily.submits ולדעת מי זה גם בלי memberId). ⚠️ blockId/channel ≤50 (firestore.rules) - אחרת כל האירוע נמחק.
 const _yzRegDiagSent = new Set();
 function yzRegDiag(ch) {
   const k = ch.startsWith('res:') ? 'res' : 'state';
@@ -4106,13 +4106,13 @@ async function yzRegCheck() {
   yzRegDiag(yzRegDiagState());
   const reg = window.yzRegGet();
   if (!reg || _yzRegBusy) return;
-  if (auth.currentUser) return;   // מחובר – שער ה-auth כבר מפנה לבית
+  if (auth.currentUser) return;   // מחובר - שער ה-auth כבר מפנה לבית
   _yzRegBusy = true;
   try {
     let data = null, why = 'noData';
     try {
       const r = await heroWithTimeout(hbApiFetch('/reg-status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: reg.memberId, ticket: reg.ticket, v: 2 }) }), 12000);   // §628 – v:2 מכיר את 'retry'
+        body: JSON.stringify({ memberId: reg.memberId, ticket: reg.ticket, v: 2 }) }), 12000);   // §628 - v:2 מכיר את 'retry'
       if (!r.ok) why = 'http' + r.status;
       data = await r.json().catch(() => null);
     } catch (e) { console.warn('reg-status failed:', e); why = /timeout/i.test(String(e && e.message)) ? 'timeout' : 'netError'; }
@@ -4126,7 +4126,7 @@ async function yzRegCheck() {
       return;
     }
     if (data.status === 'pending' || data.status === 'rejected' || data.status === 'retry') {
-      // §628 – 'fixed' ("קיבלנו, תודה") נשאר כל עוד הבקשה ממתינה אחרי תיקון
+      // §628 - 'fixed' ("קיבלנו, תודה") נשאר כל עוד הבקשה ממתינה אחרי תיקון
       const last = data.status === 'pending' && reg.last === 'fixed' ? 'fixed' : data.status;
       const note = data.status === 'retry' && typeof data.note === 'string' ? data.note.slice(0, 400) : '';   // §635
       try { localStorage.setItem('yz_reg', JSON.stringify({ ...reg, name, last, note })); } catch (e) {}
@@ -4151,7 +4151,7 @@ async function yzRegCheck() {
         a.done(await heroWithTimeout(a.settled, HERO_HARD_ABORT_MS));
       } catch (authErr) {
         a.settled.then(a.done, a.giveUp);
-        document.getElementById('pendingRegBlock').classList.add('is-stuck');   // §766 – "כתבו לנו"
+        document.getElementById('pendingRegBlock').classList.add('is-stuck');   // §766 - "כתבו לנו"
         window.logEvent && window.logEvent('formStep', { blockId: 'regPending', channel: 'stuck' });
         document.getElementById('rpText').textContent = 'הכניסה מתעכבת. יש לכם VPN או חוסם פרסומות דלוק? כבו אותו לרגע ולחצו על הכפתור כדי לנסות שוב. אחרי שנכנסתם אפשר להדליק בחזרה.';
       }
@@ -4160,15 +4160,15 @@ async function yzRegCheck() {
     _yzRegBusy = false;
   }
 }
-window.yzRegCheck = yzRegCheck;   // §665 – בעל עסק שאושר (yzBizCheck) נכנס דרך אותו מסלול
+window.yzRegCheck = yzRegCheck;   // §665 - בעל עסק שאושר (yzBizCheck) נכנס דרך אותו מסלול
 document.getElementById('rpEnterBtn').addEventListener('click', () => { yzRegCheck(); });
-// ההרשמה רצה בתוך iframe (joinFrame) – כשהיא כותבת את yz_reg, הדף הזה מקבל storage event.
+// ההרשמה רצה בתוך iframe (joinFrame) - כשהיא כותבת את yz_reg, הדף הזה מקבל storage event.
 window.addEventListener('storage', (e) => {
   if (e.key !== 'yz_reg') return;
   const r = window.yzRegGet();
   window.yzRegShow(r ? (r.last || 'pending') : null, r ? r.name || '' : '', r ? r.note || '' : '');
 });
-// חזרה לאפליקציה מהרקע = "פותחים את האפליקציה" – בודקים שוב.
+// חזרה לאפליקציה מהרקע = "פותחים את האפליקציה" - בודקים שוב.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') yzRegCheck(); });
 yzRegCheck();
 
@@ -4188,7 +4188,7 @@ yzRegCheck();
 const HERO_G_MSGS = {
   google_ambiguous:     'משהו בחשבון שלכם דורש בדיקה שלנו. כתבו לנו ונטפל בזה מיד.',
   invalid_google_token: 'האימות מול Google לא הצליח. נסו שוב, או היכנסו עם הטלפון והקוד.',
-  pending:              'הבקשה שלכם עדיין ממתינה לאישור – ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.',
+  pending:              'הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.',
   rejected:             'הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.',
 };
 
@@ -4279,7 +4279,7 @@ async function heroGoogleAttachAndEnter(credential, memberId, api, t0) {
       channel: ('google:link:' + (r && r.error ? r.error : 'unknown')).slice(0, 50),
       blockId: heroEnvTagAt(t0, api),
     });
-    heroGMsg('⚠️ לא הצלחנו לחבר את החשבון. היכנסו עם הטלפון והקוד למטה – זה יעבוד.', 'warn');
+    heroGMsg('⚠️ לא הצלחנו לחבר את החשבון. היכנסו עם הטלפון והקוד למטה - זה יעבוד.', 'warn');
     heroGFallBackToCode();
   } catch (e) {
     window.logEvent && window.logEvent('loginFail', {
@@ -4361,7 +4361,7 @@ async function heroGoogleLogin(res) {
       } catch (authErr) {
         // §350 — הצלחה מאוחרת עדיין מכניסה. auth שנסגר בשנייה ה-40 הוא אוהד מחובר.
         a.settled.then(a.done, a.giveUp);
-        fail('authTimeout', 'ההתחברות מתעכבת. השאירו את הדף פתוח. ' + HERO_VPN_HINT + ' אם זה לא נפתר – היכנסו עם הטלפון והקוד.');
+        fail('authTimeout', 'ההתחברות מתעכבת. השאירו את הדף פתוח. ' + HERO_VPN_HINT + ' אם זה לא נפתר - היכנסו עם הטלפון והקוד.');
       }
       return;
     }
@@ -4463,7 +4463,7 @@ async function heroGoogleLogin(res) {
         // שאליו מגיע מי שכבר נכשל פעם אחת.
         // 🔑 **נמדד ולא נקרא:** בדפדפן חי, בלוק גוגל ב-y=136 ושדה הטלפון ב-y=596.
         // ר' [[feedback_verification_must_run_the_producer]].
-        '<br><br><b>כבר חברים?</b> היכנסו עם הטלפון והקוד למטה – ואז תוכלו לחבר את Google ' +
+        '<br><br><b>כבר חברים?</b> היכנסו עם הטלפון והקוד למטה - ואז תוכלו לחבר את Google ' +
         'מדף הבית, ולהיכנס בלחיצה אחת בפעם הבאה.' +
         // 🔑 **הלב של §399ב: פעולה, לא הוראה.** מי שקורא את ההודעה הזאת רוב הסיכויים שלחץ
         // על גוגל כי הוא לא זוכר את הקוד — ומשפט שאומר לו "היכנסו עם הקוד" שולח אותו לדבר
@@ -4487,7 +4487,7 @@ async function heroGoogleLogin(res) {
           late.settled.then(late.done, late.giveUp);
         }
       }).catch(() => {});
-      fail('fetchTimeout', 'החיבור איטי מהרגיל. השאירו את הדף פתוח עוד רגע – או היכנסו עם הטלפון והקוד.');
+      fail('fetchTimeout', 'החיבור איטי מהרגיל. השאירו את הדף פתוח עוד רגע - או היכנסו עם הטלפון והקוד.');
     } else {
       fail('error', 'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט, או היכנסו עם הטלפון והקוד.');
     }
@@ -4528,7 +4528,7 @@ window.heroGoogleLogin = heroGoogleLogin;
 const HERO_A_MSGS = {
   apple_ambiguous:     'משהו בחשבון שלכם דורש בדיקה שלנו. כתבו לנו ונטפל בזה מיד.',
   invalid_apple_token: 'האימות מול Apple לא הצליח. נסו שוב, או היכנסו עם הטלפון והקוד.',
-  pending:             'הבקשה שלכם עדיין ממתינה לאישור – ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.',
+  pending:             'הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.',
   rejected:            'הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.',
 };
 
@@ -4575,14 +4575,14 @@ async function heroAppleAttachAndEnter(idToken, memberId, api, t0) {
     // אבל הרשומה עדיין `pending` — שער האישור אינו נעקף. זה לא כשל, וההודעה חייבת לומר
     // את האמת: החשבון חובר, וההמתנה היא לאישור.
     if (r && r.ok) {
-      heroAMsg('✅ חשבון ה-Apple חובר. הבקשה שלכם עדיין ממתינה לאישור – ברגע שתאושר תוכלו להיכנס בלחיצה אחת.');
+      heroAMsg('✅ חשבון ה-Apple חובר. הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר תוכלו להיכנס בלחיצה אחת.');
       return false;
     }
     window.logEvent && window.logEvent('loginFail', {
       channel: ('apple:link:' + (r && r.error ? r.error : 'unknown')).slice(0, 50),
       blockId: heroEnvTagAt(t0, api),
     });
-    heroAMsg('⚠️ לא הצלחנו לחבר את החשבון. היכנסו עם הטלפון והקוד – זה יעבוד.', 'warn');
+    heroAMsg('⚠️ לא הצלחנו לחבר את החשבון. היכנסו עם הטלפון והקוד - זה יעבוד.', 'warn');
     heroAFallBackToCode();
   } catch (e) {
     window.logEvent && window.logEvent('loginFail', {
@@ -4646,7 +4646,7 @@ async function heroAppleLogin(idToken) {
       } catch (authErr) {
         // §350 — הצלחה מאוחרת עדיין מכניסה.
         a.settled.then(a.done, a.giveUp);
-        fail('authTimeout', 'ההתחברות מתעכבת. השאירו את הדף פתוח. ' + HERO_VPN_HINT + ' אם זה לא נפתר – היכנסו עם הטלפון והקוד.');
+        fail('authTimeout', 'ההתחברות מתעכבת. השאירו את הדף פתוח. ' + HERO_VPN_HINT + ' אם זה לא נפתר - היכנסו עם הטלפון והקוד.');
       }
       return;
     }
@@ -4658,8 +4658,8 @@ async function heroAppleLogin(idToken) {
       // לעולם אינו זהה למייל שעל הרשומה שלו. ⚠️ בלי הענף הזה הוא היה מקבל את ההודעה
       // הגנרית ("עדיין לא חיברתם") ויוצא לחפש טעות שאינה קיימת. ר' [[feedback_state_not_event_detection]].
       if (data.isPrivateRelay && !(data.linkable && data.linkable.memberId)) {
-        heroRememberAppleForLink(idToken, 'privateEmail');   // §581 – גיבוי: הכרטיס בדף הבית
-        // §584 — "נשאר צעד אחד": אותה מדידה (loginFail), ובמקום הודעה – מצב-הצעד במודאל.
+        heroRememberAppleForLink(idToken, 'privateEmail');   // §581 - גיבוי: הכרטיס בדף הבית
+        // §584 — "נשאר צעד אחד": אותה מדידה (loginFail), ובמקום הודעה - מצב-הצעד במודאל.
         window.logEvent && window.logEvent('loginFail', { channel: 'apple:privateEmail', blockId: heroEnvTagAt(t0, api) });
         window.hbBumpNetFail && window.hbBumpNetFail('privateEmail');
         heroAMsg('');
@@ -4667,7 +4667,7 @@ async function heroAppleLogin(idToken) {
         fail('privateEmail',
           // §458ד — בלי "נסו שוב": אפל לא שואלת שוב, וניסיון חוזר מחזיר אותו ממסר.
           'בחרתם <b>להסתיר את המייל</b> מ-Apple, ולכן איננו יכולים לזהות את הרשומה שלכם.<br>' +
-          'היכנסו עם <b>הטלפון והקוד</b> למטה.<br>את הקוד שלחנו לכם במייל כשאושרתם – חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.');
+          'היכנסו עם <b>הטלפון והקוד</b> למטה.<br>את הקוד שלחנו לכם במייל כשאושרתם - חפשו בתיבת המייל: <b dir="ltr">yellowzone</b>.');
         return;
       }
 
@@ -4703,7 +4703,7 @@ async function heroAppleLogin(idToken) {
         });
         window.hbBumpNetFail && window.hbBumpNetFail('notLinked');
         heroRememberAppleForLink(idToken, 'notLinked');   // §581
-        // §584 — רמי: "במייל אחר להציג קודם את הכניסה" – מצב-הצעד, וההרשמה בתחתיתו.
+        // §584 — רמי: "במייל אחר להציג קודם את הכניסה" - מצב-הצעד, וההרשמה בתחתיתו.
         heroAMsg('');
         if (window.heroEnterAppleStep && window.heroEnterAppleStep('notLinked', idToken, data.email || '', data.ticket || null)) return;
         window.heroShowNotRegistered('apple', idToken, data.email || '', data.ticket || null);
@@ -4718,7 +4718,7 @@ async function heroAppleLogin(idToken) {
         // והמשתמש ביקש להסיר אותו: *"סתם מעיק"*. הזיהוי נשען על המייל (`email` או `googleEmail`,
         // §456ב), ולכן ההודעה אומרת רק מה שנכון: המייל של Apple לא מוכר לנו, והדרך היא הקוד.
         // ⚠️ **לא להחזיר הבטחה לחיבור עתידי** בלי שיש מאחוריה מסלול — בדיוק הבאג שנסגר כאן.
-        '<br><br><b>כבר חברים?</b> כנראה נרשמתם עם מייל אחר – היכנסו עם הטלפון והקוד למטה.' +
+        '<br><br><b>כבר חברים?</b> כנראה נרשמתם עם מייל אחר - היכנסו עם הטלפון והקוד למטה.' +
         // §399ב — פעולה, לא הוראה: מי שלחץ על אפל עשה את זה כי הוא לא זוכר את הקוד.
         '<button type="button" class="as-login-act" onclick="heroOpenForgotFromGoogle()">' +
         'לא זוכרים את הקוד? שלחו לי קוד חדש למייל</button>' +
@@ -4739,7 +4739,7 @@ async function heroAppleLogin(idToken) {
           late.settled.then(late.done, late.giveUp);
         }
       }).catch(() => {});
-      fail('fetchTimeout', 'החיבור איטי מהרגיל. השאירו את הדף פתוח עוד רגע – או היכנסו עם הטלפון והקוד.');
+      fail('fetchTimeout', 'החיבור איטי מהרגיל. השאירו את הדף פתוח עוד רגע - או היכנסו עם הטלפון והקוד.');
     } else {
       fail('error', 'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט, או היכנסו עם הטלפון והקוד.');
     }
@@ -4776,7 +4776,7 @@ const HB_PROGRESS = [
 // 🔑 **וזו גם תיקון של רגרסיה מ-§403**: במסלול Google נכתב `heroGMsg('נכנסים…')` ברגע
 // קבלת הטוקן — והטיקר, שהמשיך לרוץ, דרס אותו ב"עוד רגע…" שתי שניות אחר כך. שיקוף שמוחק
 // את ההודעה החשובה ביותר במסך הוא גרוע מהיעדר שיקוף.
-const HERO_AUTH_PROGRESS = 'הקוד אושר – נכנסים…';
+const HERO_AUTH_PROGRESS = 'הקוד אושר - נכנסים…';
 function heroProgress(setText, api, getStage) {
   const t0 = Date.now();
   let shown = '';
@@ -4794,7 +4794,7 @@ function heroProgress(setText, api, getStage) {
     const stage = st === 'link' ? 'מחברים את חשבון ה-Google ונכנסים…'
                 : st === 'linkApple' ? 'מחברים את חשבון ה-Apple ונכנסים…'
                 : st === 'auth' ? HERO_AUTH_PROGRESS
-                : (api && api.hops > 0) ? 'החיבור איטי – מנסים דרך אחרת…'
+                : (api && api.hops > 0) ? 'החיבור איטי - מנסים דרך אחרת…'
                 : (HB_PROGRESS.filter(p => ms >= p.at).pop() || {}).text || '';
     if (stage && stage !== shown) { shown = stage; setText(stage); }
   };
@@ -4856,7 +4856,7 @@ window.heroLogin = async function() {
   // הבאג שזה מתקן: עד היום `ac.abort()` ירה בשנייה השמינית, וביטול הוא סופי — אילו הוורקר
   // היה עונה בשנייה התשיעית, התשובה נזרקה ואין לאן לחזור. §350 בנה רשת-הצלה לאיחור אבל
   // **רק לשלב ה-auth**; השלב הזה נשאר בלי שום דבר מקביל. ב-30.8 נמדדו כאן ארבעה כשלים
-  // אמיתיים בזמן שהוורקר עצמו נמדד 0.53–0.84 שנ' — כלומר לא הוורקר איחר.
+  // אמיתיים בזמן שהוורקר עצמו נמדד 0.53-0.84 שנ' — כלומר לא הוורקר איחר.
   //
   // ⚠️ **הפתרון אינו "להוריד את ה-abort".** await בלי גבול-זמן הוא בדיוק הבאג של §280/§312,
   // והחלפת באג אחד בשני היא לא תיקון. לכן שני ספים נפרדים, שעד היום היו ממוזגים לאחד:
@@ -4921,12 +4921,12 @@ window.heroLogin = async function() {
     window.hbBumpNetFail(failReason);
     if (!isCurrentAttempt()) return;
     window.heroResetLoginBtn();
-    // §709 — בעל עסק ממתין: הקישור לדף העסק נשלח למייל שברשומה – מסך "העסק שלך אצלנו" במקום השגיאה
+    // §709 — בעל עסק ממתין: הקישור לדף העסק נשלח למייל שברשומה - מסך "העסק שלך אצלנו" במקום השגיאה
     if (data.error === 'pending' && data.bizMail && window.yzBizMailed && window.yzBizMailed(data.bizMail)) return;
     window.heroShowLoginHelp && window.heroShowLoginHelp(failReason);
-    if (data.error === 'pending') heroShowErr('הבקשה שלכם עדיין ממתינה לאישור – ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.');
+    if (data.error === 'pending') heroShowErr('הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.');
     else if (data.error === 'rejected') heroShowErr('הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.');
-    else if (data.error === 'too_many_attempts') heroShowErr('יותר מדי ניסיונות – נסו שוב בעוד כמה דקות.');
+    else if (data.error === 'too_many_attempts') heroShowErr('יותר מדי ניסיונות - נסו שוב בעוד כמה דקות.');
     else { heroShowErr('מספר טלפון או קוד שגויים'); heroOfferResend(phoneRaw); }
   } catch (e) {
     // 'timeout' ≠ 'error': הראשון אומר שההמתנה נגמרה בלי תשובה (הכשל של §322 עצמו),
@@ -4965,7 +4965,7 @@ window.heroLogin = async function() {
       // "לא לקפוץ למי שרוצה לנסות שוב" תקף כשניסיון נוסף עוד יכול להצליח, וכאן הוא לא.
       const blocked = netN >= window.HB_NETFAIL_ESCALATE_AT;
       heroShowErr(blocked ? window.HB_NET_BLOCKED_MSG
-                : !isT ? 'שגיאה – נסו שוב'
+                : !isT ? 'שגיאה - נסו שוב'
                 : stage === 'auth' ? HERO_AUTH_TIMEOUT_MSG : HERO_FETCH_TIMEOUT_MSG);
       if (blocked) window.openLoginHelp && window.openLoginHelp();
     }
@@ -5013,8 +5013,8 @@ window.heroLogin = async function() {
             // במכשיר לא נסגרה. "טלפון או קוד שגויים" כאן היה שקר שגורר את האוהד לבדוק
             // מחדש קוד תקין לגמרי, וזה בדיוק הבזבוז ש-§322 נלחם בו.
             heroShowErr(authIsT
-              ? 'הקוד התקבל אצלנו, אבל השלמת הכניסה במכשיר לא נסגרה. נסו שוב – ואם זה חוזר, פנו אלינו מכאן.'
-              : 'לא הצלחנו להשלים את הכניסה. נסו שוב – ואם זה חוזר, פנו אלינו מכאן.');
+              ? 'הקוד התקבל אצלנו, אבל השלמת הכניסה במכשיר לא נסגרה. נסו שוב - ואם זה חוזר, פנו אלינו מכאן.'
+              : 'לא הצלחנו להשלים את הכניסה. נסו שוב - ואם זה חוזר, פנו אלינו מכאן.');
             window.heroShowLoginHelp && window.heroShowLoginHelp(authReason);
           });
           return;
@@ -5037,9 +5037,9 @@ window.heroLogin = async function() {
         // נופל חזרה לבסיס בתוך heroShowLoginHelp.
         if (lateReason === 'pending' && d.bizMail && window.yzBizMailed && window.yzBizMailed(d.bizMail)) return;   // §709
         window.heroShowLoginHelp && window.heroShowLoginHelp(lateChannel);
-        heroShowErr(lateReason === 'pending' ? 'הבקשה שלכם עדיין ממתינה לאישור – ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.'
+        heroShowErr(lateReason === 'pending' ? 'הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.'
                   : lateReason === 'rejected' ? 'הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.'
-                  : lateReason === 'tooManyAttempts' ? 'יותר מדי ניסיונות – נסו שוב בעוד כמה דקות.'
+                  : lateReason === 'tooManyAttempts' ? 'יותר מדי ניסיונות - נסו שוב בעוד כמה דקות.'
                   : 'מספר טלפון או קוד שגויים');
       }, (lateErr) => {
         // התקרה הקשיחה נסגרה (או שהרשת נפלה) — ההבטחה שעל המסך כבר לא תתממש, ואסור
@@ -5061,7 +5061,7 @@ window.heroLogin = async function() {
         if (!isCurrentAttempt()) return;
         const hardBlocked = hardNetN >= window.HB_NETFAIL_ESCALATE_AT;
         heroShowErr(hardBlocked ? window.HB_NET_BLOCKED_MSG
-                  : 'לא הצלחנו להשלים את הכניסה. נסו שוב – ואם זה חוזר, פנו אלינו מכאן.');
+                  : 'לא הצלחנו להשלים את הכניסה. נסו שוב - ואם זה חוזר, פנו אלינו מכאן.');
         window.heroShowLoginHelp && window.heroShowLoginHelp(hardReason);
         if (hardBlocked) window.openLoginHelp && window.openLoginHelp();
       });
@@ -5124,7 +5124,7 @@ window.heroRequestResend = async function() {
     });
   } else {
     // §586 — גם בקשה שהגיעה לוורקר נרשמת. מקרה נוי מרינה (20.10): "לחצתי שלחו קוד ולא הגיע",
-    // ולא היה שום סימן לבקשה – לא ידענו אם לחץ, ובאיזה מספר. מרכז הניהול מצליב את הטלפון
+    // ולא היה שום סימן לבקשה - לא ידענו אם לחץ, ובאיזה מספר. מרכז הניהול מצליב את הטלפון
     // מול הרשומות ואומר אם בכלל יצא מייל (טאב "כניסה" → "ביקש קוד למייל").
     window.logEvent && window.logEvent('formStep', {
       blockId: 'loginResend', channel: window._hbResendVia || 'sent',   // 'fromBadCode' = מהכפתור שאחרי קוד שגוי
@@ -5134,7 +5134,7 @@ window.heroRequestResend = async function() {
   window._hbResendVia = null;
   msgEl.textContent = timedOut
     ? HERO_TIMEOUT_MSG
-    : 'אם המספר קיים במערכת המאושרת – הקוד יישלח למייל שנרשם בהקדם.';
+    : 'אם המספר קיים במערכת המאושרת - הקוד יישלח למייל שנרשם בהקדם.';
   msgEl.classList.add('show');
   btn.disabled = false; btn.textContent = 'שלחו לי קוד למייל';
 };
@@ -5175,10 +5175,10 @@ window.cardCoverFailed = function (img) {
 };
 
 // ── §755 — תמונות הכרטיסים דרך /view-image?w= של הוורקר, כמו home.html (§753, ההסבר המלא שם) ──────
-// בקצרה: הקבצים המקוריים ב-Firebase כבדים פי 10–500 ממה שכרטיס צריך (לוגו עד 1.8MB לתג של 58px),
+// בקצרה: הקבצים המקוריים ב-Firebase כבדים פי 10-500 ממה שכרטיס צריך (לוגו עד 1.8MB לתג של 58px),
 // והכרטיס הוריד גם thumb וגם את המלא. כאן: הקובץ המלא מוקטן בוורקר לגודל התצוגה, ו-data-direct
-// (הכתובת הישירה, רשת אחרת – §359/§373) כנפילה-לאחור.
-// ⚠️ ההבדל מ-home.html: כאן `loading="lazy"` נייטיב, והרצועה לרוב מתחת לקו המסך – אז אי אפשר לבדוק
+// (הכתובת הישירה, רשת אחרת - §359/§373) כנפילה-לאחור.
+// ⚠️ ההבדל מ-home.html: כאן `loading="lazy"` נייטיב, והרצועה לרוב מתחת לקו המסך - אז אי אפשר לבדוק
 // "האם הגיעה תמונה תוך 6 שנ'" (אולי פשוט עוד לא התחילה). במקום זה בדיקה אחת של הכתובת: תמונה קטנה
 // אחת מהוורקר נטענת מיד; שגיאה או 6 שנ' בלי תשובה → כל הכרטיסים עוברים לכתובת הישירה.
 const YZ_IMG_PROXY = 'https://api.yellowzone.co.il/view-image';
@@ -5194,7 +5194,7 @@ window.yzImgUseDirect = function (img) {
   img.src = d;
   return true;
 };
-// מחזיר את מאפייני ה-src: דרך הוורקר (עם data-direct), או – בלי וורקר – כמו קודם (upgradeFn = שדרוג thumb→מלא)
+// מחזיר את מאפייני ה-src: דרך הוורקר (עם data-direct), או - בלי וורקר - כמו קודם (upgradeFn = שדרוג thumb→מלא)
 function yzImgAttrs(full, thumb, px, upgradeFn) {
   const proxied = yzImgProxyUrl(full, px);
   if (proxied) return `src="${proxied}" data-direct="${thumb || full}"${thumb ? ` data-full="${full}"` : ''}`;
@@ -5241,7 +5241,7 @@ function previewCardHtml(biz) {
     : (biz.coverPhotoBg
       ? `<span class="biz-card-cover-fill" style="background:${biz.coverPhotoBg}"></span>`
       : `<img ${yzImgAttrs(coverFull, coverThumb, 240)} alt="" aria-hidden="true" class="biz-card-cover-bg" loading="lazy" onerror="if(!yzImgUseDirect(this))this.remove()"/>`);
-  // §755 — הכרטיס כאן 238px; השער עד 2×, הלוגו (58px) עד 3× – כמו home.html
+  // §755 — הכרטיס כאן 238px; השער עד 2×, הלוגו (58px) עד 3× - כמו home.html
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const coverPx = 238 * Math.min(dpr, 2) * (fitted ? Math.max(1, zoom) : 1);
   const logoThumb = hasLogo && looksLikeImageUrl(biz.logoThumb) ? biz.logoThumb : '';
@@ -5398,7 +5398,7 @@ try {
 </script>
 <!-- §760 — הרשמה שנשמרה בטלפון בלי קליטה (fan-register.html) נשלחת לבד בכל פתיחה של האפליקציה,
      כשחוזרת רשת וכשחוזרים מהרקע. נשלחה → yz_reg נכתב (reg-queue.js) → "הבקשה שלך אצלנו" (§612). -->
-<script src="reg-queue.js?v=760"></script>
+<script src="reg-queue.js?v=829"></script>
 <script>
   (function () {
     if (!window.YZRegQueue) return;

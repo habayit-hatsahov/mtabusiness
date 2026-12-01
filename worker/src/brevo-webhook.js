@@ -55,7 +55,7 @@ const MAX_EVENTS_PER_REQUEST = 8;
 // שמות-האירועים כאן הם ה-camelCase של ה-API ליצירה (hardBounce), בעוד שב-payload שמגיע בפועל
 // הם snake_case (hard_bounce) — הבדל אמיתי בצד של Brevo, ר' EVENT_STATUS למעלה.
 const WEBHOOK_EVENTS = ['delivered', 'hardBounce', 'softBounce', 'blocked', 'spam', 'invalid', 'opened', 'uniqueOpened', 'click'];
-const WEBHOOK_DESC = 'Yellow Zone – delivery events';
+const WEBHOOK_DESC = 'Yellow Zone - delivery events';
 
 export async function handleSetupBrevoWebhook(request, env) {
   const url = new URL(request.url);
@@ -204,8 +204,8 @@ export async function handleBrevoWebhook(request, env) {
     }
 
     // §524 — הודעה ממרכז ההודעות (תג msg_<messageId>): גם לשורת הנמען **של ההודעה הזאת**, כדי שהמסירה
-    // והפתיחה יישמרו לכל הודעה בנפרד (השדות על המסמך שומרים רק את השידור האחרון – ראו §415).
-    // מזהה השורה = מזהה העסק/החבר (כך מרכז הניהול כותב אותה); עדכון רק אם השורה קיימת – כתובת שמשותפת
+    // והפתיחה יישמרו לכל הודעה בנפרד (השדות על המסמך שומרים רק את השידור האחרון - ראו §415).
+    // מזהה השורה = מזהה העסק/החבר (כך מרכז הניהול כותב אותה); עדכון רק אם השורה קיימת - כתובת שמשותפת
     // לעסק ולחבר לא תיצור שורת-רפאים אצל מי שלא היה בהודעה.
     const msgTag = eventTags(ev).find((t) => /^msg_[A-Za-z0-9_-]{6,40}$/.test(t));
     if (msgTag) {

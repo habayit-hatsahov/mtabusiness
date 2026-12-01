@@ -1,6 +1,6 @@
-// §816 – "קנייה בחנות בקוד אישי" במרכז הניהול: הקישור לעובדי החנות (העתקה / וואטסאפ / פתיחה) + המימושים.
+// §816 - "קנייה בחנות בקוד אישי" במרכז הניהול: הקישור לעובדי החנות (העתקה / וואטסאפ / פתיחה) + המימושים.
 // משותף ל-admin-carousel.html (כל הקישורים) ולכרטיס העסק ב-admin-dashboard.html (רק של העסק).
-// הנתונים דרך הוורקר (/store-admin, מנהל בלבד) – האוספים storeLinks / storeRedemptions סגורים לכל לקוח.
+// הנתונים דרך הוורקר (/store-admin, מנהל בלבד) - האוספים storeLinks / storeRedemptions סגורים לכל לקוח.
 (function () {
   var HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
   var SITE = 'https://yellowzone.co.il/store-redeem.html?t=';
@@ -28,9 +28,9 @@
   function injectCss() { if (document.getElementById('yzSaCss')) return; var s = document.createElement('style'); s.id = 'yzSaCss'; s.textContent = CSS; document.head.appendChild(s); }
   function linkHtml(l, rows) {
     var url = SITE + l.t;
-    var wa = 'https://wa.me/?text=' + encodeURIComponent('הקישור לאימות הטבת Yellow Zone ב' + (l.bizName || 'חנות') + ':\n' + url + '\nהאוהד מקריא קוד בן 4 ספרות מהאפליקציה – מזינים אותו כאן ובוחרים סניף. לא צריך להזין סכום.');
-    var h = '<div class="yz-sa"><h4>🏪 קנייה בחנות – הקישור לעובדי ' + esc(l.bizName || '') + '</h4>' +
-      '<div class="s">קישור אחד לכל הסניפים (' + esc((l.branches || []).join(' · ')) + '). מפיצים לעובדים – מי שיש לו את הקישור יכול לאשר קודים.</div>' +
+    var wa = 'https://wa.me/?text=' + encodeURIComponent('הקישור לאימות הטבת Yellow Zone ב' + (l.bizName || 'חנות') + ':\n' + url + '\nהאוהד מקריא קוד בן 4 ספרות מהאפליקציה - מזינים אותו כאן ובוחרים סניף. לא צריך להזין סכום.');
+    var h = '<div class="yz-sa"><h4>🏪 קנייה בחנות - הקישור לעובדי ' + esc(l.bizName || '') + '</h4>' +
+      '<div class="s">קישור אחד לכל הסניפים (' + esc((l.branches || []).join(' · ')) + '). מפיצים לעובדים - מי שיש לו את הקישור יכול לאשר קודים.</div>' +
       '<div class="u">' + esc(url) + '</div>' +
       '<div class="b"><button type="button" class="p" data-sa-copy="' + esc(url) + '" onclick="YZStoreAdmin.copy(this)">📋 העתקת הקישור</button><a href="' + esc(wa) + '" target="_blank" rel="noopener">וואטסאפ</a><a href="' + esc(url) + '" target="_blank" rel="noopener">פתיחה ↗</a></div>';
     if (rows) h += rowsHtml(rows);
@@ -41,7 +41,7 @@
     var byBr = {}; rows.forEach(function (r) { var k = r.branch || 'בלי סניף'; byBr[k] = (byBr[k] || 0) + 1; });
     var perDay = {}; rows.forEach(function (r) { var k = r.memberId + '|' + day(r.at); perDay[k] = perDay[k] || { name: r.name, d: day(r.at), n: 0 }; perDay[k].n++; });
     var many = Object.keys(perDay).map(function (k) { return perDay[k]; }).filter(function (x) { return x.n > 1; });
-    var h = '<div class="s"><b>' + rows.length + ' מימושים</b> · הסכומים – מהאינטגרציה</div>' +
+    var h = '<div class="s"><b>' + rows.length + ' מימושים</b> · הסכומים - מהאינטגרציה</div>' +
       '<div class="s">לפי סניף: ' + Object.keys(byBr).map(function (k) { return esc(k) + ' ' + byBr[k]; }).join(' · ') + '</div>' +
       (many.length ? '<div class="w">⚠️ אותו אוהד כמה פעמים באותו יום: ' + many.map(function (x) { return esc(x.name) + ' (' + x.n + ', ' + x.d + ')'; }).join(' · ') + '</div>' : '');
     h += '<details><summary>כל המימושים</summary>' + rows.map(function (r) {
@@ -49,7 +49,7 @@
     }).join('') + '</details>';
     return h;
   }
-  // onclick בתוך ה-HTML (ולא מאזין) – מרכז הניהול בונה את הכרטיס מחדש מהמטמון, ומאזין היה הולך לאיבוד
+  // onclick בתוך ה-HTML (ולא מאזין) - מרכז הניהול בונה את הכרטיס מחדש מהמטמון, ומאזין היה הולך לאיבוד
   function copy(b) {
       {
         var u = b.getAttribute('data-sa-copy'), done = function () { b.textContent = '✓ הועתק'; setTimeout(function () { b.textContent = '📋 העתקת הקישור'; }, 2500); };
@@ -58,18 +58,18 @@
       }
   }
   function bindCopy() {}
-  // כל הקישורים (admin-carousel) – לכל קישור גם המימושים של העסק שלו
+  // כל הקישורים (admin-carousel) - לכל קישור גם המימושים של העסק שלו
   function mountAll(el, getIdToken) {
-    injectCss(); el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות – טוען…</div>';
+    injectCss(); el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות - טוען…</div>';
     return load(getIdToken, '').then(function (j) {
-      if (!j || !j.ok) { el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות – לא נטען (' + esc(j && j.error || 'שגיאה') + ')</div>'; return; }
+      if (!j || !j.ok) { el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות - לא נטען (' + esc(j && j.error || 'שגיאה') + ')</div>'; return; }
       if (!j.links.length) { el.innerHTML = ''; return; }
       return Promise.all(j.links.map(function (l) { return load(getIdToken, l.bizId).then(function (x) { return linkHtml(l, (x && x.rows) || []); }); }))
         .then(function (parts) { el.innerHTML = parts.join(''); bindCopy(el); });
-    }, function () { el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות – אין חיבור</div>'; });
+    }, function () { el.innerHTML = '<div class="yz-sa">🏪 קנייה בחנות - אין חיבור</div>'; });
   }
-  // עסק אחד (כרטיס העסק) – מחזיר '' אם אין לו קישור
-  // רשימת הקישורים נטענת פעם אחת; רק לעסק שיש לו קישור נטענים המימושים (שאר הכרטיסים – בלי קריאה נוספת)
+  // עסק אחד (כרטיס העסק) - מחזיר '' אם אין לו קישור
+  // רשימת הקישורים נטענת פעם אחת; רק לעסק שיש לו קישור נטענים המימושים (שאר הכרטיסים - בלי קריאה נוספת)
   var cache = {}, linksP = null;
   function bizHtml(bizId, getIdToken, onReady) {
     injectCss();

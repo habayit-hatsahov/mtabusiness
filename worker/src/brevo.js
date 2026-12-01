@@ -12,8 +12,8 @@ import {
 // אוהדים יוכלו להשיב למייל שלהם, כדי לאפשר שיתופי-פעולה שמתחילים מתגובה חופשית.
 const REPLY_TO = 'yellowzonemta@gmail.com';
 
-// §560 — שם השולח ב"מכתב אישי" (שם של אדם, לא של מותג – פחות "קידומי מכירות" ב-Gmail).
-// אותה כתובת (SENDER_EMAIL, הדומיין המאומת ב-Brevo) – רק השם משתנה.
+// §560 — שם השולח ב"מכתב אישי" (שם של אדם, לא של מותג - פחות "קידומי מכירות" ב-Gmail).
+// אותה כתובת (SENDER_EMAIL, הדומיין המאומת ב-Brevo) - רק השם משתנה.
 export const PERSONAL_SENDER_NAME = 'רמי מ-Yellow Zone';
 
 
@@ -58,7 +58,7 @@ async function sendBrevoEmail(env, { sender, to, replyTo, subject, htmlContent, 
   });
   if (!resp.ok) throw new Error('brevo_send_failed: ' + (await resp.text()));
   // §522 — { messageId } של Brevo. מרכז ההודעות שומר אותו לכל נמען, כדי שהמסירה/הפתיחה יותאמו
-  // **להודעה** ולא רק לכתובת (שלב 4). הקוראים האחרים מתעלמים מהערך – לא משנה להם דבר.
+  // **להודעה** ולא רק לכתובת (שלב 4). הקוראים האחרים מתעלמים מהערך - לא משנה להם דבר.
   return resp.json().catch(() => ({}));
 }
 
@@ -104,7 +104,7 @@ export async function sendLoginCodeEmail(env, { toEmail, toName, code, tpl, kind
   const isResend = kind === 'resend';
   const subject = tpl?.subject
     ? applyVars(tpl.subject, vars)
-    : (isResend ? 'קוד הכניסה שלכם ל-Yellow Zone' : 'אתם בפנים – קוד הכניסה שלכם ל-Yellow Zone');
+    : (isResend ? 'קוד הכניסה שלכם ל-Yellow Zone' : 'אתם בפנים - קוד הכניסה שלכם ל-Yellow Zone');
   const htmlContent = tpl?.body
     ? renderMailHtml(tpl.body, vars, { linkLabel: 'לפתיחת האפליקציה' })
     : `
@@ -134,10 +134,10 @@ export async function sendBusinessApprovedEmail(env, { toEmail, ownerName, busin
     ? renderMailHtml(tpl.body, vars, { linkLabel: 'כניסה לאזור העסק שלי' })
     : `
         <div dir="rtl" style="font-family:Arial,sans-serif;text-align:center;padding:24px">
-          <h2>שמחים לבשר – "${businessName}" אושר!</h2>
+          <h2>שמחים לבשר - "${businessName}" אושר!</h2>
           <p style="color:#555">העסק שלך עכשיו חלק מהאינדקס הבלעדי שלנו.</p>
           <p><a href="${dashboardLink}" style="display:inline-block;background:#FFDE00;color:#16130a;font-weight:900;text-decoration:none;padding:12px 24px;border-radius:14px;margin-top:8px">לניהול העסק שלך</a></p>
-          <p style="color:#888;font-size:13px">עריכת פרטים, תמונות ועוד – הקישור אישי ולא ניתן להעברה</p>
+          <p style="color:#888;font-size:13px">עריכת פרטים, תמונות ועוד - הקישור אישי ולא ניתן להעברה</p>
         </div>`;
 
   return sendBrevoEmail(env, {
@@ -203,7 +203,7 @@ export async function sendConversationReplyEmail(env, { toEmail, toName, replyTe
 export async function sendDashboardLinkEmail(env, { toEmail, toName, businessName, link }) {
   const body = [
     'היי {name},',
-    'ביקשת את הקישור לניהול "{business}" מהמחשב. פותחים אותו בדפדפן בכל מחשב, בלי כניסה ובלי סיסמה – והכול מחכה לך שם: עריכה, נתונים והודעות.',
+    'ביקשת את הקישור לניהול "{business}" מהמחשב. פותחים אותו בדפדפן בכל מחשב, בלי כניסה ובלי סיסמה - והכול מחכה לך שם: עריכה, נתונים והודעות.',
     '{link}',
     'הקישור אישי: מי שמחזיק בו יכול לערוך את העסק. שלחו אותו רק למי שמנהל איתכם את העסק, ואל תפרסמו אותו.',
   ].join('\n\n');
@@ -218,7 +218,7 @@ export async function sendDashboardLinkEmail(env, { toEmail, toName, businessNam
 }
 
 // §709 — בעל עסק ממתין שניסה להיכנס עם קוד: הקישור לדשבורד (שם רואים מה חסר ומתקנים).
-// נשלח רק לכתובת שברשומה – ר' pendingOwnerMailLink ב-ownerpending.js. ⚠️ אותו תג 'dashLink' בכוונה:
+// נשלח רק לכתובת שברשומה - ר' pendingOwnerMailLink ב-ownerpending.js. ⚠️ אותו תג 'dashLink' בכוונה:
 // brevo-webhook.js מדלג עליו, אחרת אירועי המייל הזה דורסים את שדות מייל-הקוד (§415).
 export async function sendPendingBizLinkEmail(env, { toEmail, toName, businessName, link }) {
   const body = [
@@ -227,13 +227,13 @@ export async function sendPendingBizLinkEmail(env, { toEmail, toName, businessNa
     'בדף העסק אפשר לראות אם חסר משהו ולתקן:',
     '{link}',
     'כשנאשר, יישלח אליך מייל עם קוד כניסה לאפליקציה.',
-    'הקישור אישי – לא להעביר הלאה. לא ביקשת? אפשר להתעלם מהמייל.',
+    'הקישור אישי - לא להעביר הלאה. לא ביקשת? אפשר להתעלם מהמייל.',
   ].join('\n\n');
   const vars = { name: toName || '', business: businessName || 'העסק שלך', link };
   await sendBrevoEmail(env, {
     to: [{ email: toEmail, name: toName || '' }],
     replyTo: { email: REPLY_TO },
-    subject: 'הקישור לדף העסק שלך – ' + (businessName || 'Yellow Zone'),
+    subject: 'הקישור לדף העסק שלך - ' + (businessName || 'Yellow Zone'),
     htmlContent: renderMailHtml(body, vars, { linkLabel: 'לדף העסק', lineHeight: '1.7' }),
     tag: 'dashLink',
   });
@@ -254,7 +254,7 @@ export async function sendCombinedWelcomeEmail(env, { toEmail, toName, code, bus
           ${codeBlockHtml(code)}
           <p>נכנסים איתו יחד עם מספר הטלפון שאיתו נרשמתם.</p>
           <hr style="border:none;border-top:1px solid #eee;margin:24px 0"/>
-          <p style="color:#555">בנוסף – העסק "${businessName}" שלך אושר לאינדקס!</p>
+          <p style="color:#555">בנוסף - העסק "${businessName}" שלך אושר לאינדקס!</p>
           <p><a href="${dashboardLink}" style="display:inline-block;background:#FFDE00;color:#16130a;font-weight:900;text-decoration:none;padding:12px 24px;border-radius:14px;margin-top:8px">לניהול העסק שלך</a></p>
         </div>`;
 
@@ -268,8 +268,8 @@ export async function sendCombinedWelcomeEmail(env, { toEmail, toName, code, bus
 }
 
 // ── §548 — התראת מנהל (תקלה בהרשמת עסק) ─────────────────────────────────────────────────────
-// טבלה פשוטה, בלי תבנית: זה מייל עבודה למנהל, לא מכתב לקהל. כל ערך עובר בריחה – הוא מגיע מטופס ציבורי.
-// תג 'adminAlert' – brevo-webhook.js מדלג עליו (אחרת דורס את שדות מייל-הקוד של חבר עם אותה כתובת, §415).
+// טבלה פשוטה, בלי תבנית: זה מייל עבודה למנהל, לא מכתב לקהל. כל ערך עובר בריחה - הוא מגיע מטופס ציבורי.
+// תג 'adminAlert' - brevo-webhook.js מדלג עליו (אחרת דורס את שדות מייל-הקוד של חבר עם אותה כתובת, §415).
 const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export async function sendAdminAlertEmail(env, { to, subject, rows }) {
   const tr = rows.filter(([, v]) => v).map(([k, v]) =>
@@ -286,9 +286,9 @@ export async function sendAdminAlertEmail(env, { to, subject, rows }) {
 // הנוסח מ-settings/messageTemplates (rejectRetry*/rejectFinal*, נערך במרכז הניהול); אלה ברירות המחדל.
 export const REJECT_TPL_DEFAULTS = {
   rejectRetrySubject: 'האימות שלך ב-Yellow Zone לא עבר',
-  rejectRetryBody: 'היי {name},\n\nלא הצלחנו לאמת את הפרופיל שלך.\n\nכדי שנוכל לזהות ולאמת אותך, פתחו את האפליקציה והעלו תמונה ביציע שרואים בה אתכם, וגם קישור לפרופיל שלכם בפייסבוק או באינסטגרם.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה – וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone',
+  rejectRetryBody: 'היי {name},\n\nלא הצלחנו לאמת את הפרופיל שלך.\n\nכדי שנוכל לזהות ולאמת אותך, פתחו את האפליקציה והעלו תמונה ביציע שרואים בה אתכם, וגם קישור לפרופיל שלכם בפייסבוק או באינסטגרם.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה - וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone',
   rejectFinalSubject: 'הבקשה שלך ל-Yellow Zone לא אושרה',
-  rejectFinalBody: 'היי {name},\n\nבדקנו את הבקשה שלך ל-Yellow Zone ולא הצלחנו לאשר אותה.\n\nאם לדעתך זו טעות – פשוט השיבו למייל הזה ונבדוק יחד.\n\nרמי, Yellow Zone',
+  rejectFinalBody: 'היי {name},\n\nבדקנו את הבקשה שלך ל-Yellow Zone ולא הצלחנו לאשר אותה.\n\nאם לדעתך זו טעות - פשוט השיבו למייל הזה ונבדוק יחד.\n\nרמי, Yellow Zone',
 };
 export async function sendRejectEmail(env, { toEmail, toName, kind, templates = {}, msgTag = '' }) {
   const k = kind === 'retry' ? 'rejectRetry' : 'rejectFinal';

@@ -7,14 +7,14 @@
   <script src="demo-mode.js"></script><!-- §516 — מצב תצוגה לאורח (פעיל רק בסשן demo_…) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#003DA5" />
-  <title>תקנון ומדיניות לאוהדים – Yellow Zone</title>
+  <title>תקנון ומדיניות לאוהדים - Yellow Zone</title>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
   <!-- §337 — הגופן מתארח אצלנו (ר' §336 ב-welcome.html להסבר המלא ולמדידה).
        43KB בשני קבצים, preload שמתחיל יחד עם ה-HTML, ובלי שני RTT לצד שלישי.
        ⚠️ crossorigin חובה על preload של גופן גם באותו מקור — אחרת הורדה כפולה.
-       ⚠️ טווח 300–900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
+       ⚠️ טווח 300-900: אותו קובץ משתנה מכסה את כולם (אומת מול Google), ו-fan-register
        משתמש ב-900 בפועל. -->
   <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin/>
@@ -50,7 +50,7 @@
               if (!pending) return;
               pending = null;
               if (onDrop) onDrop(name);
-              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה –', name);
+              else console.warn('hbQueueUntilDefined: המודול לא נטען בזמן, הפעולה בוטלה -', name);
             }, capMs);
           };
         },
@@ -83,8 +83,8 @@
       var isRegisterCtx = new URLSearchParams(location.search).get('ctx') === 'register';
       var restrictedCtx = isRegisterCtx || isBizDoc;
       document.documentElement.setAttribute('data-ctx', restrictedCtx ? 'register' : 'member');
-      if (isBizDoc) document.title = 'תנאי הצטרפות ופעילות עסקית – Yellow Zone';
-      if (isPrivacyDoc) document.title = 'מדיניות פרטיות – Yellow Zone';
+      if (isBizDoc) document.title = 'תנאי הצטרפות ופעילות עסקית - Yellow Zone';
+      if (isPrivacyDoc) document.title = 'מדיניות פרטיות - Yellow Zone';
       // מצב "embed" — כשמגיעים מתוך ה-iframe של מודאל-ההרשמה בדסקטופ (welcome.html →
       // fan-register.html?embed=1). בלי זה, ההדר/הירו הצהוב העצמאי של terms.html מוצג בנוסף
       // לפאנל הצהוב שהמודאל כבר נותן — "פס צהוב כפול". ר' אותו מנגנון ב-fan-register.html.
@@ -369,7 +369,7 @@
       text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
     }
   </style>
-  <script src="app-links.js?v=820" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -505,7 +505,7 @@ Yellow Zone (האפליקציה והאתר) משמשת כאינדקס קהילת
   // §421 — מדיניות פרטיות. התוכן מתאר את מה שהמערכת עושה בפועל (מודל החבר בסעיף 7
   // במסמך ההקשר, נתיבי worker/src/index.js, ואוספי firestore.rules) ולא נוסח גנרי.
   const DEFAULT_TERMS_PRIVACY = `## 1. על מה חל המסמך הזה
-Yellow Zone היא פלטפורמה קהילתית המחברת בין אוהדים לבין עסקים בבעלות אוהדים, חבריהם ובני משפחתם. מסמך זה מסביר איזה מידע נאסף, לשם מה, ועם מי הוא משותף – באתר yellowzone.co.il ובאפליקציה לנייד.
+Yellow Zone היא פלטפורמה קהילתית המחברת בין אוהדים לבין עסקים בבעלות אוהדים, חבריהם ובני משפחתם. מסמך זה מסביר איזה מידע נאסף, לשם מה, ועם מי הוא משותף - באתר yellowzone.co.il ובאפליקציה לנייד.
 המסמך חל גם על אוהדים שנרשמים לקהילה וגם על בעלי עסקים שרושמים עסק לאינדקס.
 יצירת קשר: לכל שאלה או בקשה בנושא פרטיות אפשר לפנות בדואר אלקטרוני לכתובת yellowzonemta@gmail.com.
 
@@ -523,10 +523,10 @@ Yellow Zone היא פלטפורמה קהילתית המחברת בין אוהד�
 אימות בעלות: תמונה או מסמך המעידים על הקשר בין מגיש הבקשה לבין העסק. חומר זה נשמר בנפרד, נגיש לצוות הניהול בלבד, ואינו מוצג לאוהדים.
 
 ## 4. מידע שנאסף אוטומטית
-נתוני שימוש: רישום של פעולות בסיסיות – כניסות, צפיות בעסקים, חשיפת קודי הטבה ולחיצות על יצירת קשר. הנתונים משמשים לסטטיסטיקה מצטברת ולשיפור השירות.
+נתוני שימוש: רישום של פעולות בסיסיות - כניסות, צפיות בעסקים, חשיפת קודי הטבה ולחיצות על יצירת קשר. הנתונים משמשים לסטטיסטיקה מצטברת ולשיפור השירות.
 מועד פעילות אחרון: תאריך הביקור האחרון, לזיהוי חשבונות שאינם פעילים.
 אחסון מקומי במכשיר: פרטי ההתחברות נשמרים במכשיר עצמו כדי שלא תידרשו להזין קוד בכל כניסה, לצד העדפות תצוגה. אפשר למחוק אותם בהתנתקות או בניקוי נתוני הדפדפן.
-מזהי התראות: מי שמפעיל התראות – נשמר עבורו מזהה טכני של המכשיר, לצורך שליחתן בלבד.
+מזהי התראות: מי שמפעיל התראות - נשמר עבורו מזהה טכני של המכשיר, לצורך שליחתן בלבד.
 !איננו משתמשים בכלי פרסום, ואיננו מבצעים מעקב אחר גלישה באתרים אחרים.
 
 ## 5. לשם מה המידע משמש
@@ -549,11 +549,11 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
 מעבר לכך, מידע נמסר לגורם חיצוני רק אם הדבר נדרש על פי דין.
 
 ## 7. מה מוצג בפומבי
-פרטי עסקים שאושרו – שם, תיאור, כתובת, שעות פעילות, קישורים ותמונות – מוצגים לכל מבקר. זו מטרתו של האינדקס, ובעל העסק בוחר מה להזין בו.
+פרטי עסקים שאושרו - שם, תיאור, כתובת, שעות פעילות, קישורים ותמונות - מוצגים לכל מבקר. זו מטרתו של האינדקס, ובעל העסק בוחר מה להזין בו.
 !פרטיהם האישיים של אוהדים אינם מוצגים לאוהדים אחרים. חומרי האימות שנמסרו בהרשמה אינם גלויים לאיש מלבד צוות הניהול.
 
 ## 8. התראות
-משלוח התראות מותנה באישור מפורש שלכם, ואפשר לבטלו בכל רגע – בהגדרות המכשיר או מתוך התפריט באפליקציה. ביטול התראות אינו משפיע על החשבון עצמו.
+משלוח התראות מותנה באישור מפורש שלכם, ואפשר לבטלו בכל רגע - בהגדרות המכשיר או מתוך התפריט באפליקציה. ביטול התראות אינו משפיע על החשבון עצמו.
 
 ## 9. הזכויות שלכם ומחיקת החשבון
 עיון ותיקון: אפשר לצפות בפרטים ולעדכן אותם בכל עת דרך עמוד הפרופיל.
@@ -563,8 +563,8 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
 
 ## 10. כמה זמן המידע נשמר
 מידע על חבר פעיל נשמר כל עוד החשבון קיים.
-!בעת מחיקת חשבון נשמר עותק גיבוי של הרשומה למשך שנים עשר חודשים – לצורך שחזור במקרה של מחיקה בטעות, ולמניעת שימוש לרעה. בתום התקופה העותק נמחק. אפשר לבקש את מחיקתו המיידית בפנייה אלינו.
-לאחר מחיקת העותק נשמרת רשומת ביקורת המתעדת את עצם המחיקה – מועדה, מקור הבקשה ומזהה טכני – בלי שם, בלי פרטי קשר ובלי תוכן הרשומה. רישום זה נדרש כדי שנוכל להראות שהמחיקה אכן בוצעה.
+!בעת מחיקת חשבון נשמר עותק גיבוי של הרשומה למשך שנים עשר חודשים - לצורך שחזור במקרה של מחיקה בטעות, ולמניעת שימוש לרעה. בתום התקופה העותק נמחק. אפשר לבקש את מחיקתו המיידית בפנייה אלינו.
+לאחר מחיקת העותק נשמרת רשומת ביקורת המתעדת את עצם המחיקה - מועדה, מקור הבקשה ומזהה טכני - בלי שם, בלי פרטי קשר ובלי תוכן הרשומה. רישום זה נדרש כדי שנוכל להראות שהמחיקה אכן בוצעה.
 נתוני שימוש מצטברים, שאינם מזהים אדם מסוים, נשמרים ללא הגבלת זמן.
 
 ## 11. אבטחת המידע
@@ -598,7 +598,7 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
 
     const ctaBtn = document.getElementById('ctaBtn');
     ctaBtn.href = bizResumeHref;
-    ctaBtn.textContent = 'קראתי – חזרה לטופס';
+    ctaBtn.textContent = 'קראתי - חזרה לטופס';
     const ctaNote = document.getElementById('ctaNote');
     ctaNote.textContent = '✓ הסימון "קראתי ואני מסכים/ה" בשלב הסיכום יסומן אוטומטית';
     ctaNote.style.display = '';
@@ -686,7 +686,7 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
   // ── שיתוף — הזמנת חברים לדף ההרשמה, וגם שיתוף העסק-של-בעל-העסק (אותה תשתית, ר' home.html) ──
   function shareApp() {
     const shareData = {
-      text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים – מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
+      text: (window.yzShareText && window.yzShareText('app')) || 'אוהדי מכבי קונים כחול־צהוב.\n\nכל העסקים של אוהדי מכבי תל אביב במקום אחד: עסקים של אוהדים, הטבות בלעדיות והמלצות אמיתיות.\n\nאוהדים ובעלי עסקים - מורידים את האפליקציה ונרשמים:',   // §550 — נערך במרכז הניהול
       url: 'https://yellowzone.co.il/download?src=share',   // §499
     };
     document.getElementById('shareSheetTitle').textContent = '📤 הזמינו חברים';
@@ -702,7 +702,7 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
   function shareMyBiz() {
     if (!window._myBizShare) return;
     const shareData = {
-      text: (window.yzShareText && window.yzShareText('mybiz', window._myBizShare.name)) || `העסק שלי "${window._myBizShare.name}" נמצא ב-Yellow Zone – האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק – ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
+      text: (window.yzShareText && window.yzShareText('mybiz', window._myBizShare.name)) || `העסק שלי "${window._myBizShare.name}" נמצא ב-Yellow Zone - האפליקציה של העסקים של אוהדי מכבי 💛\nיש שם הטבה בלעדית לחברים.\nאשמח שתיכנסו ותעשו לי לייק - ככה העסק עולה למעלה ומקבל יותר חשיפה:`,   // §551
       url: 'https://yellowzone.co.il/open?biz=' + slugify(window._myBizShare.name),   // §499 — ר' open.html
     };
     document.getElementById('shareSheetTitle').textContent = '📤 שיתוף העסק שלכם';
@@ -865,7 +865,7 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
       }
       if (!token || !approved) return;
 
-      // §596 – "העסק שלי" הוסר מהתפריט (מנוהל מ"האזור שלי"); הדגל נשאר ל"צור קשר".
+      // §596 - "העסק שלי" הוסר מהתפריט (מנוהל מ"האזור שלי"); הדגל נשאר ל"צור קשר".
       window._yzBizOwner = true;
     }).catch(err => console.error('biz nav item skipped:', err));
   }
@@ -949,7 +949,7 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
     <div class="contact-sheet-handle"></div>
     <button class="contact-sheet-close" onclick="closeContactSheet()">✕</button>
     <div class="contact-sheet-title">📞 יצירת קשר</div>
-    <div class="contact-sheet-sub">נשמח לעזור – הצוות שלנו כאן בשבילכם</div>
+    <div class="contact-sheet-sub">נשמח לעזור - הצוות שלנו כאן בשבילכם</div>
     <div class="contact-options" id="contactOptionsFan" style="display:none">
       <div class="contact-option" onclick="window.location.href='mailto:yellowzonemta@gmail.com'">
         <span class="contact-option-icon">✉️</span>
@@ -1021,6 +1021,6 @@ Firebase Cloud Messaging: העברת התראות אל המכשירים.
   </div>
 </div>
 
-<script src="admin-bar.js?v=601"></script><!-- §601 — סרגל מנהל בדפדפן -->
+<script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->
 </body>
 </html>

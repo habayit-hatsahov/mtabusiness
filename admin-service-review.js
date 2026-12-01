@@ -1,19 +1,19 @@
-// ══ §710 – "איך מקבלים את השירות": מעבר אחד-אחד על נותני השירות ═══════════════════════════
-// הדמו המאושר: service-review-demo.html + המילון service-terms-demo.html (§710, סבבים 2–7).
+// ══ §710 - "איך מקבלים את השירות": מעבר אחד-אחד על נותני השירות ═══════════════════════════
+// הדמו המאושר: service-review-demo.html + המילון service-terms-demo.html (§710, סבבים 2-7).
 // לכל עסק שסימן "בעל מקצוע" (bizTypes כולל 'pro'): התיאור, מה סימן היום, הצעה שנכתבה מתוך התיאור,
 // ואותה שאלה בדיוק כמו בטופס ההרשמה. "אישור" שומר בעסק:
-//   serviceModes: ['toClient' | 'atMine' | 'remote', ...]  – מה שמוצג ללקוחות (עד אליך / מגיעים אליו / מרחוק)
-//   serviceSetBy: 'admin', serviceSetAt: ISO               – הכרטיס הצהוב לבעל העסק נשען על זה (שלב 2)
+//   serviceModes: ['toClient' | 'atMine' | 'remote', ...]  - מה שמוצג ללקוחות (עד אליך / מגיעים אליו / מרחוק)
+//   serviceSetBy: 'admin', serviceSetAt: ISO               - הכרטיס הצהוב לבעל העסק נשען על זה (שלב 2)
 //   regions (כשסומן "אני מגיע ללקוח") · branches (כשסומן "הלקוח מגיע אליי" ואין לו סניף)
-// השמירה עוברת ב-saveSectionUpdates (יומן + ניקוי בקשה ממתינה על אותו שדה), בלי חלון "לסל" (§705ה) –
+// השמירה עוברת ב-saveSectionUpdates (יומן + ניקוי בקשה ממתינה על אותו שדה), בלי חלון "לסל" (§705ה) -
 // לבעל העסק יוצאים הכרטיס הצהוב (שלב 2) והודעה משלנו (שלב 3).
-// אין "אשר הכול" – בכוונה (רמי: "אני חייב לעבור אחד אחד").
-// ⚠️ השדות עדיין לא ב-PUBLIC_FIELDS (worker/src/bizpublic.js) – לא מוצגים באתר עד שלב 5.
+// אין "אשר הכול" - בכוונה (רמי: "אני חייב לעבור אחד אחד").
+// ⚠️ השדות עדיין לא ב-PUBLIC_FIELDS (worker/src/bizpublic.js) - לא מוצגים באתר עד שלב 5.
 
 let C = null;
 export function init(ctx) { C = ctx; }
 
-// המילון: בעל העסק (וכאן – אתה בשמו) עונה בגוף ראשון; ליד כל תשובה – מה יופיע ללקוחות
+// המילון: בעל העסק (וכאן - אתה בשמו) עונה בגוף ראשון; ליד כל תשובה - מה יופיע ללקוחות
 const MODES = [
   ['toClient', 'אני מגיע ללקוח', 'לבית, למשרד, לאירוע'],
   ['atMine', 'הלקוח מגיע אליי', 'סטודיו, קליניקה, משרד'],
@@ -27,50 +27,50 @@ const TYPE_HE = { physical: 'חנות', online: 'אונליין', pro: 'נותן
 
 const S = { filter: 'todo', draft: {}, editing: {}, busy: null };
 
-// ההצעות – נכתבו ב-1.11.2026 מתוך התיאור של כל אחד מ-80 העסקים (id → [מצבים, ביטחון, הציטוט/הנימוק])
+// ההצעות - נכתבו ב-1.11.2026 מתוך התיאור של כל אחד מ-80 העסקים (id → [מצבים, ביטחון, הציטוט/הנימוק])
 const SUG = {
-  // 13 עסקים שממתינים לאישור (נמצאו בבדיקה ב-1.11 – לא היו ב-bizPublic)
+  // 13 עסקים שממתינים לאישור (נמצאו בבדיקה ב-1.11 - לא היו ב-bizPublic)
   "IxkYnh7qKVlIXFzuTh5o":["toClient","s","\"יעוץ, אספקה והתקנת מערכות אזעקה, מצלמות\""],
   "9edl8eaWFRW5utVpDGiP":["toClient","s","\"חלונות, דלתות, פרגולות... סגירת מרפסות\""],
   "mkNdQgu6UtyCQkd5NS5n":["remote","s","\"בניית אתרים, שיווק ברשתות... תמונות וסרטונים ב-AI\""],
-  "NbXduwZT8NK5i01b1bRS":["atMine,remote","u","סוכנות ביטוח – סימן גם חנות (ראשון לציון), לא כתוב איך עובדים"],
+  "NbXduwZT8NK5i01b1bRS":["atMine,remote","u","סוכנות ביטוח - סימן גם חנות (ראשון לציון), לא כתוב איך עובדים"],
   "ym1Qd1ClpOnnkfIVhCtW":["toClient","l","\"מערכות טיהור מים... החלפת מסננים לבית או לעסק\""],
   "YYgtMQtWW2fWnMgjzGVe":["toClient","s","\"אתם מארחים אנחנו מביאים את איטליה\""],
   "CsdEmHbLfztYBvpgNuCH":["atMine","s","\"על המקום: קליניקה לעיסוי רפואי בכפר חב״ד\""],
   "ckyGYDCVoQfeyMsW7HDw":["toClient","s","\"שף בשריים פרטי עד בית הלקוח\""],
-  "C4yPpAaatvImKQri06G2":["toClient","u","מעסה – לא כתוב אם יש קליניקה או שמגיע הביתה"],
+  "C4yPpAaatvImKQri06G2":["toClient","u","מעסה - לא כתוב אם יש קליניקה או שמגיע הביתה"],
   "awcaQqiIH81EqikIOxG9":["toClient","s","\"הפעלות ימי הולדת\""],
-  "HTqgZjIhXVrjbJ39P10H":["remote","l","\"שקיות צ׳ייסרים... בעיצוב אישי\" – נשלח"],
+  "HTqgZjIhXVrjbJ39P10H":["remote","l","\"שקיות צ׳ייסרים... בעיצוב אישי\" - נשלח"],
   "qQU7setVawTKNmGfU54P":["atMine,toClient","l","\"מודלים בעיצוב אישי עד בית הלקוח\" + עיר ראשון לציון"],
   "bjxGVrOI8RF6NSL0lz9n":["remote","l","\"מלווה ארגונים... אוטומציות, סוכני AI\""],
- "0N33cE117xAGpb5Rn2j5":["remote","s","\"סרטונים... מותאמים אישית\" – נשלח, לא מגיע"],
-  "0p84vreMd0SEuL76Z0CA":["atMine","l","\"ממוקדת באזור, בסמוך לבלומפילד\" – משרד"],
-  "1qgJMbJkYgcubAnNKs9I":["remote","u","אין רמז בתיאור – סוכן ביטוח, כנראה בטלפון"],
+ "0N33cE117xAGpb5Rn2j5":["remote","s","\"סרטונים... מותאמים אישית\" - נשלח, לא מגיע"],
+  "0p84vreMd0SEuL76Z0CA":["atMine","l","\"ממוקדת באזור, בסמוך לבלומפילד\" - משרד"],
+  "1qgJMbJkYgcubAnNKs9I":["remote","u","אין רמז בתיאור - סוכן ביטוח, כנראה בטלפון"],
   "3LtqAKMRjeENUu9VHrkN":["toClient","s","\"נקיון ספות, מזרנים... נקיון בתים\""],
   "3RLFmfEqJ8NL8n6jDvQo":["toClient","s","\"מכירה, התקנה, ניקוי ותיקונים\""],
-  "3bo1ALEJiLf3j2JCnif9":["remote","u","אין רמז בתיאור – סוכנות ביטוח"],
-  "4FtUMFawUaLUM9Oip8ni":["remote","u","אין רמז בתיאור – סוכן ביטוח"],
+  "3bo1ALEJiLf3j2JCnif9":["remote","u","אין רמז בתיאור - סוכנות ביטוח"],
+  "4FtUMFawUaLUM9Oip8ni":["remote","u","אין רמז בתיאור - סוכן ביטוח"],
   "4SUNYjFbLELFFOTj3egx":["toClient","s","DJ לאירועים"],
-  "4jCvU8WT15wm0L81VwVT":["remote","u","ייעוץ עסקי – לא כתוב איפה"],
+  "4jCvU8WT15wm0L81VwVT":["remote","u","ייעוץ עסקי - לא כתוב איפה"],
   "4xipe2kJkpbrrMDgEFXa":["toClient","l","\"מדריך טיולים... ברחבי ישראל\""],
   "5FnZnUgZAdJOsZ2D4sd3":["toClient","s","\"דייגי לכל סוגי האירועים\""],
   "6EhqOzAUQE30Jztm4noZ":["toClient","s","\"עבודות הנדימן... חידושי דקים\""],
   "75EBtdQGAGnU88XYQqon":["toClient","s","\"בר קוקטיילים נייד לאירועים\""],
   "7YsyJz2nYFuOxXoy2rAt":["toClient","s","\"הנדימן ושיפוצים... הבית שלכם\""],
   "87E13CbmbhOnBtVjt1zF":["toClient","l","\"מפיק אירועים פרטי\""],
-  "8A9BRilHUSoaqRlZkxQf":["toClient","s","\"מגיעים לכל חלקי הארץ\" – סימן גם חנות (נס ציונה)"],
-  "8b5iTxq7messECFdZ5U5":["atMine,remote","u","\"ליווי אישי\" – יש עיר (חולון), לא כתוב איך"],
-  "AScHbFfRlB8Al3wyAtzS":["atMine","u","\"תכשיטי יהלומים בעיצוב אישי\" – אין כתובת בכלל"],
-  "ATqj3It1irQJkDOtaF0r":["toClient","u","\"שיקום וטיפול פציעות\" + בחר אזורים (גוש דן, השפלה) ולא מילא כתובת – כנראה מגיע ללקוח"],
-  "BRbkOdjX9FgiKZdXrsSf":["toClient","l","מתווך – מראה נכסים, \"מתמחה בראשל״צ\""],
+  "8A9BRilHUSoaqRlZkxQf":["toClient","s","\"מגיעים לכל חלקי הארץ\" - סימן גם חנות (נס ציונה)"],
+  "8b5iTxq7messECFdZ5U5":["atMine,remote","u","\"ליווי אישי\" - יש עיר (חולון), לא כתוב איך"],
+  "AScHbFfRlB8Al3wyAtzS":["atMine","u","\"תכשיטי יהלומים בעיצוב אישי\" - אין כתובת בכלל"],
+  "ATqj3It1irQJkDOtaF0r":["toClient","u","\"שיקום וטיפול פציעות\" + בחר אזורים (גוש דן, השפלה) ולא מילא כתובת - כנראה מגיע ללקוח"],
+  "BRbkOdjX9FgiKZdXrsSf":["toClient","l","מתווך - מראה נכסים, \"מתמחה בראשל״צ\""],
   "BSam4To3xfqtFqBm1cno":["toClient","s","\"הפקות אירועים מוזיקה לחתונות\""],
-  "BoTjIZw1enBJLjxCv7Zv":["toClient","l","\"תכנון, עיצוב והפקה\" – יש גם משרד בתל אביב"],
-  "EQAZJApt4hOdjek9iU6t":["atMine,remote","u","עורך דין – משרד, לא כתוב"],
-  "FKu286BmpLwzKhjZHxkO":["remote","l","\"מוצרי פרסום... בהדפסה אישית\" – נשלח"],
+  "BoTjIZw1enBJLjxCv7Zv":["toClient","l","\"תכנון, עיצוב והפקה\" - יש גם משרד בתל אביב"],
+  "EQAZJApt4hOdjek9iU6t":["atMine,remote","u","עורך דין - משרד, לא כתוב"],
+  "FKu286BmpLwzKhjZHxkO":["remote","l","\"מוצרי פרסום... בהדפסה אישית\" - נשלח"],
   "FzQaYTLD4dLLrsrSTw7N":["remote","l","\"מיתוג, שיווק, קריאייטיב וסושיאל\""],
   "GPNfKxdGggwIYQUq820s":["remote","l","\"סוכנות פרסום\""],
-  "Gdi0KHLHlq9nvzsuYnCe":["atMine","u","\"עוגות מעוצבות... מראשון לציון\" – איסוף או משלוח?"],
-  "IWCYFGiFxGKJHav40zTX":["remote","l","\"שילוח בינלאומי ועמילות מכס\" – יש משרד בפ\"ת"],
+  "Gdi0KHLHlq9nvzsuYnCe":["atMine","u","\"עוגות מעוצבות... מראשון לציון\" - איסוף או משלוח?"],
+  "IWCYFGiFxGKJHav40zTX":["remote","l","\"שילוח בינלאומי ועמילות מכס\" - יש משרד בפ\"ת"],
   "KyA8WrXkv6s83tQH6Zjz":["toClient","s","\"השכרת מתנפחים, דוכני מזון\""],
   "Lbcdo3M7SGpMZ8wdATZ2":["toClient","s","\"שירותי מנוף להרמת רהיטים\""],
   "MW6l51vWecy2btKSGb0v":["toClient","s","\"פרגולות, סגירת מרפסות, תיקוני תריסים\""],
@@ -86,7 +86,7 @@ const SUG = {
   "Va05Y90CEzq595kVGmKp":["toClient","s","\"מתנפחי ספורט וקרנבל\""],
   "XXLj89LcL5ON90lB0Mq3":["toClient","s","\"פרגולות דקים\""],
   "ZygPRGkWu4ZvIJtVQyLj":["toClient","s","\"עמדות צילום... לאירועים שלכם\""],
-  "a1QIIkYOZBGdWKpLTkKe":["atMine","l","\"קעקועים\" – סטודיו בירושלים (ציורי קיר אצל הלקוח?)"],
+  "a1QIIkYOZBGdWKpLTkKe":["atMine","l","\"קעקועים\" - סטודיו בירושלים (ציורי קיר אצל הלקוח?)"],
   "bvPyPt7LBB329I8Epvsm":["toClient","s","\"סנפלינג איטום שיקום\""],
   "cy7g8MaRgK2eokkrXLjf":["toClient","s","\"נגרות בהתאמה אישית... תכנון וביצוע\""],
   "eBz4FVmPktcwHUSgnT3T":["toClient","s","\"מעצב גינות... כולל ביצוע\""],
@@ -95,33 +95,33 @@ const SUG = {
   "fZPkPGeaxa0ShPcarKB9":["toClient","s","\"התקנת מצלמות אבטחה\""],
   "fdfp1v5ZrhhstDDpFSN9":["toClient","s","\"טכנאי גז למגזר הפרטי\""],
   "g0wIxqhZIlANRaZTn8Lq":["toClient","l","\"מופיע ברחבי הארץ\""],
-  "hWICcMLswB7o8i0BzBYi":["toClient","l","מתווך – \"בחולון, בת ים, ראשון\""],
-  "hk8mcFfo30naKPVXbBw3":["atMine","l","\"קיים משרד לפגישות והזמנות בבורסה ברמת גן\" – לא כתוב שמגיע"],
+  "hWICcMLswB7o8i0BzBYi":["toClient","l","מתווך - \"בחולון, בת ים, ראשון\""],
+  "hk8mcFfo30naKPVXbBw3":["atMine","l","\"קיים משרד לפגישות והזמנות בבורסה ברמת גן\" - לא כתוב שמגיע"],
   "iTAPUYSEd4IOhNJfTuwg":["toClient","s","\"מנעולן - פריצת דלתות\""],
   "jdXI8IL3pvs9NkoVmo0R":["toClient","s","\"משלוחים והפצה בפריסה ארצית\""],
   "jnJ6l8p4hw9tyHJvtmpn":["toClient","s","\"עד בית הלקוח\""],
   "jwVFrjXyy6ow5gGtca8k":["toClient,remote","s","\"אישורי הגעה ב־WhatsApp... מגיעים עד לאירוע שלכם\""],
-  "k9ze75reNJUTQaat802k":["atMine","s","\"סוכנות רכבים\" – מגרש בחולון"],
+  "k9ze75reNJUTQaat802k":["atMine","s","\"סוכנות רכבים\" - מגרש בחולון"],
   "ki5zPkwAafXqUe3hAIcE":["toClient","s","\"מעטפות, חבילות, מסירות משפטיות\""],
-  "mKQbmIcQWi1TC8jnuCGi":["toClient","l","אילוף כלבים – בדרך כלל בבית"],
+  "mKQbmIcQWi1TC8jnuCGi":["toClient","l","אילוף כלבים - בדרך כלל בבית"],
   "mRrm0K4K1KQh34iA2Orn":["toClient","s","\"הכל לבית כל התיקונים\""],
   "mkqXY3yYZtiAEwonZcyL":["atMine,toClient","l","\"אין צורך בהגעה לחנות\" + חנות במודיעין"],
   "msLNjkk8q0DH23vuWoCK":["toClient","s","\"כל עבודות החשמל לבית ולעסק\""],
-  "mzHPKa7Qi4n13kB2gLah":["atMine,remote","u","עורך דין – לא כתוב"],
+  "mzHPKa7Qi4n13kB2gLah":["atMine,remote","u","עורך דין - לא כתוב"],
   "nEgf4ccSlGfO6ZO3b8RY":["toClient","s","\"צילום אירועים\""],
-  "qFNyqQa6jKT7DPFsejv7":["toClient","s","\"דיגיי לאירועים\" – אין אזורים, צריך לבחור"],
+  "qFNyqQa6jKT7DPFsejv7":["toClient","s","\"דיגיי לאירועים\" - אין אזורים, צריך לבחור"],
   "qaxmMnLhYZ6kYve38ePX":["toClient","s","\"מנעולן מוסמך\""],
   "snmDsqGhMRca7eTKiOuM":["toClient","s","\"התקנה, שירות ותיקון של כל סוגי המזגנים\""],
   "t4O5xUzCvxqAt0qJ7J0h":["remote","s","\"מיתוג ועיצובים... פתרונות AI\""],
-  "taTSoFEYMqzM4VbdR7Jl":["toClient","l","\"שמאות מקרקעין\" – מגיע לנכס"],
-  "uYqDS1X77BfriptLwHY0":["remote","l","\"מכירה לאינטרנט ביתי\" – בטלפון"],
+  "taTSoFEYMqzM4VbdR7Jl":["toClient","l","\"שמאות מקרקעין\" - מגיע לנכס"],
+  "uYqDS1X77BfriptLwHY0":["remote","l","\"מכירה לאינטרנט ביתי\" - בטלפון"],
   "vthc6LdLrTyEhOSC3lTO":["toClient","s","\"דייגי חתונות\""],
   "wuUHZyBAWU1a1v21PZwu":["toClient","s","\"לבנייני מגורים, למשרדים\""],
   "wv5QEtF3RYJHZMO5uqnd":["toClient","l","\"Dj לימי הולדת אפטרים של חתונות\""],
   "wxrz5Vyux3b1KIMssffS":["toClient","s","\"מגיעות עד האירוע שלכם\""],
   "y2qRrl7F6EvibRhSTWgf":["remote","s","\"פיתוח ועיצוב אתרים\""],
   "yiMuMp20NcspznMSINcg":["toClient","s","\"קרונות שירותים... לאירועים בטבע\""],
-  "z5RUoys6RsoWd9aG50zz":["remote","u","סוכן ביטוח – לא כתוב"],
+  "z5RUoys6RsoWd9aG50zz":["remote","u","סוכן ביטוח - לא כתוב"],
   "zRlxLLBHen8m7KNLoblm":["remote,toClient","l","\"צילום ועריכה | ניהול דיגיטל\""]};
 
 const esc = (v) => C.esc(v == null ? '' : String(v));
@@ -134,7 +134,7 @@ function list() {
 }
 export function pendingCount() { return C ? list().filter((b) => !isDone(b)).length : 0; }
 
-// טיוטת עבודה לכל עסק: מה שכבר שמור בו, ואם עוד לא – ההצעה + האזורים שכבר אצלו
+// טיוטת עבודה לכל עסק: מה שכבר שמור בו, ואם עוד לא - ההצעה + האזורים שכבר אצלו
 function draft(b) {
   if (!S.draft[b.id]) {
     S.draft[b.id] = {
@@ -148,19 +148,19 @@ function draft(b) {
 function problems(b, d) {
   const p = [];
   if (!d.modes.length) p.push('לבחור לפחות תשובה אחת');
-  if (d.modes.includes('toClient') && !d.regions.length) p.push('"אני מגיע ללקוח" – חסר אזור');
-  if (d.modes.includes('atMine') && !cities(b).length && !d.city.trim()) p.push('"הלקוח מגיע אליי" – חסרה עיר');
+  if (d.modes.includes('toClient') && !d.regions.length) p.push('"אני מגיע ללקוח" - חסר אזור');
+  if (d.modes.includes('atMine') && !cities(b).length && !d.city.trim()) p.push('"הלקוח מגיע אליי" - חסרה עיר');
   return p;
 }
-// שלב 3 – הודעה למי שאישרת ועוד לא קיבל עליה מייל (או שקיבל, ואחר כך שינית)
-// §724 – רק עסק מאושר (הממתין עוד לא באוויר) שבעל העסק עוד לא אישר את מה שרשום אצלו
+// שלב 3 - הודעה למי שאישרת ועוד לא קיבל עליה מייל (או שקיבל, ואחר כך שינית)
+// §724 - רק עסק מאושר (הממתין עוד לא באוויר) שבעל העסק עוד לא אישר את מה שרשום אצלו
 const msgDue = (b) => isDone(b) && b.serviceSetBy === 'admin' && b.status === 'approved' && !b.serviceOwnerAckAt && (!b.serviceMsgAt || (b.serviceSetAt && b.serviceMsgAt < b.serviceSetAt));
-// שלב 2 – מה בעל העסק עשה עם הכרטיס הצהוב (business-dashboard.html) + שלב 3 – ההודעה
+// שלב 2 - מה בעל העסק עשה עם הכרטיס הצהוב (business-dashboard.html) + שלב 3 - ההודעה
 function ownerState(b) {
   if (b.serviceSetBy !== 'admin') return '';
   const msg = msgDue(b) ? '<span class="svr-own">📨 הודעה עוד לא נשלחה</span>'
     : `<span class="svr-own ok">📨 הודעה נשלחה ${esc(new Date(b.serviceMsgAt).toLocaleDateString('he-IL'))}</span>`;
-  if (b.pendingChanges && 'serviceModes' in b.pendingChanges) return '<span class="svr-own wait">⏳ בעל העסק ביקש לשנות – ב"מה פתוח בעסק הזה"</span>' + msg;
+  if (b.pendingChanges && 'serviceModes' in b.pendingChanges) return '<span class="svr-own wait">⏳ בעל העסק ביקש לשנות - ב"מה פתוח בעסק הזה"</span>' + msg;
   if (b.serviceOwnerAckAt) return '<span class="svr-own ok">✓ בעל העסק אישר</span>' + msg;
   return '<span class="svr-own">בעל העסק עוד לא ענה</span>' + msg;
 }
@@ -170,8 +170,8 @@ export function lineOf(modes, regions) {
 
 function cardHtml(b) {
   const sg = sug(b), done = isDone(b) && !S.editing[b.id];
-  // כתובת – תמיד מוצגת, גם כשאין. ⚠️ טופס ההרשמה מעולם לא שאל נותן שירות כתובת (רק אזורים),
-  // אז "לא מילא" לא מוכיח שאין לו קליניקה – רק רמז, יחד עם האזורים שבחר.
+  // כתובת - תמיד מוצגת, גם כשאין. ⚠️ טופס ההרשמה מעולם לא שאל נותן שירות כתובת (רק אזורים),
+  // אז "לא מילא" לא מוכיח שאין לו קליניקה - רק רמז, יחד עם האזורים שבחר.
   const addr = (b.branches || []).map((x) => x && [x.city, x.address].filter(Boolean).join(' ')).filter(Boolean);
   const nowLine = `<b>היום:</b> ${(b.bizTypes || []).map((t) => TYPE_HE[t] || t).join(' + ')}` +
     ((b.regions || []).length ? ` · אזורים: ${esc(b.regions.join(', '))}` : ' · <span class="svr-warn">בלי אזורים</span>') +
@@ -198,11 +198,11 @@ function cardHtml(b) {
     ${answerHtml(b)}
   </div>`;
 }
-// השאלה עצמה – אחת, למסך המעבר ולכרטיס העסק
+// השאלה עצמה - אחת, למסך המעבר ולכרטיס העסק
 function answerHtml(b) {
   const sg = sug(b), d = draft(b), pr = problems(b, d);
   return `
-    <div class="svr-why"><b>ההצעה שלי:</b> ${sg.modes.length ? esc(sg.modes.map((m) => LABEL[m]).join(' + ')) + ' – ' + esc(sg.why) : 'אין הצעה (עסק שנרשם אחרי 1.11) – תבחר לפי התיאור'}</div>
+    <div class="svr-why"><b>ההצעה שלי:</b> ${sg.modes.length ? esc(sg.modes.map((m) => LABEL[m]).join(' + ')) + ' - ' + esc(sg.why) : 'אין הצעה (עסק שנרשם אחרי 1.11) - תבחר לפי התיאור'}</div>
     <div class="svr-q">איפה הוא נותן את השירות? <span>(אפשר כמה)</span></div>
     <div class="svr-modes">${MODES.map(([k, h, s]) => `
       <div class="svr-mode${d.modes.includes(k) ? ' on' : ''}${sg.modes.includes(k) ? ' sug' : ''}" onclick="svrMode('${b.id}','${k}')">
@@ -214,15 +214,15 @@ function answerHtml(b) {
       : `<div class="svr-sf"><label>עיר <span>(מספיקה עיר; תיכנס כסניף 1)</span></label><div class="svr-addr">
           <input id="svrIn_c_${b.id}" placeholder="עיר" value="${esc(d.city)}" oninput="svrAddr('${b.id}','city',this.value)">
           <input id="svrIn_a_${b.id}" placeholder="רחוב ומספר (לא חובה)" value="${esc(d.address)}" oninput="svrAddr('${b.id}','address',this.value)"></div></div>`) : ''}
-    ${(b.bizTypes || []).includes('physical') ? '<div class="svr-store">ℹ️ סימן גם "חנות" – הסניפים שלו נשארים כמו שהם. אם הוא לא באמת חנות, משנים בכרטיס העסק.</div>' : ''}
+    ${(b.bizTypes || []).includes('physical') ? '<div class="svr-store">ℹ️ סימן גם "חנות" - הסניפים שלו נשארים כמו שהם. אם הוא לא באמת חנות, משנים בכרטיס העסק.</div>' : ''}
     <div class="svr-act">
       <button class="svr-ok" onclick="svrSave('${b.id}')"${pr.length || S.busy === b.id ? ' disabled' : ''}>${S.busy === b.id ? 'שומר…' : 'אישור'}</button>
       ${S.editing[b.id] ? `<button class="svr-cancel" onclick="svrCancel('${b.id}')">ביטול</button>` : ''}
       <span class="svr-err">${pr.join(' · ')}</span>
     </div>`;
 }
-// בכרטיס העסק ("טיפול מהיר") – רק לעסק קיים שעוד לא נענה. רמי: "לא רוצה שזה ישב בטיפול מהיר, רק לעסקים שכבר
-// קיימים; עסקים חדשים – שלב חובה בפנים". מי שנענה (בהרשמה או כאן) – רואים ומשנים בשלב 2 של הכרטיס.
+// בכרטיס העסק ("טיפול מהיר") - רק לעסק קיים שעוד לא נענה. רמי: "לא רוצה שזה ישב בטיפול מהיר, רק לעסקים שכבר
+// קיימים; עסקים חדשים - שלב חובה בפנים". מי שנענה (בהרשמה או כאן) - רואים ומשנים בשלב 2 של הכרטיס.
 export function panelHtml(b) {
   if (isDone(b)) return '';
   const addr = (b.branches || []).map((x) => x && [x.city, x.address].filter(Boolean).join(' ')).filter(Boolean);
@@ -243,13 +243,13 @@ export function html() {
     .filter((b) => f === 'all' ? true : f === 'done' ? isDone(b) : f === 'todo' ? !isDone(b) : (!isDone(b) && (sug(b).conf === f || (f === 'u' && sug(b).conf === 'n'))))
     .sort((a, b) => (ORDER[sug(a).conf] - ORDER[sug(b).conf]) || String(a.name).localeCompare(String(b.name), 'he'));
   const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
-  // מספר על כל תגית (רמי: "ואם אני מאשר – תוריד"); 0 = בלי מספר
+  // מספר על כל תגית (רמי: "ואם אני מאשר - תוריד"); 0 = בלי מספר
   const cnt = { todo: all.length - done.length, u: left('u') + left('n'), l: left('l'), s: left('s'), done: done.length, all: all.length };
   const btn = (k, t) => `<button class="${f === k ? 'on' : ''}" onclick="svrFilter('${k}')">${t}${cnt[k] ? ` <span class="svr-n">${cnt[k]}</span>` : ''}</button>`;
   return `${STYLE}<div class="svr">
-    <h2>איך מקבלים את השירות – מעבר על נותני השירות</h2>
-    <p class="svr-sub">כל נותן שירות. לכל אחד: התיאור שכתב, ההצעה שלי (עם הציטוט שעליו נשענתי), ואותה שאלה כמו בטופס – מסומנת מראש. משנים אם צריך ולוחצים "אישור" – נשמר בעסק מיד ונרשם ביומן שלו. הלא ברורים ראשונים.<br>
-    עדיין לא מוצג באתר – זה יעלה כשכולם יעודכנו (שלב 5). הכרטיס הצהוב לבעל העסק וההודעה – בשלבים 2–3.</p>
+    <h2>איך מקבלים את השירות - מעבר על נותני השירות</h2>
+    <p class="svr-sub">כל נותן שירות. לכל אחד: התיאור שכתב, ההצעה שלי (עם הציטוט שעליו נשענתי), ואותה שאלה כמו בטופס - מסומנת מראש. משנים אם צריך ולוחצים "אישור" - נשמר בעסק מיד ונרשם ביומן שלו. הלא ברורים ראשונים.<br>
+    עדיין לא מוצג באתר - זה יעלה כשכולם יעודכנו (שלב 5). הכרטיס הצהוב לבעל העסק וההודעה - בשלבים 2-3.</p>
     <div class="svr-top">
       <div class="svr-prog"><i style="width:${pct}%"></i></div>
       <div class="svr-prog-t">אושרו ${done.length} מתוך ${all.length} · נשארו: ${left('n') ? left('n') + ' בלי הצעה, ' : ''}${left('u')} לא ברור, ${left('l')} סביר, ${left('s')} בטוח</div>
@@ -260,25 +260,25 @@ export function html() {
   </div>`;
 }
 
-// פס ההודעה: כמה אושרו ועוד לא קיבלו מייל → מרכז ההודעות עם הרשימה והנוסח (השליחה עצמה – שם)
+// פס ההודעה: כמה אושרו ועוד לא קיבלו מייל → מרכז ההודעות עם הרשימה והנוסח (השליחה עצמה - שם)
 function msgBar(all) {
   const due = all.filter(msgDue);
   return `<div class="svr-msg">${due.length
     ? `📨 <b>${due.length}</b> אושרו ועוד לא קיבלו הודעה<button onclick="svrMsg()">הודעה לבעלי העסקים ←</button>`
-    : (all.some(isDone) ? '📨 כל מי שאישרת כבר קיבל הודעה' : '📨 אחרי שתאשר עסקים – אפשר לשלוח להם הודעה')}</div>`;
+    : (all.some(isDone) ? '📨 כל מי שאישרת כבר קיבל הודעה' : '📨 אחרי שתאשר עסקים - אפשר לשלוח להם הודעה')}</div>`;
 }
 window.svrMsg = () => {
   const ids = list().filter(msgDue).map((b) => b.id);
   if (ids.length) C.openMsg(ids);
 };
 
-// ── פעולות (onclick בתוך ה-HTML – חשופות ל-window, ר' feedback_module_scope_onclick) ──
+// ── פעולות (onclick בתוך ה-HTML - חשופות ל-window, ר' feedback_module_scope_onclick) ──
 const rerender = () => C.rerender();
 const byId = (id) => C.biz().find((b) => b.id === id);
 window.svrFilter = (k) => { S.filter = k; rerender(); };
 window.svrMode = (id, k) => { const d = draft(byId(id)); d.modes = d.modes.includes(k) ? d.modes.filter((x) => x !== k) : [...d.modes, k]; rerender(); };
 window.svrReg = (id, r) => { const d = draft(byId(id)); d.regions = d.regions.includes(r) ? d.regions.filter((x) => x !== r) : [...d.regions, r]; rerender(); };
-// הקלדה – בלי ציור מחדש (שומר את הפוקוס); רק הכפתור והשגיאה מתעדכנים
+// הקלדה - בלי ציור מחדש (שומר את הפוקוס); רק הכפתור והשגיאה מתעדכנים
 window.svrAddr = (id, k, v) => {
   const b = byId(id), d = draft(b); d[k] = v;
   const el = document.querySelector(`.svr-biz[data-id="${id}"]`); if (!el) return;

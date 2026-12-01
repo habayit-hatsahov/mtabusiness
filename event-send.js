@@ -1,11 +1,11 @@
 // ══ §519 — אירוע מדידה דרך הוורקר (/event), בלי REST ישיר ═══════════════════════════════════════
 // לדפים הקלים שכותבים אירועים בלי ה-SDK (download.html, landing.html, usage-track.js). כשנאכוף App Check
-// על Firestore, REST ישיר בלי תעודה ייחסם – הוורקר כותב עם מפתח השירות ולא תלוי בזה.
+// על Firestore, REST ישיר בלי תעודה ייחסם - הוורקר כותב עם מפתח השירות ולא תלוי בזה.
 // window.yzSendEvent(restBody):
-//   restBody – אותו גוף :commit שהדף בנה עד היום (writes[0].update.fields בפורמט Firestore).
-//   §537 – הנפילה ל-REST הוסרה (הארגומנט השני, אם עוד מועבר, לא בשימוש). במקומה – שלוש כתובות
+//   restBody - אותו גוף :commit שהדף בנה עד היום (writes[0].update.fields בפורמט Firestore).
+//   §537 - הנפילה ל-REST הוסרה (הארגומנט השני, אם עוד מועבר, לא בשימוש). במקומה - שלוש כתובות
 //   הוורקר לפי הסדר, כמו HB_API_HOSTS בשאר האתר: מי שקלאודפלייר חסום אצלו עובר דרך גוגל.
-// מחזיר הבטחה שתמיד מתממשת (מדידה לעולם לא מפילה דף). סקריפט קלאסי, ES5 – גם ל-download.html.
+// מחזיר הבטחה שתמיד מתממשת (מדידה לעולם לא מפילה דף). סקריפט קלאסי, ES5 - גם ל-download.html.
 (function () {
   'use strict';
   var HOSTS = [
@@ -28,7 +28,7 @@
         return fetch(HOSTS[i] + '/event', {
           method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: body,
         }).then(function (r) {
-          // 429 = מכסה – כתובת אחרת מגיעה לאותו וורקר עם אותו IP, אין טעם לנסות שוב
+          // 429 = מכסה - כתובת אחרת מגיעה לאותו וורקר עם אותו IP, אין טעם לנסות שוב
           if (!r.ok && r.status !== 429) return attempt(i + 1);
         }, function () { return attempt(i + 1); });
       } catch (e) { return attempt(i + 1); }

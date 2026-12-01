@@ -1,6 +1,6 @@
 // ══ §760 — הרשמה שנשמרת בטלפון ונשלחת כשחוזרת קליטה ═══════════════════════════════════════
-// רמי (9.11): במשחקים פונים לאוהדים שיירשמו – ובאצטדיון אין קליטה. עד היום שליחה שלא עברה
-// נגמרה ב"נסו שוב", ומי שסגר את האפליקציה איבד את ההרשמה (והתמונה – קבצים לא נשמרים בטיוטה).
+// רמי (9.11): במשחקים פונים לאוהדים שיירשמו - ובאצטדיון אין קליטה. עד היום שליחה שלא עברה
+// נגמרה ב"נסו שוב", ומי שסגר את האפליקציה איבד את ההרשמה (והתמונה - קבצים לא נשמרים בטיוטה).
 // עכשיו fan-register.html שומר כאן את ההרשמה המוכנה (כולל תמונת האימות הדחוסה), ומכל דף שטוען
 // את הקובץ הזה (fan-register / welcome / landing) היא נשלחת לבד ברגע שיש רשת.
 //
@@ -8,7 +8,7 @@
 // רק-אם-לא-קיים (שליחה כפולה → created:false, ok), ובודק בעצמו טלפון/מייל של רשומה פעילה
 // (already_registered). לכן גם שני דפים ששולחים בבת אחת, או setDoc ישן של Firestore שהסתנכרן
 // באיחור, לא יוצרים רשומה שנייה.
-// 🔑 **רק דרך הוורקר**: ה-SDK של Firestore מחזיק כתיבה שלא אושרה בזיכרון בלבד – היא נעלמת
+// 🔑 **רק דרך הוורקר**: ה-SDK של Firestore מחזיק כתיבה שלא אושרה בזיכרון בלבד - היא נעלמת
 // כשסוגרים את האפליקציה. כאן הכול fetch רגיל, שנכשל מהר ומנסים שוב.
 // ⚠️ התמונה נשמרת כ-ArrayBuffer ולא כ-Blob: Blob בתוך IndexedDB היה שבור בגרסאות WebKit ישנות.
 // ⚠️ 7 ימים (רמי, 9.11). אחרי זה ההרשמה השמורה נמחקת ולא נשלחת; הטיוטה של הטופס נשארת,
@@ -76,7 +76,7 @@
 
   var busy = false;
   // flush({ log }) → { status: 'none' | 'busy' | 'sent' | 'dup' | 'network' | 'failed' | 'expired', rec }
-  // log(type, extra) – אירוע מדידה של הדף (logEvent), רשות.
+  // log(type, extra) - אירוע מדידה של הדף (logEvent), רשות.
   function flush(opts) {
     opts = opts || {};
     var log = typeof opts.log === 'function' ? opts.log : function () {};
@@ -90,7 +90,7 @@
       }
       if (!takeLock()) return { status: 'busy' };
       var mins = Math.round((Date.now() - rec.queuedAt) / 60000);
-      // 1) התמונה, אם עוד לא עלתה. כתובת שחזרה נשמרת מיד – ניסיון הבא לא מעלה שוב.
+      // 1) התמונה, אם עוד לא עלתה. כתובת שחזרה נשמרת מיד - ניסיון הבא לא מעלה שוב.
       var step = Promise.resolve();
       if (rec.proof && !rec.data.photoProofUrl) {
         step = apiFetch('/upload-member-proof', function () {
@@ -103,7 +103,7 @@
             rec.data.photoProofUrl = j.url; rec.proof = null;
             return put(rec).catch(function () {});
           }
-          // תמונה שהוורקר דחה (לא תמונה / גדולה מדי) – ההרשמה עדיין שווה יותר מהתמונה (§292)
+          // תמונה שהוורקר דחה (לא תמונה / גדולה מדי) - ההרשמה עדיין שווה יותר מהתמונה (§292)
           if (j && j.error && j.error !== 'too_many_attempts' && j.error !== 'upload_failed') {
             log('formError', { blockId: 'fanRegister', channel: ('queueProof:' + j.error).slice(0, 50), memberId: rec.memberId });
             rec.proof = null;
@@ -133,7 +133,7 @@
           return clear().then(function () { return { status: 'dup', rec: rec }; });
         }
         if (j && j.error && j.error !== 'too_many_attempts') {
-          // דחייה אמיתית (שדה פסול וכו') – ניסיון חוזר לא יעזור. הטיוטה נשארת, אפשר לשלוח מהטופס.
+          // דחייה אמיתית (שדה פסול וכו') - ניסיון חוזר לא יעזור. הטיוטה נשארת, אפשר לשלוח מהטופס.
           log('formError', { blockId: 'fanRegister', channel: ('queueFail:' + j.error).slice(0, 50), memberId: rec.memberId });
           return clear().then(function () { return { status: 'failed', rec: rec, error: j.error }; });
         }

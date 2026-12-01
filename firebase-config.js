@@ -1,6 +1,6 @@
 // ── Firebase Configuration — Yellow Zone ──
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { attachAppCheck } from "./app-check.js?v=767";   // §519 — App Check (שלב מדידה, בלי אכיפה)
+import { attachAppCheck } from "./app-check.js?v=829";   // §519 — App Check (שלב מדידה, בלי אכיפה)
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 import { getAuth }       from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
@@ -37,9 +37,9 @@ attachAppCheck(app, { measure: true });
 // ══ §599 — 🔴 גם בדפדפן: מטמון בזיכרון ═══════════════════════════════════════════════════════
 // רמי (23.10) עובד במרכז הניהול בכמה לשוניות. נצפה באותו יום: בלשונית אחת `setDoc` של "שליחה
 // עכשיו" לא יצא לשרת דקות ארוכות (נשמר רק בתור המקומי ב-IndexedDB, והשליחה עצמה לא קרתה), ו"אפליקציה
-// ושימוש" לא הציג נתונים בדפדפן – באפליקציה (זיכרון) כן. אותה משפחה כמו §466: המטמון המתמיד
+// ושימוש" לא הציג נתונים בדפדפן - באפליקציה (זיכרון) כן. אותה משפחה כמו §466: המטמון המתמיד
 // ותיאום-הלשוניות נתקעים. מאז §497 אוהדים לא משתמשים באתר בדפדפן, ולכן היתרון (פתיחה מהירה
-// מהמטמון) כמעט לא קיים, והסיכון – כתיבות-ניהול שלא יוצאות – גבוה.
+// מהמטמון) כמעט לא קיים, והסיכון - כתיבות-ניהול שלא יוצאות - גבוה.
 // ⚠️ לא להחזיר persistentLocalCache בלי לבדוק כמה לשוניות של מרכז הניהול במקביל.
 const HB_IN_APP = /YellowZoneApp/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
 let db;

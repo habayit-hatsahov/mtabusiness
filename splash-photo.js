@@ -1,30 +1,30 @@
 // ══ §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד) ═════════════════════════════════════════
-// אחרי המסך הנייטיב – שכבה לבנה (§536ט), ועליה התמונה הבאה בתור על כל המסך.
+// אחרי המסך הנייטיב - שכבה לבנה (§536ט), ועליה התמונה הבאה בתור על כל המסך.
 // התמונות מנוהלות במרכז הניהול ← "מסך פתיחה" (settings/splashScreen).
 //
 // איך זה עובד:
-//   • נטען **סינכרונית מיד בתחילת body** ב-welcome.html וב-home.html – כך השכבה היא הדבר הראשון שנצבע.
+//   • נטען **סינכרונית מיד בתחילת body** ב-welcome.html וב-home.html - כך השכבה היא הדבר הראשון שנצבע.
 //   • פעם אחת לכל פתיחה של האפליקציה (sessionStorage): נבחרת התמונה הבאה בתור מהרשימה השמורה
 //     (localStorage), והמונה מתקדם. אותה תמונה ממשיכה גם אחרי welcome → home, בלי הבהוב.
 //   • התמונה מוצגת לפחות 1.5 שנ' מהרגע שהופיעה; השכבה יורדת רק כשהדף מוכן (yzSplashPhotoDone).
-//     אם התמונה לא נטענה עד שהדף מוכן – לא מחכים לה (השכבה יורדת בלי להציג אותה).
-//   • הרשימה מתעדכנת ברקע (yzSplashPhotoStore מהמודול של הדף), והבאה בתור נטענת מראש – כדי
+//     אם התמונה לא נטענה עד שהדף מוכן - לא מחכים לה (השכבה יורדת בלי להציג אותה).
+//   • הרשימה מתעדכנת ברקע (yzSplashPhotoStore מהמודול של הדף), והבאה בתור נטענת מראש - כדי
 //     שבפתיחה הבאה היא כבר במטמון ותופיע מיד. פתיחה ראשונה אחרי התקנה = בלי תמונה (אין עדיין רשימה).
-//   • אין רשימה / הכול כבוי / דפדפן – כלום לא משתנה, הלוגו כמו קודם.
-// ?splashtest=1 – תצוגה בדפדפן (לבדיקה בלבד).
-// §536ד – window.YZ_SPLASH_PREVIEW = כתובת: מצב תצוגה (splash-preview.html) – אותה תמונה, אותו עיצוב, בלי
+//   • אין רשימה / הכול כבוי / דפדפן - כלום לא משתנה, הלוגו כמו קודם.
+// ?splashtest=1 - תצוגה בדפדפן (לבדיקה בלבד).
+// §536ד - window.YZ_SPLASH_PREVIEW = כתובת: מצב תצוגה (splash-preview.html) - אותה תמונה, אותו עיצוב, בלי
 //   תור/מונה/sessionStorage, נשארת על המסך; לחיצה = פתיחה מחדש.
-// §536ד – html.yz-app-boot: רקע צהוב בהפעלה. §536ט – הוסר מ-index/welcome/home לבקשת רמי (לבן → צהוב →
+// §536ד - html.yz-app-boot: רקע צהוב בהפעלה. §536ט - הוסר מ-index/welcome/home לבקשת רמי (לבן → צהוב →
 //   תמונה נראה כהבהוב); unboot() כאן נשאר בלי נזק, למקרה שהמחלקה תוחזר.
 (function () {
   'use strict';
   var LS_CFG = 'yz_splash_cfg', LS_IDX = 'yz_splash_idx';
   var SS_PICK = 'yz_splash_pick', SS_T0 = 'yz_splash_t0', SS_DONE = 'yz_splash_done';
-  // §536ט (רמי: "מהבהב לבן, אז צהוב, אז התמונה – תוריד את הצהוב") – השכבה לבנה עד שהתמונה נטענת
+  // §536ט (רמי: "מהבהב לבן, אז צהוב, אז התמונה - תוריד את הצהוב") - השכבה לבנה עד שהתמונה נטענת
   var MIN_MS = 1500, MAX_MS = 12000, BG = '#ffffff';
-  // §536ח (רמי: "שים אותן איך שהן, הן עם רקע צהוב – כרגע זה נראה תמונה בתוך רקע") – התמונה על כל המסך
+  // §536ח (רמי: "שים אותן איך שהן, הן עם רקע צהוב - כרגע זה נראה תמונה בתוך רקע") - התמונה על כל המסך
   // (cover), בלי הקטנה, בלי מסגרת ובלי טשטוש. נוסו ונדחו: contain+טשטוש (§536ג), צהוב חלק סביב (§536ו),
-  // קצוות נמסים (§536ז). ⚠️ עותק של העיצוב ב-admin-dashboard.html (".sp-phone img") – שינוי כאן מחייב שם.
+  // קצוות נמסים (§536ז). ⚠️ עותק של העיצוב ב-admin-dashboard.html (".sp-phone img") - שינוי כאן מחייב שם.
   var IMG_CSS = 'position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center';
   var preview = typeof window.YZ_SPLASH_PREVIEW === 'string' ? window.YZ_SPLASH_PREVIEW : '';
   var inApp = /YellowZoneApp/i.test(navigator.userAgent || '') || /[?&]splashtest=1/.test(location.search);
@@ -44,9 +44,9 @@
   // רמי: "אין אופציה לבטל את המסך הלבן ושיהיה ישר את התמונות?". האפליקציה מציגה את התמונה הבאה
   // בתור כבר בפריים הראשון (YZSplash ב-AppDelegate.swift / YZSplash.java) ובוחרת אותה בעצמה.
   // כאן רק ממשיכים אותה: שואלים `current`, מציירים מתחת **את אותה כתובת**, ורק אחרי שהתמונה
-  // מפוענחת ומצוירת – `hide`. כל הזמן יש על המסך אותה תמונה, אז אין רגע ריק ואין קפיצה.
-  // דף-מעבר (YZ_SPLASH_HOLD) לא עושה כלום – התמונה של האפליקציה מכסה גם את המעברים בין הדפים.
-  // בנייה ישנה בלי הסימן – הכול כמו קודם (הקוד שמתחת).
+  // מפוענחת ומצוירת - `hide`. כל הזמן יש על המסך אותה תמונה, אז אין רגע ריק ואין קפיצה.
+  // דף-מעבר (YZ_SPLASH_HOLD) לא עושה כלום - התמונה של האפליקציה מכסה גם את המעברים בין הדפים.
+  // בנייה ישנה בלי הסימן - הכול כמו קודם (הקוד שמתחת).
   var nativeMode = inApp && /YZPhoto\/1/.test(navigator.userAgent || '') &&
     !!(window.Capacitor && typeof window.Capacitor.nativePromise === 'function');
   function nat(method, opts) {
@@ -57,7 +57,7 @@
   function runNative() {
     if (ss(SS_DONE) === '1') { natQuiet('hide'); return; }
     if (window.YZ_SPLASH_HOLD === true) {
-      // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) – התמונה של האפליקציה יורדת
+      // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) - התמונה של האפליקציה יורדת
       window.yzSplashPhotoDone = function () { ss(SS_DONE, '1'); natQuiet('hide'); };
       return;
     }
@@ -79,7 +79,7 @@
       el.style.opacity = '0'; el.style.pointerEvents = 'none';
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     }
-    function abort() {                        // אין תמונה להמשיך – בלי שכבה לבנה ביניים
+    function abort() {                        // אין תמונה להמשיך - בלי שכבה לבנה ביניים
       if (gone) return;
       gone = true; ss(SS_DONE, '1');
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -91,7 +91,7 @@
       if (left > 0) setTimeout(finish, left); else finish();
     }
     window.yzSplashPhotoDone = function () { if (gone) return; ready = true; maybeFinish(); };
-    // התמונה לא נטענה בזמן סביר – לא מחזיקים את האפליקציה בגללה
+    // התמונה לא נטענה בזמן סביר - לא מחזיקים את האפליקציה בגללה
     var timer = setTimeout(abort, 6000);
     nat('current').then(function (r) {
       if (gone) return;
@@ -141,11 +141,11 @@
 
   var pick = preview || ss(SS_PICK);
   if (pick === null) {
-    // פתיחה חדשה של האפליקציה – הבאה בתור
+    // פתיחה חדשה של האפליקציה - הבאה בתור
     var list = readCfg();
     pick = '';
     if (list.length) {
-      // נקודת התחלה אקראית לכל מכשיר (פעם אחת) – לא כולם מתחילים מתמונה 1; משם לפי הסדר, בלי חזרות
+      // נקודת התחלה אקראית לכל מכשיר (פעם אחת) - לא כולם מתחילים מתמונה 1; משם לפי הסדר, בלי חזרות
       if (ls(LS_IDX) === null) ls(LS_IDX, String(Math.floor(Math.random() * list.length)));
       var i = (+ls(LS_IDX) || 0) % list.length;
       pick = list[i];
@@ -156,7 +156,7 @@
   if (!pick) { ss(SS_DONE, '1'); unboot(); return; }
 
   // ── השכבה ──
-  // visibility:visible – דורס את visibility:hidden של body ב-lp-checking/hb-checking (כמו .lp-splash)
+  // visibility:visible - דורס את visibility:hidden של body ב-lp-checking/hb-checking (כמו .lp-splash)
   var el = document.createElement('div');
   el.id = 'yzSplashPhoto';
   el.setAttribute('aria-hidden', 'true');
@@ -174,14 +174,14 @@
     return;
   }
 
-  // §557ב (רמי: "אני לא רוצה שזה יקרה בכלל") – דף-מעבר (index, ו-welcome כשבדרך ל-home) לא מציג את התמונה:
-  // השכבה נשארת לבנה והתמונה רק נטענת ברקע. היא מופיעה פעם אחת, בדף האחרון, וממשיכה בו עד הסוף –
+  // §557ב (רמי: "אני לא רוצה שזה יקרה בכלל") - דף-מעבר (index, ו-welcome כשבדרך ל-home) לא מציג את התמונה:
+  // השכבה נשארת לבנה והתמונה רק נטענת ברקע. היא מופיעה פעם אחת, בדף האחרון, וממשיכה בו עד הסוף -
   // כך אין מעבר-דף באמצע התמונה ואין מה שיקפוץ. הדף מסמן window.YZ_SPLASH_HOLD = true לפני הסקריפט.
   var hold = window.YZ_SPLASH_HOLD === true;
   var shownAt = +ss(SS_T0) || 0, ready = false, gone = false;
-  // §557 (רמי, סרטון 19.10: "קפיצה אחת") – במעבר index → welcome → home כל דף בונה את השכבה מחדש, והתמונה
+  // §557 (רמי, סרטון 19.10: "קפיצה אחת") - במעבר index → welcome → home כל דף בונה את השכבה מחדש, והתמונה
   // מצוירת רק אחרי שהיא נטענת ומפוענחת שוב → ~0.3 שנ' לבן באמצע. התיקון: בדף הראשון שומרים עותק זעיר של
-  // התמונה (sessionStorage), ובדפים הבאים הוא רקע השכבה מהציור הראשון – במקום לבן; התמונה החדה מכסה אותו.
+  // התמונה (sessionStorage), ובדפים הבאים הוא רקע השכבה מהציור הראשון - במקום לבן; התמונה החדה מכסה אותו.
   var SS_THUMB = 'yz_splash_thumb';
   function saveThumb() {
     try {
@@ -189,20 +189,20 @@
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
       ss(SS_THUMB, c.toDataURL('image/jpeg', 0.7));
-    } catch (e) {}   // תמונה מדומיין אחר (canvas נגוע) – בלי עותק, כמו קודם
+    } catch (e) {}   // תמונה מדומיין אחר (canvas נגוע) - בלי עותק, כמו קודם
   }
   if (shownAt) {
     var thumb = ss(SS_THUMB);
     if (thumb) el.style.background = BG + ' url("' + thumb + '") center / cover no-repeat';
-    img.decoding = 'sync';                   // אם התמונה כבר בזיכרון – לצייר אותה כבר בציור הראשון
+    img.decoding = 'sync';                   // אם התמונה כבר בזיכרון - לצייר אותה כבר בציור הראשון
   }
   function show() {
-    if (hold || gone || ready && !shownAt) return;   // הדף כבר מוכן והתמונה עוד לא הופיעה – לא מציגים לרגע
+    if (hold || gone || ready && !shownAt) return;   // הדף כבר מוכן והתמונה עוד לא הופיעה - לא מציגים לרגע
     if (!shownAt) {
       shownAt = Date.now(); ss(SS_T0, String(shownAt)); img.style.transition = 'opacity .25s ease';
       saveThumb();
     }
-    else img.style.transition = 'none';      // ממשיכים מהדף הקודם – מיד, בלי עמעום שני
+    else img.style.transition = 'none';      // ממשיכים מהדף הקודם - מיד, בלי עמעום שני
     img.style.opacity = '1';
   }
   img.onload = show;
@@ -227,6 +227,6 @@
     var left = MIN_MS - (Date.now() - shownAt);
     if (left > 0) setTimeout(hide, left); else hide();
   };
-  // רשת ביטחון – לעולם לא נשארים תקועים על התמונה
+  // רשת ביטחון - לעולם לא נשארים תקועים על התמונה
   setTimeout(hide, MAX_MS);
 })();

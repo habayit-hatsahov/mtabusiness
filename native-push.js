@@ -57,15 +57,15 @@
   // רמי (20.10, אנדרואיד): "עדיין אין" תיבת התראות בהרשמה. באפליקציה ההרשמה נפתחת
   // ב-welcome.html בתוך `<iframe id="joinFrame" src="fan-register.html?embed=1">`, ו-Capacitor
   // מזריק את הגשר **רק לדף העליון**. בתוך המסגרת `window.Capacitor` לא קיים → available()=false
-  // → אין תיבה, ואין גם את כרטיס §502 שקדם לה – כלומר בהרשמה באפליקציה **אף פעם** לא נשאלו.
+  // → אין תיבה, ואין גם את כרטיס §502 שקדם לה - כלומר בהרשמה באפליקציה **אף פעם** לא נשאלו.
   // המסגרת היא same-origin, ולכן משתמשים בגשר של ההורה. ההאזנות (לחיצה על התראה, באנר,
-  // ערוץ) נשארות `localCap()` – רק בדף העליון, אחרת היו נרשמות פעמיים ומנווטות את המסגרת.
+  // ערוץ) נשארות `localCap()` - רק בדף העליון, אחרת היו נרשמות פעמיים ומנווטות את המסגרת.
   function cap() {
     const c = localCap();
     if (c) return c;
     try {
       if (window.parent && window.parent !== window && window.parent.Capacitor) return window.parent.Capacitor;
-    } catch (e) {}   // הורה מדומיין אחר – אין גישה, וזה בסדר
+    } catch (e) {}   // הורה מדומיין אחר - אין גישה, וזה בסדר
     return null;
   }
 
@@ -86,7 +86,7 @@
     // ── §558 — שלושת החלקים נבנו (AppDelegate + aps-environment + Firebase Messaging) ──────
     // אבל רק בבנייה החדשה. הבנייה שבחנות (1.0) עדיין בלעדיהם, והאתר החי משרת את שתיהן. לכן
     // השער לפי סימן שהבנייה החדשה מוסיפה ל-User-Agent (`ios.appendUserAgent` ב-capacitor.config.json):
-    // `YZPush/1`. בלעדיו – כמו קודם, בלי כפתור. כך אפשר לפרוס את האתר לפני שהגרסה מאושרת.
+    // `YZPush/1`. בלעדיו - כמו קודם, בלי כפתור. כך אפשר לפרוס את האתר לפני שהגרסה מאושרת.
     if (platform() === 'ios' && !/YZPush\/1/.test((typeof navigator !== 'undefined' && navigator.userAgent) || '')) return false;
     return true;
   }
@@ -200,7 +200,7 @@
   async function permissionState() {
     if (!available()) return 'unavailable';
     // §575 — גבול-זמן. קריאה לגשר שלא חוזרת (חשד: מתוך מסגרת, §573) הייתה תוקעת את כל מי
-    // שממתין לה – התיבה בהרשמה ואבחון §574 – בלי שום סימן.
+    // שממתין לה - התיבה בהרשמה ואבחון §574 - בלי שום סימן.
     try {
       const st = await Promise.race([
         cap().nativePromise('PushNotifications', 'checkPermissions', {}),
@@ -347,12 +347,12 @@
 
   // §575 — בתוך מסגרת, בלי גשר מקומי: להשתמש ב-YZNativePush **של הדף העליון** (welcome.html
   // טוען את הקובץ הזה). כך כל קריאה לגשר נעשית בדף שהגשר שייך לו, ולא מתוך המסגרת דרך
-  // parent.Capacitor (§573) – שם התשובה לא חזרה (§574ב: HTML חדש, אף שורת אבחון).
+  // parent.Capacitor (§573) - שם התשובה לא חזרה (§574ב: HTML חדש, אף שורת אבחון).
   let parentNP = null;
   try {
     // §576 — **גם כשיש גשר מקומי.** אבחון מהטלפון (19:30): במסגרת `window.Capacitor` *קיים*
-    // (L1) אבל לא עונה – checkPermissions נגמר ב-timeout. התשובות של הגשר נשלחות לדף העליון
-    // בלבד. לכן במסגרת – תמיד האובייקט של ההורה כשהוא קיים.
+    // (L1) אבל לא עונה - checkPermissions נגמר ב-timeout. התשובות של הגשר נשלחות לדף העליון
+    // בלבד. לכן במסגרת - תמיד האובייקט של ההורה כשהוא קיים.
     if (window.parent && window.parent !== window && window.parent.YZNativePush) parentNP = window.parent.YZNativePush;
   } catch (e) {}
   window.YZNativePush = parentNP || {

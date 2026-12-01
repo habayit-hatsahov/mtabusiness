@@ -1,8 +1,8 @@
 // §550 — נוסחי השיתוף (וואטסאפ / "שיתוף" של המכשיר) נערכים במרכז הניהול ← תבניות ← הודעות שיתוף,
 // ונשמרים ב-settings/siteTexts (shareAppText / shareBizText; קריאה ציבורית, כמו מסכי ההצלחה).
-// window.yzShareText('app') / yzShareText('biz' | 'mybiz', שם העסק) מחזיר את הנוסח השמור, או null –
+// window.yzShareText('app') / yzShareText('biz' | 'mybiz', שם העסק) מחזיר את הנוסח השמור, או null -
 // ואז הדף משתמש בנוסח שכתוב בו (ברירת המחדל). הקישור עצמו לא כאן: הדף מוסיף אותו בסוף, כדי שלא יישבר.
-// ⚠️ סקריפט קלאסי (לא module) – נטען לפני הסקריפטים של הדף ולא נחסם אם Firestore איטי (§322/§431).
+// ⚠️ סקריפט קלאסי (לא module) - נטען לפני הסקריפטים של הדף ולא נחסם אם Firestore איטי (§322/§431).
 (function () {
   var T = {};
   // §551 — 'mybiz' = בעל העסק משתף את העסק שלו ("תעשו לי לייק"); 'biz' = אוהד משתף עסק אחר
@@ -22,5 +22,5 @@
     T.shareAppText = d.shareAppText;
     T.shareBizText = d.shareBizText;
     T.shareMyBizText = d.shareMyBizText;
-  }).catch(function (e) { console.warn('נוסחי השיתוף לא נטענו – משתמשים בברירת המחדל:', e && e.message); });
+  }).catch(function (e) { console.warn('נוסחי השיתוף לא נטענו - משתמשים בברירת המחדל:', e && e.message); });
 })();

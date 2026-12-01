@@ -196,7 +196,7 @@ export async function firestorePatch(env, accessToken, path, fieldsObj) {
   return resp.json();
 }
 
-// §524 — עדכון רק אם המסמך כבר קיים (currentDocument.exists=true). מחזיר false כשאינו קיים –
+// §524 — עדכון רק אם המסמך כבר קיים (currentDocument.exists=true). מחזיר false כשאינו קיים -
 // בלי ליצור מסמך-רפאים. משמש את ה-webhook: שורת נמען של הודעה מתעדכנת רק אם היא באמת קיימת.
 export async function firestorePatchIfExists(env, accessToken, path, fieldsObj) {
   const maskParams = Object.keys(fieldsObj).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');

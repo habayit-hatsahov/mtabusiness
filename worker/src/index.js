@@ -43,7 +43,7 @@ import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, h
 import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
 import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
-import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י – התוצאות בקרוסלה לבעל העסק   // §816 – קוד אישי לקנייה בחנות   // §804 – מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
+import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י - התוצאות בקרוסלה לבעל העסק   // §816 - קוד אישי לקנייה בחנות   // §804 - מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
 const SITE_BASE = 'https://yellowzone.co.il/';
 
@@ -78,7 +78,7 @@ function clientIp(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
-    wrapEnvKv(env); // ר' safekv.js – תקרת הכתיבות של KV לא מפילה בקשות
+    wrapEnvKv(env); // ר' safekv.js - תקרת הכתיבות של KV לא מפילה בקשות
     if (request.method === 'OPTIONS') return handlePreflight(env, request);
 
     const url = new URL(request.url);
@@ -96,7 +96,7 @@ export default {
       // §519 — אירועי מדידה מהדפים הקלים (בלי SDK). מכסה נדיבה: usage-track שולח כמה לכל ביקור.
       if (request.method === 'POST' && url.pathname === '/event') {
         // ⚠️ לא KV: מכסת הכתיבה החינמית של KV היא 1,000 ליום, ואירוע לכל ביקור היה מכלה אותה (ואז כל
-        //    הנתיבים שנשענים על KV נופלים). מונה בזיכרון ה-isolate – מאמץ-סביר; ההגנה האמיתית: App Check.
+        //    הנתיבים שנשענים על KV נופלים). מונה בזיכרון ה-isolate - מאמץ-סביר; ההגנה האמיתית: App Check.
         if (memQuota('event', clientIp(request, env), 300, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleEvent(await request.json(), env), env, request);
       }
@@ -124,7 +124,7 @@ export default {
         if (memQuota('regstatus', clientIp(request, env), 60, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleRegStatus(await request.json(), env), env, request);
       }
-      // §757 – טוקן הפוש של מי שנרשם עכשיו, על הרשומה הממתינה (כדי שהפוש "ההרשמה אושרה" יגיע)
+      // §757 - טוקן הפוש של מי שנרשם עכשיו, על הרשומה הממתינה (כדי שהפוש "ההרשמה אושרה" יגיע)
       if (request.method === 'POST' && url.pathname === '/reg-push') {
         if (memQuota('regpush', clientIp(request, env), 10, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleRegPush(await request.json(), env), env, request);
@@ -134,27 +134,27 @@ export default {
         if (memQuota('bizregstatus', clientIp(request, env), 60, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleBizRegStatus(await request.json(), env), env, request);
       }
-      // §672 – "✅ תיקנתי – שליחה לבדיקה" בדשבורד העסק (עסק ב"צריך לתקן") → 🔁 תוקן + התראה לרמי
+      // §672 - "✅ תיקנתי - שליחה לבדיקה" בדשבורד העסק (עסק ב"צריך לתקן") → 🔁 תוקן + התראה לרמי
       if (request.method === 'POST' && url.pathname === '/biz-fix-done') {
         if (memQuota('bizfixdone', clientIp(request, env), 10, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleBizFixDone(await request.json(), env), env, request);
       }
-      // §696 – "לא מעוניין לתקן" – עסק מאושר שנשאר באתר
+      // §696 - "לא מעוניין לתקן" - עסק מאושר שנשאר באתר
       if (request.method === 'POST' && url.pathname === '/biz-fix-decline') {
         if (memQuota('bizfixdecline', clientIp(request, env), 10, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleBizFixDecline(await request.json(), env), env, request);
       }
-      // §735 – תגובה בכתב של בעל העסק על "צריך לתקן"
+      // §735 - תגובה בכתב של בעל העסק על "צריך לתקן"
       if (request.method === 'POST' && url.pathname === '/biz-fix-reply') {
         if (memQuota('bizfixreply', clientIp(request, env), 10, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleBizFixReply(await request.json(), env), env, request);
       }
-      // §735 – תגובה בכתב של אוהד ב"צריך לתקן" (מסך "האימות לא עבר"), בלי תמונה
+      // §735 - תגובה בכתב של אוהד ב"צריך לתקן" (מסך "האימות לא עבר"), בלי תמונה
       if (request.method === 'POST' && url.pathname === '/reg-reply') {
         if (memQuota('regreply', clientIp(request, env), 10, 60 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleRegReply(await request.json(), env), env, request);
       }
-      // §628 – "האימות לא עבר": תיקון מהמכשיר שנרשם (תמונה + פרופיל), פעם אחת.
+      // §628 - "האימות לא עבר": תיקון מהמכשיר שנרשם (תמונה + פרופיל), פעם אחת.
       if (request.method === 'POST' && url.pathname === '/reg-retry') {
         if (memQuota('regretry', clientIp(request, env), 10, 60 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleRegRetry(await request.json(), env), env, request);
@@ -283,7 +283,7 @@ export default {
         return json({ ok: true, status: await runStoreDownloadsSync(env) }, env, request);
       }
       // §508 — "השבוע אצלך": הנתונים השבועיים של העסק, לבעלים בלבד.
-      // §816 – קוד אישי לקנייה בחנות: האוהד (idToken) / הקישור לעובדים (טוקן). מכסות בזיכרון – ניחוש קוד בן 4 ספרות
+      // §816 - קוד אישי לקנייה בחנות: האוהד (idToken) / הקישור לעובדים (טוקן). מכסות בזיכרון - ניחוש קוד בן 4 ספרות
       //    דרך הקישור חסום ב-60 ניסיונות ל-15 דק' לכתובת (וקוד חי 15 דק' בלבד).
       if (request.method === 'POST' && url.pathname.startsWith('/store-')) {
         const p = url.pathname;
@@ -294,7 +294,7 @@ export default {
           return json(await H[0](await request.json().catch(() => ({})), env), env, request);
         }
       }
-      // §816י – התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק. אימות בעלים כמו /biz-weekly-stats
+      // §816י - התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק. אימות בעלים כמו /biz-weekly-stats
       if (request.method === 'POST' && url.pathname === '/biz-carousel-stats') {
         if (memQuota('carstats', clientIp(request, env), 60, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
         return json(await handleBizCarouselStats(await request.json().catch(() => ({})), env), env, request);
@@ -371,50 +371,50 @@ export default {
     wrapEnvKv(env);
     if (event && event.cron === PURGE_CRON) {
       ctx.waitUntil(runDeletionLogPurge(env));
-      // §582 – כרטיסי-זיהוי של Apple שפגו (3 שעות) ולא נוצלו.
+      // §582 - כרטיסי-זיהוי של Apple שפגו (3 שעות) ולא נוצלו.
       ctx.waitUntil(purgeExpiredAppleTickets(env).then((n) => console.log('appleTickets purged', n)).catch((e) => console.error('appleTickets purge failed', String(e))));
-      // §556 – הורדות לפי מקור מהחנויות, פעם ביום על אותו טריגר. כשל כאן לא נוגע בניקוי.
+      // §556 - הורדות לפי מקור מהחנויות, פעם ביום על אותו טריגר. כשל כאן לא נוגע בניקוי.
       ctx.waitUntil(runStoreDownloadsSync(env).then((r) => console.log('storeDownloads', JSON.stringify(r))).catch((e) => console.error('storeDownloads failed', String(e))));
-      // §587 – סיכום יומי לפאנל הפלטפורמה (platformDaily/{יום}). כשל כאן לא נוגע בשאר.
+      // §587 - סיכום יומי לפאנל הפלטפורמה (platformDaily/{יום}). כשל כאן לא נוגע בשאר.
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPlatformDaily(env, t))
         .then((r) => console.log('platformDaily', JSON.stringify(r))).catch((e) => console.error('platformDaily failed', String(e))));
       return;
     }
     ctx.waitUntil(runEmailSweeps(env));
-    // §672 – בקשות שינוי חדשות מבעלי עסקים → התראה לרמי. כל 5 דקות; כשל כאן לא נוגע בשאר.
+    // §672 - בקשות שינוי חדשות מבעלי עסקים → התראה לרמי. כל 5 דקות; כשל כאן לא נוגע בשאר.
     if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runBizRequestAlerts(env, t))
         .then((r) => { if (r.sent) console.log('bizRequestAlerts', JSON.stringify(r)); })
         .catch((e) => console.error('bizRequestAlerts failed', String(e))));
-      // §816י – פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
+      // §816י - פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
       if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
         ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))
           .then((n) => { if (n) console.log('carouselHistory +', n); })
           .catch((e) => console.error('carousel snapshot failed', String(e))));
       }
-      // §816יז – הפוש לאוהד "כמה יצא?" (runStoreAsks) הוסר: הסכום מגיע מהאינטגרציה, לא מהחנות ולא מהאוהד
+      // §816יז - הפוש לאוהד "כמה יצא?" (runStoreAsks) הוסר: הסכום מגיע מהאינטגרציה, לא מהחנות ולא מהאוהד
     }
     // §517ב — העתק ציבורי של העסקים (bizPublic) + קודים לחברים (bizCodes). כשל כאן לא נוגע במיילים.
-    // §649 – רק המאושרים; פעם בחצי שעה (ובהפעלה בלי זמן מתוזמן) השוואה מלאה מול ההעתקים.
-    // §738 – כל 5 דקות ולא כל דקה: הבדיקה קוראת את כל העסקים המאושרים (146 ב-8.11) גם בלי שום שינוי,
+    // §649 - רק המאושרים; פעם בחצי שעה (ובהפעלה בלי זמן מתוזמן) השוואה מלאה מול ההעתקים.
+    // §738 - כל 5 דקות ולא כל דקה: הבדיקה קוראת את כל העסקים המאושרים (146 ב-8.11) גם בלי שום שינוי,
     //    וזה היה כחצי מקריאות Firestore ביום (~9,300 בשעה גם בלילה). עסק שאושר/נערך מגיע לדף הבית תוך ≤5 דק'.
     const minute = (event && event.scheduledTime) ? new Date(event.scheduledTime).getUTCMinutes() : null;
-    // §762ב – נקודות המפה: עסק חדש / כתובת שהשתנתה → Geocoding → branchGeo. פעם בשעה (דקה 41 – לא על 5/30 של bizPublic).
-    // §775 – רשימת החולצות של ההטבה (KV): רענון אם בת יותר מ-6 שעות. פעם בשעה.
+    // §762ב - נקודות המפה: עסק חדש / כתובת שהשתנתה → Geocoding → branchGeo. פעם בשעה (דקה 41 - לא על 5/30 של bizPublic).
+    // §775 - רשימת החולצות של ההטבה (KV): רענון אם בת יותר מ-6 שעות. פעם בשעה.
     if (minute === 41) ctx.waitUntil(refreshBenefitShops(env).then((r) => { if (Object.values(r).some(v => v !== 'fresh')) console.log('benefitShops', JSON.stringify(r)); }).catch((e) => console.error('benefitShops failed', String(e))));
     if (minute === 41) {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runBizGeo(env, t))
         .then((r) => { if (r.wrote || r.geocoded || r.pending || r.skipped) console.log('bizGeo', JSON.stringify(r)); })
         .catch((e) => console.error('bizGeo failed', String(e))));
     }
-    // §769 – "תקועים": קיבל מפתח כניסה לפני 10 דק'+ ולא הגיע לדף הבית → שורה ב"תקלות כניסה". כל 10 דק' (דקה 3, 13, …).
+    // §769 - "תקועים": קיבל מפתח כניסה לפני 10 דק'+ ולא הגיע לדף הבית → שורה ב"תקלות כניסה". כל 10 דק' (דקה 3, 13, …).
     if (minute !== null && minute % 10 === 3) {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStuckLogins(env, t))
         .then((r) => { if (r.wrote) console.log('stuckLogins', JSON.stringify(r)); })
         .catch((e) => console.error('stuckLogins failed', String(e))));
     }
     if (minute !== null && minute % 5 !== 0) return;
-    // §775 – משימות חד-פעמיות בתאריך (החלפת ההטבה בקרוסלה + ההטבה בכרטיס העסק). כל 5 דק'; קריאה ל-Firestore רק בחלון של המשימה.
+    // §775 - משימות חד-פעמיות בתאריך (החלפת ההטבה בקרוסלה + ההטבה בכרטיס העסק). כל 5 דק'; קריאה ל-Firestore רק בחלון של המשימה.
     ctx.waitUntil(runScheduledJobs(env).then((r) => { if (r.ran.length) console.log('scheduledJobs', JSON.stringify(r)); })
       .catch((e) => console.error('scheduledJobs failed', String(e))));
     const full = minute === null || minute % 30 === 0;
@@ -514,7 +514,7 @@ async function handleGoogleLogin({ idToken }, request, env) {
     uid: member.id,
     claims: { role: 'member', isBusinessOwner: member.fields.isBusinessOwner === true },
   });
-  await noteMemberToken(env, member.id, 'oauth', accessToken);   // §769 – Google / Apple
+  await noteMemberToken(env, member.id, 'oauth', accessToken);   // §769 - Google / Apple
   return { customToken };
 }
 
@@ -542,10 +542,10 @@ const MEMBER_EMAIL_SCAN_LIMIT = 3000;
 
 // ── §586 — נרשם עם המייל הזה, ועדיין לא אושר ─────────────────────────────────────────────
 // נמדד 20.10: אוהד שנרשם וחיכה לאישור לחץ 7 פעמים על Google עם **אותו מייל שעל הרשומה**,
-// וכל פעם קיבל "עדיין לא חיברתם את חשבון ה-Google… עדיין לא נרשמתם? הצטרפו כאן" – כי
+// וכל פעם קיבל "עדיין לא חיברתם את חשבון ה-Google… עדיין לא נרשמתם? הצטרפו כאן" - כי
 // linkableByVerifiedEmail מסנן (בצדק) רשומה שלא אושרה, והתוצאה נראתה כמו "לא רשום".
 // התשובה הנכונה היא אותה 'pending' ש-/google-login מחזיר למי שכבר מקושר.
-// ⚠️ חושף "יש הרשמה ממתינה" רק למי שהוכיח עכשיו שליטה בתיבה (מייל מאומת אצל הספק) –
+// ⚠️ חושף "יש הרשמה ממתינה" רק למי שהוכיח עכשיו שליטה בתיבה (מייל מאומת אצל הספק) -
 // אותה ראיה שעליה נשען כל המסלול. רשומה מאושרת עם אותו מייל = לא כאן (זה מסלול הקישור).
 // §666 — מחזיר גם את הרשומה הממתינה (row), בשביל pendingReply.
 async function unapprovedByVerifiedEmail(env, accessToken, g) {
@@ -590,7 +590,7 @@ async function linkableByVerifiedEmail(env, accessToken, g, subField) {
     // ⚠️ תקרה שנגמרה היא סריקה חלקית, כלומר "לא נמצא" שאינו אמין. לא משנה את ההחלטה
     // (עצירה היא עדיין הצד הבטוח), אבל **חייב להיראות בלוג** — אחרת הוא ייעלם בשקט.
     if (approved.length >= MEMBER_EMAIL_SCAN_LIMIT) {
-      console.warn('linkableByVerifiedEmail: סריקת המיילים הגיעה לתקרה – ייתכן שההתאמה פוספסה');
+      console.warn('linkableByVerifiedEmail: סריקת המיילים הגיעה לתקרה - ייתכן שההתאמה פוספסה');
     }
     rows = approved.filter((m) => String(m.fields.email || '').trim().toLowerCase() === g.email);
   }
@@ -706,12 +706,12 @@ async function membersByAppleSub(env, accessToken, sub) {
 }
 
 // ── §582 — כרטיס-זיהוי של Apple, להרשמה שלוקחת יותר מ-10 דקות ─────────────────────────────
-// 🔴 נמדד (20.10): שני אוהדים לחצו Apple, מילאו את הטופס כשעה, ונרשמו – אבל `/apple-attach`
+// 🔴 נמדד (20.10): שני אוהדים לחצו Apple, מילאו את הטופס כשעה, ונרשמו - אבל `/apple-attach`
 // דחה (הטוקן של אפל פג אחרי 10 דק'), ו-Apple לא חובר. רמי: "תסדר שהרשמה עם Apple תתחבר גם
 // אם לקחה יותר מ-10 דקות". 🔑 כשאנחנו מאמתים את הטוקן של אפל, נשמר `appleTickets/{מזהה אקראי}`
-// עם מה שאפל אישרה (sub, מייל), לשלוש שעות. attach מקבל את הכרטיס במקום טוקן שפג – **ושאר
-// הבדיקות זהות** (המייל על הרשומה חייב להיות המייל שאפל אישרה). האוסף בלי `allow` – לקוח לא
-// קורא ולא כותב. 192 ביט אקראיים – לא ניתן לניחוש. נמחק אחרי שימוש.
+// עם מה שאפל אישרה (sub, מייל), לשלוש שעות. attach מקבל את הכרטיס במקום טוקן שפג - **ושאר
+// הבדיקות זהות** (המייל על הרשומה חייב להיות המייל שאפל אישרה). האוסף בלי `allow` - לקוח לא
+// קורא ולא כותב. 192 ביט אקראיים - לא ניתן לניחוש. נמחק אחרי שימוש.
 const APPLE_TICKET_TTL_MS = 3 * 60 * 60 * 1000;
 async function mintAppleTicket(env, accessToken, a) {
   try {
@@ -764,7 +764,7 @@ async function handleAppleLogin({ idToken }, request, env) {
     if (un) return await pendingReply(env, accessToken, un);
     return { error: 'apple_not_linked', email: a.email,
              isPrivateRelay: a.isPrivateRelay, linkable,
-             ticket: await mintAppleTicket(env, accessToken, a) };   // §582 – להרשמה שתבוא אחרי
+             ticket: await mintAppleTicket(env, accessToken, a) };   // §582 - להרשמה שתבוא אחרי
   }
   if (member.fields.status !== 'approved') {
     return await pendingReply(env, accessToken, { reason: member.fields.status === 'pending' ? 'pending' : 'rejected', row: member });
@@ -774,7 +774,7 @@ async function handleAppleLogin({ idToken }, request, env) {
     uid: member.id,
     claims: { role: 'member', isBusinessOwner: member.fields.isBusinessOwner === true },
   });
-  await noteMemberToken(env, member.id, 'oauth', accessToken);   // §769 – Google / Apple
+  await noteMemberToken(env, member.id, 'oauth', accessToken);   // §769 - Google / Apple
   return { customToken };
 }
 
@@ -846,7 +846,7 @@ async function handleAppleAttach({ idToken, memberId, ticket }, request, env) {
   await firestorePatch(env, accessToken, `members/${memberId}`, {
     appleSub: a.sub, appleEmail: a.email, appleLinkedAt: new Date(),
   });
-  // §582 — כרטיס מנוצל פעם אחת. (גם כשהקישור נעשה בטוקן החי – אין בו עוד צורך.)
+  // §582 — כרטיס מנוצל פעם אחת. (גם כשהקישור נעשה בטוקן החי - אין בו עוד צורך.)
   if (typeof ticket === 'string' && /^[0-9a-f]{48}$/.test(ticket)) {
     await firestoreDeleteDoc(env, accessToken, `appleTickets/${ticket}`).catch(() => {});
   }
@@ -918,7 +918,7 @@ async function handleAppleExchange({ idToken, code, redirectUri, name }, env) {
   const withName = (o) => { const x = tk ? { ...o, ticket: tk } : o; return nm ? { ...x, name: nm } : x; };
   // נבדק **אחרי** האימות, במכוון: "לא הוגדר מפתח" אינו מידע שמגיע למי שלא הוכיח זהות.
   if (!appleKeyConfigured(env)) {
-    console.log('apple-exchange: skipped – apple_key_not_configured');
+    console.log('apple-exchange: skipped - apple_key_not_configured');
     return withName({ skipped: 'apple_key_not_configured' });
   }
   const ru = typeof redirectUri === 'string' && APPLE_REDIRECT_OK.test(redirectUri) ? redirectUri : '';
@@ -926,7 +926,7 @@ async function handleAppleExchange({ idToken, code, redirectUri, name }, env) {
   const x = await exchangeAppleCode(env, a, code, ru);
   if (!x.ok) {
     // ⚠️ בלי sub ובלי מייל בשורה — ר' ההערה על [observability] ב-wrangler.toml.
-    console.log('apple-exchange: failed –', x.reason, x.detail || '', 'aud=' + a.aud);
+    console.log('apple-exchange: failed -', x.reason, x.detail || '', 'aud=' + a.aud);
     return withName({ error: x.reason });
   }
 
@@ -1044,7 +1044,7 @@ async function handleResendCode({ phone }, env) {
 const normName = (s) => (s || '').trim().toLowerCase();
 
 // כל רשומות החבר עם אותו מייל (אותיות קטנות) או אחת מווריאציות הטלפון.
-// משותף ל-/check-member-exists ול-/submit-member (§530) – אותה הגדרה של "אותו אדם" בשניהם.
+// משותף ל-/check-member-exists ול-/submit-member (§530) - אותה הגדרה של "אותו אדם" בשניהם.
 async function findMembersByContact(env, accessToken, phone, email) {
   const matches = [];
   const emailLower = (email || '').trim().toLowerCase();
@@ -1092,7 +1092,7 @@ async function handleCheckMemberExists({ phone, email, firstName, lastName, excl
     hasBirthDate: !!first.fields.birthDate,
     registered: others.some(m => m.fields.status !== 'rejected'),
   };
-  // §665 — איך הוא רשום (קוד/Google/Apple, מייל מוסתר, שם העסק) – רק בהתאמה חזקה (regmethod.js)
+  // §665 — איך הוא רשום (קוד/Google/Apple, מייל מוסתר, שם העסק) - רק בהתאמה חזקה (regmethod.js)
   const strong = others.find((m) => m.fields.status !== 'rejected' && isStrongMatch(m.fields, { phone, email, firstName, lastName }));
   if (strong) {
     let bizName = '';
@@ -1164,7 +1164,7 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
   const accessToken = await getGoogleAccessToken(env);
 
   // §530 — אוהד לא נרשם פעמיים (§510) גם כשעוקפים את הטופס: רשומה פעילה (לא 'rejected') עם אותו
-  // טלפון או מייל → לא נוצרת. הרשומה עצמה (אותו memberId, כשהכתיבה מהדפדפן כבר נקלטה) לא נספרת –
+  // טלפון או מייל → לא נוצרת. הרשומה עצמה (אותו memberId, כשהכתיבה מהדפדפן כבר נקלטה) לא נספרת -
   // אחרת הגיבוי היה חוסם את ההרשמה של עצמו. מי שנדחה רשאי לנסות שוב, כמו בטופס.
   const others = (await findMembersByContact(env, accessToken, out.phone, out.email)).filter((m) => m.id !== memberId);
   if (others.some((m) => m.fields.status !== 'rejected')) {
@@ -1458,7 +1458,7 @@ async function handleDeleteAccount({ idToken, reason }, request, env) {
   let appleRevoke = 'not_apple';
   if (d.appleSub) {
     appleRevoke = await revokeAppleForSub(env, accessToken, d.appleSub);
-    console.log('delete-account: apple revoke –', appleRevoke);
+    console.log('delete-account: apple revoke -', appleRevoke);
   }
 
   // ── חשבון ה-Auth עצמו ───────────────────────────────────────────────────────────────
@@ -1545,7 +1545,7 @@ async function handleAdminAppleRevoke({ idToken, logId }, env) {
   } else {
     result = await revokeAppleForSub(env, accessToken, sub);
   }
-  console.log('admin-apple-revoke:', logId, '–', result);
+  console.log('admin-apple-revoke:', logId, '-', result);
 
   try { await firestorePatch(env, accessToken, `deletionLog/${logId}`, { adminAppleRevoke: result }); }
   catch (err) { console.error('deletion-log adminAppleRevoke update failed:', err); }
@@ -1683,7 +1683,7 @@ async function handleBizWeeklyStats({ accessToken: bizToken, idToken, bizId: req
     if (e.fields.memberId && skip.has(e.fields.memberId)) { skipped++; continue; }
     W(weekStartOf(ilDay(new Date(e.fields.createdAt))))[k]++;
   }
-  // ⚠️ מזהה המסמך היומי הוא תאריך UTC (home.html: toISOString) — הפרש של 2–3 שעות בחצות; זניח לשבוע.
+  // ⚠️ מזהה המסמך היומי הוא תאריך UTC (home.html: toISOString) — הפרש של 2-3 שעות בחצות; זניח לשבוע.
   for (const d of days) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.id)) continue;
     W(weekStartOf(d.id)).imp += Number(d.fields.imp) || 0;
@@ -1813,22 +1813,22 @@ async function handleSendBroadcastEmail({ idToken, subject, body, audienceType, 
 
 // ══ §522 — "שליחה עכשיו" החדשה: הודעה אחת, כמה ערוצים, בבקשה אחת (§504) ══════════════════════
 // החליף את /send-area-update + /send-native-push (הוסרו ב-§529) ואת /send-broadcast-email ב"שליחה עכשיו"
-// (הישנים נשארים – התבניות והשיחות עדיין משתמשות בחלק מהם).
+// (הישנים נשארים - התבניות והשיחות עדיין משתמשות בחלק מהם).
 //
 // 🔑 **מרכז הניהול שולח בחבילות קטנות (MSG_CHUNK) ולא את כל הקהל בבקשה אחת.** לכל נמען עד ~5
 // קריאות-משנה (המסמך, בעלים, קוד/טוקן, Brevo, FCM), וחבילה של 8 נשארת מתחת ל-50 גם בתוכנית
 // החינמית. הדף מציג התקדמות, וכשל בחבילה אחת לא מפיל את האחרות.
-// 🔑 **הוורקר שולח ומחזיר תוצאה לכל נמען – ולא רושם.** הרישום (שורת הנמען, היומן בכרטיס, חותמת
-// המייל של §415) נכתב מהדפדפן ב-writeBatch, כמו השידור הישן – אותו נימוק של תקרת הקריאות.
+// 🔑 **הוורקר שולח ומחזיר תוצאה לכל נמען - ולא רושם.** הרישום (שורת הנמען, היומן בכרטיס, חותמת
+// המייל של §415) נכתב מהדפדפן ב-writeBatch, כמו השידור הישן - אותו נימוק של תקרת הקריאות.
 //
 // recipients: [{ t: 'm' | 'b', id }] — 'b' = עסק; ההודעה באפליקציה/בפוש הולכת לבעלים (ownerMemberId),
-//   המייל – ל-ownerEmail של העסק (כמו השידור הישן). מרכז הניהול כבר איחד בעלים כפולים.
+//   המייל - ל-ownerEmail של העסק (כמו השידור הישן). מרכז הניהול כבר איחד בעלים כפולים.
 // block: members (לכל האוהדים) · personal (אוהדים נבחרים) · allBiz · myBiz (עם bizId/bizName).
-// פוש **רק יחד עם app** (§504ו) – הוא ה"צלצול" של הפריט, ו-data.link פותח **את הפריט עצמו** ב"הודעות" (§523).
+// פוש **רק יחד עם app** (§504ו) - הוא ה"צלצול" של הפריט, ו-data.link פותח **את הפריט עצמו** ב"הודעות" (§523).
 // mail.scope: 'all' | 'missing' — 'missing' = רק מי שלא קיבל באפליקציה (§504ז).
 const MSG_CHUNK = 8;
 const MSG_BLOCKS = ['members', 'personal', 'allBiz', 'myBiz'];
-// §710 — {service} במייל לעסק: מה מופיע ללקוחות ב"איך מקבלים את השירות" – אותן תוויות כמו
+// §710 — {service} במייל לעסק: מה מופיע ללקוחות ב"איך מקבלים את השירות" - אותן תוויות כמו
 // SERVICE_MODE_LABELS (admin-dashboard.html) ו-SVC_LABEL (business-dashboard.html). שורה לכל דרך.
 const SVC_LABEL = { toClient: '🚗 עד אליך', atMine: '📍 מגיעים אליו', remote: '💻 מרחוק' };
 function serviceLine(bf) {
@@ -1857,7 +1857,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
 
   const accessToken = await getGoogleAccessToken(env);
   const sentAt = new Date();
-  // 1) המסמכים – אוהד: הרשומה; עסק: העסק + רשומת הבעלים (שם הטוקנים והתיבה)
+  // 1) המסמכים - אוהד: הרשומה; עסק: העסק + רשומת הבעלים (שם הטוקנים והתיבה)
   const rows = await Promise.all(recipients.filter((r) => r && (r.t === 'm' || r.t === 'b') && typeof r.id === 'string' && r.id)
     .map(async (r) => {
       if (r.t === 'm') {
@@ -1873,10 +1873,10 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
   const out = rows.map(({ r, member, biz }) => {
     const mf = (member && member.fields) || {}, bf = (biz && biz.fields) || {};
     const gone = r.t === 'm' ? !member : !biz;
-    // באפליקציה: רק לרשומת חבר מאושרת (כמו "עדכון לאזור"); עסק – גם העסק מאושר.
-    // §698 – רמי: "שעסק ממתין יקבל את ההודעה גם בתיבה באפליקציה". הודעה אישית מכרטיס העסק (personalBiz – רק
+    // באפליקציה: רק לרשומת חבר מאושרת (כמו "עדכון לאזור"); עסק - גם העסק מאושר.
+    // §698 - רמי: "שעסק ממתין יקבל את ההודעה גם בתיבה באפליקציה". הודעה אישית מכרטיס העסק (personalBiz - רק
     // מ-bnSend במרכז הניהול; הנתיב למנהל בלבד) מגיעה גם לעסק ממתין, כשהבעלים כבר מאושר כחבר ויכול להיכנס.
-    // שידורים לקבוצות – כמו קודם, רק לעסקים מאושרים. עסק שנדחה – לא.
+    // שידורים לקבוצות - כמו קודם, רק לעסקים מאושרים. עסק שנדחה - לא.
     const appOk = !gone && !!member && mf.status === 'approved' && (r.t === 'm' || bf.status === 'approved' || (personalBiz === true && bf.status === 'pending'));
     return {
       id: r.id, t: r.t, memberId: member ? member.id : null, gone,
@@ -1887,7 +1887,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     };
   });
 
-  // 2) באפליקציה – פריט אחד לכל נמען, באותו מזהה של ההודעה (הפוש מפנה אליו)
+  // 2) באפליקציה - פריט אחד לכל נמען, באותו מזהה של ההודעה (הפוש מפנה אליו)
   if (A) {
     const docs = out.filter((o) => o.app === 'pending').map((o) => ({
       path: `members/${o.memberId}/inbox/${messageId}`,
@@ -1906,7 +1906,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     out.forEach((o) => { if (o.app === 'pending') o.app = ok ? 'written' : 'failed'; });
   }
 
-  // 3) פוש – רק למי שהפריט נכתב אצלו
+  // 3) פוש - רק למי שהפריט נכתב אצלו
   if (P) {
     for (const o of out) {
       if (o.app !== 'written') continue;
@@ -1922,7 +1922,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     }
   }
 
-  // 4) מייל – כמו השידור הישן (אותם משתנים, תג broadcast), עם הגבלת "רק מי שלא קיבל באפליקציה"
+  // 4) מייל - כמו השידור הישן (אותם משתנים, תג broadcast), עם הגבלת "רק מי שלא קיבל באפליקציה"
   if (M) {
     for (const o of out) {
       if (o.gone) continue;
@@ -1984,14 +1984,14 @@ function memberLoginFor(fields) {
 // ══ §526 — התבניות הקבועות באותה זרימה (§504ג, שלב 5) ══════════════════════════════════════════
 // לכל תבנית אוטומטית, מעבר למייל: "התראה באפליקציה" ופוש (settings/messageTemplates:
 // <id>App = { on, title, text, link } · <id>Push = { on, title, body }), ושורה לכל שליחה ב-
-// messages/tpl_<id>/recipients/<rowId> – ממנה מרכז הניהול מציג "ב-30 הימים האחרונים".
+// messages/tpl_<id>/recipients/<rowId> - ממנה מרכז הניהול מציג "ב-30 הימים האחרונים".
 // 🔑 **רץ אחרי שהמייל יצא, ולא זורק אף פעם.** המייל הוא העיקר (בו הקוד/הקישור); כשל באפליקציה,
 //   בפוש או בשורה לא יסמן אותו 'failed' ולא יחזיר אותו לתור (= מייל כפול).
 // 🔑 **מזהה השורה = מזהה מי שהמייל נשלח לכתובת שלו** (חבר ב-login/resend/combined, עסק ב-biz):
 //   ה-webhook מתאים לפי כתובת ומעדכן רק שורה קיימת (תג msg_tpl_<id>, ר' brevo-webhook.js §524).
-//   שליחה חוזרת לאותו אדם דורסת את השורה – "מה קרה בפעם האחרונה" – ומאפסת את נתוני המסירה הישנים.
-// מי יכול לקבל מה: שכחתי-קוד = לא מחובר → רק מייל. §526ב – פוש פתוח גם ב-login (רמי, 14.10): אוהד חדש לרוב
-// עוד בלי טוקן (push=noToken), אבל שליחה חוזרת למי שכבר באפליקציה כן מגיעה – ושתי התבניות מתנהגות אותו דבר.
+//   שליחה חוזרת לאותו אדם דורסת את השורה - "מה קרה בפעם האחרונה" - ומאפסת את נתוני המסירה הישנים.
+// מי יכול לקבל מה: שכחתי-קוד = לא מחובר → רק מייל. §526ב - פוש פתוח גם ב-login (רמי, 14.10): אוהד חדש לרוב
+// עוד בלי טוקן (push=noToken), אבל שליחה חוזרת למי שכבר באפליקציה כן מגיעה - ושתי התבניות מתנהגות אותו דבר.
 const TPL_APP_OK = { login: true, resend: false, biz: true, combined: true };
 const TPL_PUSH_OK = { login: true, resend: false, biz: true, combined: true };
 export function tplExtras(templates, id) {
@@ -2014,11 +2014,11 @@ export async function tplDeliver(env, accessToken, templates, { id, rowId, t, me
   try {
     const { A, P } = mail === 'sent' ? tplExtras(templates, id) : { A: null, P: null };
     const mf = (member && member.fields) || {};
-    // §757 – {name}/{business} מוחלפים גם בפוש (עד כאן רק בפריט באפליקציה – פוש עם {name} היה יוצא כמו שהוא)
+    // §757 - {name}/{business} מוחלפים גם בפוש (עד כאן רק בפריט באפליקציה - פוש עם {name} היה יוצא כמו שהוא)
     const v = { name: mf.firstName || '', business: biz ? (biz.fields.name || '') : '' };
     if (A) {
       row.app = 'none';
-      // רק לרשומת חבר מאושרת (ובעסק – גם העסק מאושר), כמו handleSendMessage
+      // רק לרשומת חבר מאושרת (ובעסק - גם העסק מאושר), כמו handleSendMessage
       if (member && mf.status === 'approved' && (!biz || biz.fields.status === 'approved')) {
         try {
           await firestorePatch(env, accessToken, `members/${member.id}/inbox/${msgId}`, {
@@ -2066,13 +2066,13 @@ async function runEmailSweeps(env) {
   for (const m of pendingMembers) {
     if (processed >= MAX_SWEEP_RECIPIENTS) break;
     // §517 — רק חבר מאושר שיש לו קוד. בלי זה כל אחד יכול היה ליצור רשומה עם
-    // loginCodeEmailStatus:'pending' ומייל של מישהו אחר – והסריקה שולחת (ממסר ספאם בשם האתר,
+    // loginCodeEmailStatus:'pending' ומייל של מישהו אחר - והסריקה שולחת (ממסר ספאם בשם האתר,
     // ומרעיב את המיילים האמיתיים: 10 לדקה). הרשומה מסומנת ולא נשארת בתור לנצח.
     if (m.fields.status !== 'approved') {
       await firestorePatch(env, accessToken, `members/${m.id}`, { loginCodeEmailStatus: 'skipped', loginCodeEmailError: 'not_approved' });
       continue;
     }
-    // מאושר בלי קוד (עדיין) – לא שולחים מייל עם קוד ריק; נשאר בתור לסבב הבא (באישור הקוד נשמר לפני הדגל).
+    // מאושר בלי קוד (עדיין) - לא שולחים מייל עם קוד ריק; נשאר בתור לסבב הבא (באישור הקוד נשמר לפני הדגל).
     if (!(await loginCodeFor(env, accessToken, m.id))) continue;
     processed++;
     let att = null;   // §526 — מה ניסינו לשלוח, לשורת הסטטיסטיקה גם כשנכשל
@@ -2147,7 +2147,7 @@ async function runEmailSweeps(env) {
     if (handledBusinessIds.has(b.id)) continue;
     if (processed >= MAX_SWEEP_RECIPIENTS) break;
     // §517 — רק עסק שאושר בפועל. עד כאן עסק pending (שכל אחד יוצר, עם כל ownerEmail) קיבל
-    // "ברוכים הבאים" עם קישור לדשבורד – לכתובת שהיוצר בחר.
+    // "ברוכים הבאים" עם קישור לדשבורד - לכתובת שהיוצר בחר.
     if (b.fields.status !== 'approved' || !b.fields.approvedAt) {
       await firestorePatch(env, accessToken, `businesses/${b.id}`, { ownerEmailStatus: 'skipped', ownerEmailError: 'not_approved' });
       continue;
@@ -2247,7 +2247,7 @@ async function runEmailSweeps(env) {
 
   // ── §628 — מיילי דחייה ("האימות לא עבר" / "לא אושרה"). תקציב נפרד, אחרי מיילי האישור. ──
   // 🔑 רק רשומה שבאמת נדחתה: rejectEmailStatus:'pending' על רשומה אחרת מסומן ולא נשלח
-  // (אותו עיקרון של §517 – דגל-מייל לבדו לא הופך את הסריקה לממסר).
+  // (אותו עיקרון של §517 - דגל-מייל לבדו לא הופך את הסריקה לממסר).
   try {
     const pendingRejects = await firestoreRunQuery(env, accessToken, 'members', 'rejectEmailStatus', 'pending');
     let sentRejects = 0;

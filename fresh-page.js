@@ -6,7 +6,7 @@
 // איך: רק כשהדף **לא** הגיע מהרשת (אין SW שמטפל, ו-transferSize אינו >0) — שאלת HEAD קטנה עם
 // no-cache. אם Last-Modified בשרת חדש מזה של הדף שמוצג (document.lastModified) → GET עם
 // cache:'reload' לדף הזה ולדפים הראשיים, שמחליף את העותקים במטמון. **הדף הנוכחי לא נטען מחדש** —
-// הגרסה החדשה מופיעה במעבר הדף הבא (בפתיחת האפליקציה יש ממילא 2–3: index → welcome → home).
+// הגרסה החדשה מופיעה במעבר הדף הבא (בפתיחת האפליקציה יש ממילא 2-3: index → welcome → home).
 //
 // ══ §532 — 🔴 למה בלי location.reload() ════════════════════════════════════════════════════════
 // עד §532 כאן היה reload. בבדיקה החיה הראשונה באייפון (14.10) הוא הוביל ל"אין חיבור לאינטרנט":
@@ -27,7 +27,7 @@
     if (!mine) return;
     var url = location.href.split('#')[0];
     var KEY = 'yz_fresh_refresh';
-    // הדפים שעוברים דרכם בפתיחת האפליקציה ובשימוש הרגיל. הדף הנוכחי – גם אם אינו ברשימה.
+    // הדפים שעוברים דרכם בפתיחת האפליקציה ובשימוש הרגיל. הדף הנוכחי - גם אם אינו ברשימה.
     var PAGES = ['/', '/index.html', '/welcome.html', '/home.html', '/profile.html'];
     fetch(url, { method: 'HEAD', cache: 'no-cache', credentials: 'same-origin' }).then(function (r) {
       var lm = Date.parse(r.headers.get('Last-Modified') || '');

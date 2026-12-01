@@ -262,14 +262,14 @@
         } catch (e) {}
         // §650 — 🔴 **בטופס ההרשמה אין window.logEvent** (המדידה שם מקומית), ולכן כל כשל נייטיב
         // בהרשמה לא נרשם בכלל: 284 gsShown מול 34 gsUsed ביממה, ואפס שורות על מה קרה ליתר.
-        // הדף מעביר onFail ורושם בערוץ שלו – אותו דפוס כמו asNativeFail בטופס אפל.
+        // הדף מעביר onFail ורושם בערוץ שלו - אותו דפוס כמו asNativeFail בטופס אפל.
         if (typeof opts.onFail === 'function') {
           try { opts.onFail(tail, r); } catch (e) { console.error('native-google: onFail נכשל', e); }
         }
         if (r.reason === 'canceled') return;
         // ⚠️ תמיד לקונסול — כישלון שקט הוא מה שהסתיר את §357. `config` כאן כמעט תמיד
         // פירושו Android client חסר / SHA-1 שגוי ב-Cloud Console, לא באג בקוד.
-        console.warn('native-google: הכניסה נכשלה –', r.reason, r.detail || '');
+        console.warn('native-google: הכניסה נכשלה -', r.reason, r.detail || '');
         msg.textContent = MSGS[r.reason] || MSG_GENERIC;
         msg.classList.add('show');
       });

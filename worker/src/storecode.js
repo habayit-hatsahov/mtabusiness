@@ -1,14 +1,14 @@
-// ══ §816 — קוד אישי לקנייה בחנות (הטבה בלעדית בקרוסלה, מקור: לרט LS2, 2.12–15.12) ══════════════════
+// ══ §816 — קוד אישי לקנייה בחנות (הטבה בלעדית בקרוסלה, מקור: לרט LS2, 2.12-15.12) ══════════════════
 // רמי (29.11): "כל אחד שנמצא בחנות יצטרך להקריא קוד אותו החנות תצטרך להזין בלינק ייעודי… זה יאמת להם
 // שאוהד זכאי לקבל את ההטבה. ואחרי זה יצטרכו רק להזין סכום. גם האוהד יקבל אחרי זה להזין סכום על העסקה."
 //
-// • האוהד (חבר מאושר, idToken) מבקש קוד: 4 ספרות, 15 דקות, לקנייה אחת – storeCodes/{bizId}_{code}.
+// • האוהד (חבר מאושר, idToken) מבקש קוד: 4 ספרות, 15 דקות, לקנייה אחת - storeCodes/{bizId}_{code}.
 //   רק כשההטבה בקרוסלה באוויר ושל העסק הזה, ויש לה ben.store.
-// • העובד פותח store-redeem.html?t=<טוקן> (storeLinks/{t} – סוד, לא בריפו; קישור אחד לכל הסניפים).
+// • העובד פותח store-redeem.html?t=<טוקן> (storeLinks/{t} - סוד, לא בריפו; קישור אחד לכל הסניפים).
 //   מזין קוד → "זכאי" + שם פרטי ומשפחה → נוצרת storeRedemptions/{id} מיד (האימות עצמו הוא הנתון) →
-//   סניף (בכל עסקה מחדש – לא נשמר). §816יז (רמי, 30.11): "לא צריך בלינק לעובדים את הסכום, גם לא מהלקוח,
-//   אנחנו מושכים את זה באינטגרציה" – אין סכום, אין "כמה יצא?" לאוהד ואין פוש.
-// • שלושת האוספים – רק לשרת (ולמנהל לקריאה, firestore.rules). אין טלפון/מייל של האוהד לחנות.
+//   סניף (בכל עסקה מחדש - לא נשמר). §816יז (רמי, 30.11): "לא צריך בלינק לעובדים את הסכום, גם לא מהלקוח,
+//   אנחנו מושכים את זה באינטגרציה" - אין סכום, אין "כמה יצא?" לאוהד ואין פוש.
+// • שלושת האוספים - רק לשרת (ולמנהל לקריאה, firestore.rules). אין טלפון/מייל של האוהד לחנות.
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreRunQuery, firestoreListDocs } from './firestore.js';
 
@@ -60,7 +60,7 @@ export async function handleStoreCode(body, env, d = D) {
     const code = String(d.rand());
     const id = `${bizId}_${code}`;
     if (await d.createWithId(env, t, 'storeCodes', id, { code, ...doc })) return { ok: true, code, exp: now + CODE_TTL_MS };
-    // תפוס – אפשר למחזר רק קוד שפג ולא נמצא באמצע מימוש
+    // תפוס - אפשר למחזר רק קוד שפג ולא נמצא באמצע מימוש
     const ex = await d.get(env, t, `storeCodes/${id}`);
     if (ex && !ex.fields.usedAt && ms(ex.fields.exp) < now) { await d.patch(env, t, `storeCodes/${id}`, { code, ...doc }); return { ok: true, code, exp: now + CODE_TTL_MS }; }
     if (ex && ex.fields.usedAt && ms(ex.fields.exp) < now - 24 * 3600 * 1000) { await d.patch(env, t, `storeCodes/${id}`, { code, ...doc }); return { ok: true, code, exp: now + CODE_TTL_MS }; }
@@ -133,7 +133,7 @@ export async function handleStoreVerify(body, env, d = D) {
   return { ok: true, rid, name: c.fields.name || '', branches: link.branches || [] };
 }
 
-// העובד בוחר סניף (בכל עסקה מחדש) – זה הכול; הסכום מגיע מהאינטגרציה (§816יז)
+// העובד בוחר סניף (בכל עסקה מחדש) - זה הכול; הסכום מגיע מהאינטגרציה (§816יז)
 export async function handleStoreBranch(body, env, d = D) {
   const { rid, branch } = body || {};
   if (!rid || typeof rid !== 'string') return { error: 'invalid_request' };
@@ -148,7 +148,7 @@ export async function handleStoreBranch(body, env, d = D) {
 }
 
 // ── מרכז הניהול (מנהל בלבד, idToken): הקישורים לעובדים + כל המימושים בחנות של עסק ─────────────────
-// דרך הוורקר ולא דרך חוקי Firestore – שלושת האוספים נשארים סגורים לכל לקוח (אין להם חוקים = אין גישה).
+// דרך הוורקר ולא דרך חוקי Firestore - שלושת האוספים נשארים סגורים לכל לקוח (אין להם חוקים = אין גישה).
 export async function handleStoreAdmin(body, env, d = D) {
   const { idToken, bizId } = body || {};
   try { await (d.admin || verifyAdminIdToken)(env, idToken); } catch (e) { return { error: 'not_admin' }; }
