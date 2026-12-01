@@ -436,7 +436,8 @@
         (b.img ? '<img class="wk-ben-img" src="' + esc(b.img) + '" alt="">' : '') +
         '<div class="wk-ben-top"><span class="wk-badge">' + esc(b.badge) + '</span>' + (b.titleBottom ? '' : '<div class="t">' + esc(b.slideTitle) + '</div>') +
         // §775 (רמי, 12.11) "בוא נפרגן להם" - הלוגו של העסק בתיבה בחוץ
-        blogo(b, Number(b.brandLogoH) || 28, '') +   // §776 brandLogoH - גובה הלוגו בתיבה בחוץ (רמי, 16.11: "להגדיל את הלוגו")
+        // §830 (רמי, 2.12) slideBrandLogo - לוגו אחר לתיבה בחוץ (לרט: רק LS2, גדול)
+        blogo(b.slideBrandLogo ? Object.assign({}, b, { brandLogo: b.slideBrandLogo, brandLogoCrop: null }) : b, Number(b.slideBrandLogoH || b.brandLogoH) || 28, '') +   // §776 brandLogoH - גובה הלוגו בתיבה בחוץ (רמי, 16.11: "להגדיל את הלוגו")
         // §776 (רמי, 16.11: "מתחת ללוגו… סטייל רחוב בהשראת אגדות… שיבינו מה זה") - brandLine
         (b.brandLine ? '<div class="wk-brand-line">' + esc(b.brandLine) + '</div>' : '') +
         (b.slideHint || b.hint ? '<div class="wk-hint">' + esc(String(b.slideHint || b.hint).split('{n}').join(b.biz.length)) + '</div>' : '') + '</div>' +
@@ -573,7 +574,7 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt=""' + (b.heroWideRatio ? ' style="aspect-ratio:' + esc(b.heroWideRatio) + '"' : '') + '>' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + '</div>' +
+        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + '</div>' +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
@@ -591,8 +592,10 @@
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
       // §776 (רמי, 16.11) הקופון מתחת ל-50 ₪, מתחתיו הכניסה לאתר, ואז המבצעים באתר
-      '<div class="wk-sec wk-cp"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' + (b.whereSub ? '<div class="wk-where-sub">' + esc(b.whereSub) + '</div>' : '') +
-        '<div class="wk-cp-box" id="wkCouponBox">' + couponBoxInner(b, ctx) + '</div>' + row + igRow + '</div>' +
+      // §830 (רמי, 2.12: "עמוס ולא מבינים את ההפרדה בין האתר לחנות") whereHead - כותרת אחת "איפה מממשים?", מתחתיה "באתר" ו"בחנויות" עם קו מפריד
+      (b.whereHead ? '<div class="wk-where-head">' + esc(b.whereHead) + '</div>' : '') +
+      '<div class="wk-sec wk-cp' + (b.whereHead ? ' wk-where-part' : '') + '"><h3>' + esc(b.whereTitle || 'איפה מממשים') + '</h3>' + (b.whereSub && !b.whereHead ? '<div class="wk-where-sub">' + esc(b.whereSub) + '</div>' : '') +
+        '<div class="wk-cp-box" id="wkCouponBox">' + couponBoxInner(b, ctx) + '</div>' + row + (b.whereSub && b.whereHead ? '<p class="wk-where-note">' + esc(b.whereSub) + '</p>' : '') + igRow + '</div>' +
       (b.store ? storeSecHtml(b, ctx) : '') +   // §816
       (b.promo ? '<div class="wk-rot wk-promo"><b>' + esc(b.promo.title || '') + '</b>' + paraHtml(b.promo.text || '') +
         // §775 "כמה שווה לקנות": כמות · מחיר באתר · מה משלמים · לחולצה
@@ -616,7 +619,7 @@
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(br.a) + '</div><div class="wk-row-sub">' + esc(br.c) + ' · ניווט ב-Waze</div>' +
         (s.hours ? '<div class="wk-row-sub wk-st-hrs">' + esc(br.hours || s.hours) + '</div>' : '') + '</div>' + GO + '</a>';   // §828 (רמי, 1.12) השעות בתוך כרטיס הסניף, לא שורה בחוץ
     }).join('');
-    return '<div class="wk-sec wk-cp"><h3>' + esc(s.title || 'איפה מממשים · בחנות') + '</h3>' +
+    return '<div class="wk-sec wk-cp' + (b.whereHead ? ' wk-where-part wk-st-sec' : '') + '"><h3>' + esc(s.title || 'איפה מממשים · בחנות') + '</h3>' +
       '<div class="wk-cp-box" id="wkStoreBox">' + storeBoxInner(b, ctx) + '</div>' +
       // §828 (רמי, 1.12) "מעל החנויות תן כותרת שזה החנויות"
       (rows ? '<div class="wk-st-brh">' + esc(s.branchesTitle || ('החנויות של ' + (s.name || 'העסק'))) + '</div>' : '') + rows + '</div>';
@@ -630,7 +633,7 @@
   function stSet(b, o) { try { o.start = b.start; localStorage.setItem(stKey(b), JSON.stringify(o)); } catch (e) {} }
   function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function storeBtn(s, ctx, label) {
-    return '<button type="button" class="wk-cp-btn"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.storeCode(1)"') + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'רגע…' : esc(label || s.btn || 'לקוד לקנייה בחנות')) + '</button>';
+    return '<button type="button" class="wk-cp-btn' + (s.btnYellow ? ' wk-st-btn' : '') + '"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.storeCode(1)"') + (store.busy ? ' disabled' : '') + '>' + (store.busy ? 'רגע…' : esc(label || s.btn || 'לקוד לקנייה בחנות')) + '</button>';
   }
   function storeBoxInner(b, ctx) {
     var s = b.store;
@@ -1302,6 +1305,12 @@
     '.wk-shop-ft{margin:8px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
     '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
+    '.wk-where-head + .wk-where-part{margin-top:-14px}',
+    '.wk-where-head{margin:4px 2px 2px;font-size:20px;font-weight:900;color:#0A2A66}',
+    '.wk-where-part > h3{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;background:#EEF3FB;color:#0A2A66;font-size:14px;letter-spacing:0}',
+    '.wk-sec .wk-where-note{margin:8px 2px 0;font-size:13px;font-weight:600;color:#3A4C7A}',
+    '.wk-st-sec{margin-top:0;padding-top:16px;border-top:2px dashed #C9D3E6}',
+    '.wk-cp-btn.wk-st-btn{background:#FFD400;color:#0A2A66;box-shadow:inset 0 0 0 2px #0A2A66}',
     '.wk-st-hrs{margin-top:2px;font-weight:600;color:#3A4C7A}',
     '.wk-st-brh{margin:16px 2px 8px;font-size:15px;font-weight:800;color:#0A2A66}',
     '.wk-shop > h3{font-size:18px;letter-spacing:0;color:#0A2A66;margin-bottom:10px}',

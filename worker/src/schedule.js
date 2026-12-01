@@ -107,9 +107,12 @@ export const LARET_BEN = {
   "brandLogo": "images/weekly/laret-ls2-logo.png?v=2",
   "brandLogoClear": true,
   "brandLogoH": 56,
+  "slideBrandLogo": "images/weekly/ls2-logo.png?v=1",
+  "slideBrandLogoH": 40,
+  "wideLogoH": 46,
   "slideHint": "ציוד ואביזרים לאופנועים",
   "titleBottom": true,
-  "slidePrice": "במקום 30% קבוע",
+  "slidePrice": "מתמגנים לקראת החורף",
   "sizeExtra": "",
   "more": "לפרטים",
   "prices": [],
@@ -162,7 +165,8 @@ export const LARET_BEN = {
     "pct": 40
   },
   "cycNote": "ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.",
-  "whereTitle": "איפה מממשים · באתר",
+  "whereHead": "איפה מממשים?",
+  "whereTitle": "באתר",
   "whereSub": "משלוחים לכל הארץ · או איסוף עצמי מהחנות",
   "biz": [
     {
@@ -181,7 +185,8 @@ export const LARET_BEN = {
   },
   "store": {
     "name": "לרט",
-    "title": "איפה מממשים · בחנות",
+    "title": "בחנויות",
+    "btnYellow": true,
     "btn": "לקוד לקנייה בחנות",
     "hours": "א-ה 09:00-18:00 · ו 09:00-14:00 · שבת סגור",
     "branches": [
@@ -230,7 +235,7 @@ export const HEN_FAN = {
   "text": "חן גרסי, בן 33, אוהד מכבי מגיל קטן שמגיע לכל משחק בית וחוץ, מחזיק עם השותף שלו את היידה פיטנס קלאב - סטודיו כושר, אימוני כוח ופילאטיס בראשון לציון, שמציע מגוון הטבות לאוהדי מכבי.",
   "chips": "סטודיו כושר ופילאטיס, ראשון לציון, א-ה 08:00 עד 21:00 · ו 07:00 עד 14:00",
   "hasStory": true,
-  "quote": "מה מכבי בשבילי? הכול. מקום ראשון. ואם אתה לא חלק מזה, אתה לעולם לא תבין.",
+  "quote": "מה מכבי בשבילי? הכול. מקום ראשון.\nואם אתה לא חלק מזה, אתה לעולם לא תבין.",
   "sections": [
     {
       "hl": true,
