@@ -114,7 +114,11 @@ export async function buildWixShop(shop, opt) {
   const newest = all.filter(x => x.img).sort((a, b) => String(b.mod).localeCompare(String(a.mod)));
   const plan = [];
   if (!auto) {
-    for (const c of shop.shopCats.map(x => cats.find(k => k.id === x.id)).filter(Boolean).slice(0, TABS_MAX)) plan.push({ k: 'c' + c.id, t: c.t, list: c.members, url: c.url, count: c.count, sale: SALE_RX.test(c.t) });
+    for (const x of shop.shopCats) {
+      if (plan.length >= TABS_MAX) break;
+      if (x.id === 0) { plan.push({ k: 'top', t: 'חדשים באתר', list: newest, url: base, count: all.length }); continue; }   // §826
+      const c = cats.find(k => k.id === x.id); if (c) plan.push({ k: 'c' + c.id, t: c.t, list: c.members, url: c.url, count: c.count, sale: SALE_RX.test(c.t) });
+    }
   } else {
     plan.push({ k: 'top', t: 'חדשים באתר', list: newest, url: base, count: all.length });
     const sale = cats.filter(c => c.count >= 3 && SALE_RX.test(c.t)).sort((a, b) => b.count - a.count)[0];

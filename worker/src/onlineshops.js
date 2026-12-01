@@ -278,9 +278,10 @@ export async function buildBizShop(shop) {
   if (isWix(shop)) return buildWixShop(shop, { SHOP_MAX, TABS_MAX, SALE_RX, tabPinsOf });   // §811
   const base = shop.base;
   const auto = !(shop.shopMode === 'manual' && (shop.shopCats || []).length);
+  const wantTop = auto || shop.shopCats.some(x => x.id === TOP_ID);   // §826
   const [catsR, topR] = await Promise.all([
     sapi(base, 'products/categories?per_page=100'),
-    auto ? sapi(base, 'products?per_page=100&orderby=popularity&order=desc') : null,
+    wantTop ? sapi(base, 'products?per_page=100&orderby=popularity&order=desc') : null,
   ]);
   const cats = catsR || [];
   const total = shop.products || 0;
@@ -289,7 +290,11 @@ export async function buildBizShop(shop) {
   // §814 – hideCats: קטגוריות שרמי הסתיר (למשל "כל רחבי הארץ" בהר המתנות – קטגוריית משלוח, לא מוצרים). לא עולות כלשונית בשום מצב.
   const hideC = new Set((shop.hideCats || []).map(Number).filter(Number.isFinite));
   if (!auto) {
-    for (const c of shop.shopCats.map(x => cat(x.id)).filter(c => c && !hideC.has(c.id)).slice(0, TABS_MAX)) plan.push({ k: 'c' + c.id, t: dec(c.name), cat: c, url: c.permalink || base, count: c.count, sale: SALE_RX.test(dec(c.name)) });
+    for (const x of shop.shopCats) {
+      if (plan.length >= TABS_MAX) break;
+      if (x.id === TOP_ID) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base, count: total }); continue; }   // §826 – "הכי נמכרים" כבחירה
+      const c = cat(x.id); if (c && !hideC.has(c.id)) plan.push({ k: 'c' + c.id, t: dec(c.name), cat: c, url: c.permalink || base, count: c.count, sale: SALE_RX.test(dec(c.name)) });
+    }
   } else {
     plan.push({ k: 'top', t: 'הכי נמכרים', url: base, count: total });
     const freq = {};
@@ -397,11 +402,18 @@ async function linkSig(env, bizId, ver) {
   return btoa(String.fromCharCode(...new Uint8Array(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 24);
 }
 const sameStr = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+// §826 – רמי: "הכי נמכרים נעלם אם זה אופציה בחירה". במצב ידני "הכי נמכרים" היא אפשרות בחירה כמו קטגוריה: id 0
+// (מזהי קטגוריה תמיד > 0). 0 רק כשנשלח במפורש 0 – לא מ-id ריק/חסר (+'' === 0), שנזרק כמו קודם.
+const TOP_ID = 0;
+const cleanCat = c => {
+  const z = !!c && (c.id === 0 || c.id === '0'), id = z ? TOP_ID : Math.trunc(+(c && c.id));
+  return { id: id === 0 && !z ? -1 : id, n: String((c && c.n) || '').slice(0, 80) };
+};
+const withTop = (cats, plat, total) => [{ id: TOP_ID, n: /^wix/.test(plat || '') ? 'חדשים באתר' : 'הכי נמכרים', c: total || 0, top: true }].concat(cats || []);
 function cleanShopFields(body) {
   const f = {};
   if ('shopMode' in body) f.shopMode = body.shopMode === 'manual' ? 'manual' : 'auto';
-  if ('shopCats' in body) f.shopCats = [].concat(body.shopCats || []).slice(0, TABS_MAX)
-    .map(c => ({ id: Math.trunc(+c.id), n: String(c.n || '').slice(0, 80) })).filter(c => c.id > 0);
+  if ('shopCats' in body) f.shopCats = [].concat(body.shopCats || []).slice(0, TABS_MAX).map(cleanCat).filter(c => c.id >= 0);
   if ('pinned' in body) f.pinned = [].concat(body.pinned || []).slice(0, SHOP_MAX)
     .map(p => ({ id: Math.trunc(+p.id), n: String(p.n || '').slice(0, 120), img: String(p.img || '').slice(0, 400) })).filter((p, i, a) => p.id > 0 && a.findIndex(x => x.id === p.id) === i);
   if ('tabPins' in body) {
@@ -416,7 +428,10 @@ function cleanShopFields(body) {
     .map(p => ({ id: Math.trunc(+p.id), n: String(p.n || '').slice(0, 120), img: String(p.img || '').slice(0, 400) })).filter((p, i, a) => p.id > 0 && a.findIndex(x => x.id === p.id) === i);
   return f;
 }
-async function siteCats(base, plat) {
+async function siteCats(base, plat, total) {
+  return withTop(await siteCats0(base, plat), plat, total);   // §826
+}
+async function siteCats0(base, plat) {
   if (plat === 'shopify') return shopifyCats(base);   // §797ג
   if (/^wix/.test(plat)) return wixCats(base);   // §811
   const cs = await sapi(base, 'products/categories?per_page=100');
@@ -473,7 +488,7 @@ export async function handleShopOwner(body, env) {
       // §811 – חנות שמחוברת במייל וגם מציגה מוצרים (MUGS): שלב 1 בדף = הכתובת + סטטוס ההתראות, במקום מפתח
       let mail = null;
       if (mailOk(s)) { const ms = await firestoreRunQuery(env, at, 'couponMails', 'bizId', biz, 200).catch(() => []); mail = { addr: s.mailKey + '@' + MAIL_DOMAIN, mails: ms.length, withAmount: ms.filter(m => m.fields.amount != null).length, last: ms.map(m => m.fields.at).filter(Boolean).sort().pop() || null }; }
-      return { ok: true, mail, key: keyState(env, s), code: (bd && bd.fields.discountCode) || '', name: (bd && bd.fields.name) || '', site: s.base, total: s.products || 0, mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: s.shopCats || [], tabPins: tabPinsOf(s, first), hidden: s.hidden || [], allCats: await siteCats(s.base, plat), shop, platform: plat };
+      return { ok: true, mail, key: keyState(env, s), code: (bd && bd.fields.discountCode) || '', name: (bd && bd.fields.name) || '', site: s.base, total: s.products || 0, mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: s.shopCats || [], tabPins: tabPinsOf(s, first), hidden: s.hidden || [], allCats: await siteCats(s.base, plat, s.products), shop, platform: plat };
     }
     if (action === 'search') return { ok: true, products: await siteSearch(s.base, body.q, plat) };
     // §796יג – בעל העסק מחבר את האתר בעצמו (מפתח קריאה של WooCommerce): נבדק מיד, ורק אם עבד – נשמר כמחובר
@@ -675,8 +690,7 @@ export async function handleOnlineShops(body, env) {
     }   // §796טו – "📞 לטיפול" בראש הרשימה
     // §796ד – מה מוצג בכרטיס: אוטומטי / 5 קטגוריות ידניות / מוצרים ראשונים
     if ('shopMode' in body) f.shopMode = body.shopMode === 'manual' ? 'manual' : 'auto';
-    if ('shopCats' in body) f.shopCats = [].concat(body.shopCats || []).slice(0, TABS_MAX)
-      .map(c => ({ id: Math.trunc(+c.id), n: String(c.n || '').slice(0, 80) })).filter(c => c.id > 0);
+    if ('shopCats' in body) f.shopCats = [].concat(body.shopCats || []).slice(0, TABS_MAX).map(cleanCat).filter(c => c.id >= 0);   // §826
     if ('pinned' in body) f.pinned = [].concat(body.pinned || []).slice(0, SHOP_MAX)
       .map(p => ({ id: Math.trunc(+p.id), n: String(p.n || '').slice(0, 120), img: String(p.img || '').slice(0, 400) })).filter(p => p.id > 0);
     if ('hidden' in body) f.hidden = cleanShopFields({ hidden: body.hidden }).hidden;
@@ -714,10 +728,10 @@ export async function handleOnlineShops(body, env) {
     const base = sd && sd.fields.base;
     if (!base || !shopOk(sd.fields)) return { error: 'רק לחנות WooCommerce / Shopify שנסרקה' };
     try {
-      if (platOf(sd.fields) === 'shopify') return action === 'cats' ? { ok: true, cats: await shopifyCats(base) } : { ok: true, products: await shopifySearch(base, body.q) };   // §797ג
+      if (platOf(sd.fields) === 'shopify') return action === 'cats' ? { ok: true, cats: withTop(await shopifyCats(base), 'shopify', sd.fields.products) } : { ok: true, products: await shopifySearch(base, body.q) };   // §797ג
       if (action === 'cats') {
         const cs = await sapi(base, 'products/categories?per_page=100');
-        return { ok: true, cats: (cs || []).filter(c => c.count > 0 && !JUNK_CAT.test(dec(c.name).trim())).map(c => ({ id: c.id, n: dec(c.name), c: c.count, parent: c.parent || 0 })).sort((a, b) => b.c - a.c) };
+        return { ok: true, cats: withTop((cs || []).filter(c => c.count > 0 && !JUNK_CAT.test(dec(c.name).trim())).map(c => ({ id: c.id, n: dec(c.name), c: c.count, parent: c.parent || 0 })).sort((a, b) => b.c - a.c), 'woocommerce', sd.fields.products) };   // §826
       }
       const q = String(body.q || '').trim().slice(0, 60);
       if (q.length < 2) return { ok: true, products: [] };

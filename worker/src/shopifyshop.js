@@ -105,13 +105,17 @@ export async function buildShopifyShop(shop, opt) {
   const { SHOP_MAX, TABS_MAX, SALE_RX, tabPinsOf } = opt;
   const base = shop.base;
   const auto = !(shop.shopMode === 'manual' && (shop.shopCats || []).length);
-  const [catalog, cols, topOrder] = await Promise.all([shopifyCatalog(base), shopifyCollections(base), auto ? bestHandles(base, 'all', 3) : Promise.resolve([])]);
+  const [catalog, cols, topOrder] = await Promise.all([shopifyCatalog(base), shopifyCollections(base), (auto || shop.shopCats.some(x => x.id === 0)) ? bestHandles(base, 'all', 3) : Promise.resolve([])]);
   const total = catalog.length || shop.products || 0;
   const byId = new Map(catalog.map(x => [x.id, x]));
   const col = id => cols.find(c => c.id === id);
   const plan = [];   // { k, t, col?, sale?, url, count }
   if (!auto) {
-    for (const c of shop.shopCats.map(x => col(x.id)).filter(Boolean).slice(0, TABS_MAX)) plan.push({ k: 'c' + c.id, t: c.t, col: c, url: base + '/collections/' + c.handle, count: c.count, sale: SALE_RX.test(c.t) });
+    for (const x of shop.shopCats) {
+      if (plan.length >= TABS_MAX) break;
+      if (x.id === 0) { plan.push({ k: 'top', t: 'הכי נמכרים', url: base + '/collections/all', count: total }); continue; }   // §826 – "הכי נמכרים" כבחירה
+      const c = col(x.id); if (c) plan.push({ k: 'c' + c.id, t: c.t, col: c, url: base + '/collections/' + c.handle, count: c.count, sale: SALE_RX.test(c.t) });
+    }
   } else {
     plan.push({ k: 'top', t: 'הכי נמכרים', url: base + '/collections/all', count: total });
     const okCol = c => c.count >= 3 && okName(c) && !SALE_RX.test(c.t) && !BEST_COL.test(c.t) && !(total && c.count > total * 0.8);
