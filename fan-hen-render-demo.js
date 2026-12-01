@@ -291,13 +291,16 @@
     var n = like.count;
     return n == null ? '' : n ? n + '<small>פירגנו</small>' : '<small>היו<br>ראשונים</small>';
   }
-  function likeNudgeInner(first) {
+  // §825 – שם העסק במשפט הלב: fan.likeName (שם קצר, למשל "היידה פיטנס") או fan.biz
+  function likeBizName(d) { var f = (d && d.fan) || {}; return String(f.likeName || f.biz || '').trim(); }
+  function likeNudgeInner(first, biz) {
     var n = like.count || 0;
     // §776 (רמי, 16.11: "פרגנת לעופר ולעסק שלו")
     if (like.mine) return '<b>פירגנת ל' + esc(first) + ' ולעסק שלו 💛</b> ' + (n > 1 ? 'יחד איתך ' + n + ' אוהדים.' : 'היית הראשון!');
     // §825 (רמי, 1.12: "בלב – תציע קצת יותר עניין או משפט אחר")
     if (like.count == null) return '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
-    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(first) + '. אוהד מפרגן לאוהד – הצטרפו גם אתם.'
+    // §825 (רמי, 1.12: "8 אוהדים כבר פירגנו להיידה פיטנס, הצטרפו גם אתם.")
+    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(biz || first) + ', הצטרפו גם אתם.'
       : '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
   }
   function likeBtn(cls, ctx, label) {
@@ -309,7 +312,7 @@
     var first = firstName(d);
     [].forEach.call(document.querySelectorAll('[data-wk-like]'), function (b) { b.classList.toggle('liked', like.mine); b.setAttribute('aria-pressed', String(like.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-like-count]'), function (el) { el.innerHTML = likeHeroInner(); });
-    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first); });
+    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d)); });
   }
   function likeBurst(btn, mine) {
     btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
@@ -909,7 +912,7 @@
         '<div class="wk-in wk-in-fan">' +
         (f.owner ? '<div class="wk-owner"><div class="wk-avatar">' + esc(f.owner.charAt(0)) + '</div><div><div class="wk-owner-name">' + esc(f.owner) + '</div>' +
           '<div class="wk-owner-role">בעל העסק' + (f.showFan && f.fanTag ? ' <span class="wk-fan">✓ ' + esc(f.fanTag) + '</span>' : '') + (f.showFan && f.fanTag2 ? ' <span class="wk-fan">' + esc(f.fanTag2) + '</span>' : '') + '</div></div></div>' : '') +
-        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first) + '</div></div>' : '') +
+        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d)) + '</div></div>' : '') +
         '<div class="wk-lead">' + (f.title ? '<b>' + esc(f.title) + '</b>' : '') + fill(f.text, 'טקסט על האוהד ועל העסק') + '</div>' +
         (story && f.sections && f.sections.length ? (f.quote ? '<div class="wk-quote">"' + esc(f.quote) + '"</div>' : '') +
           f.sections.filter(function (x) { return x.h || x.p || x.big || x.sep; }).map(function (x) {
