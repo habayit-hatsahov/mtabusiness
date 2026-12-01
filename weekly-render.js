@@ -291,13 +291,17 @@
     var n = like.count;
     return n == null ? '' : n ? n + '<small>פירגנו</small>' : '<small>היו<br>ראשונים</small>';
   }
-  function likeNudgeInner(first) {
+  // §825 – שם העסק במשפט הלב: fan.likeName (שם קצר, למשל "היידה פיטנס") או fan.biz
+  function likeBizName(d) { var f = (d && d.fan) || {}; return String(f.likeName || f.biz || '').trim(); }
+  function likeNudgeInner(first, biz) {
     var n = like.count || 0;
     // §776 (רמי, 16.11: "פרגנת לעופר ולעסק שלו")
     if (like.mine) return '<b>פירגנת ל' + esc(first) + ' ולעסק שלו 💛</b> ' + (n > 1 ? 'יחד איתך ' + n + ' אוהדים.' : 'היית הראשון!');
-    if (like.count == null) return 'תנו לב ל' + esc(first) + ' ונפרגן לעסק ביחד.';
-    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(first) + '. תנו גם אתם לב ונפרגן לעסק ביחד.'
-      : '<b>היו הראשונים לפרגן ל' + esc(first) + '</b> – לב אחד אומר לו שהקהילה מאחוריו.';
+    // §825 (רמי, 1.12: "בלב – תציע קצת יותר עניין או משפט אחר")
+    if (like.count == null) return '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
+    // §825 (רמי, 1.12: "8 אוהדים כבר פירגנו להיידה פיטנס, הצטרפו גם אתם.")
+    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(biz || first) + ', הצטרפו גם אתם.'
+      : '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
   }
   function likeBtn(cls, ctx, label) {
     return '<button type="button" class="' + cls + (like.mine ? ' liked' : '') + '" data-wk-like aria-pressed="' + like.mine + '" aria-label="' + esc(label) + '"' + act(ctx, 'WK.like(this)') + '>' + HEART + '</button>';
@@ -308,7 +312,7 @@
     var first = firstName(d);
     [].forEach.call(document.querySelectorAll('[data-wk-like]'), function (b) { b.classList.toggle('liked', like.mine); b.setAttribute('aria-pressed', String(like.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-like-count]'), function (el) { el.innerHTML = likeHeroInner(); });
-    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first); });
+    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d)); });
   }
   function likeBurst(btn, mine) {
     btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
@@ -537,7 +541,32 @@
     var h = ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[\/?].*$/, '');
     return '<a class="wk-row wk-row-site wk-row-ig" href="' + esc(ig) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'' + kind + '\',\'instagram\')"') + '>' +
       '<div class="wk-logo wk-ig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFD400" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#FFD400" stroke="none"/></svg></div>' +
-      '<div class="wk-row-main"><div class="wk-row-name">אינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div>' + GO + '</a>';
+      // §825 (רמי, 1.12: "ליד האינסטגרם תניע לפעולה שיכנסו לעקוב") – באוהד: "עקבו באינסטגרם" + כפתור "לעקוב"; בהטבה נשאר כמו שהיה
+      (kind === 'fan'
+        ? '<div class="wk-row-main"><div class="wk-row-name">עקבו באינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div><span class="wk-ig-follow">לעקוב</span>'
+        : '<div class="wk-row-main"><div class="wk-row-name">אינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div>' + GO) + '</a>';
+  }
+  // §825 (רמי, 1.12: "פס תמונות לגלול, אבל שיהיה ניתן להיכנס אליהם בלחיצה") – לחיצה על תמונה בפס פותחת אותה במסך מלא, עם החלקה בין כל תמונות הפס
+  function zoom(fig) {
+    var figs = [].slice.call(fig.parentNode.children), i = figs.indexOf(fig);
+    var ov = document.createElement('div');
+    ov.className = 'wk-lb';
+    ov.innerHTML = '<button type="button" class="wk-lb-x" aria-label="סגירה">✕</button><div class="wk-lb-track">' + figs.map(function (f) {
+      var im = f.querySelector('img'), c = f.querySelector('figcaption');
+      return '<figure><img src="' + esc(im ? im.getAttribute('src') : '') + '" alt="">' + (c ? '<figcaption>' + esc(c.textContent) + '</figcaption>' : '') + '</figure>';
+    }).join('') + '</div>' + (figs.length > 1 ? '<div class="wk-lb-n" dir="ltr"></div>' : '');
+    document.body.appendChild(ov);
+    var tr = ov.querySelector('.wk-lb-track'), n = ov.querySelector('.wk-lb-n');
+    function paint() { if (n) n.textContent = (Math.round(Math.abs(tr.scrollLeft) / (tr.clientWidth || 1)) + 1) + ' / ' + figs.length; }
+    if (tr.children[i]) tr.children[i].scrollIntoView({ inline: 'start', block: 'nearest' });
+    paint();
+    tr.addEventListener('scroll', paint, { passive: true });
+    tr.addEventListener('scrollend', paint);
+    function key(e) { if (e.key === 'Escape') shut(); }
+    function shut() { ov.remove(); document.removeEventListener('keydown', key); }
+    document.addEventListener('keydown', key);
+    ov.addEventListener('click', function (e) { var t = e.target; if (t === ov || t.tagName === 'FIGURE' || t.classList.contains('wk-lb-x') || t.classList.contains('wk-lb-track')) shut(); });
+    track('fan', 'photo');
   }
   function couponSheet(b, ctx) {
     var t = ctx.t, c = b.coupon, x = (b.biz || [])[0] || {}, inf = bizInfo(x);
@@ -883,13 +912,13 @@
         '<div class="wk-in wk-in-fan">' +
         (f.owner ? '<div class="wk-owner"><div class="wk-avatar">' + esc(f.owner.charAt(0)) + '</div><div><div class="wk-owner-name">' + esc(f.owner) + '</div>' +
           '<div class="wk-owner-role">בעל העסק' + (f.showFan && f.fanTag ? ' <span class="wk-fan">✓ ' + esc(f.fanTag) + '</span>' : '') + (f.showFan && f.fanTag2 ? ' <span class="wk-fan">' + esc(f.fanTag2) + '</span>' : '') + '</div></div></div>' : '') +
-        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first) + '</div></div>' : '') +
+        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d)) + '</div></div>' : '') +
         '<div class="wk-lead">' + (f.title ? '<b>' + esc(f.title) + '</b>' : '') + fill(f.text, 'טקסט על האוהד ועל העסק') + '</div>' +
         (story && f.sections && f.sections.length ? (f.quote ? '<div class="wk-quote">"' + esc(f.quote) + '"</div>' : '') +
           f.sections.filter(function (x) { return x.h || x.p || x.big || x.sep; }).map(function (x) {
             // §776 (רמי, 16.11: "תייצר הפרדה… ככה זה פשוט מלא טקסט") – sep: קו מפריד עם כותרת + שורת תמונות נגללת
             if (x.sep) return '<div class="wk-sep">' + (x.logo ? '<img class="wk-sep-logo" src="' + esc(x.logo) + '" alt="">' : '') + '<div class="wk-sep-h"><i></i><span>' + esc(x.sep) + '</span><i></i></div>' + (x.sub ? '<p class="wk-sep-sub">' + esc(x.sub) + '</p>' : '') +
-              ((x.imgs || []).length ? '<div class="wk-sep-imgs">' + x.imgs.map(function (m) { return '<figure><img src="' + esc(m.src || m) + '" alt="" loading="lazy">' + (m.cap ? '<figcaption>' + esc(m.cap) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' : '') + '</div>';
+              ((x.imgs || []).length ? '<div class="wk-sep-imgs">' + x.imgs.map(function (m) { return '<figure' + (ctx.preview ? '' : ' onclick="WK.zoom(this)"') + '><img src="' + esc(m.src || m) + '" alt="" loading="lazy">' + (m.cap ? '<figcaption>' + esc(m.cap) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' : '') + '</div>';
             // §776 (רמי, 15.11: "את ההטבה תדגיש… שיהיה יותר שווה") – hl: קופסה צהובה עם big/sub ותמונה
             if (x.hl) return '<div class="wk-sec wk-hl">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '') + '<div class="wk-hl-in">' + (x.h ? '<span class="wk-hl-tag">' + esc(x.h) + '</span>' : '') +
               (x.big ? '<div class="wk-hl-big">' + esc(x.big) + '</div>' : '') + (x.sub ? '<div class="wk-hl-sub">' + esc(x.sub) + '</div>' : '') + paraHtml(x.p) + '</div></div>';
@@ -1153,6 +1182,8 @@
     '.wk-av em{font-style:normal;font-size:11px;font-weight:700;line-height:1.25;color:#0A2A66;max-width:100%;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;unicode-bidi:plaintext}',
     '.wk-av.tbd{cursor:default}.wk-av.tbd i{border:2px dashed #C9CFDB;background:#F2F2EC;color:#98A2B3}.wk-av.tbd em{color:#98A2B3}',
     '.wk-sec h3{font-size:13px;font-weight:800;letter-spacing:.04em;color:#6B7A9B;margin:0 0 6px}',
+    // §825 (רמי, 1.12: "את הכותרות… תדגיש אותם קצת יותר") – בסיפור האוהד בלבד
+    '.wk-in-fan .wk-sec:not(.wk-hl) h3{font-size:18px;font-weight:900;letter-spacing:0;color:#0A2A66;margin:0 0 6px;display:inline-block;box-shadow:inset 0 -7px 0 #FFE680}',
     '.wk-sec p{font-size:15.5px;line-height:1.7;margin:0;white-space:pre-line}',
     '.wk-sec p+p,.wk-sec p+.wk-ul,.wk-sec .wk-ul+p{margin-top:6px}',
     '.wk-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
@@ -1235,6 +1266,16 @@
     '.wk-sep-imgs figure{margin:0;flex:0 0 132px}',
     '.wk-sep-imgs img{display:block;width:132px;height:96px;object-fit:cover;border-radius:10px}',
     '.wk-sep-imgs figcaption{font-size:11.5px;font-weight:700;margin-top:4px;opacity:.9}',
+    '.wk-sep-imgs figure[onclick]{cursor:zoom-in}',
+    '.wk-ig-follow{flex:none;background:#FFD400;color:#0A2A66;font-size:14px;font-weight:800;padding:7px 16px;border-radius:999px}',
+    '.wk-lb{position:fixed;inset:0;z-index:30000;background:#051028;display:flex;flex-direction:column;justify-content:center}',
+    '.wk-lb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
+    '.wk-lb-track::-webkit-scrollbar{display:none}',
+    '.wk-lb-track figure{flex:0 0 100%;margin:0;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 12px;box-sizing:border-box}',
+    '.wk-lb-track img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:12px}',
+    '.wk-lb-track figcaption{color:#fff;font-size:15px;font-weight:700;margin-top:10px;text-align:center}',
+    '.wk-lb-x{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}',
+    '.wk-lb-n{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#FFD400;font-size:13px;font-weight:800}',
     '.wk-row-ig{margin-top:8px}',
     '.wk-logo.wk-ig{display:flex;align-items:center;justify-content:center;background:#0A2A66;border:0}',
     '.wk-cp-box + .wk-row-site{margin-top:12px}',
@@ -1275,6 +1316,7 @@
     '.wk-hl-big{font-size:26px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin-top:8px}',
     '.wk-hl-sub{font-size:15px;font-weight:700;margin-top:2px}',
     '.wk-hl p{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:#0A2A66}',
+    '.wk-hl .wk-ul{margin:10px 0 0}.wk-hl .wk-ul li{color:#0A2A66;font-weight:700;font-size:15px;line-height:1.45}.wk-hl .wk-ul li::before{background:#0A2A66;box-shadow:none}',
     '.wk-cyc-note{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:#3A4C7A}',
     '.wk-worth{margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid #E7E7E0}',
     '.wk-worth .h,.wk-worth .r{display:grid;grid-template-columns:1.1fr .8fr 1.3fr;align-items:center;gap:6px;padding:8px 10px}',
@@ -1496,6 +1538,7 @@
     // §625 – הלב: likeKey() = מזהה העסק, setLike(key, count, mine) מ-home.html, onLike(fn) – fn(bizId) מבצע את הלחיצה
     coupon: couponReveal, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
     storeCode: storeCode, storePaint: storePaint,   // §816
+    zoom: zoom,   // §825
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };

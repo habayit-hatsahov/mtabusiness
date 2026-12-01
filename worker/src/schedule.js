@@ -198,6 +198,94 @@ export const LARET_BEN = {
   "bizNoun": "עסקים"
 };
 
+// §825 – "האוהד שמאחורי העסק": חן גרסי / היידה פיטנס קלאב, 2.12–15.12 (כמו ההטבה של לרט, §815). רמי (1.12): "מאשר לעלות אותו היום ב-12 בלילה עם ההטבה של לארט".
+// מחליף את כל homeCarousel/current.fan (כמו הדמו המאושר fan-hen-preview.html). הערכים הקודמים נשמרים בגיבוי (before).
+export const HEN_FAN = {
+  "soon": {
+    "tag": "בקרוב",
+    "kicker": "האוהד שמאחורי העסק",
+    "title": "מהיציע – אל העסק",
+    "line": "הסיפור של האוהדים שמאחורי העסקים"
+  },
+  "start": "2026-12-02",
+  "end": "2026-12-15",
+  "biz": "היידה פיטנס קלאב",
+  "likeName": "היידה פיטנס",
+  "bizId": "muAbhbshfcuArTseE7bG",
+  "instagram": "https://www.instagram.com/highde_fit/",
+  "cover": "images/weekly/fan-hen-slide.jpg",
+  "coverPos": "center top",
+  "heroImg": "images/weekly/fan-hen-hero.jpg",
+  "owner": "חן גרסי",
+  "fanTag": "שער 8 עם אבא",
+  "fanTag2": "",
+  "slideTag": "שער 8",
+  "showFan": true,
+  "cadence": "2 בחודש · הבא ב-{next}",
+  "explainTitle": "2 אוהדים עם עסק בכל חודש",
+  "title": "בלי אדום – גם בסטודיו",
+  "slideLine": "סטודיו כושר ופילאטיס בראשון לציון",
+  "text": "חן גרסי, בן 38, אוהד מכבי מגיל קטן שמגיע לכל משחק בית וחוץ, מחזיק עם השותף שלו את היידה פיטנס קלאב – סטודיו כושר ופילאטיס בראשון לציון, שמציע מגוון הטבות לאוהדי מכבי.",
+  "chips": "סטודיו כושר ופילאטיס, ראשון לציון, א–ה 08:00 עד 21:00 · ו 07:00 עד 14:00",
+  "hasStory": true,
+  "quote": "מה מכבי בשבילי? הכול. מקום ראשון.",
+  "sections": [
+    {
+      "hl": true,
+      "h": "לחברי Yellow Zone",
+      "big": "מגוון הטבות לאוהדי מכבי",
+      "p": "• מתנת הצטרפות: מגבת ובקבוק חלבון\n• 20% הנחה על כרטיסיית אימונים אישיים/זוגיים\n• 50% הנחה על החודש הראשון במנוי לקבוצות נשים/גברים"
+    },
+    {
+      "h": "ביציע",
+      "p": "מגיל 7 אבא לקח אותי לבלומפילד, ומאז התאהבתי בצהוב. היום אני בכל משחק בית וחוץ – בבית לרוב עם אבא בשער 8, ובחוץ עם החברים משער 11.\nהמשחק שחרוט לי: בגיל 9, 5–0 על בני יהודה עם שלושער של נמני. וכמובן, ה-3–2 של זהבי בדרבי."
+    },
+    {
+      "h": "מהמגרש – לסטודיו",
+      "p": "אני הייתי כדורסלן, והשותף שלי כדורגלן – היום הוא בנבחרת ישראל בכדורגל אולמות. כשפתחנו את הסטודיו הראשון, הכניסה הייתה בלי אדום – ככה זה כשאתה פאנט. מי שבאה בצהוב קיבלה צופר ומתנה, ובימי משחק אין אדום בכלל. יש אווירה."
+    },
+    {
+      "h": "למה Yellow Zone",
+      "p": "עסקים בצהוב שמרימים לעסקים בצהוב – זה משהו שיש רק בקהילה הצהובה. לקדם אחד את השני באהבה ובחיוך, ולהשאיר את הפרנסה אצל המכביסטים הטובים, שהולכים לכל משחק ונותנים מלא זמן וכסף בשביל הקבוצה. והאפליקציה הזאת? פשוט מדהימה – תשתמשו בה, ותקנו בצהוב."
+    },
+    {
+      "sep": "ומהיציע – אל היידה פיטנס",
+      "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F292de053-da8e-4fc6-876d-6205a6509ca2%2Flogo_950bc7a2-e82a-4219-9627-b20dc293f08b?alt=media&token=964342dc-4512-4754-877b-f2ee213d628a",
+      "sub": "כוח, אירובי, אימונים אישיים ופילאטיס מכשירים · הכשרת הישוב 5, ראשון לציון",
+      "imgs": [
+        {
+          "src": "images/weekly/fan-hen-ajax.jpg",
+          "cap": "מהיציע באמסטרדם"
+        },
+        {
+          "src": "images/weekly/fan-hen-walk.jpg",
+          "cap": "בדרך הביתה מהמשחק"
+        },
+        {
+          "src": "images/weekly/fan-hen-purim.jpg",
+          "cap": "פורים בהיידה"
+        },
+        {
+          "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F292de053-da8e-4fc6-876d-6205a6509ca2%2Fgallery_0b189358-6f35-4c2f-8e6f-b02511f5ecee?alt=media&token=b94aa09f-90ea-4712-ab2e-1499d8018149",
+          "cap": "אימון כוח בקבוצה"
+        },
+        {
+          "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F292de053-da8e-4fc6-876d-6205a6509ca2%2Fgallery_0961d03a-28fb-47ce-b0c0-040ab7087e75?alt=media&token=2f7d2203-c7a7-479e-8121-7b80121a26b4",
+          "cap": "פילאטיס מכשירים"
+        },
+        {
+          "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F292de053-da8e-4fc6-876d-6205a6509ca2%2Fgallery_21b1766c-dd1c-4bd7-8ba8-97592273df2c?alt=media&token=eee5f92b-3e26-4447-b428-bf0b64d423c1",
+          "cap": "הסטודיו"
+        }
+      ]
+    }
+  ],
+  "stand": "",
+  "how": "",
+  "why": "",
+  "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק – אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}."
+};
+
 const pick = (f, keys) => Object.fromEntries(keys.map(k => [k, typeof f[k] === 'string' ? f[k] : '']));
 
 export const JOBS = [
@@ -236,6 +324,12 @@ export const JOBS = [
     for (const k of Object.keys(LARET_CARD)) { if (b && b.fields[k] === LARET_CARD[k]) restore[k] = before[k] || ''; else kept.push(k); }
     if (Object.keys(restore).length) await firestorePatch(env, t, `businesses/${LARET}`, restore);
     return { restored: Object.keys(restore), kept };
+  } },
+  { id: 'hen-0212-fan', day: '2026-12-02', until: '2026-12-06', async run(env, t) {
+    const c = await firestoreGetDoc(env, t, 'homeCarousel/current');
+    const before = c && c.fields && c.fields.fan ? { biz: c.fields.fan.biz || '', start: c.fields.fan.start || '', end: c.fields.fan.end || '' } : {};
+    await firestorePatch(env, t, 'homeCarousel/current', { fan: HEN_FAN, updatedAt: new Date(), updatedBy: 'schedule:hen-0212' });
+    return { before };
   } },
 ];
 
