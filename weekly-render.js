@@ -613,11 +613,13 @@
       var q = encodeURIComponent(br.a + ' ' + br.c);
       return '<a class="wk-row wk-row-site" href="https://waze.com/ul?q=' + q + '&navigate=yes" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'waze\')"') + '>' +
         '<div class="wk-logo wk-st-pin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFD400" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>' +
-        '<div class="wk-row-main"><div class="wk-row-name">' + esc(br.a) + '</div><div class="wk-row-sub">' + esc(br.c) + ' · ניווט ב-Waze</div></div>' + GO + '</a>';
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(br.a) + '</div><div class="wk-row-sub">' + esc(br.c) + ' · ניווט ב-Waze</div>' +
+        (s.hours ? '<div class="wk-row-sub wk-st-hrs">' + esc(br.hours || s.hours) + '</div>' : '') + '</div>' + GO + '</a>';   // §828 (רמי, 1.12) השעות בתוך כרטיס הסניף, לא שורה בחוץ
     }).join('');
     return '<div class="wk-sec wk-cp"><h3>' + esc(s.title || 'איפה מממשים · בחנות') + '</h3>' +
-      '<div class="wk-cp-box" id="wkStoreBox">' + storeBoxInner(b, ctx) + '</div>' + rows +
-      (s.hours ? '<p class="wk-st-hours">' + esc(s.hours) + '</p>' : '') + '</div>';
+      '<div class="wk-cp-box" id="wkStoreBox">' + storeBoxInner(b, ctx) + '</div>' +
+      // §828 (רמי, 1.12) "מעל החנויות תן כותרת שזה החנויות"
+      (rows ? '<div class="wk-st-brh">' + esc(s.branchesTitle || ('החנויות של ' + (s.name || 'העסק'))) + '</div>' : '') + rows + '</div>';
   }
   var store = { open: false, busy: false, err: '', res: null, polling: false };
   function stBizId(b) { return ((b.biz || [])[0] || {}).id || ''; }
@@ -759,7 +761,18 @@
     if (!shopList().length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
     return '<div class="wk-sec wk-shop" id="wkShop"><h3>' + esc(b.shop.title || 'מהחנות') + '</h3>' +
       (tabs.length ? '<div class="wk-gs-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t === cur ? 'on' : '') + '" onclick="WK.shopTab(this.textContent)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + (b.shop.foot ? '<p class="wk-shop-ft">' + esc(b.shop.foot) + '</p>' : '') + '</div>';
+      '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + shopFootHtml(b, cur) + '</div>';
+  }
+  // §828 (רמי, 1.12) הכוכבית לא הייתה מובנת – תיבה: כותרת מודגשת + הסבר + דוגמה מהמוצר הראשון (shop.pct)
+  function shopFootHtml(b, tab) {
+    var sh = b.shop; if (!sh.foot && !sh.footTitle) return '';
+    var ex = '';
+    if (sh.pct) {
+      var p = shopList().filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
+      if (p && p.p) ex = '<span class="wk-shop-ex">לדוגמה: <s>' + p.p + ' ₪</s> ← <b>' + Math.round(p.p * (100 - sh.pct) / 100) + ' ₪</b> אחרי ה-' + sh.pct + '%</span>';
+    }
+    if (!sh.footTitle) return '<p class="wk-shop-ft">' + esc(sh.foot) + '</p>';
+    return '<div class="wk-shop-note"><b>' + esc(sh.footTitle) + '</b>' + (sh.foot ? '<span>' + esc(sh.foot) + '</span>' : '') + ex + '</div>';
   }
   function shopTab(t) {
     shop.tab = t; var row = document.getElementById('wkShopRow'); if (!row || !state.d) return;
@@ -1289,6 +1302,14 @@
     '.wk-shop-ft{margin:8px 2px 0;font-size:12.5px;color:#6B7A9B}',
     '.wk-st-pin{background:#0A2A66;display:flex;align-items:center;justify-content:center}',
     '.wk-st-hours{margin:2px 2px 0;font-size:12.5px;color:#6B7A9B}',
+    '.wk-st-hrs{margin-top:2px;font-weight:600;color:#3A4C7A}',
+    '.wk-st-brh{margin:16px 2px 8px;font-size:15px;font-weight:800;color:#0A2A66}',
+    '.wk-shop > h3{font-size:18px;letter-spacing:0;color:#0A2A66;margin-bottom:10px}',
+    '.wk-shop-note{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#FFF8CC;border:1.5px solid #FFD400;color:#0A2A66;font-size:13px;line-height:1.5}',
+    '.wk-shop-note > b{display:block;font-size:14.5px;font-weight:800;margin-bottom:2px}',
+    '.wk-shop-note > span{display:block;color:#3A4C7A}',
+    '.wk-shop-note .wk-shop-ex{margin-top:6px;font-weight:600;color:#0A2A66}',
+    '.wk-shop-ex s{color:#6B7A9B;font-weight:500}.wk-shop-ex b{font-weight:800}',
     '.wk-st-pre{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:#3A4C7A;text-align:center}',
     '.wk-st-err{margin:10px 0 0;font-size:13px;font-weight:700;color:#0A2A66;text-align:center}',
     '.wk-st-code > b{font-size:44px;letter-spacing:.12em;margin:4px 0 2px}',
