@@ -8,7 +8,8 @@
 import { verifyAdminIdToken } from './jwt.js';
 
 export const SITES = {   // §796 - מיוצא: admin-shops מסמן עסק שכבר מחובר כאן (Glory) כ"מחובר"
-  glory: { base: 'https://glory-street.com', key: 'GS_WC_KEY', secret: 'GS_WC_SECRET' },
+  // §831 - codes: כל הקודים של העסק לטבלת "מימוש קוד קופון" (גם קוד של הטבה שהסתיימה), בנוסף לקוד שבכרטיס
+  glory: { base: 'https://glory-street.com', key: 'GS_WC_KEY', secret: 'GS_WC_SECRET', codes: ['MTA10', 'MTA50'] },
 };
 const TIMEOUT_MS = 15000;
 const ymd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
@@ -22,20 +23,39 @@ async function wc(site, env, path) {
 }
 
 // §804 - לטבלת "מימושי קוד קופון" במרכז הנתונים: אתר ותיק (Glory) - שימושים + הזמנות וסכום מתחילת 2026
+// §831 - רמי: "תוסיף לטבלה את שני הקודים של גלורי". ב-2.12 הכרטיס חזר מ-MTA50 ל-MTA10 והטבלה (שקראה רק את הקוד
+//    שבכרטיס) התרוקנה. עכשיו: הקוד שבכרטיס + כל הקודים שב-SITES[..].codes, כל רכישה עם הקוד שלה (x.code).
 export async function legacyCouponTotals(siteId, code, env) {
   const site = SITES[siteId];
-  if (!site || !env[site.key] || !env[site.secret] || !code) return null;
-  const cs = await wc(site, env, '/wp-json/wc/v3/coupons?code=' + encodeURIComponent(code.toLowerCase()));
-  const c = Array.isArray(cs) && cs[0];
-  if (!c) return { found: false };
+  if (!site || !env[site.key] || !env[site.secret]) return null;
+  const want = [...new Set([code, ...(site.codes || [])].filter(Boolean).map(s => String(s).toUpperCase()))];
+  if (!want.length) return null;
+  const found = [];
+  for (const k of want) {
+    const cs = await wc(site, env, '/wp-json/wc/v3/coupons?code=' + encodeURIComponent(k.toLowerCase()));
+    const c = Array.isArray(cs) && cs[0];
+    if (c) found.push({ code: k, id: c.id, usage: num(c.usage_count) });
+  }
+  if (!found.length) return { found: false };
   const tm = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-  const st = await wc(site, env, `/wp-json/wc-analytics/reports/orders/stats?coupon_includes=${c.id}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&interval=year`);
+  // סיכום אחד לכל הקודים יחד (coupon_includes עם כמה מזהים - הזמנה עם שני קודים נספרת פעם אחת)
+  const st = await wc(site, env, `/wp-json/wc-analytics/reports/orders/stats?coupon_includes=${found.map(c => c.id).join(',')}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&interval=year`);
   const t = (st && st.totals) || {};
   // §805 - רשימת המימושים עצמם (תאריך + סכום בלבד; שום פרט לקוח לא נשמר או מוחזר)
   let list = [];
   try {
-    const os = await wc(site, env, `/wp-json/wc-analytics/reports/orders?coupon_includes=${c.id}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&per_page=100&orderby=date&order=desc`);
-    list = (Array.isArray(os) ? os : []).filter(o => !/refunded|cancelled|failed/.test(String(o.status || ''))).map(o => ({ id: o.order_id, at: String(o.date_created || o.date || ''), amount: num(o.net_total) }));
+    const seen = new Set();
+    for (const c of found) {
+      const os = await wc(site, env, `/wp-json/wc-analytics/reports/orders?coupon_includes=${c.id}&after=2026-01-01T00:00:00&before=${tm}T00:00:00&per_page=100&orderby=date&order=desc`);
+      for (const o of (Array.isArray(os) ? os : [])) {
+        if (/refunded|cancelled|failed/.test(String(o.status || ''))) continue;
+        if (seen.has(o.order_id)) { const p = list.find(x => x.id === o.order_id); if (p) p.code += ' + ' + c.code; continue; }
+        seen.add(o.order_id);
+        list.push({ id: o.order_id, at: String(o.date_created || o.date || ''), amount: num(o.net_total), code: c.code });
+      }
+    }
+    list.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    list = list.slice(0, 100);
     // §810 - רמי: "תמשוך מגלורי את השמות" (לניקוד לאוהד שרכש). רק שם החיוב בהזמנות עם הקוד; שאר פרטי החיוב
     // (טלפון, מייל, כתובת) נזרקים כאן ולא יוצאים מהוורקר. בקשה אחת לכל ההזמנות.
     const ids = list.map(x => x.id).filter(Boolean).slice(0, 100);
@@ -46,7 +66,7 @@ export async function legacyCouponTotals(siteId, code, env) {
     }
     list.forEach(x => { x.key = 'wc:' + siteId + ':' + x.id; delete x.id; });   // §812 - מפתח יציב לשיוך הקונה לאוהד
   } catch (e) { list.forEach(x => { if (x.id) x.key = 'wc:' + siteId + ':' + x.id; delete x.id; }); /* רשימה ושמות לא חובה - הסיכום נשאר */ }
-  return { found: true, usage: num(c.usage_count), orders: num(t.orders_count), revenue: num(t.net_revenue), list };
+  return { found: true, usage: found.reduce((s2, c) => s2 + c.usage, 0), codes: found.map(c => ({ code: c.code, usage: c.usage })), orders: num(t.orders_count), revenue: num(t.net_revenue), list };
 }
 
 // §816י - רכישות בקוד בתקופה, לבעל העסק (התוצאות בקרוסלה): רק מספר הזמנות וסכום. בלי פרטי לקוחות. null = אין חיבור.

@@ -602,7 +602,7 @@ export async function handleOnlineShops(body, env) {
         } else if (ks.legacy) {
           const sid = Object.keys(SITES).find(k => host(SITES[k].base) === host(f.base));
           const t = await legacyCouponTotals(sid, code, env);
-          if (t && t.found) { r.orders = t.orders; r.revenue = t.revenue; r.usage = t.usage; r.list = t.list || []; } else r.err = 'הקוד לא נמצא באתר';
+          if (t && t.found) { r.orders = t.orders; r.revenue = t.revenue; r.usage = t.usage; r.list = t.list || []; r.codes = t.codes || []; } else r.err = 'הקוד לא נמצא באתר';   // §831 - כל הקודים
           r.last = new Date().toISOString();
         } else {
           const kd = await firestoreGetDoc(env, at, 'shopKeys/' + d.id);
