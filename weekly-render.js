@@ -634,15 +634,15 @@
   }
   function storeBoxInner(b, ctx) {
     var s = b.store;
-    if (ctx.preview) return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות – והוא מאשר את ההנחה.</p>';
+    if (ctx.preview) return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות - והוא מאשר את ההנחה.</p>';
     if (isGuest()) return store.open ? '<div class="wk-cp-guest"><p>הקוד לחנות לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.</p><a class="wk-cp-site" href="welcome.html">להתחברות / הרשמה</a></div>' : storeBtn(s, ctx);
     var st = stGet(b), now = Date.now(), err = store.err ? '<p class="wk-st-err">' + esc(store.err) + '</p>' : '';
     if (st.rid) {
       var r = store.res && store.res.rid === st.rid ? store.res : null;
-      if (!r) { if (!store.fails || Date.now() - (store.lastTry || 0) > 5000) storeStatus(b); return '<div class="wk-cp-guest"><p>' + (store.fails > 1 ? 'לא הצלחנו לבדוק את הקנייה – מנסים שוב…' : 'רגע…') + '</p></div>'; }
+      if (!r) { if (!store.fails || Date.now() - (store.lastTry || 0) > 5000) storeStatus(b); return '<div class="wk-cp-guest"><p>' + (store.fails > 1 ? 'לא הצלחנו לבדוק את הקנייה - מנסים שוב…' : 'רגע…') + '</p></div>'; }
       if (!r.branch && Date.now() - (store.resAt || 0) > 60000) storeStatus(b);   // העובד בוחר סניף אחרי האימות
       var head = '<div class="wk-st-ok"><b>✓ ההטבה אושרה ב' + esc(s.name || 'חנות') + '</b><span>' + esc(r.branch ? r.branch + ' · ' : '') + hm(r.at) + '</span>';
-      var again = '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קנייה נוספת – קוד חדש</button>';
+      var again = '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קנייה נוספת - קוד חדש</button>';
       return head + '<p>תודה שקניתם מאוהדים 💛</p>' + again + err + '</div>';
     }
     if (st.code && st.exp > now) {
@@ -654,7 +654,7 @@
         '<button type="button" class="wk-st-new" onclick="WK.storeCode(1)">קוד חדש</button>' + err + '</div>';
     }
     if (st.code) return '<div class="wk-cp-guest"><p>תוקף הקוד נגמר.</p>' + storeBtn(s, ctx, 'לקוד חדש') + err + '</div>';
-    return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות – והוא מאשר את ההנחה.</p>' + err;
+    return storeBtn(s, ctx) + '<p class="wk-st-pre">בקופה מקריאים לעובד קוד אישי בן 4 ספרות - והוא מאשר את ההנחה.</p>' + err;
   }
   function storePaint() {
     var el = document.getElementById('wkStoreBox'); if (!el || !state.d || !state.d.ben || !state.d.ben.store) return;
@@ -675,7 +675,7 @@
       return next();
     });
   }
-  var STORE_ERR = { not_live: 'ההטבה לא בתוקף כרגע.', not_member: 'הקוד לחברי Yellow Zone מאושרים בלבד.', not_signed_in: 'צריך להתחבר מחדש כדי לקבל קוד.', too_many_attempts: 'יותר מדי בקשות – נסו שוב בעוד כמה דקות.' };
+  var STORE_ERR = { not_live: 'ההטבה לא בתוקף כרגע.', not_member: 'הקוד לחברי Yellow Zone מאושרים בלבד.', not_signed_in: 'צריך להתחבר מחדש כדי לקבל קוד.', too_many_attempts: 'יותר מדי בקשות - נסו שוב בעוד כמה דקות.' };
   function storeCode() {
     var b = state.d && state.d.ben; if (!b || !b.store) return;
     store.open = true; store.err = '';
@@ -685,9 +685,9 @@
     storeApi('/store-code', { bizId: stBizId(b) }).then(function (j) {
       store.busy = false;
       if (j && j.ok) { stSet(b, { code: j.code, exp: j.exp }); store.res = null; track('ben', 'storeCode'); }
-      else store.err = STORE_ERR[j && j.error] || 'לא הצלחנו להביא קוד – נסו שוב.';
+      else store.err = STORE_ERR[j && j.error] || 'לא הצלחנו להביא קוד - נסו שוב.';
       storePaint();
-    }, function () { store.busy = false; store.err = 'אין חיבור כרגע – נסו שוב.'; storePaint(); });
+    }, function () { store.busy = false; store.err = 'אין חיבור כרגע - נסו שוב.'; storePaint(); });
   }
   function storeStatus(b) {
     if (store.polling) return;
