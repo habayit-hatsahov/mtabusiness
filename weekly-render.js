@@ -1189,7 +1189,7 @@
     '.wk-chips-hero{margin-top:8px;position:relative}',
     '.wk-chips.wk-chips-hero span{background:rgba(255,255,255,.92)}',
     '.wk-chips span{font-size:12px;font-weight:700;color:#0A2A66;background:#F2F2EC;border-radius:999px;padding:4px 10px}',
-    '.wk-quote{font-size:20px;font-weight:800;line-height:1.4;color:#0A2A66;padding-right:14px;border-right:4px solid #FFD400}',
+    '.wk-quote{font-size:20px;font-weight:800;line-height:1.4;color:#0A2A66;padding-right:14px;border-right:4px solid #FFD400;white-space:pre-line}',
     '.wk-strip h3{font-size:13px;font-weight:800;letter-spacing:.04em;color:#6B7A9B;margin:0 0 8px}',
     '.wk-strip > div{display:flex;gap:6px}',
     '.wk-av{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}',
