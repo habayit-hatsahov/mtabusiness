@@ -55,6 +55,8 @@ const TAG_TO_QUERY = {
   'רואי חשבון ומיסוי': 'accountant tax office',
   'קייטרינג ושף פרטי': 'private chef catering',   // §644
   'מתוקים, פיצוחים ופירות יבשים': 'nuts dried fruit sweets shop',   // §644
+  'יין ואלכוהול': 'whisky wine liquor bottles',   // §824
+  'מכולות וקיוסקים': 'convenience store kiosk grocery',   // §824
   'מוסכים, פחחות וחלקי חילוף': 'car garage body shop auto parts',   // §644
   'הובלות ומנופים': 'moving truck crane furniture lift',   // §644
   'אלומיניום, חלונות ותריסים': 'aluminum windows shutters installation',   // §644
