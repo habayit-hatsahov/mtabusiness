@@ -374,13 +374,16 @@ function couponHtml() {
     return `<div style="margin-top:6px" onclick="event.stopPropagation()"><input type="text" value="${U.esc(S.pickQ == null ? (x.customer || '') : S.pickQ)}" placeholder="שם האוהד…" oninput="yzeBuyerQ(this.value)" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid #D5D9E2;border-radius:8px;width:180px">${btn('ביטול', "yzeSet('pick','')")}
       <div>${fans.length ? fans.map(m => btn(U.esc(m.name) + (m.status === 'approved' ? '' : ' · ' + U.esc(m.status || '')), `yzeBuyer('${U.esc(x.key)}','${U.esc(m.id)}')`)).join('') : '<span class="yzu-note">לא נמצא אוהד בשם הזה</span>'}</div></div>`;
   };
+  // §827 – בלי שיוך ובלי אוהד בשם: מי פתח את ההטבה של העסק סמוך להזמנה (עד 72 שעות לפני). הצעה – "✓ זה הוא" משייך.
+  const ago = m => m < 0 ? Math.abs(m) + ' דק\' אחרי' : m < 60 ? m + ' דק\' לפני' : m < 48 * 60 ? Math.round(m / 60) + ' שע\' לפני' : Math.round(m / 1440) + ' ימים לפני';
+  const opener = x => x.opener ? `<div class="yzu-note" style="margin-top:2px">פתח את ההטבה ${ago(x.opener.mins)}: <b>${U.esc(x.opener.name)}</b>${x.opener.others ? ` (ועוד ${x.opener.others})` : ''}${btn('✓ זה הוא', `yzeBuyer('${U.esc(x.key)}','${U.esc(x.opener.id)}')`, 1)}</div>` : '';
   const who = x => {
     if (!x.key) return x.customer ? U.esc(x.customer) : '<span class="yzu-note">–</span>';
     const nm = x.customer ? U.esc(x.customer) : '<span class="yzu-note">בלי שם</span>';
     let h;
     if (x.buyer) h = fanLink(x.buyer) + (x.customer && x.customer !== x.buyer.name ? ` <span class="yzu-note">(בהזמנה: ${U.esc(x.customer)})</span>` : '') + btn('החלפה', `yzeSet('pick','${U.esc(x.key)}')`);
     else if (x.member && x.member.id) h = nm + ` <span class="yzu-note">זה ${U.esc(x.member.name)}?</span>` + btn('✓ זה הוא', `yzeBuyer('${U.esc(x.key)}','${U.esc(x.member.id)}')`, 1) + btn('אחר', `yzeSet('pick','${U.esc(x.key)}')`);
-    else h = nm + (x.member && x.member.many ? ` <span class="yzu-note">${x.member.many} אוהדים בשם הזה</span>` : x.customer ? ' <span class="yzu-note">לא נמצא ברשומים</span>' : '') + btn('בחירת אוהד', `yzeSet('pick','${U.esc(x.key)}')`);
+    else h = nm + (x.member && x.member.many ? ` <span class="yzu-note">${x.member.many} אוהדים בשם הזה</span>` : x.customer ? ' <span class="yzu-note">לא נמצא ברשומים</span>' : '') + opener(x) + btn(x.opener ? 'אחר' : 'בחירת אוהד', `yzeSet('pick','${U.esc(x.key)}')`);
     return h + picker(x);
   };
   // §808 – "למעלה – טבלה של כל רכישה לפי הזמן שלה: באיזה עסק, מה הסכום, שם הלקוח אם יש"

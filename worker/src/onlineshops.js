@@ -645,6 +645,31 @@ export async function handleOnlineShops(body, env) {
     const buyers = await firestoreListDocs(env, at, 'couponBuyers').catch(() => []);
     const bmap = Object.fromEntries(buyers.map(d => [d.id, d.fields]));
     for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '' }; }
+    // §827 – רמי: "במידה ולא הצלחת לשייך לאוהד תן לנו את האוהד שפתח את ההטבה אם אתה מצליח לקשר" (מקרה גולפיט: הזמנה על
+    // שם בן משפחה, 9 דק' אחרי שהאוהד פתח את ההטבה). רכישה בלי שיוך ובלי אוהד יחיד בשם → מי פתח את ההטבה של אותו עסק (benefitRedeem)
+    // עד 72 שעות לפני ההזמנה (ועד 15 דק' אחרי – שעון/התראה מאוחרת). הקרוב ביותר לפני ההזמנה = ההצעה; השאר = מספר. הצעה בלבד, לא שיוך.
+    const OPEN_BEFORE = 72 * 3600e3, OPEN_AFTER = 15 * 60e3;
+    const todo = rows.filter(r => (r.list || []).some(x => x.key && x.at && !x.buyer && !(x.member && x.member.id)));
+    if (todo.length) {
+      const names = {};
+      // רק benefitRedeem – "פתח את ההטבה"
+      await Promise.all(todo.map(async r => {
+        const raw = await firestoreRunQuery(env, at, 'events', 'bizId', r.id, 10000).catch(() => []);
+        r._opens = raw.filter(e => e.fields.type === 'benefitRedeem' && e.fields.memberId).map(e => ({ m: e.fields.memberId, t: Date.parse(String(e.fields.createdAt || '')) })).filter(e => Number.isFinite(e.t));
+      }));
+      for (const r of todo) for (const x of r.list || []) {
+        if (!x.key || !x.at || x.buyer || (x.member && x.member.id)) continue;
+        const ot = Date.parse(x.at); if (!Number.isFinite(ot)) continue;
+        const near = r._opens.filter(e => e.t >= ot - OPEN_BEFORE && e.t <= ot + OPEN_AFTER).sort((a, b) => Math.abs(ot - a.t) - Math.abs(ot - b.t));
+        const ids = [...new Set(near.map(e => e.m))];
+        if (!ids.length) continue;
+        const best = near[0];
+        x.opener = { id: best.m, mins: Math.round((ot - best.t) / 60e3), others: ids.length - 1 };
+        names[best.m] = '';
+      }
+      await Promise.all(Object.keys(names).map(async id => { const md = await firestoreGetDoc(env, at, 'members/' + id).catch(() => null); names[id] = md ? ((md.fields.firstName || '') + ' ' + (md.fields.lastName || '')).trim() : ''; }));
+      for (const r of todo) { delete r._opens; for (const x of r.list || []) if (x.opener) x.opener.name = names[x.opener.id] || 'אוהד'; }
+    }
     return { ok: true, rows, unmatched: mails.filter(x => !x.fields.bizId).length };
   }
   // §812 – שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
