@@ -295,9 +295,10 @@
     var n = like.count || 0;
     // §776 (רמי, 16.11: "פרגנת לעופר ולעסק שלו")
     if (like.mine) return '<b>פירגנת ל' + esc(first) + ' ולעסק שלו 💛</b> ' + (n > 1 ? 'יחד איתך ' + n + ' אוהדים.' : 'היית הראשון!');
-    if (like.count == null) return 'תנו לב ל' + esc(first) + ' ונפרגן לעסק ביחד.';
-    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(first) + '. תנו גם אתם לב ונפרגן לעסק ביחד.'
-      : '<b>היו הראשונים לפרגן ל' + esc(first) + '</b> – לב אחד אומר לו שהקהילה מאחוריו.';
+    // §825 (רמי, 1.12: "בלב – תציע קצת יותר עניין או משפט אחר")
+    if (like.count == null) return '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
+    return n ? '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ל' + esc(first) + '. אוהד מפרגן לאוהד – הצטרפו גם אתם.'
+      : '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב – ו' + esc(first) + ' יודע שהיציע מאחוריו.';
   }
   function likeBtn(cls, ctx, label) {
     return '<button type="button" class="' + cls + (like.mine ? ' liked' : '') + '" data-wk-like aria-pressed="' + like.mine + '" aria-label="' + esc(label) + '"' + act(ctx, 'WK.like(this)') + '>' + HEART + '</button>';
@@ -1178,6 +1179,8 @@
     '.wk-av em{font-style:normal;font-size:11px;font-weight:700;line-height:1.25;color:#0A2A66;max-width:100%;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;unicode-bidi:plaintext}',
     '.wk-av.tbd{cursor:default}.wk-av.tbd i{border:2px dashed #C9CFDB;background:#F2F2EC;color:#98A2B3}.wk-av.tbd em{color:#98A2B3}',
     '.wk-sec h3{font-size:13px;font-weight:800;letter-spacing:.04em;color:#6B7A9B;margin:0 0 6px}',
+    // §825 (רמי, 1.12: "את הכותרות… תדגיש אותם קצת יותר") – בסיפור האוהד בלבד
+    '.wk-in-fan .wk-sec:not(.wk-hl) h3{font-size:18px;font-weight:900;letter-spacing:0;color:#0A2A66;margin:0 0 6px;display:inline-block;box-shadow:inset 0 -7px 0 #FFE680}',
     '.wk-sec p{font-size:15.5px;line-height:1.7;margin:0;white-space:pre-line}',
     '.wk-sec p+p,.wk-sec p+.wk-ul,.wk-sec .wk-ul+p{margin-top:6px}',
     '.wk-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
