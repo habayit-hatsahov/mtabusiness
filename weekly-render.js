@@ -574,7 +574,7 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt=""' + (b.heroWideRatio ? ' style="aspect-ratio:' + esc(b.heroWideRatio) + '"' : '') + '>' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + '</div>' +
+        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
@@ -1244,6 +1244,7 @@
     '.wk-wide-txt{padding:12px 18px 18px;display:flex;flex-direction:column;align-items:flex-start}',
     '.wk-wide-txt .wk-badge{background:#0A2A66;color:#FFD400}',
     '.wk-wide-txt .t{margin-top:8px}',
+    '.wk-ttag{display:inline-block;vertical-align:middle;margin-inline-start:10px;padding:6px 12px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}',   // §834 titleTag - תווית ליד הכותרת
     '.wk-gift span{font-size:30px}',
     '.wk-gift b{font-size:14px;color:#0A2A66;margin-top:4px}',
     '.wk-gift small{font-size:12px;color:#6B7A9B;margin-top:3px;line-height:1.35}',
