@@ -10,7 +10,7 @@
      הבעיה: אינסטגרם פותח קישורים בדפדפן הפנימי שלו, לא באפליקציה - גם כשהיא מותקנת - והאתר סגור לאוהדים
      (§497), אז home.html?wk=fan נחת בדף הנחיתה.
        • /go?wk=fan  - הסיפור של האוהד בקרוסלה · /go?wk=ben - ההטבה · /go?biz=<id|slug> - כרטיס עסק
-       • באפליקציה / מחובר בדפדפן (מנהל, בעל עסק) → ישר ל-home.html?...
+       • באפליקציה / מחובר בדפדפן במחשב (מנהל, בעל עסק) → ישר ל-home.html?...
        • אנדרואיד → intent:// אל https://yellowzone.co.il/open?... (App Link קיים מ-§496) עם החבילה;
          האפליקציה נפתחת ו-app-links.js קופץ ליעד. אין אפליקציה → download.html (החנות).
        • אייפון → הסכמה של הכניסה עם Google (CFBundleURLSchemes ב-1.0.2) - הסכמה היחידה שהאפליקציה רשומה
@@ -32,11 +32,11 @@
     var appPath = 'home.html?' + qs;
     var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
     var member = false; try { member = !!localStorage.getItem('hb_memberId'); } catch (e) {}
-    if (inApp || member) { location.replace(appPath); return; }
-
     var ua = navigator.userAgent || '';
     var os = /android/i.test(ua) ? 'android'
       : (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) ? 'ios' : 'other';
+    // §833 - זיהוי ששמור בדפדפן של הטלפון (מלפני סגירת האתר) שלח לאתר במקום לאפליקציה. בטלפון תמיד האפליקציה.
+    if (inApp || (member && os === 'other')) { location.replace(appPath); return; }
     if (os === 'other') { location.replace(dl); return; }
 
     var dlAbs = 'https://yellowzone.co.il/' + dl;

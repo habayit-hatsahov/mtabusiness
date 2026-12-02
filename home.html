@@ -144,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=833" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -1911,14 +1911,18 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
      ב-admin-carousel.html). מצוירת מיד מהנוסח המאושר / מהמטמון, והמסמך homeCarousel/current מחליף אותה
      כשהוא מגיע - כשל ברשת משאיר את מה שכבר מוצג. בלי מדידה חדשה (הקפאת הנתונים, 23.10). ══ -->
 <div id="wkRoot"></div>
-<script src="weekly-render.js?v=825d"></script>
+<script src="weekly-render.js?v=833"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
 import { db } from './firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
 // §625 - הלב בגיליון "האוהד שמאחורי העסק" הוא הלב של העסק עצמו (likedBy) - ר' syncWkLike ליד toggleLike.
 // WK.apply יכול להחליף את העסק (מפתח חדש), ולכן מסנכרנים מחדש אחריו.
-getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } }).catch(() => {});
+// §833 - קריאה שנכשלה (רשת שעוד לא עלתה בפתיחה) השאירה קרוסלה ישנה עד הכניסה הבאה - מנסים שוב
+(function wkLoad(n) {
+  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } })
+    .catch(() => { if (n < 3) setTimeout(() => wkLoad(n + 1), [1000, 3000, 8000][n]); });
+})(0);
 </script>
 
 <!-- ══ MAIN FEED ══ -->

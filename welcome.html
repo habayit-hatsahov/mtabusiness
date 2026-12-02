@@ -1254,7 +1254,7 @@ html.lp-checking body { visibility: hidden; }
 html.lp-checking .lp-splash { display: flex; }
 .lp-splash img { width: min(240px, 60vw); height: auto; } /* §515 — זהה ל-.hb-splash ב-home.html: בלי קפיצה במעבר */
 </style>
-  <script src="app-links.js?v=829" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=833" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -3630,7 +3630,7 @@ await new Promise(resolve => {
   // ב-heroLogin על signInWithCustomToken שנתקע *אחרי* ש-auth כבר הצליח בפועל.
   onAuthStateChanged(auth, async user => {
     const storedId = localStorage.getItem('hb_memberId');
-    if (!window._hbForceGuest && user && storedId && user.uid === storedId) { window._yzGoingHome = true; location.href = 'home.html'; return; }
+    if (!window._hbForceGuest && user && storedId && user.uid === storedId) { window._yzGoingHome = true; location.href = window._yzLinkTarget || 'home.html'; return; }
     // ── §360 — `null` אינו הוכחה שהוא התנתק ──────────────────────────────────────────────
     // המשתמש דיווח על אוהד שנתבקש קוד למרות שכבר נכנס. הענף הזה מחק את הזיהוי מהמכשיר בכל
     // פעם ש-onAuthStateChanged החזיר `user === null` — וזה **לא** אומר "התנתק": Firebase

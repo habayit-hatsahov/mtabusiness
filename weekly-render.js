@@ -1455,6 +1455,25 @@
       if (state.open === k && el.scrollTop + el.clientHeight >= el.scrollHeight - 40 && once('readEnd:' + k)) track(k, 'readEnd');
     }, { passive: true });
   }
+  // §833 - היעד של קישור ישיר: ?wk= בכתובת, או מה ש-app-links.js שמר (בהפעלה קרה / אחרי כניסה הכתובת הולכת לאיבוד)
+  var DEEP = 'yz_wk_deep';
+  function deepKey() {
+    var mk = /[?&#]wk=([a-z]+)/.exec(location.search + location.hash);
+    if (mk) return mk[1];
+    if (!/\/home(\.html)?$/.test(location.pathname)) return '';
+    try { var o = JSON.parse(sessionStorage.getItem(DEEP) || 'null'); return o && Date.now() - o.at < 1800000 ? o.k : ''; } catch (e) { return ''; }
+  }
+  function tryDeep(last) {
+    var k = state.deepKey, d = state.d;
+    if (!k || !d) return;
+    var dated = k === 'ben' || k === 'fan', there = order(d).indexOf(k) >= 0;
+    var ready = there && (!dated || isLive(d[k]));
+    if (!ready && !last) return;
+    state.deepKey = '';
+    try { sessionStorage.removeItem(DEEP); } catch (e) {}
+    if (state.open || !there || (k === 'ben' && !ready)) return;
+    setTimeout(function () { if (!state.open) open(k); }, 350);
+  }
   function mount(root, data) {
     injectCss();
     state.root = root;
@@ -1474,11 +1493,14 @@
       el.innerHTML = sheetInner(k, d, ctx); document.body.appendChild(el);
     });
     // §775 - קישור ישיר: ?wk=ben (או ?wk=fan / us …) פותח את הגיליון אחרי הציור הראשון
+    // §833 - הציור הראשון הוא מהמטמון בטלפון. מי שלא נכנס מאז שהתקופה התחלפה מקבל שם רק את "launch" (או את
+    // האוהד הקודם), והקישור ויתר כאן לפני שהמסמך הגיע. עכשיו מחכים ל-apply; בלי רשת - מוותרים אחרי 15 שנ'.
     if (!state.deep) {
       state.deep = true;
-      var mk = /[?&#]wk=([a-z]+)/.exec(location.search + location.hash);
-      if (mk && order(d).indexOf(mk[1]) >= 0 && (mk[1] !== 'ben' || isLive(d.ben))) setTimeout(function () { open(mk[1]); }, 350);
+      state.deepKey = deepKey();
+      if (state.deepKey) setTimeout(function () { tryDeep(true); }, 15000);
     }
+    tryDeep(false);
     var tr = document.getElementById('wkTrack'), dots = document.getElementById('wkDots').children;
     order(d).forEach(function (k, i) { if (tr.children[i]) tr.children[i].setAttribute('data-k', k); });
     watchViews(tr);
@@ -1534,10 +1556,11 @@
     save(raw);
     if (!state.root) return;
     if (state.open) { state.pending = raw; return; }
-    if (same && state.d) return;
+    if (same && state.d) { tryDeep(true); return; }
     var x = state.root.querySelector('#wkTrack'), sl = x ? x.scrollLeft : 0;
     mount(state.root, merge(raw));
     var tr = document.getElementById('wkTrack'); if (tr && sl) { tr.scrollLeft = sl; arrows(); }
+    tryDeep(true);
   }
   // כרטיס העסק נפתח **מעל** הגיליון (לא סוגרים אותו), כך שסגירת הכרטיס מחזירה בדיוק לאותו מקום ברשימה
   function biz(id) {

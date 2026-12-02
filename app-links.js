@@ -54,10 +54,18 @@
     try { sessionStorage.setItem(KEY, JSON.stringify({ url: url, at: Date.now() })); } catch (e) {}
     // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
     var biz = '';
-    try { biz = new URL(target, location.href).searchParams.get('biz') || ''; } catch (e) {}
+    try { biz = new URL(target, 'https://yellowzone.co.il/').searchParams.get('biz') || ''; } catch (e) {}
     if (biz && /\/home(\.html)?$/.test(location.pathname) && typeof window.yzOpenSharedBiz === 'function') {
       try { if (window.yzOpenSharedBiz(biz)) return; } catch (e) {}
     }
+    // §833 - בהפעלה קרה הדף הוא welcome, שמפנה בעצמו ל-home.html ברגע שהסשן מוכן ודורס את הניווט הזה - האפליקציה
+    // נפתחה על דף הבית בלי הסיפור. היעד נשמר ללשונית (weekly-render / loadFirebaseData פותחים), ו-welcome קורא אותו.
+    try {
+      var wk = new URL(target, 'https://yellowzone.co.il/').searchParams.get('wk') || '';
+      if (wk) sessionStorage.setItem('yz_wk_deep', JSON.stringify({ k: wk, at: Date.now() }));
+      if (biz) sessionStorage.setItem('hb_shared_biz', biz.slice(0, 120));
+    } catch (e) {}
+    window._yzLinkTarget = target;
     location.href = target;
   }
 

@@ -11,7 +11,7 @@ async function load({ capacitor = true, plugin = true, launchUrl = null, ua = 'Y
   let listener = null;
   const link = { attrs: { target: '_blank' }, removeAttribute(k) { delete this.attrs[k]; } };
   const env = {
-    window: {},
+    window: { addEventListener() {} },
     navigator: { userAgent: ua },
     document: { readyState: 'complete', querySelectorAll: (q) => (q.startsWith('a.menu-add-biz') && link.attrs.target ? [link] : []), addEventListener() {} },
     location: path ? { pathname: path, get href() { return 'https://yellowzone.co.il' + path; }, set href(u) { nav.push(u); } } : { set href(u) { nav.push(u); } },
@@ -89,6 +89,14 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   t = await load({ path: '/home.html', hook: () => true });
   t.fire('https://yellowzone.co.il/open?conv=abc');
   eq('§591 conversation link from home → profile as before', t.nav, ['profile.html?conv=abc']);
+
+  // §833 - הפעלה קרה ב-welcome: היעד נשמר, גם אם welcome דורס את הניווט
+  for (const [n, u, want] of [['go', 'https://yellowzone.co.il/go?wk=fan', 'fan'], ['ios scheme', 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473://open?wk=fan', 'fan']]) {
+    const ss = {}; t = await load({ path: '/welcome.html', launchUrl: u, session: ss });
+    eq('§833 ' + n + ': navigates + target saved', [t.nav, JSON.parse(ss.yz_wk_deep || '{}').k], [['home.html?wk=fan'], want]);
+  }
+  const sb = {}; t = await load({ path: '/welcome.html', launchUrl: BIZ, session: sb });
+  eq('§833 biz saved', sb.hb_shared_biz, 'שחר-גייזר');
 
   console.log(fail ? `${fail} FAILED` : 'all passed');
   process.exit(fail ? 1 : 0);
