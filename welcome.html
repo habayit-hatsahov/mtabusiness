@@ -60,7 +60,7 @@
 <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
 <script src="signup-source.js"></script>
 <!-- §575 — הגשר להתראות לטופס ההרשמה שבמסגרת (#joinFrame): fan-register משתמש ב-YZNativePush של הדף הזה. -->
-<script src="native-push.js?v=829"></script>
+<script src="native-push.js?v=833b"></script>
 <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
 <script src="usage-track.js"></script>
 <!-- §452 — כניסה נייטיב עם Apple באפליקציית iOS. ⚠️ **בלי defer, מאותו נימוק בדיוק כמו
@@ -267,7 +267,7 @@ function heroGoHome() {
   // (בעיקר במובייל) לא מספיק לצייר אפילו פריים אחד עם ה-splash לפני שהניווט כבר מתחיל —
   // בפועל המשתמש לא רואה אותו בכלל, קופץ ישר ל-home.html. setTimeout קצר נותן לדפדפן
   // הזדמנות אמיתית לצייר לפני שהעמוד מתחיל להיפרק.
-  setTimeout(function () { location.href = 'home.html'; }, 60);
+  setTimeout(function () { location.href = window._yzLinkTarget || 'home.html'; }, 60);
 }
 function goToRealHome() { heroGoHome(); }
 window.shareLandingPage = async function() {
@@ -1254,7 +1254,7 @@ html.lp-checking body { visibility: hidden; }
 html.lp-checking .lp-splash { display: flex; }
 .lp-splash img { width: min(240px, 60vw); height: auto; } /* §515 — זהה ל-.hb-splash ב-home.html: בלי קפיצה במעבר */
 </style>
-  <script src="app-links.js?v=833" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=833b" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 

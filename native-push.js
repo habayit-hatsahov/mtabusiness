@@ -275,7 +275,9 @@
         const id = (n && n.id) || link;
         try { if (sessionStorage.getItem(KEY) === id) return; sessionStorage.setItem(KEY, id); } catch (err) {}
         if (location.pathname + location.search === link) return;
-        location.href = link;
+        // §833ב - דרך yzOpenTarget (app-links.js, defer): ניווט אחד בלבד, אחרת באייפון עולה "מתחברים…"
+        const run = function () { if (window.yzOpenTarget) window.yzOpenTarget(link); else location.href = link; };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
       });
     } catch (e) {}
   })();

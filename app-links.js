@@ -52,22 +52,50 @@
     try { last = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (last && last.url === url && (fromLaunch || Date.now() - last.at < 5000)) return;
     try { sessionStorage.setItem(KEY, JSON.stringify({ url: url, at: Date.now() })); } catch (e) {}
-    // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
-    var biz = '';
-    try { biz = new URL(target, 'https://yellowzone.co.il/').searchParams.get('biz') || ''; } catch (e) {}
-    if (biz && /\/home(\.html)?$/.test(location.pathname) && typeof window.yzOpenSharedBiz === 'function') {
-      try { if (window.yzOpenSharedBiz(biz)) return; } catch (e) {}
-    }
-    // §833 - בהפעלה קרה הדף הוא welcome, שמפנה בעצמו ל-home.html ברגע שהסשן מוכן ודורס את הניווט הזה - האפליקציה
-    // נפתחה על דף הבית בלי הסיפור. היעד נשמר ללשונית (weekly-render / loadFirebaseData פותחים), ו-welcome קורא אותו.
-    try {
-      var wk = new URL(target, 'https://yellowzone.co.il/').searchParams.get('wk') || '';
-      if (wk) sessionStorage.setItem('yz_wk_deep', JSON.stringify({ k: wk, at: Date.now() }));
-      if (biz) sessionStorage.setItem('hb_shared_biz', biz.slice(0, 120));
-    } catch (e) {}
-    window._yzLinkTarget = target;
-    location.href = target;
+    openTarget(target);
   }
+
+  // ── §833ב - ניווט אחד בלבד (גם לקישור וגם ללחיצה על התראה - native-push.js) ──────────────────
+  // 🔴 רמי (2.12, אייפון): הקישור הראה "מתחברים… אין קליטה" ורק אחרי כמה שניות את הסיפור. באייפון Capacitor
+  // טוען את error.html על **כל** ניווט שנקטע, גם כשניווט אחר החליף אותו: הקישור ניווט מתוך welcome/home בזמן
+  // ש-welcome הפנה ל-home.html או שהדף עוד נטען. לכן:
+  //   • welcome ומחובר → לא מנווטים. welcome עושה את ההפניה היחידה, ישר ליעד (_yzLinkTarget).
+  //   • welcome ולא מחובר → נשארים במסך הכניסה; היעד נפתח אחרי הכניסה (heroGoHome).
+  //   • כבר בדף הבית → הסיפור / העסק נפתח במקום, בלי טעינה.
+  //   • כל השאר → מנווטים רק אחרי שהדף הנוכחי סיים להיטען.
+  var NEXT = 'yz_next_target';
+  function openTarget(target) {
+    var wk = '', biz = '', only = false;
+    try {
+      var u = new URL(target, 'https://yellowzone.co.il/');
+      wk = u.searchParams.get('wk') || ''; biz = u.searchParams.get('biz') || '';
+      only = /\/home(\.html)?$/.test(u.pathname) && u.search.indexOf('&') < 0 && !!(wk || biz);
+    } catch (e) {}
+    var path = location.pathname || '';
+    if (/\/welcome(\.html)?$/.test(path)) {
+      if (window._yzGoingHome) {   // ההפניה ל-home כבר יצאה - היעד נפתח משם
+        try { sessionStorage.setItem(NEXT, JSON.stringify({ t: target, at: Date.now() })); } catch (e) {}
+      } else window._yzLinkTarget = target;
+      return;
+    }
+    if (only && /\/home(\.html)?$/.test(path)) {
+      try { if (wk && window.WK && window.WK.deep && window.WK.deep(wk)) return; } catch (e) {}
+      // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
+      try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) return; } catch (e) {}
+    }
+    var went = false, nav = function () { if (went) return; went = true; location.href = target; };
+    if (document.readyState === 'complete') return nav();
+    window.addEventListener('load', function () { setTimeout(nav, 0); });
+    setTimeout(nav, 8000);
+  }
+  window.yzOpenTarget = openTarget;
+  try {
+    var nx = JSON.parse(sessionStorage.getItem(NEXT) || 'null');
+    if (nx && !/\/welcome(\.html)?$/.test(location.pathname || '')) {
+      sessionStorage.removeItem(NEXT);
+      if (Date.now() - nx.at < 60000) openTarget(nx.t);
+    }
+  } catch (e) {}
 
   try { c.addListener('App', 'appUrlOpen', function (e) { go(e && e.url, false); }); } catch (e) {}
   try {

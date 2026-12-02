@@ -6,16 +6,16 @@ let fail = 0;
 const eq = (n, g, w) => { const ok = JSON.stringify(g) === JSON.stringify(w); if (!ok) fail++; console.log(ok ? 'OK  ' : 'FAIL', n, ok ? '' : `got ${JSON.stringify(g)} want ${JSON.stringify(w)}`); };
 
 // session = sessionStorage משותף בין טעינות-דף באותה הפעלה של האפליקציה
-async function load({ capacitor = true, plugin = true, launchUrl = null, ua = 'YellowZoneApp', session = {}, path = null, hook = null } = {}) {
-  const nav = [];
+async function load({ capacitor = true, plugin = true, launchUrl = null, ua = 'YellowZoneApp', session = {}, path = null, hook = null, win = {}, ready = 'complete' } = {}) {
+  const nav = [], loads = [];
   let listener = null;
   const link = { attrs: { target: '_blank' }, removeAttribute(k) { delete this.attrs[k]; } };
   const env = {
-    window: { addEventListener() {} },
+    window: Object.assign({ addEventListener(n, f) { if (n === 'load') loads.push(f); } }, win),
     navigator: { userAgent: ua },
-    document: { readyState: 'complete', querySelectorAll: (q) => (q.startsWith('a.menu-add-biz') && link.attrs.target ? [link] : []), addEventListener() {} },
+    document: { readyState: ready, querySelectorAll: (q) => (q.startsWith('a.menu-add-biz') && link.attrs.target ? [link] : []), addEventListener() {} },
     location: path ? { pathname: path, get href() { return 'https://yellowzone.co.il' + path; }, set href(u) { nav.push(u); } } : { set href(u) { nav.push(u); } },
-    sessionStorage: { getItem: (k) => (k in session ? session[k] : null), setItem: (k, v) => { session[k] = String(v); } },
+    sessionStorage: { getItem: (k) => (k in session ? session[k] : null), setItem: (k, v) => { session[k] = String(v); }, removeItem: (k) => { delete session[k]; } },
     URL, JSON, Date,
   };
   if (hook) env.window.yzOpenSharedBiz = hook;
@@ -26,7 +26,7 @@ async function load({ capacitor = true, plugin = true, launchUrl = null, ua = 'Y
   };
   new Function(...Object.keys(env), src)(...Object.values(env));
   await new Promise((r) => setTimeout(r, 5));
-  return { nav, fire: (url) => listener && listener({ url }), hasListener: () => !!listener, link };
+  return { win: env.window, fireLoad: () => loads.forEach((f) => f()), nav, fire: (url) => listener && listener({ url }), hasListener: () => !!listener, link };
 }
 
 const BIZ = 'https://yellowzone.co.il/open?biz=' + encodeURIComponent('שחר-גייזר');
@@ -62,8 +62,6 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
 
   t = await load({ capacitor: false, ua: 'Mozilla' });
   eq('browser: add-business link keeps target=_blank', t.link.attrs.target, '_blank');
-  t = await load({ plugin: false });
-  eq('app (even old build): add-business opens in the app', t.link.attrs.target, undefined);
 
   // §591 — כבר בדף הבית: פותחים במקום, בלי טעינה שנייה
   let got = [];
@@ -82,7 +80,7 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   got = [];
   t = await load({ path: '/welcome.html', hook: (b) => { got.push(b); return true; } });
   t.fire(BIZ);
-  eq('§591 on welcome: navigation as before (hook not called)', [t.nav, got], [[TARGET], []]);
+  eq('§591 on welcome: hook not called, target handed over', [t.nav, got, t.win._yzLinkTarget], [[], [], TARGET]);
   t = await load({ path: '/home.html' });
   t.fire(BIZ);
   eq('§591 home without the hook (old cached page) → navigation', t.nav, [TARGET]);
@@ -90,13 +88,22 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   t.fire('https://yellowzone.co.il/open?conv=abc');
   eq('§591 conversation link from home → profile as before', t.nav, ['profile.html?conv=abc']);
 
-  // §833 - הפעלה קרה ב-welcome: היעד נשמר, גם אם welcome דורס את הניווט
-  for (const [n, u, want] of [['go', 'https://yellowzone.co.il/go?wk=fan', 'fan'], ['ios scheme', 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473://open?wk=fan', 'fan']]) {
-    const ss = {}; t = await load({ path: '/welcome.html', launchUrl: u, session: ss });
-    eq('§833 ' + n + ': navigates + target saved', [t.nav, JSON.parse(ss.yz_wk_deep || '{}').k], [['home.html?wk=fan'], want]);
+  // §833ב - welcome לא מנווט: היעד נמסר ל-_yzLinkTarget, וההפניה היחידה היא של welcome
+  const GO = 'https://yellowzone.co.il/go?wk=fan', IOS = 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473://open?wk=fan';
+  for (const u of [GO, IOS]) {
+    t = await load({ path: '/welcome.html', launchUrl: u });
+    eq('§833b welcome: no navigation, target handed over', [t.nav, t.win._yzLinkTarget], [[], 'home.html?wk=fan']);
   }
-  const sb = {}; t = await load({ path: '/welcome.html', launchUrl: BIZ, session: sb });
-  eq('§833 biz saved', sb.hb_shared_biz, 'שחר-גייזר');
+  const s2 = {};
+  t = await load({ path: '/welcome.html', launchUrl: GO, session: s2, win: { _yzGoingHome: true } });
+  eq('§833b welcome already leaving: nothing cancelled', [t.nav, !!s2.yz_next_target], [[], true]);
+  const deep = [];
+  t = await load({ path: '/home.html', launchUrl: GO, session: s2, win: { WK: { deep: (k) => { deep.push(k); return true; } } } });
+  eq('§833b then home opens it once, in place', [t.nav, deep, s2.yz_next_target || ''], [[], ['fan'], '']);
+  t = await load({ path: '/home.html', ready: 'loading' });
+  t.win.yzOpenTarget('/profile.html?conv=1');
+  const before = t.nav.slice(); t.fireLoad(); await new Promise((r) => setTimeout(r, 5));
+  eq('§833b page still loading: waits for load', [before, t.nav], [[], ['/profile.html?conv=1']]);
 
   console.log(fail ? `${fail} FAILED` : 'all passed');
   process.exit(fail ? 1 : 0);

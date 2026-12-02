@@ -1455,13 +1455,23 @@
       if (state.open === k && el.scrollTop + el.clientHeight >= el.scrollHeight - 40 && once('readEnd:' + k)) track(k, 'readEnd');
     }, { passive: true });
   }
-  // §833 - היעד של קישור ישיר: ?wk= בכתובת, או מה ש-app-links.js שמר (בהפעלה קרה / אחרי כניסה הכתובת הולכת לאיבוד)
-  var DEEP = 'yz_wk_deep';
+  // §833 - היעד של קישור ישיר: ?wk= בכתובת (או WK.deep כשהאפליקציה כבר בדף הבית)
   function deepKey() {
     var mk = /[?&#]wk=([a-z]+)/.exec(location.search + location.hash);
-    if (mk) return mk[1];
-    if (!/\/home(\.html)?$/.test(location.pathname)) return '';
-    try { var o = JSON.parse(sessionStorage.getItem(DEEP) || 'null'); return o && Date.now() - o.at < 1800000 ? o.k : ''; } catch (e) { return ''; }
+    return mk ? mk[1] : '';
+  }
+  // §833ב - קישור שנפתח כשדף הבית כבר טעון: בלי ניווט. דף שנשאר פתוח מהתקופה הקודמת → מביאים את המסמך מחדש
+  function deep(k) {
+    if (!state.root || !state.d || ORDER.indexOf(k) < 0) return false;
+    if (state.open === k) return true;
+    if (state.open) close(state.open);
+    state.deepKey = k;
+    tryDeep(false);
+    if (state.deepKey) {
+      if (typeof window.yzReloadWk === 'function') window.yzReloadWk();
+      setTimeout(function () { tryDeep(true); }, 15000);
+    }
+    return true;
   }
   function tryDeep(last) {
     var k = state.deepKey, d = state.d;
@@ -1470,7 +1480,6 @@
     var ready = there && (!dated || isLive(d[k]));
     if (!ready && !last) return;
     state.deepKey = '';
-    try { sessionStorage.removeItem(DEEP); } catch (e) {}
     if (state.open || !there || (k === 'ben' && !ready)) return;
     setTimeout(function () { if (!state.open) open(k); }, 350);
   }
@@ -1587,7 +1596,7 @@
     DEFAULTS: DEFAULTS, pageFromDir: pageFromDir, load: load, save: save, reset: reset, merge: merge, apply: apply,
     period: period, dm: dm, timing: timing, esc: esc, span: span, isLive: isLive, ctxFor: ctxFor, order: order,
     slideHtml: slideHtml, sheetInner: sheetInner, injectCss: injectCss,
-    mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,
+    mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, deep: deep, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,
     // §625 - הלב: likeKey() = מזהה העסק, setLike(key, count, mine) מ-home.html, onLike(fn) - fn(bizId) מבצע את הלחיצה
     coupon: couponReveal, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
     storeCode: storeCode, storePaint: storePaint,   // §816
