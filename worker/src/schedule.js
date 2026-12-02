@@ -136,7 +136,6 @@ export const LARET_BEN = {
   "heroWide": "images/weekly/bull-ls2-four.jpg?v=2",
   "heroWideRatio": "16/9",
   "title": "40% הנחה",
-  "titleWas": "30%",
   "hint": "לרט - LS2 · ציוד ואביזרים לאופנועים",
   "hintBig": true,
   "intro": "לרט - LS2 - היבואנים של LS2, Kovix ו-Coocase. קסדות, מעילים, כפפות, מיגון, מעמדים לטלפון, מנעולים ועוד - וגם קסדות לאופניים חשמליים. החורף מתחיל, זה הזמן להצטייד. משלוחים לכל הארץ. לחברי Yellow Zone, לזמן מוגבל:",
