@@ -19,6 +19,8 @@
   .top img{width:52px;height:52px;border-radius:12px;background:#fff;object-fit:contain;border:1px solid rgba(10,42,102,.15);flex:none}
   .top h1{margin:0;font-size:19px;font-weight:900;line-height:1.2}
   .top small{display:block;font-size:13px;font-weight:600;color:#25407A;margin-top:3px}
+  .pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#FFD400}
+  .pic[hidden]{display:none}
   .card{margin:16px;padding:18px 16px;border:1.5px solid #DCE3F0;border-radius:18px}
   .card h2{margin:0 0 6px;font-size:18px;font-weight:800}
   .card p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#3A4C7A}
@@ -66,6 +68,7 @@
     <img id="logo" alt="" hidden>
     <div><h1>אימות הטבה · Yellow Zone</h1><small id="sub">טוען…</small></div>
   </div>
+  <img class="pic" id="pic" alt="" hidden>
   <div id="note"></div>
   <div id="main"></div>
   <details class="how" id="how" open hidden>
@@ -97,6 +100,13 @@
     }
     return next();
   }
+  // §832 (רמי, 2.12) תמונת ההטבה מהאפליקציה בראש הדף - לפי שם העסק; במסך הקוד בלבד, כדי ש"זכאי להטבה" יישאר למעלה
+  var PICS = { 'לרט - LS2': 'images/weekly/bull-ls2-four.jpg?v=2' };
+  function pic() {
+    var p = document.getElementById('pic'), src = info && info.live ? PICS[info.bizName] : '';
+    if (src && !p.getAttribute('src')) { p.onerror = function () { p.hidden = true; src = ''; delete PICS[info.bizName]; }; p.src = src; }
+    p.hidden = !src || view !== 'code';
+  }
   var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
 
   function load() {
@@ -107,7 +117,7 @@
       var lg = document.getElementById('logo'); if (j.logo) { lg.src = j.logo; lg.hidden = false; }
       document.getElementById('sub').textContent = [j.bizName, j.label, j.ben ? 'עד ' + dm(j.ben.end) : ''].filter(Boolean).join(' · ');
       document.getElementById('note').innerHTML = j.live ? '' : '<div class="note">' + (j.ben && j.ben.start ? 'ההטבה מתחילה ב-' + dm(j.ben.start) + '. עד אז לאוהדים אין קוד.' : 'ההטבה לא פעילה כרגע.') + '</div>';
-      renderLog();
+      renderLog(); pic();
       if (!document.getElementById('main').innerHTML) render();
     }, function () { if (!info) document.getElementById('main').innerHTML = '<div class="card"><h2>אין חיבור</h2><p>' + NET + '</p><button class="btn" type="button" onclick="location.reload()">לנסות שוב</button></div>'; });
   }
@@ -130,7 +140,7 @@
       h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(cur.name) + ' · ' + esc(branch) + '</p><p>נותנים את ההנחה בקופה.</p>' +
         '<button class="btn" id="next" type="button">לאוהד הבא</button></div>';
     }
-    m.innerHTML = h;
+    m.innerHTML = h; pic();
     bind();
   }
   function bind() {
