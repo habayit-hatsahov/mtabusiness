@@ -13,7 +13,10 @@ import { shared as U } from './admin-usage.js?v=829';
 const LAUNCH = '2026-10-26', SHARE_FROM = '2026-11-01', BENVIEW_FROM = '2026-11-01';
 // §775 - ההטבות הבלעדיות (היסטוריה + הנוכחית + הבאה). מסמך הקרוסלה (homeCarousel/current) שומר רק את ההטבה של עכשיו,
 // ולכן ההיסטוריה כאן. הטבה חדשה = שורה חדשה למעלה. coupon.site - אתר שמוגדר בוורקר (benefitsales.js), עם מפתח Read.
+// §836 - coupon.biz (במקום site) = עסק שמתחבר במרכז הניהול (shopKeys); store:true = גם קנייה בחנות בקוד אישי (storeRedemptions).
 const BENEFITS = [
+  { id: 'laret-0212', title: '40% הנחה בלרט - LS2', sub: 'באתר בקוד MTA40 · בחנויות בקוד אישי · חוץ מדיבוריות, כולל כפל מבצעים', start: '2026-12-02', end: '2026-12-15',
+    biz: ['Tk69An2mwkpNMSjZYVEa'], coupon: { biz: 'Tk69An2mwkpNMSjZYVEa', code: 'MTA40' }, store: true },
   { id: 'glory-2611', title: '50 ₪ מתנה ב-Glory Street', sub: 'חנות אונליין · קוד MTA50 · ללא הגבלה, כולל כפל מבצעים', start: '2026-11-16', end: '2026-12-01',
     biz: ['UN1zkEcAjbDaXKl3XYmV'], coupon: { site: 'glory', code: 'MTA50', gift: 50 } },
   { id: 'tattoo-2610', title: 'קעקוע של מכבי - מבצע השקה', sub: '5 מקעקעים · 400-800 ₪ · 20% הנחה על תוספות', start: '2026-10-25', end: '2026-11-15',
@@ -308,7 +311,7 @@ window.yzeBuyer = async (key, memberId) => {
   } catch (e) { alert('השיוך נכשל: ' + (e.message || e)); }
 };
 window.yzeQ = (v) => { S.q = v; clearTimeout(window.__yzeQT); window.__yzeQT = setTimeout(() => { U.C.rerender(); const i = document.querySelector('.yzu-chips input[type=text]'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 350); };
-window.yzeReload = () => { E = null; MSG.key = ''; RED.data = null; RED.err = ''; for (const k in SALES) delete SALES[k]; for (const k in CAR) delete CAR[k]; load(true); U.C.rerender(); };
+window.yzeReload = () => { E = null; MSG.key = ''; RED.data = null; RED.err = ''; for (const k in SALES) delete SALES[k]; for (const k in CAR) delete CAR[k]; for (const k in STORE) delete STORE[k]; load(true); U.C.rerender(); };
 // ── §775 הטבות בלעדיות: לכל הטבה - הקרוסלה, העסקים שבה, ומכירות בקוד (WooCommerce) ─────────────────
 // בתאריכים של ההטבה עצמה (לא לפי "תקופה" שלמעלה). רמי: "תחבר לי את זה עם הנתונים על הקרוסלה ביחד על
 // הכרטיס של ההטבה" + "תתן היסטוריה של הטבה קודמת … את כל הנתונים של הקרוסלה שם".
@@ -328,7 +331,7 @@ function benSales(b) {
   const t = U.D.today, z = b.end > t ? t : b.end;
   if (b.start > t) return (SALES[b.id] = { data: { ok: true, found: true, totals: { orders: 0, revenue: 0, items: 0, avg: 0, discount: 0 }, days: [], notYet: true } });
   SALES[b.id] = { loading: true };
-  U.C.api('/admin-benefit-sales', { site: b.coupon.site, code: b.coupon.code, from: b.start, to: z })
+  U.C.api('/admin-benefit-sales', { site: b.coupon.site, bizId: b.coupon.biz, code: b.coupon.code, from: b.start, to: z })
     .then(r => { SALES[b.id] = r && r.ok && r.found ? { data: r } : { err: r && r.ok ? 'not_found' : (r && r.error) || 'שגיאה' }; })
     .catch(e => { SALES[b.id] = { err: e.message || String(e) }; })
     .finally(() => U.C.rerender());
@@ -427,6 +430,32 @@ function benCard(b) {
   if (!st.items.length) return '<p class="yzu-note">אין עדיין נתונים להטבה הזו.</p>';
   return window.YZBizCarousel.adminHtml(st.items) + (b.biz.length > 1 ? '<p class="yzu-note">"נכנסו מההטבה לכרטיס" - של ' + U.esc(bizName(b.biz[0])) + '. שאר העסקים - בטבלה למטה.</p>' : '');
 }
+// §836 - קנייה בחנות בקוד אישי: כל המימושים של ההטבה, חי (/store-admin, מנהל). פעם אחת לכל טעינה
+const STORE = {};
+function benStore(b) {
+  if (!b.store || !U.C.api) return null;
+  if (!STORE[b.id]) {
+    STORE[b.id] = { loading: true };
+    U.C.api('/store-admin', { bizId: b.biz[0] })
+      .then(r => { STORE[b.id] = r && r.ok ? { rows: (r.rows || []).filter(x => x.benStart === b.start), branches: ((r.links || [])[0] || {}).branches || [] } : { err: (r && r.error) || 'שגיאה' }; })
+      .catch(e => { STORE[b.id] = { err: e.message || String(e) }; }).then(() => U.C.rerender());
+  }
+  return STORE[b.id];
+}
+const ilDay = x => new Date(x).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+function storeHtml(b, took) {
+  const st = benStore(b);
+  if (!st) return '';
+  const box = h => `<div class="yzu-box yzu-tw"><h3>מימוש קוד בחנות</h3>${h}</div>`;
+  if (st.err) return box(`<div class="yzu-how">⚠️ המימושים בחנות לא נטענו: ${U.esc(BEN_ERR[st.err] || st.err)}</div>`);
+  if (st.loading) return box('<p class="yzu-note">טוען את המימושים בחנות…</p>');
+  const R = st.rows, br = x => x.branch || 'בלי סניף', k = (l, v, sub) => `<div class="kp"><small>${l}</small><b>${v}</b><div class="dt">${sub || '&nbsp;'}</div></div>`;
+  const names = [...new Set(st.branches.concat(R.map(br)))];
+  return box(`<div class="yzu-kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${k('לקחו קוד לחנות', f(took), 'ביקורים')}${k('מימשו בחנות', f(R.length), R.length ? f(new Set(R.map(x => x.memberId)).size) + ' אוהדים' : '')}
+      ${names.map(n => k(U.esc(n), f(R.filter(x => br(x) === n).length), 'מימושים')).join('')}</div>
+    ${R.length ? `<table><tr><th>מתי</th><th>אוהד</th><th>סניף</th></tr>${R.slice(0, 300).map(x => `<tr><td>${U.esc(new Date(x.at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${x.memberId ? `<a href="#" onclick="event.preventDefault();window.openFanFullCard&&openFanFullCard('${U.esc(x.memberId)}')"><b>${U.esc(x.name || 'אוהד')}</b></a>` : U.esc(x.name)}</td><td>${U.esc(br(x))}</td></tr>`).join('')}</table>` : '<p class="yzu-note">עוד אין מימושים בחנות.</p>'}
+    <p class="yzu-note">מימוש = עובד בחנות הזין את הקוד של האוהד ואושר. בלי סכום.</p>`);
+}
 const BEN_ERR = { no_key: 'המפתח של WooCommerce עוד לא נשמר בוורקר', not_admin: 'אין הרשאת מנהל', unknown_site: 'האתר לא מוגדר בוורקר', not_found: 'הקוד לא נמצא באתר של העסק' };
 function benHtml() {
   const b = benCur(), st = benStatus(b), { a, z, T } = benSum(b), c = T.car.ben || {};
@@ -441,7 +470,8 @@ function benHtml() {
   if (b.coupon) {
     const err = S2 && S2.err, ld = !S2 || S2.loading;
     const k = (l, v, sub, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${v}</b><div class="dt">${sub || '&nbsp;'}</div></div>`;
-    sales = err ? `<div class="yzu-how">⚠️ המכירות לא נטענו: ${U.esc(BEN_ERR[err] || err)}</div>`
+    sales = err === 'not_connected' ? `<p class="yzu-note">האתר עוד לא מחובר. אחרי שמזינים את המפתח בעסקים אונליין, ההזמנות בקוד ${U.esc(b.coupon.code)} יופיעו כאן לבד - גם אלה שכבר נעשו מתחילת ההטבה.</p>`
+      : err ? `<div class="yzu-how">⚠️ המכירות לא נטענו: ${U.esc(BEN_ERR[err] || err)}</div>`
       : ld ? '<p class="yzu-note">טוען את המכירות מהאתר של העסק…</p>'
       : `<div class="yzu-kpis" style="grid-template-columns:repeat(4,1fr)">${k('הזמנות בקוד', f(W.orders), c.coupon ? pc(W.orders, c.coupon) + ' ממי שלקחו קוד' : (S2.data.notYet ? 'ההטבה עוד לא עלתה' : ''), 1)}
           ${k('מכירות לעסק', f(Math.round(W.revenue)) + ' ₪', 'אחרי ההנחות', 1)}${k('פריטים', f(W.items), W.orders ? (W.items / W.orders).toFixed(1) + ' להזמנה' : '')}
@@ -456,25 +486,28 @@ function benHtml() {
     ${rows.map(r => `<tr><td><b>${U.esc(bizName(r.id))}</b></td><td class="n"><b>${f(r.car)}</b></td><td class="n">${f(r.imp)}</td><td class="n">${f(r.o)}</td><td class="n">${f(r.c2)}</td><td class="n">${f(r.l)}</td><td class="n">${f(r.r)}</td><td class="n">${f(r.c)}</td><td class="n">${f(r.h)}</td></tr>`).join('')}</table>
     <p class="yzu-note">"מהקרוסלה" = לחיצות על העסק מתוך ההטבה. שאר העמודות - מכל מקום באפליקציה, באותם ימים.</p></div>`;
   // כל שאר הפעולות שנמדדו בתיבה (לייק, שיתוף, לשוניות בחנות וכו')
-  const KN = { view: 1, open: 1, readEnd: 1, bizClick: 1, coupon: 1, copy: 1, site: 1, siteBtn: 1, product: 1 };   // §784 - siteBtn = שורת האתר מתחת לקוד (§776)
-  const NM = { siteCopy: 'עברו לאתר עם הקוד מועתק (מ-19.11)', shopTab: 'החליפו לשונית בחנות', like: 'לב', shareFan: 'שיתפו', bizSignup: 'הרשמת עסק' };
+  const KN = { view: 1, open: 1, readEnd: 1, bizClick: 1, coupon: 1, copy: 1, site: 1, siteBtn: 1, product: 1, storeCode: 1 };   // §784 - siteBtn = שורת האתר מתחת לקוד (§776)
+  const NM = { siteCopy: 'עברו לאתר עם הקוד מועתק (מ-19.11)', shopTab: 'החליפו לשונית בחנות', like: 'לב', shareFan: 'שיתפו', unlike: 'הורידו לב', instagram: 'אינסטגרם', bizSignup: 'הרשמת עסק' };
   const other = Object.entries(c).filter(([k2]) => !KN[k2] && !k2.startsWith('p:'));
   const prodBox = b.coupon ? `<div class="yzu-box"><h3>מה עניין בחנות - ${f(prodN)} לחיצות על מוצרים</h3>${prod.length ? prod.map(([nm, v]) => U.hb(U.esc(nm), v, prod[0][1])).join('') : '<p class="yzu-note">אין עדיין</p>'}
       ${other.length ? `<p class="yzu-note">${other.map(([k2, v]) => `${U.esc(NM[k2] || k2)}: ${f(v)}`).join(' · ')}</p>` : ''}</div>` : (other.length ? `<div class="yzu-box"><h3>עוד פעולות בתיבה</h3><p class="yzu-note">${other.map(([k2, v]) => `${U.esc(NM[k2] || k2)}: ${f(v)}`).join(' · ')}</p></div>` : '');
   // לפי יום
+  const sRows = (benStore(b) || {}).rows, sDay = {}; (sRows || []).forEach(x => { const q = ilDay(x.at); sDay[q] = (sDay[q] || 0) + 1; });
+  const noW = !(S2 && S2.data);   // האתר לא מחובר / לא נטען = "-", לא 0
   const wDay = {}; ((S2 && S2.data && S2.data.days) || []).forEach(x => { wDay[x.d] = x; });
   const days = a <= z ? U.dayList(a, z) : [];
-  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><p class="yzu-note">ביקורים בכל יום (אוהד שחזר ביום אחר נספר שוב באותו יום).</p><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th><th class="n">הזמנות</th><th class="n">מכירות</th>' : '<th class="n">לחצו על עסק</th>'}</tr>
+  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><p class="yzu-note">ביקורים בכל יום (אוהד שחזר ביום אחר נספר שוב באותו יום).</p><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th><th class="n">הזמנות</th><th class="n">מכירות</th>' + (b.store ? '<th class="n">קוד לחנות</th><th class="n">מימשו בחנות</th>' : '') : '<th class="n">לחצו על עסק</th>'}</tr>
     ${days.slice().reverse().map(k2 => { const d = E.days[k2], cb = (d && d.car && d.car.ben) || {}, w = wDay[k2] || {};
       const site = (cb.site || 0) + (cb.siteBtn || 0) + Object.entries(cb).filter(([q]) => q.startsWith('p:') || q === 'product').reduce((s2, [, v]) => s2 + v, 0);
-      return `<tr><td>${U.short(k2)}${d ? '' : ' ⚠️'}</td>${viewOk ? `<td class="n">${f(cb.view || 0)}</td>` : ''}<td class="n">${f(cb.open || 0)}</td>${b.coupon ? `<td class="n">${f(cb.coupon || 0)}</td><td class="n">${f(site)}</td><td class="n"><b>${f(w.o || 0)}</b></td><td class="n">${f(Math.round(w.r || 0))} ₪</td>` : `<td class="n">${f(cb.bizClick || 0)}</td>`}</tr>`; }).join('')}</table></div>` : '';
+      return `<tr><td>${U.short(k2)}${d ? '' : ' ⚠️'}</td>${viewOk ? `<td class="n">${f(cb.view || 0)}</td>` : ''}<td class="n">${f(cb.open || 0)}</td>${b.coupon ? `<td class="n">${f(cb.coupon || 0)}</td><td class="n">${f(site)}</td><td class="n"><b>${noW ? '-' : f(w.o || 0)}</b></td><td class="n">${noW ? '-' : f(Math.round(w.r || 0)) + ' ₪'}</td>${b.store ? `<td class="n">${f(cb.storeCode || 0)}</td><td class="n"><b>${sRows ? f(sDay[k2] || 0) : '-'}</b></td>` : ''}` : `<td class="n">${f(cb.bizClick || 0)}</td>`}</tr>`; }).join('')}</table></div>` : '';
   // §823 (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק") - למעלה הכרטיס של בעל העסק, אחד לאחד.
   // המשפך הישן (ביקורים) הוסר; מתחת - פירוט נוסף שרק אצלנו (מכירות מהאתר, מוצרים, עסקים, לפי יום)
   return `<h2>הטבות בלעדיות</h2><p class="yzu-def">כל הטבה בתאריכים שלה - בלי קשר לתקופה שנבחרה למעלה. הכרטיס למעלה - בדיוק מה שבעל העסק רואה: המספר הגדול = אוהדים שונים, מתחתיו = לחיצות. בלי מנהלים ובלי בעל העסק.</p>
     <div class="yzu-pbar yze-bens">${chips}</div>
     <div class="yze-bhead"><b>${U.esc(b.title)}</b> ${pill}<div class="yzu-note">${U.esc(b.sub || '')} · ${U.short(b.start)}-${U.short(b.end)}</div></div>
     ${benCard(b)}
-    ${b.coupon ? `<div class="yzu-box"><h3>עוד מהאתר של העסק - עכשיו</h3>${sales}<p class="yzu-note">נקרא עכשיו מהאתר (בכרטיס - מתעדכן כמה פעמים ביום). כולל מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p></div>` : ''}
+    ${storeHtml(b, c.storeCode || 0)}
+    ${b.coupon ? `<div class="yzu-box"><h3>${b.store ? 'מימוש קוד הקופון באתר - ' + U.esc(b.coupon.code) : 'עוד מהאתר של העסק - עכשיו'}</h3>${sales}${noW ? '' : '<p class="yzu-note">נקרא עכשיו מהאתר (בכרטיס - מתעדכן כמה פעמים ביום). כולל מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p>'}</div>` : ''}
     <div class="yzu-cols">${prodBox || ''}</div>
     ${bizT}${dayT}`;
 }

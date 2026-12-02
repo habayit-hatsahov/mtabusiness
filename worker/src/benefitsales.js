@@ -5,7 +5,8 @@
 // בלי שמות / טלפונים / כתובות של לקוחות - לא נקראים ולא נשמרים.
 // 🔑 המפתחות (Read בלבד) - סודות בוורקר: GS_WC_KEY / GS_WC_SECRET. הריפו פומבי - לעולם לא בקוד.
 // ⚠️ רק אתרים מהרשימה כאן: הוורקר לא שולח את המפתח לכתובת שמגיעה מהבקשה.
-import { verifyAdminIdToken } from './jwt.js';
+import { verifyAdminIdToken, getGoogleAccessToken } from './jwt.js';
+import { firestoreGetDoc } from './firestore.js';
 
 export const SITES = {   // §796 - מיוצא: admin-shops מסמן עסק שכבר מחובר כאן (Glory) כ"מחובר"
   // §831 - codes: כל הקודים של העסק לטבלת "מימוש קוד קופון" (גם קוד של הטבה שהסתיימה), בנוסף לקוד שבכרטיס
@@ -15,8 +16,16 @@ const TIMEOUT_MS = 15000;
 const ymd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
 
+// §836 - עסק שהתחבר במרכז הניהול (admin-shops / הקישור לבעל העסק): המפתח ב-shopKeys/{bizId}, לא סוד בוורקר. כך הטבה של עסק
+// כזה (לרט) מקבלת מכירות בקוד לבד מרגע החיבור. רק WooCommerce; הכתובת - מה ששמור עם המפתח. null = עוד לא מחובר.
+async function siteOfBiz(env, t, bizId) {
+  if (!/^[A-Za-z0-9_-]{6,60}$/.test(String(bizId || ''))) return null;
+  const d = await firestoreGetDoc(env, t, 'shopKeys/' + bizId), k = d && d.fields;
+  return k && k.platform === 'woocommerce' && k.base && k.creds && k.creds.ck && k.creds.cs ? { base: k.base, creds: k.creds } : null;
+}
+
 async function wc(site, env, path) {
-  const auth = 'Basic ' + btoa(env[site.key] + ':' + env[site.secret]);
+  const auth = 'Basic ' + (site.creds ? btoa(site.creds.ck + ':' + site.creds.cs) : btoa(env[site.key] + ':' + env[site.secret]));
   const r = await fetch(site.base + path, { headers: { Authorization: auth, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!r.ok) throw new Error('wc_' + r.status);
   return r.json();
@@ -72,7 +81,16 @@ export async function legacyCouponTotals(siteId, code, env) {
 // §816י - רכישות בקוד בתקופה, לבעל העסק (התוצאות בקרוסלה): רק מספר הזמנות וסכום. בלי פרטי לקוחות. null = אין חיבור.
 export async function couponSalesRange(siteId, code, from, to, env) {
   const site = SITES[siteId];
-  if (!site || !env[site.key] || !env[site.secret] || !code || !ymd(from) || !ymd(to)) return null;
+  if (!site || !env[site.key] || !env[site.secret]) return null;
+  return salesRange(site, code, from, to, env);
+}
+// §836 - אותו דבר לפי העסק (shopKeys)
+export async function couponSalesRangeBiz(bizId, code, from, to, env, t) {
+  const site = await siteOfBiz(env, t, bizId);
+  return site ? salesRange(site, code, from, to, env) : null;
+}
+async function salesRange(site, code, from, to, env) {
+  if (!code || !ymd(from) || !ymd(to)) return null;
   const cs = await wc(site, env, '/wp-json/wc/v3/coupons?code=' + encodeURIComponent(String(code).toLowerCase()));
   const c = Array.isArray(cs) && cs[0];
   if (!c) return { orders: 0, revenue: 0 };
@@ -83,11 +101,15 @@ export async function couponSalesRange(siteId, code, from, to, env) {
 }
 
 export async function handleBenefitSales(body, env) {
-  const { idToken, site: siteId, code, from, to } = body || {};
+  const { idToken, site: siteId, bizId, code, from, to } = body || {};
   try { await verifyAdminIdToken(env, idToken); } catch (e) { return { error: 'not_admin' }; }
-  const site = SITES[siteId];
+  let site = SITES[siteId];
+  if (!site && bizId) {   // §836
+    site = await siteOfBiz(env, await getGoogleAccessToken(env), bizId);
+    if (!site) return { error: 'not_connected' };
+  }
   if (!site) return { error: 'unknown_site' };
-  if (!env[site.key] || !env[site.secret]) return { error: 'no_key' };
+  if (!site.creds && (!env[site.key] || !env[site.secret])) return { error: 'no_key' };
   if (typeof code !== 'string' || !/^[\p{L}\p{N}_+-]{1,40}$/u.test(code)) return { error: 'bad_code' };
   if (!ymd(from) || !ymd(to) || from > to) return { error: 'bad_dates' };
   try {

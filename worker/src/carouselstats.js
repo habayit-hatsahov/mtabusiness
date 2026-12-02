@@ -10,7 +10,7 @@
 // • שני האוספים בלי חוקים = סגורים לכל לקוח. POST /biz-carousel-stats - אימות בעלים כמו /biz-weekly-stats.
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDocWithId, firestoreRunQuery, bizIdFromToken } from './firestore.js';
-import { SITES, couponSalesRange } from './benefitsales.js';
+import { SITES, couponSalesRange, couponSalesRangeBiz } from './benefitsales.js';
 
 const BASE = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 const LIVE_TTL_MS = 3 * 3600 * 1000;
@@ -22,6 +22,7 @@ const D = {
   getToken: getGoogleAccessToken, uid: uidFromIdToken, get: firestoreGetDoc, patch: firestorePatch, createWithId: firestoreCreateDocWithId,
   query: firestoreRunQuery, bizFromToken: bizIdFromToken, now: () => Date.now(), verifyAdmin: verifyAdminIdToken,
   events: eventsInRange, sales: (site, code, from, to, env) => couponSalesRange(site, code, from, to, env),
+  salesBiz: (bizId, code, from, to, env, t) => couponSalesRangeBiz(bizId, code, from, to, env, t),
 };
 
 async function eventsInRange(env, t, fromMs, toMs) {
@@ -115,8 +116,8 @@ async function statsFor(env, t, h, skip, d) {
   if (cached && cached.v === STATS_V && ((ended && at >= endMs) || (!ended && now - at < LIVE_TTL_MS))) return cached;
   const events = await d.events(env, t, fromMs, Math.min(now, endMs));
   const extra = {};
-  if (h.site && h.code) {
-    try { const sr = await d.sales(h.site, h.code, h.start, h.end, env); if (sr) extra.sales = sr; } catch (e) { console.error('carousel sales failed', h.id, String(e)); }
+  if (h.kind === 'ben' && h.code) {   // §836 - בלי site (לא ב-SITES): המפתח שהעסק נתן במרכז הניהול, גם אם התחבר באמצע ההטבה
+    try { const sr = h.site ? await d.sales(h.site, h.code, h.start, h.end, env) : await d.salesBiz(h.bizId, h.code, h.start, h.end, env, t); if (sr) extra.sales = sr; } catch (e) { console.error('carousel sales failed', h.id, String(e)); }
   }
   if (h.store) {
     const rs = (await d.query(env, t, 'storeRedemptions', 'bizId', h.bizId, 2000)).map((r) => r.fields).filter((r) => r.benStart === h.start);
