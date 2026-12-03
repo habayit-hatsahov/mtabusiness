@@ -43,7 +43,13 @@
     var appUrl = os === 'android'
       ? 'intent://yellowzone.co.il/open?' + qs + '#Intent;scheme=https;package=il.co.yellowzone.app;S.browser_fallback_url=' + encodeURIComponent(dlAbs) + ';end'
       : IOS_SCHEME + '://open?' + qs;
-    window.__yzGo = { os: os, appUrl: appUrl, dl: dl };
+    // §837 - ספארי / כרום באייפון (למשל קישור מוואטסאפ): מי שהאפליקציה אצלו בדרך כלל נכנס ישר אליה (Universal Link)
+    // ולא מגיע לכאן. אצל מי שאין - הניסיון האוטומטי הקפיץ "Safari אינו יכול לפתוח עמוד זה". לכן הניסיון האוטומטי
+    // באייפון רק בדפדפן פנימי (אינסטגרם, פייסבוק), ובדפדפן רגיל מציגים קודם את ההורדה.
+    var inAppBrowser = /Instagram|FBAN|FBAV|FB_IAB/i.test(ua) || !/Safari/i.test(ua);
+    var auto = os === 'android' || inAppBrowser;
+    window.__yzGo = { os: os, appUrl: appUrl, dl: dl, auto: auto };
+    if (!auto) return;
 
     // ניסיון אוטומטי אחד. אנדרואיד - אם עוד כאן אחרי 2.5 שניות (אין אפליקציה / הדפדפן התעלם) → החנות.
     var left = false;
@@ -73,15 +79,21 @@
   .btn { display: block; text-decoration: none; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 16px; margin: 0 0 12px; }
   .open { background: var(--navy); color: #fff; }
   .get { background: var(--yellow); color: var(--navy); }
+  /* §837 - אייפון בדפדפן רגיל: ההורדה ראשונה */
+  .manual { display: flex; flex-direction: column; }
+  .manual .get { order: -1; }
+  .manual .open { background: transparent; color: var(--navy); border: 2px solid var(--navy); }
   p { font-size: 13.5px; color: var(--muted); margin: 6px 0 0; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="brand"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
-    <h1>פותחים את Yellow Zone…</h1>
+    <h1 id="ttl">פותחים את Yellow Zone…</h1>
+    <div id="btns">
     <a class="btn open" id="open" href="#">פתיחה באפליקציה</a>
     <a class="btn get" id="get" href="download.html">אין לכם את האפליקציה? להורדה</a>
+    </div>
     <p>Yellow Zone - רק לאוהדי מכבי תל אביב</p>
   </div>
 <script>
@@ -89,6 +101,12 @@
     var g = window.__yzGo; if (!g) return;
     document.getElementById('open').href = g.appUrl;
     document.getElementById('get').href = g.dl;
+    if (!g.auto) {
+      document.getElementById('ttl').textContent = 'הקישור נפתח באפליקציה של Yellow Zone';
+      document.getElementById('get').textContent = 'להורדת האפליקציה';
+      document.getElementById('open').textContent = 'האפליקציה כבר אצלי - פתיחה';
+      document.getElementById('btns').className = 'manual';
+    }
   })();
 </script>
 </body>
