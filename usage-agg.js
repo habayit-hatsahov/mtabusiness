@@ -10,7 +10,7 @@
 //
 // ⚠️ שינוי בהגדרה חל רק על ימים שיחושבו מעכשיו - להעלות את USAGE_AGG_VERSION ולהריץ את
 // scratch_usage_daily_backfill.mjs.
-export const USAGE_AGG_VERSION = 1;
+export const USAGE_AGG_VERSION = 2;   // 2 = §839: memHome גם מ-pageView של דף הבית
 // §708 - scrollDepth (גלילה בדף הנחיתה) ו-pushCard (כרטיס "רוצים שנעדכן אתכם?") נוספו
 export const USAGE_TYPES = ['visit', 'engaged', 'formOpen', 'formStep', 'formSubmit', 'loginOk', 'pageView', 'landingBlockClick', 'scrollDepth', 'pushCard'];
 
@@ -80,6 +80,10 @@ export function aggregateUsageDay(evsIn, adminIds) {
     } else if (e.type === 'loginOk') {
       if (dev) { loginDevs.add(dev); if (e.memberId) devMem[dev] = e.memberId; }
       if (e.memberId) memActive.add(e.memberId);
+    } else if (e.type === 'pageView' && e.path === '/home.html') {
+      // §839 - visit נשלח מהדף הראשון של הביקור בלבד (לפעמים מסך הפתיחה), ו-engaged רק אחרי 30 שנ'.
+      // מי שעבר משם לדף הבית ויצא מהר לא נספר - כ-10% מהחברים ביום. פתיחת הדף עצמה היא ההוכחה.
+      if (e.memberId) memHome.add(e.memberId);
     } else if (e.type === 'pageView' && e.path === '/landing.html') {
       const src = String(e.blockId || '').startsWith('landing:') ? e.blockId.slice(8) : '';
       if (src === 'test') continue;

@@ -9,7 +9,7 @@
 //                          §717 - כך גם יום שהסתיים ועוד אין לו סיכום (הוורקר רץ רק ב-05:17).
 //   • רשומות חברים ועסקים - מה שמרכז הניהול כבר מחזיק בזיכרון (בלי קריאות נוספות).
 // הדמו המאושר: app-usage-demo.html (§640ח-§640י).
-import { aggregateUsageDay, USAGE_TYPES, FAN_STEPS, BIZ_STEPS } from './usage-agg.js?v=829';
+import { aggregateUsageDay, USAGE_TYPES, FAN_STEPS, BIZ_STEPS } from './usage-agg.js?v=839';
 import { ilDayKey, ilDayRange } from './platform-agg.js?v=829';
 
 const LAUNCH = '2026-10-26';
@@ -328,7 +328,10 @@ function retStats() {
     if (!first || ins.length >= 2) back++;
     const n = ins.length; hist[n >= 7 ? 4 : n >= 4 ? 3 : n - 1]++;
   });
-  return { a, b, per, act, newIn, back, nb, b7, b7n, hist, avg: per.reduce((s, x2) => s + x2[1] + x2[2], 0) / Math.max(1, per.length) };
+  // §839 - ממוצע על ימים מלאים בלבד: היום עוד לא נגמר ומוריד אותו. רק אם הטווח הוא היום עצמו - היום.
+  const full = per.filter(p => p[0] !== D.today), av = full.length ? full : per, mean = i => av.reduce((s, p) => s + p[i], 0) / Math.max(1, av.length);
+  const avg = Math.round(mean(1) + mean(2)), avgRet = Math.round(mean(2));
+  return { a, b, per, act, newIn, back, nb, b7, b7n, hist, avg, avgRet, avgNew: Math.max(0, avg - avgRet), avgDays: full.length };
 }
 function pushStats() {
   const x = base();
@@ -421,7 +424,7 @@ const DET = {
       <div class="kp"><small>מהם חוזרים</small><b>${f(r.back)}</b><div class="dt">${pc(r.back, r.act)} - היו גם לפני, או ביומיים+ בטווח</div></div>
       <div class="kp"><small>חדשים בטווח</small><b>${f(r.newIn)}</b><div class="dt">היום הראשון שלהם בטווח</div></div>
       <div class="kp"><small>מהחדשים - חזרו ביום נוסף</small><b>${pc(r.nb, r.newIn)}</b><div class="dt">${f(r.nb)} מ-${f(r.newIn)} · תוך 7 ימים: ${r.b7n ? pc(r.b7, r.b7n) + ` (מ-${f(r.b7n)} שעברו להם 7 ימים)` : 'עוד לא עברו 7 ימים'}</div></div>
-      <div class="kp"><small>ממוצע פעילים ביום</small><b>${f(Math.round(r.avg))}</b><div class="dt">&nbsp;</div></div></div>
+      <div class="kp"><small>ממוצע ${unit} ביום</small><b>${f(r.avg)}</b><div class="dt"><b style="display:inline;font-size:inherit">${f(r.avgRet)} חוזרים</b> + ${f(r.avgNew)} בפעם הראשונה · ${r.avgDays ? (r.avgDays === 1 ? 'יום מלא אחד' : r.avgDays + ' ימים מלאים') + (r.b === t ? ', בלי היום' : '') : 'היום, עד עכשיו'}</div></div></div>
     <div class="yzu-cols">
       <div class="yzu-box"><h3>${unit} פעילים בכל יום - בפעם הראשונה מול חוזרים</h3>
         ${cbar(r.per.map(([k, a, b]) => ({ t: `${short(k)}: ${a} בפעם הראשונה, ${b} חוזרים`, a, b, ha: a / mx * 100, hb: b / mx * 100 })), many)}

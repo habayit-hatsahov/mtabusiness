@@ -53,5 +53,5 @@ for (let t = ilDayRange(from)[0].getTime() + 12 * 3600e3; ilDayKey(new Date(t)) 
   console.log(key, 'events', evs.length, 'first', agg.appFirst.length, 'active', agg.appActive.length, 'members', agg.memActive.length, 'bytes', JSON.stringify(agg).length);
   if (write) await firestorePatch(env, token, `usageDaily/${key}`, { ...agg, day: key, computedAt: new Date() });
 }
-fs.writeFileSync('C:/Users/User/AppData/Local/Temp/claude/C--Users-User-Desktop-----------/dca60afe-3006-42bd-a1e0-4ee22b1cf57e/scratchpad/usage-backfill.json', JSON.stringify(out));
+fs.writeFileSync(process.env.OUT || 'usage-backfill.json', JSON.stringify(out));
 console.log(write ? 'נכתב לפרודקשן' : 'בדיקה בלבד – לא נכתב');
