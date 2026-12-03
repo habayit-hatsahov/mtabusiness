@@ -38,7 +38,7 @@
       add('readEnd', 'קראו עד הסוף');
       add('code', 'לקחו את קוד הקופון', it.code);
       add('site', 'עברו לאתר' + my + ' מההטבה');
-      if (s.sales) r.push([s.sales.orders, 'הזמנות באתר' + my + ' בקוד', fmt(s.sales.revenue) + ' ₪', 'מהאתר, לפי הקוד']);
+      if (s.sales) r.push([s.sales.orders, 'הזמנות באתר' + my + ' בקוד', s.sales.manual && !s.sales.revenue ? '' : fmt(s.sales.revenue) + ' ₪', s.sales.manual ? 'לפי עדכון מהעסק' : 'מהאתר, לפי הקוד']);   // §838
       add('shop', 'דפדפו במוצרים' + my + ' בתוך ההטבה');
       add('instagram', 'נכנסו לאינסטגרם' + my);
       add('storeCode', 'לקחו קוד לקנייה בחנות');
@@ -59,7 +59,7 @@
     var when = (ben ? '' : '"האוהד שמאחורי העסק"' + (it.label ? ' · ' + esc(it.label) : '') + ' · ') + dm(it.start) + ' - ' + dm(it.end) + ' · ' + (it.live ? daysLeft(it.end) : 'הסתיים');
     var rows = rowsOf(it, A).map(function (r) { return '<div class="bc-row"><span class="bc-n">' + fmt(r[0]) + '</span><span class="bc-l">' + esc(r[1]) + (r[2] ? '<span class="bc-pill">' + esc(r[2]) + '</span>' : '') + (r[3] ? '<small class="bc-c">' + esc(r[3]) + '</small>' : '') + '</span></div>'; }).join('');
     var notes = [];
-    if (ben && s.sales) notes.push('ההזמנות - מהאתר' + (A ? ' של העסק' : ' שלך') + ', לפי הקוד ' + esc(it.code) + ' בתאריכי ההטבה.');
+    if (ben && s.sales && !s.sales.manual) notes.push('ההזמנות - מהאתר' + (A ? ' של העסק' : ' שלך') + ', לפי הקוד ' + esc(it.code) + ' בתאריכי ההטבה.');
     if (ben && s.store && s.store.n) notes.push('המימושים בחנות - לפי הקודים שהעובדים' + (A ? ' של העסק' : ' שלך') + ' אישרו בקישור.');
     notes.push('המספר הגדול - אוהדים שונים, כל אוהד פעם אחת. מתחתיו - כמה לחיצות היו בסך הכול. בלי הצוות ובלי ' + (A ? 'בעל העסק' : 'אותך') + '.' + (it.live ? ' מתעדכן כמה פעמים ביום.' : ''));
     return '<details class="bg-card"' + (i === 0 && (it.live || A) ? ' open' : '') + '><summary><span>' + title + '<small class="bc-sum">' + when + '</small></span></summary>' +

@@ -324,6 +324,40 @@ function benSum(b) {
   const t = U.D.today, a = b.start < LAUNCH ? LAUNCH : b.start, z = b.end > t ? t : b.end;
   return { a, z, T: a <= z ? sum(a, z) : sum(t, U.addDays(t, -1)) };   // עוד לא התחילה - סיכום ריק
 }
+// §838 - אתר לא מחובר: רכישות שרמי מעדכן ידנית, לפי יום (carouselHistory.manualSales בוורקר; מוצג גם לבעל העסק)
+const offData = m => ({ totals: { orders: (m && m.orders) || 0, revenue: (m && m.revenue) || 0 }, days: (m && m.days) || [] });
+const MAN = {};   // טיוטת הטופס - רינדור מחדש לא מוחק מה שהוקלד
+const manOf = b => (MAN[b.id] = MAN[b.id] || { day: U.D.today > b.end ? b.end : U.D.today, o: '', r: '' });
+window.yzeMan = (k, v) => { manOf(benCur())[k] = v; };
+window.yzeManEdit = (d) => { const b = benCur(), x = (SALES[b.id].data.days || []).find(y => y.d === d); if (x) { MAN[b.id] = { day: d, o: String(x.o), r: String(x.r) }; U.C.rerender(); } };
+window.yzeManSave = async (delDay) => {
+  const b = benCur(), m = manOf(b); if (m.busy) return;
+  const day = delDay || m.day, o = delDay ? 0 : Number(m.o), r = delDay ? 0 : Number(m.r || 0);
+  if (delDay && !confirm('למחוק את הרכישות של ' + U.short(delDay) + '?')) return;
+  if (!delDay && (!Number.isInteger(o) || o < 1 || !(r >= 0))) { alert('צריך לכתוב כמה הזמנות היו, במספר שלם. הסכום לא חובה.'); return; }
+  if (!day || day < b.start || day > b.end) { alert('התאריך צריך להיות בתאריכי ההטבה.'); return; }
+  const was = ((SALES[b.id].data || {}).days || []).find(x => x.d === day);
+  if (!delDay && was && (was.o !== o || was.r !== r) && !confirm('ל-' + U.short(day) + ' כבר רשומות ' + was.o + ' הזמנות. להחליף ל-' + o + '?')) return;
+  m.busy = true;
+  try {
+    const x = await U.C.api('/admin-benefit-sales', { action: 'setManual', bizId: b.coupon.biz, from: b.start, day, orders: o, revenue: r });
+    if (!x || !x.ok) throw new Error((x && x.error) || 'שגיאה');
+    SALES[b.id] = { off: true, data: offData(x.manual) }; delete MAN[b.id]; delete CAR[b.id];   // הכרטיס למעלה נטען מחדש עם המספר
+  } catch (e) { m.busy = false; alert('לא נשמר: ' + (e.message || e)); }
+  U.C.rerender();
+};
+function manHtml(b, sd) {
+  const m = manOf(b), D = sd.days, W = sd.totals, t = U.D.today, inp = 'style="padding:8px;border:1px solid var(--yzu-line);border-radius:8px;font:inherit;max-width:150px"';
+  return `<div class="yzu-box yzu-tw"><h3>רכישות באתר - עדכון ידני</h3>
+    <div class="yzu-kpis" style="grid-template-columns:repeat(2,1fr)"><div class="kp"><small>הזמנות בקוד ${U.esc(b.coupon.code)}</small><b>${f(W.orders)}</b></div><div class="kp"><small>מכירות</small><b>${f(Math.round(W.revenue))} ₪</b></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0">
+      <label>תאריך<br><input type="date" ${inp} min="${b.start}" max="${t < b.end ? t : b.end}" value="${U.esc(m.day)}" onchange="yzeMan('day',this.value)"></label>
+      <label>כמה הזמנות<br><input type="number" min="1" step="1" inputmode="numeric" ${inp} value="${U.esc(m.o)}" oninput="yzeMan('o',this.value)"></label>
+      <label>סכום כולל ב-₪ (לא חובה)<br><input type="number" min="0" step="any" inputmode="decimal" ${inp} value="${U.esc(m.r)}" oninput="yzeMan('r',this.value)"></label>
+      <button type="button" onclick="yzeManSave()" style="padding:9px 18px;border:0;border-radius:8px;background:#0A2A66;color:#fff;font:inherit;font-weight:800;cursor:pointer">שמירה</button></div>
+    ${D.length ? `<table><tr><th>יום</th><th class="n">הזמנות</th><th class="n">סכום</th><th></th></tr>${D.slice().reverse().map(x => `<tr><td>${U.short(x.d)}</td><td class="n"><b>${f(x.o)}</b></td><td class="n">${x.r ? f(Math.round(x.r)) + ' ₪' : '-'}</td><td><a href="#" onclick="event.preventDefault();yzeManEdit('${x.d}')">עריכה</a> · <a href="#" onclick="event.preventDefault();yzeManSave('${x.d}')">מחיקה</a></td></tr>`).join('')}</table>` : ''}
+    <p class="yzu-note">כותבים את הסך הכול של אותו יום. מופיע גם לבעל העסק בכרטיס שלו. אם האתר יתחבר, המספרים יגיעו ממנו במקום העדכון הידני.</p></div>`;
+}
 function benSales(b) {
   if (!b.coupon || !U.C.api) return null;
   const st = SALES[b.id];
@@ -332,7 +366,7 @@ function benSales(b) {
   if (b.start > t) return (SALES[b.id] = { data: { ok: true, found: true, totals: { orders: 0, revenue: 0, items: 0, avg: 0, discount: 0 }, days: [], notYet: true } });
   SALES[b.id] = { loading: true };
   U.C.api('/admin-benefit-sales', { site: b.coupon.site, bizId: b.coupon.biz, code: b.coupon.code, from: b.start, to: z })
-    .then(r => { SALES[b.id] = r && r.ok && r.found ? { data: r } : { err: r && r.ok ? 'not_found' : (r && r.error) || 'שגיאה' }; })
+    .then(r => { SALES[b.id] = r && r.error === 'not_connected' ? { off: true, data: offData(r.manual) } : r && r.ok && r.found ? { data: r } : { err: r && r.ok ? 'not_found' : (r && r.error) || 'שגיאה' }; })
     .catch(e => { SALES[b.id] = { err: e.message || String(e) }; })
     .finally(() => U.C.rerender());
   return SALES[b.id];
@@ -465,13 +499,13 @@ function benHtml() {
   const S2 = benSales(b), W = S2 && S2.data && S2.data.totals;
   const pill = { live: `<span class="yze-pill live">באוויר · עד ${U.short(b.end)}</span>`, past: '<span class="yze-pill">הסתיימה</span>', soon: `<span class="yze-pill">עולה ב-${U.short(b.start)}</span>` }[st];
   const chips = BENEFITS.map(x => `<button class="${x.id === b.id ? 'on' : ''}" onclick="yzeSet('ben','${x.id}')">${U.esc(x.title)} · ${U.short(x.start)}-${U.short(x.end)}</button>`).join('');
-  // מכירות
+  // מכירות. §838 (רמי, 3.12: לרט לא מתחבר כרגע) - אתר שלא מחובר: עדכון ידני (manHtml), ועמודות הזמנות/מכירות רק כשיש מה להציג
+  const offSite = !!(S2 && S2.off), noCols = offSite && !S2.data.days.length;
   let sales = '';
-  if (b.coupon) {
+  if (b.coupon && !offSite) {
     const err = S2 && S2.err, ld = !S2 || S2.loading;
     const k = (l, v, sub, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${v}</b><div class="dt">${sub || '&nbsp;'}</div></div>`;
-    sales = err === 'not_connected' ? `<p class="yzu-note">האתר עוד לא מחובר. אחרי שמזינים את המפתח בעסקים אונליין, ההזמנות בקוד ${U.esc(b.coupon.code)} יופיעו כאן לבד - גם אלה שכבר נעשו מתחילת ההטבה.</p>`
-      : err ? `<div class="yzu-how">⚠️ המכירות לא נטענו: ${U.esc(BEN_ERR[err] || err)}</div>`
+    sales = err ? `<div class="yzu-how">⚠️ המכירות לא נטענו: ${U.esc(BEN_ERR[err] || err)}</div>`
       : ld ? '<p class="yzu-note">טוען את המכירות מהאתר של העסק…</p>'
       : `<div class="yzu-kpis" style="grid-template-columns:repeat(4,1fr)">${k('הזמנות בקוד', f(W.orders), c.coupon ? pc(W.orders, c.coupon) + ' ממי שלקחו קוד' : (S2.data.notYet ? 'ההטבה עוד לא עלתה' : ''), 1)}
           ${k('מכירות לעסק', f(Math.round(W.revenue)) + ' ₪', 'אחרי ההנחות', 1)}${k('פריטים', f(W.items), W.orders ? (W.items / W.orders).toFixed(1) + ' להזמנה' : '')}
@@ -496,10 +530,10 @@ function benHtml() {
   const noW = !(S2 && S2.data);   // האתר לא מחובר / לא נטען = "-", לא 0
   const wDay = {}; ((S2 && S2.data && S2.data.days) || []).forEach(x => { wDay[x.d] = x; });
   const days = a <= z ? U.dayList(a, z) : [];
-  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><p class="yzu-note">ביקורים בכל יום (אוהד שחזר ביום אחר נספר שוב באותו יום).</p><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th><th class="n">הזמנות</th><th class="n">מכירות</th>' + (b.store ? '<th class="n">קוד לחנות</th><th class="n">מימשו בחנות</th>' : '') : '<th class="n">לחצו על עסק</th>'}</tr>
+  const dayT = days.length ? `<div class="yzu-box yzu-tw"><h3>לפי יום</h3><p class="yzu-note">ביקורים בכל יום (אוהד שחזר ביום אחר נספר שוב באותו יום).</p><table><tr><th>יום</th>${viewOk ? '<th class="n">ראו</th>' : ''}<th class="n">פתחו</th>${b.coupon ? '<th class="n">לקחו קוד</th><th class="n">עברו לאתר</th>' + (noCols ? '' : '<th class="n">הזמנות</th><th class="n">מכירות</th>') + (b.store ? '<th class="n">קוד לחנות</th><th class="n">מימשו בחנות</th>' : '') : '<th class="n">לחצו על עסק</th>'}</tr>
     ${days.slice().reverse().map(k2 => { const d = E.days[k2], cb = (d && d.car && d.car.ben) || {}, w = wDay[k2] || {};
       const site = (cb.site || 0) + (cb.siteBtn || 0) + Object.entries(cb).filter(([q]) => q.startsWith('p:') || q === 'product').reduce((s2, [, v]) => s2 + v, 0);
-      return `<tr><td>${U.short(k2)}${d ? '' : ' ⚠️'}</td>${viewOk ? `<td class="n">${f(cb.view || 0)}</td>` : ''}<td class="n">${f(cb.open || 0)}</td>${b.coupon ? `<td class="n">${f(cb.coupon || 0)}</td><td class="n">${f(site)}</td><td class="n"><b>${noW ? '-' : f(w.o || 0)}</b></td><td class="n">${noW ? '-' : f(Math.round(w.r || 0)) + ' ₪'}</td>${b.store ? `<td class="n">${f(cb.storeCode || 0)}</td><td class="n"><b>${sRows ? f(sDay[k2] || 0) : '-'}</b></td>` : ''}` : `<td class="n">${f(cb.bizClick || 0)}</td>`}</tr>`; }).join('')}</table></div>` : '';
+      return `<tr><td>${U.short(k2)}${d ? '' : ' ⚠️'}</td>${viewOk ? `<td class="n">${f(cb.view || 0)}</td>` : ''}<td class="n">${f(cb.open || 0)}</td>${b.coupon ? `<td class="n">${f(cb.coupon || 0)}</td><td class="n">${f(site)}</td>${noCols ? '' : `<td class="n"><b>${noW ? '-' : f(w.o || 0)}</b></td><td class="n">${noW ? '-' : f(Math.round(w.r || 0)) + ' ₪'}</td>`}${b.store ? `<td class="n">${f(cb.storeCode || 0)}</td><td class="n"><b>${sRows ? f(sDay[k2] || 0) : '-'}</b></td>` : ''}` : `<td class="n">${f(cb.bizClick || 0)}</td>`}</tr>`; }).join('')}</table></div>` : '';
   // §823 (רמי, 1.12: "תמיד מראים את אותם הנתונים לנו ולבעל העסק") - למעלה הכרטיס של בעל העסק, אחד לאחד.
   // המשפך הישן (ביקורים) הוסר; מתחת - פירוט נוסף שרק אצלנו (מכירות מהאתר, מוצרים, עסקים, לפי יום)
   return `<h2>הטבות בלעדיות</h2><p class="yzu-def">כל הטבה בתאריכים שלה - בלי קשר לתקופה שנבחרה למעלה. הכרטיס למעלה - בדיוק מה שבעל העסק רואה: המספר הגדול = אוהדים שונים, מתחתיו = לחיצות. בלי מנהלים ובלי בעל העסק.</p>
@@ -507,7 +541,8 @@ function benHtml() {
     <div class="yze-bhead"><b>${U.esc(b.title)}</b> ${pill}<div class="yzu-note">${U.esc(b.sub || '')} · ${U.short(b.start)}-${U.short(b.end)}</div></div>
     ${benCard(b)}
     ${storeHtml(b, c.storeCode || 0)}
-    ${b.coupon ? `<div class="yzu-box"><h3>${b.store ? 'מימוש קוד הקופון באתר - ' + U.esc(b.coupon.code) : 'עוד מהאתר של העסק - עכשיו'}</h3>${sales}${noW ? '' : '<p class="yzu-note">נקרא עכשיו מהאתר (בכרטיס - מתעדכן כמה פעמים ביום). כולל מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p>'}</div>` : ''}
+    ${offSite ? manHtml(b, S2.data) : ''}
+    ${b.coupon && !offSite ? `<div class="yzu-box"><h3>${b.store ? 'מימוש קוד הקופון באתר - ' + U.esc(b.coupon.code) : 'עוד מהאתר של העסק - עכשיו'}</h3>${sales}${noW ? '' : '<p class="yzu-note">נקרא עכשיו מהאתר (בכרטיס - מתעדכן כמה פעמים ביום). כולל מי שקיבל את הקוד מחבר ולא דרך האפליקציה.</p>'}</div>` : ''}
     <div class="yzu-cols">${prodBox || ''}</div>
     ${bizT}${dayT}`;
 }

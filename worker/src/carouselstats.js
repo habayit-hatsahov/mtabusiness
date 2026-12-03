@@ -10,7 +10,7 @@
 // • שני האוספים בלי חוקים = סגורים לכל לקוח. POST /biz-carousel-stats - אימות בעלים כמו /biz-weekly-stats.
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDocWithId, firestoreRunQuery, bizIdFromToken } from './firestore.js';
-import { SITES, couponSalesRange, couponSalesRangeBiz } from './benefitsales.js';
+import { SITES, couponSalesRange, couponSalesRangeBiz, manualSalesOf } from './benefitsales.js';
 
 const BASE = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 const LIVE_TTL_MS = 3 * 3600 * 1000;
@@ -156,7 +156,9 @@ export async function handleBizCarouselStats(body, env, d = D) {
   const now = d.now(), items = [];
   for (const h of hist) {
     if (dayStartIL(h.start) > now) continue;   // עוד לא התחיל
-    const st = await statsFor(env, t, h, skip, d);
+    let st = await statsFor(env, t, h, skip, d);
+    // §838 - בלי חיבור לאתר: מה שרמי עדכן ידנית. מחוץ למטמון - עדכון נראה מיד, גם אחרי שההטבה נגמרה
+    if (h.kind === 'ben' && !st.sales) { const m = manualSalesOf(h); if (m.orders) st = { ...st, sales: { orders: m.orders, revenue: m.revenue, manual: true } }; }
     items.push({ kind: h.kind, start: h.start, end: h.end, label: h.label || '', code: h.code || '', store: !!h.store, multi: !!h.multi,
       live: now < dayStartIL(nextDay(h.end)), stats: st });
   }

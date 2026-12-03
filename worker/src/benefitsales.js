@@ -6,7 +6,7 @@
 // 🔑 המפתחות (Read בלבד) - סודות בוורקר: GS_WC_KEY / GS_WC_SECRET. הריפו פומבי - לעולם לא בקוד.
 // ⚠️ רק אתרים מהרשימה כאן: הוורקר לא שולח את המפתח לכתובת שמגיעה מהבקשה.
 import { verifyAdminIdToken, getGoogleAccessToken } from './jwt.js';
-import { firestoreGetDoc } from './firestore.js';
+import { firestoreGetDoc, firestorePatch } from './firestore.js';
 
 export const SITES = {   // §796 - מיוצא: admin-shops מסמן עסק שכבר מחובר כאן (Glory) כ"מחובר"
   // §831 - codes: כל הקודים של העסק לטבלת "מימוש קוד קופון" (גם קוד של הטבה שהסתיימה), בנוסף לקוד שבכרטיס
@@ -100,13 +100,40 @@ async function salesRange(site, code, from, to, env) {
   return { orders: num(t.orders_count), revenue: num(t.net_revenue) };
 }
 
-export async function handleBenefitSales(body, env) {
+// §838 - רכישות באתר שרמי מעדכן ידנית (עסק בלי חיבור, כמו לרט): carouselHistory/{ben_..}.manualSales = JSON { 'YYYY-MM-DD': { o, r } }.
+// שמירה לאותו יום מחליפה את היום (לא מוסיפה); 0 הזמנות = מוחק את היום. אתר שמחובר - תמיד הנתון מהאתר.
+export function manualSalesOf(h) {
+  let m = null;
+  try { m = h && h.manualSales ? JSON.parse(h.manualSales) : null; } catch (e) { m = null; }
+  const days = Object.entries(m || {}).map(([d, x]) => ({ d, o: num(x.o), r: num(x.r) })).filter((x) => x.o > 0).sort((a, b) => a.d.localeCompare(b.d));
+  return { days, orders: days.reduce((s, x) => s + x.o, 0), revenue: num(days.reduce((s, x) => s + x.r, 0)) };
+}
+const DF = { admin: verifyAdminIdToken, getToken: getGoogleAccessToken, get: firestoreGetDoc, patch: firestorePatch };
+const histPath = (bizId, start) => 'carouselHistory/ben_' + start + '_' + bizId;
+async function setManualSales(body, env, d) {
+  const { bizId, from, day, orders, revenue } = body;
+  if (!/^[A-Za-z0-9_-]{6,60}$/.test(String(bizId || '')) || !ymd(from) || !ymd(day)) return { error: 'bad_request' };
+  if (!Number.isInteger(orders) || orders < 0 || orders > 9999 || typeof revenue !== 'number' || !(revenue >= 0 && revenue <= 9999999)) return { error: 'bad_amount' };
+  const t = await d.getToken(env), p = histPath(bizId, from), h = await d.get(env, t, p);
+  if (!h) return { error: 'not_found' };
+  if (day < h.fields.start || day > h.fields.end) return { error: 'bad_dates' };
+  const m = {};
+  manualSalesOf(h.fields).days.forEach((x) => { m[x.d] = { o: x.o, r: x.r }; });
+  if (orders) m[day] = { o: orders, r: num(revenue) }; else delete m[day];
+  const manualSales = JSON.stringify(m);
+  await d.patch(env, t, p, { manualSales, manualSalesAt: new Date() });
+  return { ok: true, manual: manualSalesOf({ manualSales }) };
+}
+
+export async function handleBenefitSales(body, env, d = DF) {
   const { idToken, site: siteId, bizId, code, from, to } = body || {};
-  try { await verifyAdminIdToken(env, idToken); } catch (e) { return { error: 'not_admin' }; }
+  try { await d.admin(env, idToken); } catch (e) { return { error: 'not_admin' }; }
+  if (body.action === 'setManual') return setManualSales(body, env, d);
   let site = SITES[siteId];
   if (!site && bizId) {   // §836
-    site = await siteOfBiz(env, await getGoogleAccessToken(env), bizId);
-    if (!site) return { error: 'not_connected' };
+    const t = await d.getToken(env);
+    site = await siteOfBiz(env, t, bizId);
+    if (!site) { const h = ymd(from) ? await d.get(env, t, histPath(bizId, from)) : null; return { error: 'not_connected', manual: manualSalesOf(h && h.fields) }; }   // §838
   }
   if (!site) return { error: 'unknown_site' };
   if (!site.creds && (!env[site.key] || !env[site.secret])) return { error: 'no_key' };
