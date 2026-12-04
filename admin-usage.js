@@ -279,18 +279,28 @@ function overview() {
 // §841 - "מה קרה": שתי שאלות בלבד. 1. כמה חברים נכנסו (חדשים + חוזרים = הסכום). 2. כמה חדשים הגיעו: דף הנחיתה, הורדות, הרשמות.
 // כל השאר (אישורים, מתי הורידו, איך נרשמו, מכשירים) - בפירוט הסגור.
 function dayPanel(p) {
-  const single = p.a === p.b, now = p.b === D.today, pk = addDays(p.a, -1), prev = single && pk >= MEASURE_FROM ? period(pk, pk) : null;
-  const l = landSum(p), pl = prev ? landSum(prev) : null, back = p.ret;
-  const was = v => prev ? `<div class="yzu-was">${now ? 'אתמול, כל היום' : 'ביום הקודם'}: ${f(v)}</div>` : '';
-  const kp = (t, src, n, sub, w, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${t}${inf(SRC[src])}</small><b>${f(n)}</b><div class="dt">${sub || '&nbsp;'}</div>${was(w)}</div>`;
+  const x = base(), single = p.a === p.b, now = p.b === D.today, n = dayDiff(p.a, p.b) + 1, pa = addDays(p.a, -n), prev = pa >= MEASURE_FROM ? period(pa, addDays(p.a, -1)) : null;
+  const l = landSum(p), pl = prev ? landSum(prev) : null, back = p.ret, past = p.dlw[1] + p.dlw[2] + p.dlw[3];
+  // §843 - חץ מגמה. היום עוד לא נגמר: חץ רק אם כבר עברנו את אתמול, אחרת כל בוקר היה נראה כירידה
+  const was = (v, c) => { if (!prev) return ''; const df = c - v, half = single && now && df < 0;
+    return `<div class="yzu-was">${half || !df ? '' : `<b class="${df > 0 ? 'up' : 'dn'}">${df > 0 ? '▲' : '▼'} ${f(Math.abs(df))}</b> `}${single ? (now ? 'אתמול, כל היום' : 'ביום הקודם') : `${n} הימים שלפני`}: ${f(v)}${!df ? ' (אותו דבר)' : ''}</div>`; };
+  // עמודות לפי יום: הימים שנבחרו; ביום בודד - השבוע שסביבו, והיום מסומן
+  const ce = single ? [D.today, addDays(p.a, 3)].sort()[0] : p.b, cs = single ? addDays(ce, -6) : p.a, c0 = cs < MEASURE_FROM ? MEASURE_FROM : cs;
+  const E = c0 <= ce ? entStats(c0, ce).per : [], dd = {}, rr = {}; E.forEach(r => { dd[r.k] = [0, 0]; rr[r.k] = [0, 0]; });
+  for (const [d, k] of Object.entries(x.devFirst)) if (dd[k]) dd[k][x.devClass(d) === 'sub' ? 0 : 1]++;
+  x.fans.forEach(m => { const k = m.registeredAtKnown && dk(m.registeredAt); if (!k || !rr[k]) return; const dl = x.memDlDay(m); rr[k][dl && dl < k ? 0 : 1]++; });
+  const ch = (t, la, lb, get, sm) => E.length < 2 ? '' : `<div class="yzu-ch">${t ? `<b>${t}</b>` : ''}${dayBars(E.map(r => { const [a, b] = get(r); return { k: r.k, a, b, t: `${a} ${la}, ${b} ${lb}` }; }), null, { fn: 'yzuDay', sel: single ? p.a : '', sm })}${legend(la, lb)}</div>`;
+  const kp = (t, src, n, sub, w, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${t}${inf(SRC[src])}</small><b>${f(n)}</b><div class="dt">${sub || '&nbsp;'}</div>${was(w, n)}</div>`;
   const av = single ? null : entStats(p.a < MEASURE_FROM ? MEASURE_FROM : p.a, p.b).avg;
   return `<h2>מה קרה - ${rangeLabel([p.a, p.b])}${single && now ? ' <small class="muted">(עד עכשיו)</small>' : ''}</h2>
   <div class="yzu-what">
     <div class="yzu-box"><h3>חברים שנכנסו לדף הבית</h3>
       <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('סה"כ חברים', 'actMem', p.active, av ? `${f(av.mem)} ביום בממוצע` : '', prev && prev.active, 1)}${kp('חדשים', 'first', p.first, 'נכנסו בפעם הראשונה', prev && prev.first)}${kp('חוזרים', 'retMem', back, single ? 'כבר נכנסו קודם' : 'נכנסו ביותר מיום אחד', prev && prev.ret)}</div>
+      ${ch('', 'חדשים', 'חוזרים', r => [r.first, r.ret])}
       <p class="yzu-note">${single ? `${f(p.first)} חדשים + ${f(back)} חוזרים = ${f(p.active)}. כל אדם נספר פעם אחת ביום.` : 'כל אדם נספר פעם אחת בתקופה. מי שנכנס בפעם הראשונה וחזר ביום אחר נמצא גם ב"חדשים" וגם ב"חוזרים".'}</p></div>
     <div class="yzu-box"><h3>אנשים חדשים: דף הנחיתה, הורדות והרשמות</h3>
-      <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('כניסות לדף הנחיתה', 'land', l.sessions, `${f(l.clickSessions)} לחצו להורדה`, pl && pl.sessions, 1)}${kp('הורדות', 'dl', p.dl, `${f(p.dReg)} נרשמו · ${f(p.dLog)} כבר חברים · ${f(p.dNone)} לא נרשמו`, prev && prev.dl)}${kp('הרשמות', 'reg', p.reg, `${f(p.rAp)} אושרו · ${f(p.rPend)} ממתינים · ${f(p.rRej)} נדחו`, prev && prev.reg)}</div>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('כניסות לדף הנחיתה', 'land', l.sessions, `${f(l.clickSessions)} לחצו להורדה`, pl && pl.sessions, 1)}${kp('הורדות', 'dl', p.dl, `${f(p.dReg)} נרשמו · ${f(p.dLog)} כבר חברים · ${f(p.dNone)} לא נרשמו`, prev && prev.dl)}${kp('הרשמות', 'reg', p.reg, `<b class="k">${f(past)} כבר הורידו לפני יום ההרשמה</b><br>${f(p.dlw[0])} הורידו ונרשמו באותו יום${p.dlw[4] ? `<br>${f(p.dlw[4])} לא ידוע מתי הורידו` : ''}`, prev && prev.reg)}</div>
+      <div class="yzu-ch3">${ch('כניסות לדף הנחיתה', 'לחצו להורדה', 'לא לחצו', r => [r.clk, Math.max(0, r.land - r.clk)], 1)}${ch('הורדות', 'נרשמו', 'לא נרשמו', r => dd[r.k], 1)}${ch('הרשמות', 'הורידו קודם', 'באותו יום (או לא ידוע)', r => rr[r.k], 1)}</div>
       <p class="yzu-note">ההורדות וההרשמות הן של כולם, גם של מי שהגיע ישר לחנות בלי לעבור בדף הנחיתה. מהדפדפן לאפליקציה אי אפשר לזהות שזה אותו אדם, ולכן "מתוכם" נספר עד הלחיצה להורדה.</p></div>
   </div>
   <details class="yzu-more"${S.dayMore ? ' open' : ''} ontoggle="yzuDayMore(this.open)"><summary>פירוט: אישורים, מתי הורידו, איך נרשמו</summary>
@@ -300,7 +310,7 @@ function dayPanel(p) {
       <div class="yzu-box"><h3>${f(p.reg)} שנרשמו - מתי הורידו ואיך נרשמו</h3>
         <div class="flow">${f(p.dlw[0])} באותו יום · ${f(p.dlw[1])} יום לפני · ${f(p.dlw[2])} 2-3 ימים לפני · ${f(p.dlw[3])} 4+ ימים לפני${p.dlw[4] ? ` · ${f(p.dlw[4])} לא ידוע` : ''}${inf(SRC.dlday)}</div>
         <div class="flow sep">קוד ${f(p.meth[0])} · Google ${f(p.meth[1])} · Apple ${f(p.meth[2])} &nbsp;|&nbsp; אייפון ${f(p.os[0])} · אנדרואיד ${f(p.os[1])}</div>
-        <p class="yzu-note">מהמאושרים, ${f(p.rEnt)} כבר נכנסו.</p></div>
+        <p class="yzu-note">${f(p.rAp)} אושרו (${f(p.rEnt)} מהם כבר נכנסו) · ${f(p.rPend)} ממתינים · ${f(p.rRej)} נדחו.</p></div>
     </div></details>`;
 }
 
@@ -438,10 +448,11 @@ function picker() {
 const vs = (now, was, pctMode) => { if (was == null) return ''; const d = now - was, r = v => pctMode ? Math.round(v) + '%' : f(Math.round(v)); const same = Math.round(now) === Math.round(was);
   return `<div class="yzu-vs ${same ? '' : d > 0 ? 'up' : 'dn'}">${same ? '=' : d > 0 ? '▲' : '▼'} ${pctMode ? (same ? '' : Math.abs(Math.round(now) - Math.round(was)) + ' נק׳ · ') : was >= 10 && !same ? Math.abs(Math.round(d / was * 100)) + '% · ' : ''}היה ${r(was)}</div>`; };
 // עמודות לפי יום, לחיצה על יום פותחת אותו. mk = הקו של תקופת ההשוואה
-function dayBars(rows, mk) {
-  const many = rows.length > 21, mx = Math.max(1, ...rows.map(r => r.a + r.b), ...(mk || [0]));
-  return `<div class="yzu-cbar" style="gap:${many ? 2 : 8}px">${rows.map((r, i) => `<div class="c go" onclick="yzuRq('${r.k}','${r.k}')" title="${esc(dayName(r.k) + ' ' + short(r.k) + ': ' + r.t + (mk && mk[i] != null ? ' · בהשוואה: ' + mk[i] : ''))}">${many ? '' : `<em style="top:auto;bottom:calc(${(Math.max(r.a + r.b, mk && Math.abs(mk[i] - r.a - r.b) / mx < .12 ? mk[i] : 0)) / mx * 100}% + 3px)">${f(r.a + r.b)}</em>`}<i class="f" style="height:${r.a / mx * 100}%"></i><i class="r" style="height:${r.b / mx * 100}%"></i>${mk && mk[i] != null ? `<u style="bottom:${mk[i] / mx * 100}%"></u>` : ''}</div>`).join('')}</div>
-    <div class="yzu-cdays" style="gap:${many ? 2 : 8}px">${rows.map((r, i) => `<span>${!many || i % 5 === 0 ? short(r.k) + (many ? '' : '<br>' + dayName(r.k)) : ''}</span>`).join('')}</div>`;
+const DAY1 = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+function dayBars(rows, mk, o = {}) {
+  const many = rows.length > (o.sm ? 10 : 21), mx = Math.max(1, ...rows.map(r => r.a + r.b), ...(mk || [0]));
+  return `<div class="yzu-cbar${o.sm ? ' sm' : ''}" style="gap:${many ? 2 : o.sm ? 4 : 8}px">${rows.map((r, i) => `<div class="c go${o.sel === r.k ? ' sel' : ''}" onclick="${o.fn ? `${o.fn}('${r.k}')` : `yzuRq('${r.k}','${r.k}')`}" title="${esc(dayName(r.k) + ' ' + short(r.k) + ': ' + r.t + (mk && mk[i] != null ? ' · בהשוואה: ' + mk[i] : ''))}">${many ? '' : `<em style="top:auto;bottom:calc(${(Math.max(r.a + r.b, mk && Math.abs(mk[i] - r.a - r.b) / mx < .12 ? mk[i] : 0)) / mx * 100}% + 3px)">${f(r.a + r.b)}</em>`}<i class="f" style="height:${r.a / mx * 100}%"></i><i class="r" style="height:${r.b / mx * 100}%"></i>${mk && mk[i] != null ? `<u style="bottom:${mk[i] / mx * 100}%"></u>` : ''}</div>`).join('')}</div>
+    <div class="yzu-cdays" style="gap:${many ? 2 : o.sm ? 4 : 8}px">${rows.map((r, i) => `<span${o.sel === r.k ? ' class="sel"' : ''}>${!many || i % (o.sm ? Math.ceil(rows.length / 5) : 5) === 0 ? short(r.k) + (many ? '' : '<br>' + (o.sm ? DAY1[new Date(r.k + 'T12:00:00Z').getUTCDay()] : dayName(r.k))) : ''}</span>`).join('')}</div>`;
 }
 const legend = (a, b, c) => `<div class="yzu-legend"><span style="--c:var(--yzu-acc)">${a}</span><span style="--c:var(--yzu-blue)">${b}</span>${c ? '<span style="--c:var(--yzu-ink)">הקו - תקופת ההשוואה</span>' : ''}</div>`;
 function pushStats() {
@@ -675,6 +686,7 @@ window.yzuSet = (k, v) => {
 window.yzuRq = (a, b) => { S.rq.from = a; S.rq.to = b; C.rerender(); };
 window.yzuRqSet = (k, v) => { const q = S.rq; if (!v && k !== 'grp') return; q[k] = v; if (k === 'mode') q.grp = 'all'; if (q.from > q.to) [q.from, q.to] = [q.to, q.from]; if (q.cf && q.ct && q.cf > q.ct) [q.cf, q.ct] = [q.ct, q.cf]; C.rerender(); };
 // §840 - השוואה, ומעבר יום/תקופה אחורה וקדימה
+window.yzuDay = k => { S.per = 'custom'; S.from = S.to = k; C.rerender(); };
 window.yzuDayMore = o => { S.dayMore = o; };
 window.yzuCmp = k => { const q = S.rq; if (k === 'custom' && !q.cf) { const c = cmpRange(), ok = c && c.ok; q.cf = ok ? c.a : q.from; q.ct = ok ? c.b : q.to; } q.cmp = k; C.rerender(); };
 window.yzuStep = n => { const q = S.rq, k = q.from === q.to ? addDays(q.to, n) : n < 0 ? q.to : addDays(q.to, 1); if (k < MEASURE_FROM || k > D.today) return; q.from = q.to = k; C.rerender(); };
@@ -715,6 +727,7 @@ function css() {
   .yzu-pick{background:var(--yzu-gray);border-radius:12px;padding:10px 12px;margin-bottom:12px}.yzu-pk{display:inline-flex;align-items:center;gap:5px;font-size:13px;flex-wrap:wrap}.yzu-chips button:disabled{opacity:.35;cursor:default}
   .yzu-vs{font-size:12px;font-weight:700;color:var(--yzu-muted)}.yzu-vs.up{color:var(--yzu-ok)}.yzu-vs.dn{color:#8A6A00}
   .yzu .go{cursor:pointer}.yzu tr.go:hover td{background:var(--yzu-acc-soft)}.yzu-cbar .c.go:hover{background:var(--yzu-acc-soft)}.yzu-cbar .c u{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--yzu-ink);pointer-events:none}
+  .yzu-was b.up{color:var(--yzu-ok)}.yzu-was b.dn{color:var(--yzu-bad)}.yzu .kp .yzu-was b{display:inline;font-size:13.5px;margin:0}.yzu .kp .dt b.k{display:inline;font-size:12px;color:var(--yzu-ink)}.yzu-ch3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}.yzu-ch>b{font-size:12.5px}.yzu-cbar.sm{height:110px}.yzu-ch .yzu-legend{gap:8px;flex-wrap:wrap;font-size:11.5px}.yzu-cbar .c.sel{background:var(--yzu-acc-soft);outline:2px solid var(--yzu-ink);outline-offset:1px;border-radius:4px}.yzu-cdays span.sel{font-weight:800;color:var(--yzu-ink)}@media(max-width:600px){.yzu-ch3{grid-template-columns:1fr}}
   .yzu-tr i.ink{background:var(--yzu-ink)}.yzu-what{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzu-what .yzu-kpis{margin-bottom:6px;grid-template-columns:repeat(3,1fr)!important}.yzu-what .kp b{font-size:26px}.yzu-was{font-size:11.5px;color:var(--yzu-muted);margin-top:3px}.yzu-more{margin-top:10px}.yzu-more summary{cursor:pointer;font-size:13px;font-weight:700;margin-bottom:8px}@media(max-width:1000px){.yzu-what{grid-template-columns:1fr}}
   .yzu-big tr.sec td{background:var(--yzu-ink);color:#fff;font-weight:700}
   </style>`;
