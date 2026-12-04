@@ -47,6 +47,8 @@ const SRC = {
   rej: 'מרשומת החבר - התאריך שבו נדחה. רק מי שעדיין במצב "נדחה"; מי שתיקן ואושר כבר לא נספר.',
   first: 'חבר מאושר שזה היום הראשון שבו נכנס לאפליקציה או לאתר אחרי שאושר.',
   ret: 'חבר מאושר שנכנס ביום הזה, וכבר נכנס גם ביום קודם (אחרי האישור). ותיקים כלולים.',
+  actMem: 'חבר מאושר ומחובר שנכנס לאפליקציה או לאתר, גם אם פתח ישר הודעה מתוך התראה. כל אדם פעם אחת. אותה ספירה כמו בכרטיס "כניסות".',
+  retMem: 'חבר מאושר שנכנס בתקופה וזה לא היום הראשון שלו: נכנס גם לפניה, או ביומיים שונים בתוכה. ותיקים כלולים. נמדד מ-11.10.',
   act: 'כמה טלפונים שונים פתחו את האפליקציה בתקופה - כולל מי שעוד לא נרשם.',
   members: 'כל רשומות החברים מאז שהאתר נפתח, בלי מנהלים. "ותיקים" = נרשמו לפני ההשקה (26.10). "פתחו את האפליקציה" = נכנסו לפחות פעם אחת מהאפליקציה (נמדד מ-11.10).',
   dlAll: 'כל הטלפונים שפתחו את האפליקציה מאז שהמדידה התחילה (11.10), בלי טלפונים של מנהלים. לכל טלפון - האם נשלח ממנו טופס, האם נכנסו ממנו לחשבון קיים, או אף אחד מהשניים.',
@@ -271,23 +273,32 @@ function overview() {
         <span style="font-size:12px">כל בעל עסק פעם אחת, לפי העסק הראשון שלו. הרשימה עם וואטסאפ - במעקב "בעלי עסקים בלי האפליקציה".</span></div></div>`;
 }
 
+// §841 - "מה קרה": שתי שאלות בלבד. 1. כמה חברים נכנסו (חדשים + חוזרים = הסכום). 2. כמה חדשים הגיעו: דף הנחיתה, הורדות, הרשמות.
+// כל השאר (אישורים, מתי הורידו, איך נרשמו, מכשירים) - בפירוט הסגור.
 function dayPanel(p) {
-  const single = p.a === p.b, prev = single ? period(addDays(p.a, -1), addDays(p.a, -1)) : null;
-  const dt = k => { if (!prev || !prev[k]) return '<div class="dt">&nbsp;</div>'; const d = p[k] - prev[k]; return `<div class="dt ${k === 'rej' ? '' : d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : ''} ${f(Math.abs(d))} מהיום הקודם</div>`; };
-  const k = (key, l, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}${inf(SRC[key])}</small><b>${f(p[key])}</b>${dt(key)}</div>`;
-  const past = p.dlw[1] + p.dlw[2] + p.dlw[3];
-  return `<h2>מה קרה - ${rangeLabel([p.a, p.b])}</h2>
-  <div class="yzu-kpis">${k('dl', 'הורדות', 1)}${k('reg', 'הרשמות', 1)}${k('ap', 'אושרו')}${k('rej', 'נדחו')}${k('first', 'נכנסו בפעם הראשונה')}${k('ret', single ? 'חזרו (נכנסו גם קודם)' : 'חזרו ביום נוסף')}${k('act', 'מכשירים פעילים')}</div>
-  <div class="yzu-cols">
-    <div class="yzu-box"><h3>מי שהוריד בתקופה - ${f(p.dl)} מכשירים</h3>
-      <div class="flow"><span class="g">${f(p.dReg)} נרשמו</span> (${pc(p.dReg, p.dl)}) · <span class="g">${f(p.dLog)} נכנסו לחשבון קיים</span> · <span class="r">${f(p.dNone)} עוד לא נרשמו</span></div>
-      <div class="flow sep"><b>+ ${f(past)} נרשמו בתקופה והורידו לפניה</b> (${f(p.dlw[1])} יום לפני · ${f(p.dlw[2])} 2-3 ימים · ${f(p.dlw[3])} 4+ ימים)${inf(SRC.dlday)}</div>
-      <p class="yzu-note">סה"כ נרשמו בתקופה: ${f(p.dlw[0])} באותו יום שהורידו + ${f(past)} שהורידו קודם${p.dlw[4] ? ` + ${f(p.dlw[4])} לא ידוע (הטלפון לא זוהה)` : ''} = ${f(p.reg)}.</p></div>
-    <div class="yzu-box"><h3>מי שנרשם בתקופה - ${f(p.reg)} אנשים</h3>
-      <div class="flow"><span class="g">${f(p.rAp)} אושרו</span> (מתוכם ${f(p.rEnt)} כבר נכנסו) · <span class="y">${f(p.rPend)} ממתינים לאישור</span> · <span class="r">${f(p.rRej)} נדחו</span></div>
-      <p class="yzu-note">קוד ${f(p.meth[0])} · Google ${f(p.meth[1])} · Apple ${f(p.meth[2])} &nbsp;|&nbsp; אייפון ${f(p.os[0])} · אנדרואיד ${f(p.os[1])}</p></div>
+  const single = p.a === p.b, now = p.b === D.today, pk = addDays(p.a, -1), prev = single && pk >= MEASURE_FROM ? period(pk, pk) : null;
+  const l = landSum(p), pl = prev ? landSum(prev) : null, back = p.ret;
+  const was = v => prev ? `<div class="yzu-was">${now ? 'אתמול, כל היום' : 'ביום הקודם'}: ${f(v)}</div>` : '';
+  const kp = (t, src, n, sub, w, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${t}${inf(SRC[src])}</small><b>${f(n)}</b><div class="dt">${sub || '&nbsp;'}</div>${was(w)}</div>`;
+  const av = single ? null : entStats(p.a < MEASURE_FROM ? MEASURE_FROM : p.a, p.b).avg;
+  return `<h2>מה קרה - ${rangeLabel([p.a, p.b])}${single && now ? ' <small class="muted">(עד עכשיו)</small>' : ''}</h2>
+  <div class="yzu-what">
+    <div class="yzu-box"><h3>חברים שנכנסו לדף הבית</h3>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('סה"כ חברים', 'actMem', p.active, av ? `${f(av.mem)} ביום בממוצע` : '', prev && prev.active, 1)}${kp('חדשים', 'first', p.first, 'נכנסו בפעם הראשונה', prev && prev.first)}${kp('חוזרים', 'retMem', back, single ? 'כבר נכנסו קודם' : 'נכנסו ביותר מיום אחד', prev && prev.ret)}</div>
+      <p class="yzu-note">${single ? `${f(p.first)} חדשים + ${f(back)} חוזרים = ${f(p.active)}. כל אדם נספר פעם אחת ביום.` : 'כל אדם נספר פעם אחת בתקופה. מי שנכנס בפעם הראשונה וחזר ביום אחר נמצא גם ב"חדשים" וגם ב"חוזרים".'}</p></div>
+    <div class="yzu-box"><h3>אנשים חדשים: דף הנחיתה, הורדות והרשמות</h3>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('כניסות לדף הנחיתה', 'land', l.sessions, `${f(l.clickSessions)} לחצו להורדה`, pl && pl.sessions, 1)}${kp('הורדות', 'dl', p.dl, `${f(p.dReg)} נרשמו · ${f(p.dLog)} כבר חברים · ${f(p.dNone)} לא נרשמו`, prev && prev.dl)}${kp('הרשמות', 'reg', p.reg, `${f(p.rAp)} אושרו · ${f(p.rPend)} ממתינים · ${f(p.rRej)} נדחו`, prev && prev.reg)}</div>
+      <p class="yzu-note">ההורדות וההרשמות הן של כולם, גם של מי שהגיע ישר לחנות בלי לעבור בדף הנחיתה. מהדפדפן לאפליקציה אי אפשר לזהות שזה אותו אדם, ולכן "מתוכם" נספר עד הלחיצה להורדה.</p></div>
   </div>
-  <p class="yzu-note">"אושרו" ו"נדחו" בשורה העליונה = מה שעשית בתקופה, כולל מי שנרשם קודם. בתיבה השמאלית - מה קרה עד עכשיו למי שנרשם בתקופה.</p>`;
+  <details class="yzu-more"${S.dayMore ? ' open' : ''} ontoggle="yzuDayMore(this.open)"><summary>פירוט: אישורים, מתי הורידו, איך נרשמו</summary>
+    <div class="yzu-cols">
+      <div class="yzu-box"><h3>מה עשית בתקופה</h3><div class="flow"><b>${f(p.ap)} אישרת</b>${inf(SRC.ap)} · <b>${f(p.rej)} דחית</b>${inf(SRC.rej)}</div><p class="yzu-note">כולל מי שנרשם לפני התקופה.</p>
+        <div class="flow sep">${f(p.act)} טלפונים פתחו את האפליקציה, עם חשבון ובלי${inf(SRC.act)}</div></div>
+      <div class="yzu-box"><h3>${f(p.reg)} שנרשמו - מתי הורידו ואיך נרשמו</h3>
+        <div class="flow">${f(p.dlw[0])} באותו יום · ${f(p.dlw[1])} יום לפני · ${f(p.dlw[2])} 2-3 ימים לפני · ${f(p.dlw[3])} 4+ ימים לפני${p.dlw[4] ? ` · ${f(p.dlw[4])} לא ידוע` : ''}${inf(SRC.dlday)}</div>
+        <div class="flow sep">קוד ${f(p.meth[0])} · Google ${f(p.meth[1])} · Apple ${f(p.meth[2])} &nbsp;|&nbsp; אייפון ${f(p.os[0])} · אנדרואיד ${f(p.os[1])}</div>
+        <p class="yzu-note">מהמאושרים, ${f(p.rEnt)} כבר נכנסו.</p></div>
+    </div></details>`;
 }
 
 function tileBig(id, p) {
@@ -577,7 +588,7 @@ function tableView(p) {
     ['תמונת מצב - חברים (מאז פתיחת האתר)', [['נרשמו אי-פעם', x.fans.length], ['מאושרים', st.approved || 0], ['ממתינים', st.pending || 0], ['נדחו', st.rejected || 0], ['מאושרים שנכנסו לאפליקציה', ap.filter(entered).length], ['מאושרים שעוד לא', ap.filter(m => !entered(m)).length], ['ותיקים מאושרים', ap.filter(x.isVet).length]]],
     ['תמונת מצב - הורדות (מ-11.10)', [['טלפונים שפתחו את האפליקציה', devs.length], ['נשלחה מהם הרשמה', dc.sub || 0], ['נכנסו לחשבון קיים', dc.login || 0], ['לא נרשמו ולא נכנסו', dc.none || 0]]],
     ['תמונת מצב - עסקים', [['עסקים', biz.length], ['מאושרים', bst.approved || 0], ['ממתינים', bst.pending || 0]]],
-    [`מה קרה - ${rangeLabel([p.a, p.b])}`, [['הורדות', p.dl], ['הרשמות', p.reg], ['אושרו', p.ap], ['נדחו', p.rej], ['נכנסו בפעם הראשונה', p.first], ['חזרו', p.ret], ['מכשירים פעילים', p.act],
+    [`מה קרה - ${rangeLabel([p.a, p.b])}`, [['הורדות', p.dl], ['הרשמות', p.reg], ['אושרו', p.ap], ['נדחו', p.rej], ['חברים שנכנסו לדף הבית', p.active], ['מהם חדשים (פעם ראשונה)', p.first], ['מהם חוזרים', p.ret], ['כניסות לדף הנחיתה', l.sessions], ['לחצו להורדה', l.clickSessions], ['טלפונים שפתחו את האפליקציה', p.act],
       ['מההורדות - נרשמו', p.dReg], ['מההורדות - נכנסו לחשבון קיים', p.dLog], ['מההורדות - עוד לא נרשמו', p.dNone],
       ['מהנרשמים - הורידו באותו יום', p.dlw[0]], ['מהנרשמים - הורידו יום לפני', p.dlw[1]], ['מהנרשמים - הורידו 2-3 ימים לפני', p.dlw[2]], ['מהנרשמים - הורידו 4+ ימים לפני', p.dlw[3]], ['מהנרשמים - לא ידוע', p.dlw[4]],
       ['מהנרשמים - אושרו', p.rAp], ['מהנרשמים - כבר נכנסו', p.rEnt], ['מהנרשמים - ממתינים', p.rPend], ['מהנרשמים - נדחו', p.rRej]]],
@@ -606,6 +617,7 @@ window.yzuSet = (k, v) => {
 window.yzuRq = (a, b) => { S.rq.from = a; S.rq.to = b; C.rerender(); };
 window.yzuRqSet = (k, v) => { const q = S.rq; if (!v && k !== 'grp') return; q[k] = v; if (k === 'mode') q.grp = 'all'; if (q.from > q.to) [q.from, q.to] = [q.to, q.from]; if (q.cf && q.ct && q.cf > q.ct) [q.cf, q.ct] = [q.ct, q.cf]; C.rerender(); };
 // §840 - השוואה, ומעבר יום/תקופה אחורה וקדימה
+window.yzuDayMore = o => { S.dayMore = o; };
 window.yzuCmp = k => { const q = S.rq; if (k === 'custom' && !q.cf) { const c = cmpRange(), ok = c && c.ok; q.cf = ok ? c.a : q.from; q.ct = ok ? c.b : q.to; } q.cmp = k; C.rerender(); };
 window.yzuStep = n => { const q = S.rq, k = q.from === q.to ? addDays(q.to, n) : n < 0 ? q.to : addDays(q.to, 1); if (k < MEASURE_FROM || k > D.today) return; q.from = q.to = k; C.rerender(); };
 window.yzuReload = () => { X = null; load(true); C.rerender(); };
@@ -645,6 +657,7 @@ function css() {
   .yzu-pick{background:var(--yzu-gray);border-radius:12px;padding:10px 12px;margin-bottom:12px}.yzu-pk{display:inline-flex;align-items:center;gap:5px;font-size:13px;flex-wrap:wrap}.yzu-chips button:disabled{opacity:.35;cursor:default}
   .yzu-vs{font-size:12px;font-weight:700;color:var(--yzu-muted)}.yzu-vs.up{color:var(--yzu-ok)}.yzu-vs.dn{color:#8A6A00}
   .yzu .go{cursor:pointer}.yzu tr.go:hover td{background:var(--yzu-acc-soft)}.yzu-cbar .c.go:hover{background:var(--yzu-acc-soft)}.yzu-cbar .c u{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--yzu-ink);pointer-events:none}
+  .yzu-what{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzu-what .yzu-kpis{margin-bottom:6px;grid-template-columns:repeat(3,1fr)!important}.yzu-what .kp b{font-size:26px}.yzu-was{font-size:11.5px;color:var(--yzu-muted);margin-top:3px}.yzu-more{margin-top:10px}.yzu-more summary{cursor:pointer;font-size:13px;font-weight:700;margin-bottom:8px}@media(max-width:1000px){.yzu-what{grid-template-columns:1fr}}
   .yzu-big tr.sec td{background:var(--yzu-ink);color:#fff;font-weight:700}
   </style>`;
 }
