@@ -18,7 +18,7 @@ const PUSH_FROM = '2026-10-20';
 let C = null;                       // ctx מ-admin-dashboard
 let D = null;                       // { days: {key: agg}, today: key, loadedAt }
 let loading = false, loadErr = '';
-const S = { per: 'today', from: '', to: '', tile: 'fun', table: false, rq: { mode: 'mem', grp: 'all', from: '', to: '' }, trendK: 'act' };
+const S = { per: 'today', from: '', to: '', tile: 'ent', table: false, rq: { mode: 'mem', grp: 'all', from: '', to: '', cmp: 'prev', cf: '', ct: '' }, trendK: 'act' };
 
 // ── עזרים ──────────────────────────────────────────────────────────────────────────────────
 const f = n => (Number(n) || 0).toLocaleString('he-IL');
@@ -54,6 +54,7 @@ const SRC = {
   fun: 'שלב 1 נספר לפי טלפונים (עוד אין שם). מהשלב השני - לפי אנשים, מרשומת החבר: מתי נרשם, האם אושר, והאם נכנס אחרי האישור.',
   st: 'מרשומת החבר: מצב (ממתין / אושר / נדחה), איך נרשם (קוד / Google / Apple), מאיזה טלפון, ומתי נכנס. כל אדם נספר במצב אחד.',
   regdrop: 'הטופס מדווח על כל שלב שעוברים בו. לכל טלפון שפתח טופס בתקופה ולא שלח - השלב האחרון שהגיע אליו.',
+  ent: 'חברים = חבר מאושר ומחובר שפתח את האפליקציה (או את האתר), גם אם נכנס ישר להודעה מתוך התראה. כל אדם פעם אחת ביום. "בפעם הראשונה" = היום הראשון שלו אחרי האישור (נמדד מ-11.10). מסך ההרשמה = טלפונים בלי חשבון שפתחו את האפליקציה. דף הנחיתה = האתר בדפדפן, לפני שהורידו.',
   ret2: 'לכל חבר - באילו ימים נכנס (אחרי האישור, מהאפליקציה או מהאתר). לכל טלפון - באילו ימים פתח את האפליקציה. נמדד מ-11.10.',
   push: 'חבר שהאפליקציה שמרה אצלו אישור לשלוח לו התראות. מחושב מתוך החברים המאושרים שנכנסו לאפליקציה מ-20.10.',
   use: 'בזמן שהמסך פתוח, האפליקציה מדווחת כשעוברים 30 שניות, 2, 5, 15 ו-30 דקות. כך יודעים כמה זמן נמשך כל ביקור.',
@@ -96,7 +97,7 @@ export async function load(force) {
     }));
     D = { days, today, loadedAt: new Date(), todayEvents, capped, live };
     if (!S.from) { S.from = LAUNCH; S.to = today; }
-    if (!S.rq.from) { S.rq.from = addDays(today, -6); S.rq.to = today; }
+    if (!S.rq.from) { S.rq.from = addDays(today, -7); S.rq.to = addDays(today, -1); }   // §840 - 7 ימים מלאים, בלי היום
   } catch (e) { console.error(e); loadErr = e.message || String(e); }
   finally { loading = false; C.rerender(); }
 }
@@ -109,12 +110,14 @@ function base() {
   const key = D.loadedAt.getTime() + ':' + fans.length;
   if (X && Xkey === key) return X;
   const keys = Object.keys(D.days).filter(k => k >= MEASURE_FROM).sort();
+  const linkFirst = {};   // §840 - היום הראשון שבו הטלפון נרשם / נכנס לחשבון
   const devFirst = {}, devDays = {}, devMem = {}, subDev = new Set(), loginDev = new Set(), subByMem = {}, memDev = {}, far = {}, memActDays = {};
   for (const k of keys) {
     const a = D.days[k] || {};
     (a.appFirst || []).forEach(d => { if (!devFirst[d]) devFirst[d] = k; });
     (a.appActive || []).forEach(d => { (devDays[d] || (devDays[d] = new Set())).add(k); if (!devFirst[d]) devFirst[d] = k; });
     Object.entries(a.devMem || {}).forEach(([d, m]) => { devMem[d] = m; if (!memDev[m]) memDev[m] = d; });
+    [...(a.submitDevs || []), ...(a.loginDevs || []), ...Object.keys(a.devMem || {})].forEach(d => { if (!linkFirst[d]) linkFirst[d] = k; });
     (a.submitDevs || []).forEach(d => subDev.add(d));
     (a.loginDevs || []).forEach(d => loginDev.add(d));
     Object.entries(a.submits || {}).forEach(([m, d]) => { if (d && !subByMem[m]) subByMem[m] = d; });
@@ -129,6 +132,10 @@ function base() {
   }
   // ביקור שנרשם לפני הכניסה לחשבון (מסך הפתיחה) לא נושא memberId - משייכים את ימי הטלפון לחבר שלו
   for (const k of keys) ((D.days[k] || {}).homeDevs || []).forEach(d => { const m = devMem[d]; if (m) (memActDays[m] || (memActDays[m] = new Set())).add(k); });
+  // §840 - מי שפותח התראה נכנס ישר להודעה (profile.html) ולא עובר בדף הבית - כ-20 חברים ביום לא נספרו.
+  // אחרי שחבר הגיע לדף הבית פעם אחת, כל פתיחה שלו כשהוא מחובר (memActive) היא כניסה. לפני כן - לא ("אושר ולא נכנס" לא משתנה).
+  const homeFirst = {}; for (const [m, s] of Object.entries(memActDays)) homeFirst[m] = [...s].sort()[0];
+  for (const k of keys) ((D.days[k] || {}).memActive || []).forEach(m => { if (homeFirst[m] && k >= homeFirst[m]) memActDays[m].add(k); });
   const byId = new Map(fans.map(m => [m.id, m]));
   // ימי פעילות של חבר - רק אחרי האישור, מכל מקום; + יום הכניסה האחרונה מהרשומה
   const memDays = {};
@@ -144,7 +151,7 @@ function base() {
   const isVet = m => !m.registeredAtKnown || dk(m.registeredAt) < LAUNCH;
   const devClass = d => subDev.has(d) ? 'sub' : (devMem[d] || loginDev.has(d)) ? 'login' : 'none';
   const memDlDay = m => { const d = subByMem[m.id] || memDev[m.id]; return d ? devFirst[d] || '' : ''; };
-  X = { fans, byId, keys, devFirst, devDays, devMem, subDev, loginDev, subByMem, memDev, far, memDays, appMem, isVet, devClass, memDlDay };
+  X = { linkFirst, fans, byId, keys, devFirst, devDays, devMem, subDev, loginDev, subByMem, memDev, far, memDays, appMem, isVet, devClass, memDlDay };
   Xkey = key;
   return X;
 }
@@ -195,6 +202,7 @@ function period(a, b) {
 
 // ── תצוגה ──────────────────────────────────────────────────────────────────────────────────
 const TILES = [
+  ['ent', 'כניסות', 'בחירת תאריכים'],
   ['fun', 'מהורדה לכניסה', 'לפי התקופה'], ['regdrop', 'איפה נושרים בהרשמה', 'לפי התקופה'], ['st', 'איפה כל אחד עומד', 'מצב עכשיו'],
   ['ret', 'חזרות', 'בחירת תאריכים'], ['push', 'התראות (פוש)', 'מצב עכשיו'], ['use', 'כמה זמן נשארים', 'לפי התקופה'],
   ['trend', 'לאורך זמן', 'לפי יום'], ['land', 'דף הנחיתה', 'לפי התקופה'], ['more', 'עוד במסך', 'כרטיסים קודמים'],
@@ -287,7 +295,8 @@ function tileBig(id, p) {
   if (id === 'fun') return s(f(p.rEnt), 'נכנסו', `מתוך ${f(p.reg)} שנרשמו בתקופה`);
   if (id === 'regdrop') { const r = drop(p); return s(f(r.fan.stop + r.biz.stop), 'עצרו בטופס', `אוהדים ${f(r.fan.stop)} · עסקים ${f(r.biz.stop)}`); }
   if (id === 'st') { const r = statuses(); return s(f(r.total), 'נרשמו מההשקה', `5 מצבים · ${f(r.rows[4].n)} חזרו`); }
-  if (id === 'ret') { const r = retStats(); return s(f(r.back), 'חוזרים', `${pc(r.back, r.act)} מ-${f(r.act)} פעילים · ${short(r.a)}-${short(r.b)}`); }
+  if (id === 'ent') { const e = entStats(S.rq.from, S.rq.to); return s(f(e.avg.mem), e.one ? 'חברים' : 'חברים ביום', `${f(e.avg.ret)} חוזרים · ${f(e.avg.first)} בפעם הראשונה · ${rqLabel(S.rq.from, S.rq.to)}`); }
+  if (id === 'ret') { const r = retStats(); return s(f(r.back), 'חוזרים', `${pc(r.back, r.act)} מ-${f(r.act)} פעילים · ${rqLabel(r.a, r.b)}`); }
   if (id === 'push') { const r = pushStats(); return s(f(r.on), 'מחוברים', `${pc(r.on, r.ent)} ממי שנכנס`); }
   if (id === 'use') { const u = useSum(p); const t = u.in.reduce((a, b) => a + b, 0); return s(pc(u.in.slice(2).reduce((a, b) => a + b, 0), t), 'מעל 2 דק׳', 'בתוך האפליקציה'); }
   if (id === 'trend') return s(f(p.act), 'פעילים', rangeLabel([p.a, p.b]));
@@ -312,13 +321,13 @@ function statuses() {
   reg.forEach(m => { const r = rows[st(m)]; r.n++; r.m[m.signupMethod === 'apple' ? 2 : m.signupMethod === 'google' ? 1 : 0]++; if (m.signupOs === 'ios') r.o[0]++; else if (m.signupOs === 'android') r.o[1]++; });
   return { total: reg.length, rows };
 }
-function retStats() {
-  const x = base(), a = S.rq.from, b = S.rq.to, rq = S.rq;
+function retStats(a = S.rq.from, b = S.rq.to) {
+  const x = base(), rq = S.rq;
   const inR = k => k >= a && k <= b, days = dayList(a, b);
   let rows;
   if (rq.mode === 'mem') rows = Object.entries(x.memDays).filter(([id]) => { const m = x.byId.get(id); return rq.grp === 'all' || (rq.grp === 'vet') === x.isVet(m); }).map(([, s]) => [...s].sort());
   else rows = Object.entries(x.devDays).filter(([d]) => rq.grp === 'all' || (rq.grp === 'reg') === (x.devClass(d) !== 'none')).map(([, s]) => [...s].sort());
-  const per = days.map(k => [k, 0, 0]); let act = 0, newIn = 0, back = 0, nb = 0, b7 = 0, b7n = 0; const hist = [0, 0, 0, 0, 0];
+  const per = days.map(k => [k, 0, 0]); let act = 0, newIn = 0, back = 0, nb = 0, b7 = 0, b7n = 0; const hist = [0, 0, 0, 0, 0], gap = [0, 0, 0, 0, 0];
   const lastK = D.today, diff = dayDiff;
   rows.forEach(d => {
     const ins = d.filter(inR); if (!ins.length) return;
@@ -326,13 +335,66 @@ function retStats() {
     d.forEach((k, j) => { if (inR(k)) per[days.indexOf(k)][j ? 2 : 1]++; });
     const first = inR(d[0]); if (first) { newIn++; if (d.length > 1) nb++; if (diff(d[0], lastK) >= 7) { b7n++; if (d.some(k => k > d[0] && diff(d[0], k) <= 7)) b7++; } }
     if (!first || ins.length >= 2) back++;
+    if (a === b && !first) { const g = diff(d[d.indexOf(a) - 1], a); gap[g === 1 ? 0 : g <= 3 ? 1 : g <= 7 ? 2 : g <= 30 ? 3 : 4]++; }   // §840 - יום בודד: מתי היה כאן קודם
     const n = ins.length; hist[n >= 7 ? 4 : n >= 4 ? 3 : n - 1]++;
   });
   // §839 - ממוצע על ימים מלאים בלבד: היום עוד לא נגמר ומוריד אותו. רק אם הטווח הוא היום עצמו - היום.
   const full = per.filter(p => p[0] !== D.today), av = full.length ? full : per, mean = i => av.reduce((s, p) => s + p[i], 0) / Math.max(1, av.length);
   const avg = Math.round(mean(1) + mean(2)), avgRet = Math.round(mean(2));
-  return { a, b, per, act, newIn, back, nb, b7, b7n, hist, avg, avgRet, avgNew: Math.max(0, avg - avgRet), avgDays: full.length };
+  return { a, b, per, act, newIn, back, nb, b7, b7n, hist, gap, avg, avgRet, avgNew: Math.max(0, avg - avgRet), avgDays: full.length };
 }
+// §840 - כניסות ליום: חברים (ראשונה / חוזרים) · מסך ההרשמה באפליקציה (טלפונים בלי חשבון) · דף הנחיתה באתר
+function entStats(a, b) {
+  const x = base(), days = dayList(a, b), one = a === b, mem = {};
+  days.forEach(k => mem[k] = [0, 0, 0]);   // ראשונה / חוזרים / מהראשונה - ותיקים
+  for (const [id, s] of Object.entries(x.memDays)) { let f0 = ''; s.forEach(k => { if (!f0 || k < f0) f0 = k; }); s.forEach(k => { const m = mem[k]; if (!m) return; if (k === f0) { m[0]++; if (x.isVet(x.byId.get(id))) m[2]++; } else m[1]++; }); }
+  const per = days.map(k => {
+    const A = D.days[k] || {}, sub = new Set(A.submitDevs || []), home = new Set(A.homeDevs || []), far = A.far || {}, l = A.land || {};
+    const r = { k, first: mem[k][0], ret: mem[k][1], vet: mem[k][2], mem: mem[k][0] + mem[k][1], reg: 0, regNew: 0, regBack: 0, look: 0, form: 0, sent: 0, wait: 0, land: l.sessions || 0, clk: l.clickSessions || 0 };
+    (A.appActive || []).forEach(d => {
+      const c = sub.has(d) ? 'sent' : home.has(d) || (x.memDays[x.devMem[d]] && x.memDays[x.devMem[d]].has(k)) ? '' : x.linkFirst[d] && x.linkFirst[d] <= k ? 'wait' : far[d] ? 'form' : 'look';
+      if (!c) return; r[c]++; if (c === 'wait') return;
+      r.reg++; r[x.devFirst[d] === k ? 'regNew' : 'regBack']++;
+    });
+    return r;
+  });
+  const full = per.filter(r => r.k !== D.today), src = full.length ? full : per, raw = {}, avg = {};
+  ['mem', 'first', 'ret', 'vet', 'reg', 'regNew', 'regBack', 'look', 'form', 'sent', 'wait', 'land', 'clk'].forEach(q => { raw[q] = src.reduce((t, r) => t + r[q], 0) / Math.max(1, src.length); avg[q] = Math.round(raw[q]); });
+  avg.first = Math.max(0, avg.mem - avg.ret); avg.regBack = Math.max(0, avg.reg - avg.regNew);   // שהחלקים יסתכמו למספר הגדול
+  return { a, b, one, per, raw, avg, n: src.length };
+}
+// ── בורר התאריכים וההשוואה - משותף ל"כניסות" ול"חזרות" ──
+const rqLabel = (a, b) => a === b ? (a === D.today ? 'היום' : a === addDays(D.today, -1) ? 'אתמול' : dayName(a) + ' ' + short(a)) : short(a) + '-' + short(b);
+const dayName = k => ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][new Date(k + 'T12:00:00Z').getUTCDay()];
+function cmpRange() {
+  const q = S.rq, n = dayDiff(q.from, q.to) + 1;
+  if (!q.cmp) return null;
+  if (q.cmp === 'custom') return q.cf && q.ct ? { a: q.cf, b: q.ct, ok: true } : null;
+  const back = q.cmp === 'week' ? Math.ceil(n / 7) * 7 : n, a = addDays(q.from, -back), b = addDays(q.to, -back);
+  return { a, b, ok: a >= MEASURE_FROM };
+}
+function picker() {
+  const q = S.rq, t = D.today, y = addDays(t, -1), one = q.from === q.to, c = cmpRange(), n7 = (dayDiff(q.from, q.to) + 1) % 7 === 0;   // בשבועות שלמים "התקופה שלפני" היא כבר אותם ימים
+  const pre = (l, a, b) => `<button class="${q.from === a && q.to === b ? 'on' : ''}" onclick="yzuRq('${a}','${b}')">${l}</button>`;
+  const cb = (k, l) => `<button class="${q.cmp === k ? 'on' : ''}" onclick="yzuCmp('${k}')">${l}</button>`;
+  const di = (v, fn) => `<input type="date" value="${v}" min="${MEASURE_FROM}" max="${t}" onchange="${fn}">`;
+  return `<div class="yzu-pick"><div class="yzu-chips"><b>מה לראות:</b>${pre('היום', t, t)}${pre('אתמול', y, y)}${pre('7 ימים', addDays(t, -7), y)}${pre('14 ימים', addDays(t, -14), y)}${pre('30 ימים', addDays(t, -30), y)}${pre('מאז ההשקה', LAUNCH, t)}${pre('הכול', MEASURE_FROM, t)}</div>
+    <div class="yzu-chips"><span class="yzu-pk">יום אחד: <button onclick="yzuStep(-1)" title="אחורה">›</button>${di(one ? q.from : '', 'this.value&&yzuRq(this.value,this.value)')}<button onclick="yzuStep(1)" title="קדימה" ${q.to >= t ? 'disabled' : ''}>‹</button></span>
+      <span class="yzu-pk">טווח: מ-${di(q.from, "yzuRqSet('from',this.value)")} עד ${di(q.to, "yzuRqSet('to',this.value)")}</span></div>
+    <div class="yzu-chips" style="margin:0"><b>להשוות ל:</b>${cb('prev', one ? 'יום לפני' : 'התקופה שלפני')}${n7 && q.cmp !== 'week' ? '' : cb('week', one ? 'אותו יום בשבוע שעבר' : 'אותם ימים בשבוע, קודם')}${cb('custom', 'תאריכים שאבחר')}${cb('', 'בלי השוואה')}
+      ${q.cmp === 'custom' ? `<span class="yzu-pk">מ-${di(q.cf, "yzuRqSet('cf',this.value)")} עד ${di(q.ct, "yzuRqSet('ct',this.value)")}</span>` : ''}</div>
+    <p class="yzu-note">מוצג: <b>${rqLabel(q.from, q.to)}</b>${c && c.ok ? ` · מושווה ל: <b>${rqLabel(c.a, c.b)}</b>` : c ? ' · אין נתונים להשוואה - המדידה התחילה ב-11.10' : ''}${q.to === t ? (one ? ' · היום עוד לא נגמר, לכן המספר עוד יעלה' : ' · הממוצעים בלי היום, שעוד לא נגמר') : ''}${c && c.ok && dayDiff(c.a, c.b) !== dayDiff(q.from, q.to) ? ' · התקופות באורך שונה - להשוות ממוצעים ולא סכומים' : ''}</p></div>`;
+}
+// "לעומת 66 · ▲ 12%" - תמיד מהמספרים המדויקים, לא מהמעוגלים
+const vs = (now, was, pctMode) => { if (was == null) return ''; const d = now - was, r = v => pctMode ? Math.round(v) + '%' : f(Math.round(v)); const same = Math.round(now) === Math.round(was);
+  return `<div class="yzu-vs ${same ? '' : d > 0 ? 'up' : 'dn'}">${same ? '=' : d > 0 ? '▲' : '▼'} ${pctMode ? (same ? '' : Math.abs(Math.round(now) - Math.round(was)) + ' נק׳ · ') : was >= 10 && !same ? Math.abs(Math.round(d / was * 100)) + '% · ' : ''}היה ${r(was)}</div>`; };
+// עמודות לפי יום, לחיצה על יום פותחת אותו. mk = הקו של תקופת ההשוואה
+function dayBars(rows, mk) {
+  const many = rows.length > 21, mx = Math.max(1, ...rows.map(r => r.a + r.b), ...(mk || [0]));
+  return `<div class="yzu-cbar" style="gap:${many ? 2 : 8}px">${rows.map((r, i) => `<div class="c go" onclick="yzuRq('${r.k}','${r.k}')" title="${esc(dayName(r.k) + ' ' + short(r.k) + ': ' + r.t + (mk && mk[i] != null ? ' · בהשוואה: ' + mk[i] : ''))}">${many ? '' : `<em style="top:auto;bottom:calc(${(Math.max(r.a + r.b, mk && Math.abs(mk[i] - r.a - r.b) / mx < .12 ? mk[i] : 0)) / mx * 100}% + 3px)">${f(r.a + r.b)}</em>`}<i class="f" style="height:${r.a / mx * 100}%"></i><i class="r" style="height:${r.b / mx * 100}%"></i>${mk && mk[i] != null ? `<u style="bottom:${mk[i] / mx * 100}%"></u>` : ''}</div>`).join('')}</div>
+    <div class="yzu-cdays" style="gap:${many ? 2 : 8}px">${rows.map((r, i) => `<span>${!many || i % 5 === 0 ? short(r.k) + (many ? '' : '<br>' + dayName(r.k)) : ''}</span>`).join('')}</div>`;
+}
+const legend = (a, b, c) => `<div class="yzu-legend"><span style="--c:var(--yzu-acc)">${a}</span><span style="--c:var(--yzu-blue)">${b}</span>${c ? '<span style="--c:var(--yzu-ink)">הקו - תקופת ההשוואה</span>' : ''}</div>`;
 function pushStats() {
   const x = base();
   const ent = x.fans.filter(m => m.status === 'approved' && m.lastSeenAt && dk(m.lastSeenAt) >= PUSH_FROM);
@@ -370,6 +432,23 @@ function trendRows(p) {
 const bars = (rows, max, cls) => rows.map(([l, n]) => hb(l, n, max, cls)).join('');
 const cbar = (cols, many) => `<div class="yzu-cbar" style="gap:${many ? 2 : 8}px">${cols.map(c => `<div class="c" title="${esc(c.t)}">${many ? '' : `<em>${f(c.a + c.b)}</em>`}<i class="f" style="height:${c.ha}%"></i><i class="r" style="height:${c.hb}%"></i></div>`).join('')}</div>`;
 const DET = {
+  ent: () => {
+    const q = S.rq, e = entStats(q.from, q.to), cr = cmpRange(), c = cr && cr.ok ? entStats(cr.a, cr.b) : null, A = e.avg, w = e.raw, o = c ? c.raw : {};
+    const un = e.one ? '' : ' ביום, בממוצע', k = (l, v, key, sub, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${w[key] > 0 && w[key] < 1 ? w[key].toFixed(1) : f(v)}</b>${vs(w[key], o[key])}<div class="dt">${sub || ''}</div></div>`;
+    const mk = key => c && c.per.length === e.per.length && !e.one ? c.per.map(r => r[key]) : null;
+    return `<h2>כניסות לאפליקציה - ${rqLabel(e.a, e.b)}</h2>${picker()}
+    <div class="yzu-box"><h3>1. חברים שנכנסו${un}</h3><p class="yzu-def">חברים מאושרים שפתחו את האפליקציה - דרך דף הבית או ישר להודעה מתוך התראה. כל אדם נספר פעם אחת ביום.</p>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(3,1fr)">${k('סה"כ חברים', A.mem, 'mem', e.one ? '' : `${e.n} ימים`, 1)}${k('חוזרים', A.ret, 'ret', pc(w.ret, w.mem) + ' מהנכנסים')}${k('כניסה ראשונה', A.first, 'first', A.vet ? `מתוכם ${f(A.vet)} ותיקים שנרשמו לפני ההשקה` : 'חדשים')}</div>
+      ${e.one ? '' : dayBars(e.per.map(r => ({ k: r.k, a: r.first, b: r.ret, t: r.first + ' כניסה ראשונה, ' + r.ret + ' חוזרים' })), mk('mem')) + legend('כניסה ראשונה', 'חוזרים', mk('mem'))}</div>
+    <div class="yzu-box"><h3>2. מסך ההרשמה באפליקציה${un}</h3><p class="yzu-def">טלפונים בלי חשבון שפתחו את האפליקציה וראו את מסך הפתיחה עם ההרשמה. נספר לפי טלפון, כי עוד אין שם.</p>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(4,1fr)">${k('סה"כ טלפונים', A.reg, 'reg', e.one ? '' : `${e.n} ימים`, 1)}${k('פתחו בפעם הראשונה', A.regNew, 'regNew', 'הורדות חדשות')}${k('חזרו למסך ההרשמה', A.regBack, 'regBack', 'פתחו גם ביום קודם ועוד לא היו רשומים')}${k('שלחו הרשמה', A.sent, 'sent', pc(w.sent, w.reg) + ' מהטלפונים')}</div>
+      ${e.one ? '' : dayBars(e.per.map(r => ({ k: r.k, a: r.regNew, b: r.regBack, t: r.regNew + ' פעם ראשונה, ' + r.regBack + ' חזרו' })), mk('reg')) + legend('פתחו בפעם הראשונה', 'חזרו למסך ההרשמה', mk('reg'))}
+      <p class="yzu-note">מה עשו שם${un}: ${f(A.look)} פתחו ויצאו · ${f(A.form)} פתחו טופס ולא שלחו · ${f(A.sent)} שלחו. בנפרד, לא בסכום: ${f(A.wait)} טלפונים שכבר נרשמו ועוד לא יכולים להיכנס או לא נכנסו (מחכים לאישור, נדחו, או לא השלימו כניסה).</p></div>
+    <div class="yzu-box"><h3>3. דף הנחיתה באתר${un}</h3><p class="yzu-def">ביקורים ב-yellowzone.co.il מדפדפן, לפני ההורדה. לא חלק מהכניסות לאפליקציה.</p>
+      <div class="yzu-kpis" style="grid-template-columns:repeat(2,1fr);margin:0">${k('ביקורים', A.land, 'land')}${k('לחצו על כפתור חנות', A.clk, 'clk', pc(w.clk, w.land) + ' מהביקורים')}</div></div>
+    <div class="yzu-box yzu-tw"><h3>יום אחרי יום - לחיצה על יום פותחת אותו</h3><table><tr><th>יום</th><th class="n">חברים</th><th class="n">חוזרים</th><th class="n">ראשונה</th><th class="n">מסך הרשמה</th><th class="n">פעם ראשונה</th><th class="n">חזרו</th><th class="n">שלחו הרשמה</th><th class="n">דף נחיתה</th></tr>
+      ${e.per.slice().reverse().map(r => `<tr class="go" onclick="yzuRq('${r.k}','${r.k}')"><td>${dayName(r.k)} ${short(r.k)}${r.k === D.today ? ' (עד עכשיו)' : ''}</td><td class="n"><b>${f(r.mem)}</b></td><td class="n">${f(r.ret)}</td><td class="n">${f(r.first)}</td><td class="n"><b>${f(r.reg)}</b></td><td class="n">${f(r.regNew)}</td><td class="n">${f(r.regBack)}</td><td class="n">${f(r.sent)}</td><td class="n">${f(r.land)}</td></tr>`).join('')}</table></div>`;
+  },
   fun: p => {
     const top = Math.max(1, p.dl), notEnt = p.rAp - p.rEnt;
     const step = (n, l, u, big, gap) => `<div class="yzu-fs"><div class="lbl">${n}. ${l}<span class="u">${u}</span><b>${f(big)}</b></div><div><div class="bar"><i style="width:${W(big, top)}%"></i></div><div class="gap">${gap}</div></div></div>`;
@@ -409,32 +488,28 @@ const DET = {
       <tr class="tot"><td>סה"כ</td><td class="n">${f(r.total)}</td><td class="n">100%</td>${[0, 1, 2].map(i => `<td class="n">${f(r.rows.reduce((s, x) => s + x.m[i], 0))}</td>`).join('')}${[0, 1].map(i => `<td class="n">${f(r.rows.reduce((s, x) => s + x.o[i], 0))}</td>`).join('')}<td></td></tr></table></div>`;
   },
   ret: () => {
-    const r = retStats(), rq = S.rq, many = r.per.length > 21, mx = Math.max(1, ...r.per.map(x => x[1] + x[2]));
-    const unit = rq.mode === 'mem' ? 'חברים' : 'מכשירים', t = D.today;
-    const preset = (l, a, b) => `<button class="${rq.from === a && rq.to === b ? 'on' : ''}" onclick="yzuRq('${a}','${b}')">${l}</button>`;
+    const rq = S.rq, r = retStats(), one = r.a === r.b, cr = cmpRange(), c = cr && cr.ok ? retStats(cr.a, cr.b) : null;
+    const unit = rq.mode === 'mem' ? 'חברים' : 'מכשירים', o = c || {}, share = (n, d) => d ? n / d * 100 : 0;
     const grp = rq.mode === 'mem' ? [['all', 'כולם'], ['new', 'נרשמו מההשקה'], ['vet', 'ותיקים']] : [['all', 'כל המכשירים'], ['reg', 'נרשמו / נכנסו'], ['none', 'בלי חשבון']];
-    return `<h2>חזרות - מי חוזר, ובכמה ימים</h2>
-    <p class="yzu-def">כל טווח מ-11.10. <b>חוזר</b> = היה פעיל גם לפני אותו יום. <b>לפי חבר</b> - ימים אחרי האישור, מהאפליקציה או מהאתר. <b>לפי מכשיר</b> - כל טלפון שפתח את האפליקציה, גם בלי הרשמה.</p>
-    <div class="yzu-chips"><button class="${rq.mode === 'mem' ? 'on' : ''}" onclick="yzuRqSet('mode','mem')">לפי חבר</button><button class="${rq.mode === 'dev' ? 'on' : ''}" onclick="yzuRqSet('mode','dev')">לפי מכשיר</button><span style="width:10px"></span>
-      ${grp.map(([k, l]) => `<button class="${rq.grp === k ? 'on' : ''}" onclick="yzuRqSet('grp','${k}')">${l}</button>`).join('')}</div>
-    <div class="yzu-chips">${preset('7 ימים אחרונים', addDays(t, -6), t)}${preset('14 ימים', addDays(t, -13), t)}${preset('30 ימים', addDays(t, -29), t)}${preset('מאז ההשקה', LAUNCH, t)}${preset('הכול', MEASURE_FROM, t)}
-      <span>מ-<input type="date" value="${rq.from}" min="${MEASURE_FROM}" max="${t}" onchange="yzuRqSet('from',this.value)"> עד <input type="date" value="${rq.to}" min="${MEASURE_FROM}" max="${t}" onchange="yzuRqSet('to',this.value)"></span></div>
-    <div class="yzu-kpis" style="grid-template-columns:repeat(5,1fr)">
-      <div class="kp hl"><small>${unit} פעילים בטווח</small><b>${f(r.act)}</b><div class="dt">${short(r.a)}-${short(r.b)} · ${r.per.length} ימים</div></div>
-      <div class="kp"><small>מהם חוזרים</small><b>${f(r.back)}</b><div class="dt">${pc(r.back, r.act)} - היו גם לפני, או ביומיים+ בטווח</div></div>
-      <div class="kp"><small>חדשים בטווח</small><b>${f(r.newIn)}</b><div class="dt">היום הראשון שלהם בטווח</div></div>
-      <div class="kp"><small>מהחדשים - חזרו ביום נוסף</small><b>${pc(r.nb, r.newIn)}</b><div class="dt">${f(r.nb)} מ-${f(r.newIn)} · תוך 7 ימים: ${r.b7n ? pc(r.b7, r.b7n) + ` (מ-${f(r.b7n)} שעברו להם 7 ימים)` : 'עוד לא עברו 7 ימים'}</div></div>
-      <div class="kp"><small>ממוצע ${unit} ביום</small><b>${f(r.avg)}</b><div class="dt"><b style="display:inline;font-size:inherit">${f(r.avgRet)} חוזרים</b> + ${f(r.avgNew)} בפעם הראשונה · ${r.avgDays ? (r.avgDays === 1 ? 'יום מלא אחד' : r.avgDays + ' ימים מלאים') + (r.b === t ? ', בלי היום' : '') : 'היום, עד עכשיו'}</div></div></div>
+    const k = (l, v, now, was, sub, pctMode, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${v}</b>${c ? vs(now, was, pctMode) : ''}<div class="dt">${sub}</div></div>`;
+    const mk = c && !one && c.per.length === r.per.length ? c.per.map(x => x[1] + x[2]) : null;
+    const b7 = k('מהחדשים - חזרו תוך 7 ימים', r.b7n ? pc(r.b7, r.b7n) : '-', share(r.b7, r.b7n), r.b7n >= 20 && o.b7n >= 20 ? share(o.b7, o.b7n) : null, r.b7n ? `${f(r.b7)} מ-${f(r.b7n)} שכבר עברו להם 7 ימים` : 'עוד לא עברו להם 7 ימים', 1);
+    const G = ['יום לפני', '2-3 ימים לפני', '4-7 ימים לפני', '8-30 יום לפני', 'יותר מ-30 יום'], H = ['יום אחד', '2 ימים', '3 ימים', '4-6 ימים', '7+ ימים'];
+    const dist = (names, now, was) => { const tn = now.reduce((a, b) => a + b, 0), mx = Math.max(1, ...now); return names.map((l, i) => hb(l + ` <small class="muted">${pc(now[i], tn)}${was ? ' · היה ' + pc(was[i], was.reduce((a, b) => a + b, 0)) : ''}</small>`, now[i], mx, 'ok')).join(''); };
+    return `<h2>חזרות - מי חוזר, ובכמה ימים - ${rqLabel(r.a, r.b)}</h2>
+    <p class="yzu-def"><b>חוזר</b> = היה פעיל גם לפני אותו יום. <b>לפי חבר</b> - ימים אחרי האישור, מהאפליקציה או מהאתר. <b>לפי מכשיר</b> - כל טלפון שפתח את האפליקציה, גם בלי הרשמה. נמדד מ-11.10.</p>
+    ${picker()}
+    <div class="yzu-chips"><b>מי:</b><button class="${rq.mode === 'mem' ? 'on' : ''}" onclick="yzuRqSet('mode','mem')">לפי חבר</button><button class="${rq.mode === 'dev' ? 'on' : ''}" onclick="yzuRqSet('mode','dev')">לפי מכשיר</button><span style="width:10px"></span>
+      ${grp.map(([g, l]) => `<button class="${rq.grp === g ? 'on' : ''}" onclick="yzuRqSet('grp','${g}')">${l}</button>`).join('')}</div>
+    ${one ? `<div class="yzu-kpis" style="grid-template-columns:repeat(4,1fr)">${k(unit + ' שנכנסו', f(r.act), r.act, o.act, '', 0, 1)}${k('חוזרים', f(r.back), r.back, o.back, pc(r.back, r.act) + ' מהנכנסים')}${k('בפעם הראשונה', f(r.newIn), r.newIn, o.newIn, '')}${b7}</div>
+    <div class="yzu-box"><h3>החוזרים - מתי היו כאן בפעם הקודמת</h3>${dist(G, r.gap, c && c.a === c.b ? c.gap : null)}</div>`
+    : `<div class="yzu-kpis" style="grid-template-columns:repeat(5,1fr)">${k('ממוצע ' + unit + ' ביום', f(r.avg), r.avg, o.avg, `${f(r.avgRet)} חוזרים + ${f(r.avgNew)} בפעם הראשונה`, 0, 1)}${k(unit + ' שונים בתקופה', f(r.act), r.act, o.act, r.per.length + ' ימים')}${k('מהם חוזרים', f(r.back), r.back, o.back, pc(r.back, r.act) + ' - היו גם לפני, או ביומיים ומעלה בתקופה')}${k('בפעם הראשונה', f(r.newIn), r.newIn, o.newIn, 'היום הראשון שלהם בתקופה')}${b7}</div>
     <div class="yzu-cols">
-      <div class="yzu-box"><h3>${unit} פעילים בכל יום - בפעם הראשונה מול חוזרים</h3>
-        ${cbar(r.per.map(([k, a, b]) => ({ t: `${short(k)}: ${a} בפעם הראשונה, ${b} חוזרים`, a, b, ha: a / mx * 100, hb: b / mx * 100 })), many)}
-        <div class="yzu-cdays" style="gap:${many ? 2 : 8}px">${r.per.map(([k], i) => `<span>${!many || i % 5 === 0 ? short(k) : ''}</span>`).join('')}</div>
-        <div class="yzu-legend"><span style="--c:var(--yzu-acc)">בפעם הראשונה</span><span style="--c:var(--yzu-blue)">חוזרים</span></div></div>
-      <div class="yzu-box"><h3>בכמה ימים שונים היו פעילים בטווח</h3>
-        ${bars([['יום אחד', r.hist[0]], ['2 ימים', r.hist[1]], ['3 ימים', r.hist[2]], ['4-6 ימים', r.hist[3]], ['7+ ימים', r.hist[4]]], Math.max(1, ...r.hist), 'ok')}
-        <div class="yzu-tw" style="margin-top:10px;max-height:220px;overflow-y:auto"><table><tr><th>יום</th><th class="n">פעילים</th><th class="n">ראשונה</th><th class="n">חוזרים</th><th class="n">% חוזרים</th></tr>
-          ${r.per.slice().reverse().map(([k, a, b]) => `<tr><td>${short(k)}</td><td class="n">${f(a + b)}</td><td class="n">${f(a)}</td><td class="n">${f(b)}</td><td class="n">${pc(b, a + b)}</td></tr>`).join('')}</table></div></div>
-    </div>`;
+      <div class="yzu-box"><h3>${unit} בכל יום - לחיצה על יום פותחת אותו</h3>
+        ${dayBars(r.per.map(([d, a, b]) => ({ k: d, a, b, t: a + ' בפעם הראשונה, ' + b + ' חוזרים' })), mk)}${legend('בפעם הראשונה', 'חוזרים', mk)}</div>
+      <div class="yzu-box"><h3>בכמה ימים שונים נכנסו בתקופה</h3>${dist(H, r.hist, c && c.per.length === r.per.length ? c.hist : null)}</div></div>
+    <div class="yzu-box yzu-tw"><table><tr><th>יום</th><th class="n">${unit}</th><th class="n">ראשונה</th><th class="n">חוזרים</th><th class="n">% חוזרים</th>${mk ? '<th>מושווה ל</th><th class="n">היו</th><th class="n">הפרש</th>' : ''}</tr>
+      ${r.per.map(([d, a, b], i) => `<tr class="go" onclick="yzuRq('${d}','${d}')"><td>${dayName(d)} ${short(d)}${d === D.today ? ' (עד עכשיו)' : ''}</td><td class="n"><b>${f(a + b)}</b></td><td class="n">${f(a)}</td><td class="n">${f(b)}</td><td class="n">${pc(b, a + b)}</td>${mk ? `<td class="muted">${dayName(c.per[i][0])} ${short(c.per[i][0])}</td><td class="n">${f(mk[i])}</td><td class="n" dir="ltr">${a + b - mk[i] > 0 ? '+' : ''}${f(a + b - mk[i])}</td>` : ''}</tr>`).reverse().join('')}</table></div>`}`;
   },
   push: () => {
     const r = pushStats(), tb = o => Object.entries(o).map(([k, [n, on]]) => `<tr><td>${k}</td><td class="n">${f(n)}</td><td class="n">${f(on)}</td><td class="n">${pc(on, n)}</td></tr>`).join('');
@@ -509,7 +584,8 @@ function tableView(p) {
     [`איפה נושרים - טופס אוהד (${rangeLabel([p.a, p.b])})`, [['פתחו', d.fan.opened], ['שלחו', d.fan.sub], ['עצרו', d.fan.stop], ...FAN_STEPS.map(k => [`עצרו - ${STEP_HE[k]}`, d.fan.at[k] || 0])]],
     [`איפה נושרים - טופס עסק (${rangeLabel([p.a, p.b])})`, [['פתחו', d.biz.opened], ['שלחו', d.biz.sub], ['עצרו', d.biz.stop], ...BIZ_STEPS.map(k => [`עצרו - ${STEP_HE[k]}`, d.biz.at[k] || 0])]],
     ['איפה כל אחד עומד (נרשמו מההשקה)', r.rows.map(x2 => [x2.l, x2.n])],
-    [`חזרות (${S.rq.mode === 'mem' ? 'חברים' : 'מכשירים'}, ${short(rs.a)}-${short(rs.b)})`, [['פעילים בטווח', rs.act], ['חוזרים', rs.back], ['חדשים בטווח', rs.newIn], ['מהחדשים חזרו ביום נוסף', rs.nb], ['ממוצע פעילים ביום', Math.round(rs.avg)]]],
+    [`חזרות (${S.rq.mode === 'mem' ? 'חברים' : 'מכשירים'}, ${short(rs.a)}-${short(rs.b)})`, [['פעילים בטווח', rs.act], ['חוזרים', rs.back], ['חדשים בטווח', rs.newIn], ['מהחדשים חזרו ביום נוסף', rs.nb], ['ממוצע ביום', rs.avg], ['ממוצע ביום - חוזרים', rs.avgRet], ['ממוצע ביום - בפעם הראשונה', rs.avgNew]]],
+    [`כניסות לאפליקציה (${rqLabel(S.rq.from, S.rq.to)}, ממוצע ביום)`, (e => [['חברים', e.mem], ['חוזרים', e.ret], ['כניסה ראשונה', e.first], ['מסך ההרשמה - טלפונים', e.reg], ['מסך ההרשמה - פתחו בפעם הראשונה', e.regNew], ['מסך ההרשמה - חזרו', e.regBack], ['מסך ההרשמה - שלחו הרשמה', e.sent], ['דף הנחיתה - ביקורים', e.land]])(entStats(S.rq.from, S.rq.to).avg)],
     ['התראות', [['נכנסו מ-20.10', pu.ent], ['מחוברים להתראות', pu.on], ['בלי התראות', pu.ent - pu.on]]],
     [`כמה זמן נשארים (${rangeLabel([p.a, p.b])})`, ['פחות מ-30 שנ׳', '30 שנ׳-2 דק׳', '2-5 דק׳', '5-15 דק׳', '15-30 דק׳', 'מעל 30 דק׳'].map((lb, i) => [`בפנים: ${lb}`, u.in[i]]).concat(['פחות מ-30 שנ׳', '30 שנ׳-2 דק׳', '2-5 דק׳'].map((lb, i) => [`בהרשמה/כניסה: ${lb}`, u.out[i]]))],
     [`דף הנחיתה (${rangeLabel([p.a, p.b])})`, [['ביקורים', l.sessions], ['לחצו על חנות', l.clickSessions], ['לחיצות App Store', l.ios], ['לחיצות Google Play', l.android]]],
@@ -528,7 +604,10 @@ window.yzuSet = (k, v) => {
   C.rerender();
 };
 window.yzuRq = (a, b) => { S.rq.from = a; S.rq.to = b; C.rerender(); };
-window.yzuRqSet = (k, v) => { S.rq[k] = v; if (k === 'mode') S.rq.grp = 'all'; if (S.rq.from > S.rq.to) [S.rq.from, S.rq.to] = [S.rq.to, S.rq.from]; C.rerender(); };
+window.yzuRqSet = (k, v) => { const q = S.rq; if (!v && k !== 'grp') return; q[k] = v; if (k === 'mode') q.grp = 'all'; if (q.from > q.to) [q.from, q.to] = [q.to, q.from]; if (q.cf && q.ct && q.cf > q.ct) [q.cf, q.ct] = [q.ct, q.cf]; C.rerender(); };
+// §840 - השוואה, ומעבר יום/תקופה אחורה וקדימה
+window.yzuCmp = k => { const q = S.rq; if (k === 'custom' && !q.cf) { const c = cmpRange(), ok = c && c.ok; q.cf = ok ? c.a : q.from; q.ct = ok ? c.b : q.to; } q.cmp = k; C.rerender(); };
+window.yzuStep = n => { const q = S.rq, k = q.from === q.to ? addDays(q.to, n) : n < 0 ? q.to : addDays(q.to, 1); if (k < MEASURE_FROM || k > D.today) return; q.from = q.to = k; C.rerender(); };
 window.yzuReload = () => { X = null; load(true); C.rerender(); };
 window.yzuOpenOld = () => C.openOld();
 
@@ -563,6 +642,9 @@ function css() {
   .yzu-cbar{display:flex;align-items:flex-end;height:160px;padding:20px 4px 0;border-bottom:1px solid var(--yzu-line)}.yzu-cbar .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}.yzu-cbar .c i{display:block}.yzu-cbar .c i.f{background:var(--yzu-acc)}.yzu-cbar .c i.r{background:var(--yzu-blue)}.yzu-cbar .c em{position:absolute;top:-18px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--yzu-muted)}
   .yzu-cdays{display:flex;padding:4px 4px 0}.yzu-cdays span{flex:1;text-align:center;font-size:11px;color:var(--yzu-muted)}.yzu-legend{display:flex;gap:14px;font-size:12.5px;color:var(--yzu-muted);margin-top:8px}
   .yzu .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
+  .yzu-pick{background:var(--yzu-gray);border-radius:12px;padding:10px 12px;margin-bottom:12px}.yzu-pk{display:inline-flex;align-items:center;gap:5px;font-size:13px;flex-wrap:wrap}.yzu-chips button:disabled{opacity:.35;cursor:default}
+  .yzu-vs{font-size:12px;font-weight:700;color:var(--yzu-muted)}.yzu-vs.up{color:var(--yzu-ok)}.yzu-vs.dn{color:#8A6A00}
+  .yzu .go{cursor:pointer}.yzu tr.go:hover td{background:var(--yzu-acc-soft)}.yzu-cbar .c.go:hover{background:var(--yzu-acc-soft)}.yzu-cbar .c u{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--yzu-ink);pointer-events:none}
   .yzu-big tr.sec td{background:var(--yzu-ink);color:#fff;font-weight:700}
   </style>`;
 }
