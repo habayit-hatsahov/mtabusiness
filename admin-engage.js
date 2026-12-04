@@ -8,7 +8,7 @@
 //   • מסירת הודעות       - messages/*/recipients, נטען רק כשפותחים את האריח (לפי התקופה).
 // העיצוב, בחירת התקופה ו"!" - מ-admin-usage.js (shared), כמו בשתי הלשוניות האחרות.
 import { aggregateEngageDay, ENGAGE_TYPES } from './engage-agg.js?v=829';
-import { shared as U } from './admin-usage.js?v=841';
+import { shared as U } from './admin-usage.js?v=842';
 
 const LAUNCH = '2026-10-26', SHARE_FROM = '2026-11-01', BENVIEW_FROM = '2026-11-01';
 // §775 - ההטבות הבלעדיות (היסטוריה + הנוכחית + הבאה). מסמך הקרוסלה (homeCarousel/current) שומר רק את ההטבה של עכשיו,

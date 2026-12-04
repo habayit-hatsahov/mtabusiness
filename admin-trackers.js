@@ -6,7 +6,7 @@
 // הפעילות שב-usageDaily (§699) ורשומות החברים/העסקים. לכן אפשר לבחור כל יום כיום צילום, והקבוצה
 // לא משתנה בדיעבד. "מאז" = מתוכם, מי שיצא מהקבוצה מאז; "נשארו" = מי שעדיין בה.
 // אותם נתונים ש"אפליקציה ושימוש" כבר טען (shared מ-admin-usage.js) - בלי קריאות נוספות.
-import { shared as U } from './admin-usage.js?v=841';
+import { shared as U } from './admin-usage.js?v=842';
 
 // §744 - pk/from/to = התקופה של "לפי ימים" (היום · אתמול · 7 · 14 · מאז הצילום · תאריכים)
 const S = { snap: '2026-10-28', cur: 1, knows: false, wa: null, pk: '7', from: '', to: '', waEdit: false, wk: true };

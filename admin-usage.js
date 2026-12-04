@@ -60,6 +60,8 @@ const SRC = {
   ret2: 'לכל חבר - באילו ימים נכנס (אחרי האישור, מהאפליקציה או מהאתר). לכל טלפון - באילו ימים פתח את האפליקציה. נמדד מ-11.10.',
   push: 'חבר שהאפליקציה שמרה אצלו אישור לשלוח לו התראות. מחושב מתוך החברים המאושרים שנכנסו לאפליקציה מ-20.10.',
   use: 'בזמן שהמסך פתוח, האפליקציה מדווחת כשעוברים 30 שניות, 2, 5, 15 ו-30 דקות. כך יודעים כמה זמן נמשך כל ביקור.',
+  loy: 'חבר פעיל = חבר מאושר שנכנס לפחות פעם אחת ב-7 (או 30) הימים המלאים האחרונים, בלי היום. האחוז הוא מתוך כל החברים שהיו מאושרים באותו תאריך, כולל מי שעוד לא נכנס אף פעם. נמדד מ-11.10.',
+  coh: 'חברים שנרשמו מההשקה, מחולקים לפי השבוע שבו נרשמו. לכל חבר סופרים מהיום הראשון שבו נכנס: האם נכנס שוב ב-7 הימים שאחריו, ב-7 הימים הבאים וכן הלאה.',
   trend: 'אותם מקורות כמו בשורת "מה קרה" למעלה - לפי יום.',
   land: 'דף הנחיתה מדווח על כל כניסה אליו ועל כל לחיצה על כפתור חנות. "מאיפה הגיעו" - לפי סימון בסוף הקישור (למשל ?src=ig).',
   dlday: 'כל טופס הרשמה יודע מאיזה טלפון נשלח, ולכל טלפון ידוע היום שבו פתח את האפליקציה בפעם הראשונה. משווים בין שני התאריכים.',
@@ -207,6 +209,7 @@ const TILES = [
   ['ent', 'כניסות', 'בחירת תאריכים'],
   ['fun', 'מהורדה לכניסה', 'לפי התקופה'], ['regdrop', 'איפה נושרים בהרשמה', 'לפי התקופה'], ['st', 'איפה כל אחד עומד', 'מצב עכשיו'],
   ['ret', 'חזרות', 'בחירת תאריכים'], ['push', 'התראות (פוש)', 'מצב עכשיו'], ['use', 'כמה זמן נשארים', 'לפי התקופה'],
+  ['loy', 'חברים פעילים', 'שבוע וחודש'], ['coh', 'חזרה לפי הצטרפות', 'לפי שבוע'],
   ['trend', 'לאורך זמן', 'לפי יום'], ['land', 'דף הנחיתה', 'לפי התקופה'], ['more', 'עוד במסך', 'כרטיסים קודמים'],
 ];
 const SRCKEY = { ret: 'ret2' };
@@ -310,6 +313,8 @@ function tileBig(id, p) {
   if (id === 'ret') { const r = retStats(); return s(f(r.back), 'חוזרים', `${pc(r.back, r.act)} מ-${f(r.act)} פעילים · ${rqLabel(r.a, r.b)}`); }
   if (id === 'push') { const r = pushStats(); return s(f(r.on), 'מחוברים', `${pc(r.on, r.ent)} ממי שנכנס`); }
   if (id === 'use') { const u = useSum(p); const t = u.in.reduce((a, b) => a + b, 0); return s(pc(u.in.slice(2).reduce((a, b) => a + b, 0), t), 'מעל 2 דק׳', 'בתוך האפליקציה'); }
+  if (id === 'loy') { const r = loyStats()[0]; return s(pc(r.w, r.ap), 'פעילים בשבוע', `${f(r.w)} חברים · בחודש ${r.m == null ? '-' : pc(r.m, r.ap)}`); }
+  if (id === 'coh') { const r = cohStats().filter(c => c.ret[0]).pop(); return s(r ? pc(...r.ret[0]) : '-', 'חזרו תוך שבוע', r ? `מי שנרשם ב-${short(r.a)}-${short(r.b)}` : 'עוד אין מספיק ימים'); }
   if (id === 'trend') return s(f(p.act), 'פעילים', rangeLabel([p.a, p.b]));
   if (id === 'land') { const l = landSum(p); return s(f(l.sessions), 'ביקורים', `${pc(l.clickSessions, l.sessions)} לחצו על חנות`); }
   return s('↗', 'המסך הקודם', 'מקורות, כניסות שנכשלו, רשימות');
@@ -373,6 +378,39 @@ function entStats(a, b) {
   ['mem', 'first', 'ret', 'vet', 'reg', 'regNew', 'regBack', 'look', 'form', 'sent', 'wait', 'land', 'clk'].forEach(q => { raw[q] = src.reduce((t, r) => t + r[q], 0) / Math.max(1, src.length); avg[q] = Math.round(raw[q]); });
   avg.first = Math.max(0, avg.mem - avg.ret); avg.regBack = Math.max(0, avg.reg - avg.regNew);   // שהחלקים יסתכמו למספר הגדול
   return { a, b, one, per, raw, avg, n: src.length };
+}
+// §842 - חברים פעילים: בכל סוף שבוע (אחורה מאתמול) - כמה מהמאושרים אז נכנסו ב-7 וב-30 הימים שלפניו. [0] = עכשיו
+function loyStats() {
+  const x = base(), out = [], ok = x.fans.filter(m => m.status === 'approved');
+  for (let e = addDays(D.today, -1); !out.length || addDays(e, -6) >= LAUNCH; e = addDays(e, -7)) {
+    const w0 = addDays(e, -6), m0 = addDays(e, -29), hasM = m0 >= MEASURE_FROM, r = { a: w0, b: e, ap: 0, w: 0, m: hasM ? 0 : null, old: 0, never: 0 };
+    ok.forEach(m => {
+      if (m.approvedAt && dk(m.approvedAt) > e) return;
+      r.ap++; let last = ''; (x.memDays[m.id] || []).forEach(k => { if (k <= e && k > last) last = k; });
+      if (!last) r.never++; else if (last >= w0) r.w++; else if (last < m0) r.old++;
+      if (hasM && last && last >= m0) r.m++;
+    });
+    out.push(r);
+  }
+  return out;
+}
+// §842 - חזרה לפי שבוע הצטרפות: 7 ימים מההשקה ואילך, לפי יום ההרשמה. הימים נספרים מהכניסה הראשונה של כל חבר.
+// תא מוצג רק כשכל הקבוצה כבר יכלה להספיק (סוף השבוע + 7*n), ונספרים בו רק מי שעברו להם הימים האלה.
+const COH_N = 4;
+function cohStats() {
+  const x = base(), y = addDays(D.today, -1), out = [];
+  for (let a = LAUNCH; a <= y; a = addDays(a, 7)) out.push({ a, b: addDays(a, 6), reg: 0, ap: 0, ent: 0, ret: [] , _f: [] });
+  x.fans.forEach(m => {
+    if (x.isVet(m)) return; const c = out[Math.floor(dayDiff(LAUNCH, dk(m.registeredAt)) / 7)]; if (!c) return;
+    c.reg++; if (m.status !== 'approved') return; c.ap++;
+    const d = x.memDays[m.id]; if (!d) return; const s = [...d].sort(); c.ent++; c._f.push([s[0], s.map(k => dayDiff(s[0], k))]);
+  });
+  out.forEach(c => { for (let n = 1; n <= COH_N; n++) {
+    if (addDays(c.b, 7 * n) > y) { c.ret.push(null); continue; }
+    const g = c._f.filter(([k]) => dayDiff(k, y) >= 7 * n);
+    c.ret.push(g.length ? [g.filter(([, d]) => d.some(v => v > 7 * (n - 1) && v <= 7 * n)).length, g.length] : null);
+  } });
+  return out;
 }
 // ── בורר התאריכים וההשוואה - משותף ל"כניסות" ול"חזרות" ──
 const rqLabel = (a, b) => a === b ? (a === D.today ? 'היום' : a === addDays(D.today, -1) ? 'אתמול' : dayName(a) + ' ' + short(a)) : short(a) + '-' + short(b);
@@ -443,6 +481,25 @@ function trendRows(p) {
 const bars = (rows, max, cls) => rows.map(([l, n]) => hb(l, n, max, cls)).join('');
 const cbar = (cols, many) => `<div class="yzu-cbar" style="gap:${many ? 2 : 8}px">${cols.map(c => `<div class="c" title="${esc(c.t)}">${many ? '' : `<em>${f(c.a + c.b)}</em>`}<i class="f" style="height:${c.ha}%"></i><i class="r" style="height:${c.hb}%"></i></div>`).join('')}</div>`;
 const DET = {
+  loy: () => {
+    const L = loyStats(), r = L[0], p = L[1], sh = (n, d) => d ? n / d * 100 : 0, rows = L.slice().reverse(), mx = Math.max(1, ...L.map(q => sh(q.w, q.ap)));
+    const k = (l, v, sub, v2, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${v}</b>${v2 || ''}<div class="dt">${sub}</div></div>`;
+    return `<h2>חברים פעילים - כמה מהחברים באמת משתמשים</h2><p class="yzu-def">פעיל = נכנס לפחות פעם אחת. מתוך כל החברים המאושרים, ${f(r.ap)} נכון ל-${short(r.b)}. ימים מלאים בלבד, בלי היום.</p>
+    <div class="yzu-kpis" style="grid-template-columns:repeat(2,1fr)">${k('פעילים בשבוע האחרון', pc(r.w, r.ap), `${f(r.w)} חברים · ${short(r.a)}-${short(r.b)}`, p ? vs(sh(r.w, r.ap), sh(p.w, p.ap), 1) : '', 1)}${k('פעילים ב-30 הימים האחרונים', r.m == null ? '-' : pc(r.m, r.ap), r.m == null ? 'עוד אין 30 ימי מדידה' : f(r.m) + ' חברים', p && p.m != null && r.m != null ? vs(sh(r.m, r.ap), sh(p.m, p.ap), 1) : '')}</div>
+    <div class="yzu-cols"><div class="yzu-box"><h3>אחוז הפעילים בכל שבוע</h3>
+      <div class="yzu-cbar" style="gap:10px">${rows.map(q => `<div class="c" title="${short(q.a)}-${short(q.b)}: ${f(q.w)} מתוך ${f(q.ap)}"><em style="top:auto;bottom:calc(${sh(q.w, q.ap) / mx * 100}% + 3px)">${pc(q.w, q.ap)}</em><i class="r" style="height:${sh(q.w, q.ap) / mx * 100}%"></i></div>`).join('')}</div>
+      <div class="yzu-cdays" style="gap:10px">${rows.map(q => `<span>${short(q.a)}-${short(q.b)}</span>`).join('')}</div></div>
+    <div class="yzu-box"><h3>מתי כל חבר נכנס לאחרונה</h3>${[['בשבוע האחרון', r.w, 'ok'], ['לפני 8-30 יום', r.ap - r.w - r.old - r.never, 'acc'], ['לפני יותר מ-30 יום', r.old, ''], ['עוד לא נכנסו (מ-11.10)', r.never, 'ink']].map(([l, n, c]) => hb(l + ` <small class="muted">${pc(n, r.ap)}</small>`, n, r.ap, c)).join('')}<p class="yzu-note">ביחד ${f(r.ap)} חברים מאושרים.</p></div></div>
+    <div class="yzu-box yzu-tw"><table><tr><th>שבוע</th><th class="n">מאושרים אז</th><th class="n">פעילים בשבוע</th><th class="n">%</th><th class="n">פעילים ב-30 יום</th><th class="n">%</th></tr>${L.map(q => `<tr><td>${short(q.a)}-${short(q.b)}</td><td class="n">${f(q.ap)}</td><td class="n"><b>${f(q.w)}</b></td><td class="n"><b>${pc(q.w, q.ap)}</b></td><td class="n">${q.m == null ? '-' : f(q.m)}</td><td class="n">${q.m == null ? '-' : pc(q.m, q.ap)}</td></tr>`).join('')}</table>
+      <p class="yzu-note">"-" = עוד לא היו אז 30 ימי מדידה (התחילה ב-11.10).</p></div>`;
+  },
+  coh: () => {
+    const R = cohStats(), cell = c => c ? `<td class="n" style="background:rgba(47,111,214,${(c[0] / c[1] * .45).toFixed(2)})"><b>${pc(c[0], c[1])}</b><br><small class="muted">${f(c[0])} מ-${f(c[1])}</small></td>` : '<td class="n muted">עוד לא</td>';
+    return `<h2>חזרה לפי שבוע הצטרפות</h2><p class="yzu-def">כל שורה היא מי שנרשמו באותו שבוע. האחוזים: כמה ממי שנכנסו לאפליקציה חזרו אליה שוב, ומתי - נספר מהכניסה הראשונה של כל אחד. קוראים מלמעלה למטה: אם האחוז בטור עולה, המצטרפים החדשים חוזרים יותר.</p>
+    <div class="yzu-box yzu-tw"><table><tr><th>נרשמו בשבוע</th><th class="n">נרשמו</th><th class="n">אושרו</th><th class="n">נכנסו</th><th class="n">חזרו בימים 1-7</th><th class="n">בימים 8-14</th><th class="n">בימים 15-21</th><th class="n">בימים 22-28</th></tr>
+      ${R.map(c => `<tr><td>${short(c.a)}-${short(c.b)}${c.a === LAUNCH ? ' (ההשקה)' : c.b >= D.today ? ' (עוד לא נגמר)' : ''}</td><td class="n">${f(c.reg)}</td><td class="n">${f(c.ap)}</td><td class="n">${f(c.ent)}</td>${c.ret.map(cell).join('')}</tr>`).join('')}</table>
+      <p class="yzu-note">"עוד לא" = עוד לא עברו מספיק ימים לכל מי שנרשם באותו שבוע. כשיש בשורה פחות מ-50 איש, כמה אנשים בודדים כבר משנים את האחוז.</p></div>`;
+  },
   ent: () => {
     const q = S.rq, e = entStats(q.from, q.to), cr = cmpRange(), c = cr && cr.ok ? entStats(cr.a, cr.b) : null, A = e.avg, w = e.raw, o = c ? c.raw : {};
     const un = e.one ? '' : ' ביום, בממוצע', k = (l, v, key, sub, hl) => `<div class="kp${hl ? ' hl' : ''}"><small>${l}</small><b>${w[key] > 0 && w[key] < 1 ? w[key].toFixed(1) : f(v)}</b>${vs(w[key], o[key])}<div class="dt">${sub || ''}</div></div>`;
@@ -587,6 +644,7 @@ function tableView(p) {
   const secs = [
     ['תמונת מצב - חברים (מאז פתיחת האתר)', [['נרשמו אי-פעם', x.fans.length], ['מאושרים', st.approved || 0], ['ממתינים', st.pending || 0], ['נדחו', st.rejected || 0], ['מאושרים שנכנסו לאפליקציה', ap.filter(entered).length], ['מאושרים שעוד לא', ap.filter(m => !entered(m)).length], ['ותיקים מאושרים', ap.filter(x.isVet).length]]],
     ['תמונת מצב - הורדות (מ-11.10)', [['טלפונים שפתחו את האפליקציה', devs.length], ['נשלחה מהם הרשמה', dc.sub || 0], ['נכנסו לחשבון קיים', dc.login || 0], ['לא נרשמו ולא נכנסו', dc.none || 0]]],
+    ['חברים פעילים (ימים מלאים, בלי היום)', [['מאושרים', loyStats()[0].ap], ['פעילים בשבוע האחרון', loyStats()[0].w], ['פעילים ב-30 הימים האחרונים', loyStats()[0].m ?? '-']]],
     ['תמונת מצב - עסקים', [['עסקים', biz.length], ['מאושרים', bst.approved || 0], ['ממתינים', bst.pending || 0]]],
     [`מה קרה - ${rangeLabel([p.a, p.b])}`, [['הורדות', p.dl], ['הרשמות', p.reg], ['אושרו', p.ap], ['נדחו', p.rej], ['חברים שנכנסו לדף הבית', p.active], ['מהם חדשים (פעם ראשונה)', p.first], ['מהם חוזרים', p.ret], ['כניסות לדף הנחיתה', l.sessions], ['לחצו להורדה', l.clickSessions], ['טלפונים שפתחו את האפליקציה', p.act],
       ['מההורדות - נרשמו', p.dReg], ['מההורדות - נכנסו לחשבון קיים', p.dLog], ['מההורדות - עוד לא נרשמו', p.dNone],
@@ -657,7 +715,7 @@ function css() {
   .yzu-pick{background:var(--yzu-gray);border-radius:12px;padding:10px 12px;margin-bottom:12px}.yzu-pk{display:inline-flex;align-items:center;gap:5px;font-size:13px;flex-wrap:wrap}.yzu-chips button:disabled{opacity:.35;cursor:default}
   .yzu-vs{font-size:12px;font-weight:700;color:var(--yzu-muted)}.yzu-vs.up{color:var(--yzu-ok)}.yzu-vs.dn{color:#8A6A00}
   .yzu .go{cursor:pointer}.yzu tr.go:hover td{background:var(--yzu-acc-soft)}.yzu-cbar .c.go:hover{background:var(--yzu-acc-soft)}.yzu-cbar .c u{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--yzu-ink);pointer-events:none}
-  .yzu-what{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzu-what .yzu-kpis{margin-bottom:6px;grid-template-columns:repeat(3,1fr)!important}.yzu-what .kp b{font-size:26px}.yzu-was{font-size:11.5px;color:var(--yzu-muted);margin-top:3px}.yzu-more{margin-top:10px}.yzu-more summary{cursor:pointer;font-size:13px;font-weight:700;margin-bottom:8px}@media(max-width:1000px){.yzu-what{grid-template-columns:1fr}}
+  .yzu-tr i.ink{background:var(--yzu-ink)}.yzu-what{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzu-what .yzu-kpis{margin-bottom:6px;grid-template-columns:repeat(3,1fr)!important}.yzu-what .kp b{font-size:26px}.yzu-was{font-size:11.5px;color:var(--yzu-muted);margin-top:3px}.yzu-more{margin-top:10px}.yzu-more summary{cursor:pointer;font-size:13px;font-weight:700;margin-bottom:8px}@media(max-width:1000px){.yzu-what{grid-template-columns:1fr}}
   .yzu-big tr.sec td{background:var(--yzu-ink);color:#fff;font-weight:700}
   </style>`;
 }
