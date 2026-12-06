@@ -20373,7 +20373,17 @@ function m2BuiltinSaved() {
     d.wa.text = v(aud === 'fans' ? 'fan_wa' : 'wa');
     return { id: 'tpl_' + id, name: item.title + ' (הנוסח הקבוע)', aud, doc: d, builtin: true };
   };
-  return [mk('fanManual', 'fans'), mk('bizManual', 'biz')].filter(Boolean);
+  // §847 - "אושרתם - ככה נכנסים" לאוהדים שאושרו ולא נכנסו אף פעם (קהל: כניסה לאפליקציה ← אושר ולא
+  // נכנס אף פעם). {login} מראה לכל אחד איך נרשם - Apple / Google והחשבון / טלפון וקוד. מכתב אישי
+  // (§560 - שם של אדם ובלי לוגו: פחות "קידומי מכירות" ב-Gmail). פוש - רק למי שיש לו טוקן.
+  const approvedNotIn = (() => {
+    const d = m2Blank(); d.ch.mail = true; d.ch.push = true;
+    d.mail = { subject: '{name}, אושרתם ב-Yellow Zone - ככה נכנסים', personal: true,
+      body: 'היי {name},\n\n{big}*אושרתם - החשבון שלכם ב-Yellow Zone מחכה*\n\nנרשמתם ל-Yellow Zone ואישרנו אתכם, אבל עוד לא נכנסתם לאפליקציה. אין צורך להירשם שוב - הנה בדיוק איך נכנסים:\n\n{login}\n\nבפנים: כל העסקים של אוהדי מכבי, והטבות שרק חברי הקהילה מקבלים.\n\nלא מצליחים? במסך הכניסה יש כפתור "לא מצליחים להיכנס? כתבו לנו" - ונחזור אליכם.\n\nרמי' };
+    d.push = { title: 'אושרתם ב-Yellow Zone', body: 'נכנסים ב"להתחברות" - לא צריך להירשם שוב. במייל שלחנו בדיוק איך.' };
+    return { id: 'b847_approved', name: 'אושרתם - ככה נכנסים (למי שלא נכנס אף פעם)', aud: 'fans', doc: d, builtin: true };
+  })();
+  return [mk('fanManual', 'fans'), mk('bizManual', 'biz'), approvedNotIn].filter(Boolean);
 }
 async function m2LoadSaved() {
   if (m2.savedLoaded) return; m2.savedLoaded = true;
