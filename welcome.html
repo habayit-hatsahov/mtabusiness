@@ -455,6 +455,16 @@ window.heroRegisterLogin = function (method) {
   openLoginModal();
   if (method === 'code') setTimeout(function () { window.heroShowCodePath && window.heroShowCodePath(); }, 0);
 };
+// §847 - כניסה ישירה מטופס ההרשמה: Apple/Google בטופס זיהו חבר שכבר אושר (או שאפשר לקשר לפי
+// המייל). אותו מסלול כניסה בדיוק כמו בחלון הכניסה (heroAppleLogin / heroGoogleLogin) - כולל
+// קישור, פסקי-זמן וכשלים - רק בלי שהאוהד יחפש את הכפתור. החלון נפתח כדי שיראה "מתחבר…".
+window.heroEnterFromRegister = function (prov, idToken) {
+  window.logEvent && window.logEvent('formStep', { blockId: 'directLogin', channel: 'enter:' + prov });
+  document.getElementById('joinOverlay').classList.remove('open');
+  openLoginModal();
+  if (prov === 'apple' && typeof window.heroAppleLogin === 'function') window.heroAppleLogin(idToken);
+  else if (prov === 'google' && typeof window.heroGoogleLogin === 'function') window.heroGoogleLogin({ credential: idToken });
+};
 window.heroLoginRegister = function () {
   window.logEvent && window.logEvent('formOpen', { blockId: 'loginModalReg' });
   document.getElementById('loginOverlay').classList.remove('open');

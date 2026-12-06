@@ -20464,14 +20464,23 @@ function m2RenderPv() {
     // §526 — בתבנית: {login}/{social}/{login_link} מצוירים בידי המנוע עצמו (fn מחזיר null = לא דורסים),
     // ובלוק הכניסה בשני מצביו - כמו התצוגה הישנה של התבניות (§444).
     const v = Object.fromEntries(vars.map(([k, , , fn]) => [k, fn(p)]).filter((x) => x[1] != null));
-    if (T) v.login_mode = m2.loginMode;
+    // §847 - בלוק הכניסה: בתבנית לפי הכפתור; בשידור לאוהד - לפי הנמען שבתצוגה (כמו הוורקר), והכפתור דורס.
+    if (/\{login\}/.test(d.mail.body || '') && (T || p._k !== 'b')) {
+      const auto = p.signupMethod === 'apple' && p.appleSub ? 'apple' : p.signupMethod === 'google' && (p.googleSub || p.googleEmail) ? 'google'
+        : p.appleSub ? 'apple' : (p.googleSub || p.googleEmail) ? 'google' : 'code';
+      const mode = T || m2.loginModeSet ? m2.loginMode : auto;
+      v.login_mode = mode;
+      v.login_account = mode === 'google' ? (p.googleEmail || p.email || 'name@gmail.com') : mode === 'code' && /@(gmail|googlemail)\.com$/i.test(p.email || '') ? p.email : '';
+      v.phone_tail = String(p.phone || '').replace(/\D/g, '').slice(-2) || '67';
+      if (v.code === undefined) v.code = '123456';
+    }
     const subj = m2Fill(d.mail.subject || 'הנושא', p, vars);
     let body;
     try { body = mailPreviewDocHtml(d.mail.body || 'שלום {name},\n\nהתוכן יופיע כאן.', v, T ? AUTO_TPL_LINK_LABEL[T.id] : v.code !== undefined ? 'לפתיחת האפליקציה' : 'כניסה לאזור העסק שלי', !T && !!d.mail.personal); }
     catch (e) { body = `<div style="padding:16px;white-space:pre-line">${esc(d.mail.body)}</div>`; }
     const lm = (m, l) => `<button class="m2-link${m2.loginMode === m ? ' on' : ''}" onclick="m2SetLoginMode('${m}')">${l}</button>`;
     html = `<div class="m2-cap">${warn('mail', 'לו אין מייל.')}מעוצב בדיוק כמו שיישלח (אותו מנוע).${!T && m2MailOnlyMissing(d) && m2CanApp(p) ? '<br><b style="color:var(--orange)">לו לא יישלח מייל - הוא מקבל באפליקציה ("רק מי שלא יקבל").</b>' : ''}
-      ${T && /\{login\}/.test(d.mail.body) ? `<br>בלוק הכניסה אצל מי ש: ${lm('google', 'נכנס עם Google / Apple')} · ${lm('code', 'נכנס עם קוד')}` : ''}</div>
+      ${/\{login\}/.test(d.mail.body || '') && (T || p._k !== 'b') ? `<br>בלוק הכניסה אצל מי שנרשם עם: ${lm('apple', 'Apple')} · ${lm('google', 'Google')} · ${lm('code', 'טלפון וקוד')}` : ''}</div>
       <div class="m2-mail"><div class="m2-mailh">מאת: <b>${!T && d.mail.personal ? 'רמי מ-Yellow Zone' : 'Yellow Zone'}</b> · אל: ${esc((p._k === 'b' ? p.ownerEmail : p.email) || '-')}<br>נושא: <b>${esc(subj)}</b></div><div class="m2-maildoc">${body}</div></div>`;
   } else if (m2.pv === 'wa') {
     html = `<div class="m2-cap">${warn('wa', 'לו אין טלפון.')}נפתח אצלך בוואטסאפ מוכן - נשאר ללחוץ "שלח".</div>
@@ -21040,7 +21049,7 @@ function m2TplRenderSitePv(t) {
   m2$('m2Pv').innerHTML = `<div class="m2-cap">ככה זה מופיע ${t.long ? 'בדף התקנון' : 'מיד אחרי שליחת הטופס'}.</div>
     <div class="m2-scr${t.long ? ' long' : ''}">${t.long ? '' : `<div style="font-size:44px">✅</div><h2>${esc(s.title)}</h2>`}${body}</div>`;
 }
-window.m2SetLoginMode = function (m) { m2.loginMode = m === 'code' ? 'code' : 'google'; m2RenderPv(); };
+window.m2SetLoginMode = function (m) { m2.loginMode = m === 'code' || m === 'apple' ? m : 'google'; m2.loginModeSet = true; m2RenderPv(); };   // §847
 
 function m2TplCheck() {
   const t = m2T(), d = m2.doc;

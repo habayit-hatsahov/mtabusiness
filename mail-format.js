@@ -21,7 +21,7 @@
 //   {center}                → מרכוז הפסקה
 //   {font:tahoma}           → גופן לכל המכתב (שורה ראשונה בגוף ההודעה בלבד)
 //   {code} {link} {login_link} {social} — בפסקה נפרדת: הבלוקים הממותגים (ללא שינוי)
-//   {login}                 → §444 בלוק הכניסה החכם — Google או קוד, נבחר לכל נמען (ר' loginBlockHtml)
+//   {login}                 → §444 בלוק הכניסה החכם — "נרשמתם עם Apple / Google / טלפון" (§847), נבחר לכל נמען (ר' loginBlockHtml)
 // כל מה שאין לו סימון מרונדר בדיוק כמו קודם — פסקה = <p>, שורה בתוך פסקה = <br>.
 
 const LOGO_HORIZONTAL_URL = 'https://yellowzone.co.il/images/yellowzone-logo-horizontal.png';
@@ -106,36 +106,85 @@ export function codeBlockHtml(code, withButton = true) {
 export const MEMBER_LOGIN_URL = APP_OPEN_URL;
 const GMAIL_RX = /@(gmail|googlemail)\.com$/i;
 
-// §465 — 🔑 **מסלול אחד "בלי קוד" ל-Google ול-Apple, לא מצב לכל ספק.** בקשת המשתמש: "שיהיה
-// אחידות בלי להסתבך עם המון שינויים רק לגוגל או לאייפון". שני הכפתורים מזהים באותו עיקרון
-// (מייל זהה או חשבון מקושר, §409/§456ב), ולכן רק **התנאי** התרחב ל-`appleSub` — לא נוסף מצב.
-// ⚠️ הערך הפנימי נשאר 'google' (מרכז הניהול והוורקר מעבירים אותו) — משמעותו "בלי קוד".
-export function loginModeFor({ email, googleEmail, appleSub } = {}) {
-  if (String(googleEmail || '').trim() || String(appleSub || '').trim()) return 'google';
-  return GMAIL_RX.test(String(email || '').trim()) ? 'google' : 'code';
+// §847 — 🔑 **הבלוק אומר לכל נמען איך הוא נרשם** (רמי, 6.12: "איך האוהד יודע איך הוא נרשם עם
+// אפל או גוגל? צריך לכוון אותו"). מחליף את §465 (נוסח אחד ל-Google ול-Apple, בלי כתובת): אוהד
+// שאושר ב-20.10 עם Apple לא נכנס 47 יום, ו-324 מאושרים לא נכנסו אף פעם. מצב לכל ספק, באותו סדר
+// כמו "כבר נרשמת" (worker/src/regmethod.js): signupMethod שמקושר בפועל ← Apple מקושר ← Google
+// מקושר ← קוד. Gmail בלי Google מקושר = **קוד** (לא "נרשמתם עם Google" - זה לא נכון), עם שורת
+// "אפשר גם Google", כי הלחיצה הראשונה מחברת לפי המייל (§444).
+// אצל Apple לא מוצגת כתובת: אצל רובם היא כתובת-ממסר של Apple שלא אומרת להם כלום (§465).
+export function loginModeFor({ googleEmail, googleSub, appleSub, signupMethod } = {}) {
+  const apple = !!String(appleSub || '').trim();
+  const google = !!(String(googleSub || '').trim() || String(googleEmail || '').trim());
+  if (signupMethod === 'apple' && apple) return 'apple';
+  if (signupMethod === 'google' && google) return 'google';
+  if (apple) return 'apple';
+  if (google) return 'google';
+  return 'code';
+}
+// login_account לבלוק: במצב google - חשבון ה-Google; במצב code עם Gmail - ה-Gmail (לשורת "אפשר גם").
+export function loginAccountFor({ email, googleEmail } = {}, mode) {
+  if (mode === 'google') return String(googleEmail || email || '').trim();
+  if (mode === 'code' && GMAIL_RX.test(String(email || '').trim())) return String(email).trim();
+  return '';
+}
+// 2 הספרות האחרונות של הטלפון - "הטלפון שמסתיים ב-19". לא יותר: מייל יכול להגיע לעיניים אחרות.
+export function phoneTailFor(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length >= 7 ? d.slice(-2) : '';
 }
 
-// vars.login_mode: 'google' (= בלי קוד) | 'code' | '' (ריק = אין למי להבטיח כניסה → הבלוק לא מוצג).
-// vars.code: אופציונלי בשני המצבים. (vars.login_account כבר לא מוצג — §465, ר' למטה.)
+// ציור של הכפתור כפי שהוא נראה במסך הכניסה - "מחפשים את אותו כפתור". לא קישור.
+function providerPictureHtml(kind) {
+  const apple = kind === 'apple';
+  const style = apple
+    ? 'background:#000000;color:#ffffff;border:1px solid #000000'
+    : 'background:#ffffff;color:#222222;border:1px solid #dadce0';
+  const label = apple ? 'המשך עם Apple' : '<span style="color:#4285F4;font-weight:900">G</span>&nbsp; להמשיך עם Google';
+  return `
+    <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:6px auto 14px">
+      <tr><td style="${style};border-radius:10px;width:250px;padding:11px 12px;text-align:center;font-size:16px;font-weight:700">${label}</td></tr>
+    </table>`;
+}
+function howBoxHtml(html) {
+  return `
+    <table role="presentation" align="center" cellpadding="0" cellspacing="0" width="100%" style="margin:6px 0 14px">
+      <tr><td bgcolor="#EEF2FB" style="background:#EEF2FB;border-right:4px solid #0A2A66;border-radius:10px;padding:12px 14px;text-align:center;font-size:16px;line-height:1.6;color:#0A2A66">${html}</td></tr>
+    </table>`;
+}
+
+// vars.login_mode: 'apple' | 'google' | 'code' | '' (ריק = אין למי להבטיח כניסה → הבלוק לא מוצג).
+// vars.login_account (Google / Gmail), vars.code, vars.phone_tail - כולם אופציונליים.
 export function loginBlockHtml(vars) {
   const mode = vars.login_mode;
   const code = vars.code || '';
+  const acct = String(vars.login_account || '').trim();
+  const tail = String(vars.phone_tail || '').trim();
   const button = loginButtonHtml(MEMBER_LOGIN_URL);
   const p = (style, html) => `<p style="margin:0 0 12px 0;text-align:center;${style}">${html}</p>`;
+  const phoneWords = tail ? `הטלפון שמסתיים ב-<b dir="ltr">${escapeHtml(tail)}</b>` : 'מספר הטלפון שאיתו נרשמתם';
+  // ⚠️ משני בגודל ובמיקום — **לא בצבע**. אפור (#888) נדחה: "שיהיה לפחות בצבע שחור שיראו את זה".
+  const codeBackup = (what) => code ? p('font-size:14px;line-height:1.6;color:#16130a',
+    `לא מצליחים עם ${what}? קוד הכניסה שלכם: <b dir="ltr" style="letter-spacing:2px;color:#000">${escapeHtml(code)}</b>, יחד עם ${phoneWords}.`) : '';
+  if (mode === 'apple') {
+    return howBoxHtml('נרשמתם עם <b>Apple</b> - ולכן נכנסים עם Apple, בלי קוד ובלי סיסמה.')
+      + p('font-size:15px;line-height:1.6;color:#0A2A66', 'באפליקציה לוחצים <b>להתחברות</b> (לא "להרשמה"), ואז על הכפתור השחור הזה - עם ה-Apple ID שמחובר לאייפון:')
+      + providerPictureHtml('apple') + button + codeBackup('Apple');
+  }
   if (mode === 'google') {
-    // §465 — נוסח אחד לכולם, **בלי הכתובת**: אצל מי שנרשם עם Apple היא לרוב כתובת-ממסר
-    // שלא אומרת לו כלום, ונוסח שמשתנה לפי ספק הוא בדיוק הפיצול שהמשתמש ביקש להימנע ממנו.
-    return button
-      + p('font-size:15px;line-height:1.6;color:#0A2A66',
-          'באפליקציה, במסך הכניסה, לחצו על <b>Google</b> או על <b>Apple</b> - לפי החשבון שאיתו נרשמתם - בלי קוד.<br>מאותו רגע האפליקציה זוכרת אתכם.')
-      // ⚠️ משני בגודל ובמיקום — **לא בצבע**. אפור (#888) נדחה: "שיהיה לפחות בצבע שחור שיראו את זה".
-      + (code ? p('font-size:14px;line-height:1.6;color:#16130a',
-          `מעדיפים קוד? קוד הכניסה: <b dir="ltr" style="letter-spacing:2px;color:#000">${escapeHtml(code)}</b>, יחד עם מספר הטלפון שאיתו נרשמתם.`) : '');
+    return howBoxHtml('נרשמתם עם <b>Google</b>' + (acct
+        ? `, בחשבון:<br><b dir="ltr" style="color:#111">${escapeHtml(acct)}</b><br>נכנסים עם אותו חשבון, בלי קוד.`
+        : ' - ולכן נכנסים עם Google, בלי קוד.'))
+      + p('font-size:15px;line-height:1.6;color:#0A2A66', 'באפליקציה לוחצים <b>להתחברות</b> (לא "להרשמה"), ואז על הכפתור הלבן הזה'
+        + (acct ? ` - ובוחרים את החשבון <b dir="ltr">${escapeHtml(acct)}</b>:` : ':'))
+      + providerPictureHtml('google') + button + codeBackup('Google');
   }
   // ⚠️ מצב קוד בלי קוד = אין שום דלת להציע, ולכן כלום — לא כפתור לדף שלא יכניס אותו.
   if (mode === 'code' && code) {
-    return codeBoxHtml(code) + button
-      + p('font-size:15px;line-height:1.6;color:#0A2A66', 'באפליקציה נכנסים עם הקוד ומספר הטלפון שאיתו נרשמתם.');
+    return howBoxHtml('נרשמתם עם <b>מספר טלפון</b> - ולכן נכנסים עם הטלפון וקוד כניסה אישי (לא עם Google או Apple).')
+      + p('font-size:15px;line-height:1.6;color:#0A2A66', `באפליקציה לוחצים <b>להתחברות</b> (לא "להרשמה") ← <b>כניסה עם טלפון וקוד</b>, ומזינים את ${phoneWords} ואת הקוד:`)
+      + codeBoxHtml(code) + button
+      + (acct ? p('font-size:14px;line-height:1.6;color:#16130a', `יש לכם Gmail? אפשר גם ללחוץ <b>להמשיך עם Google</b> ולבחור את <b dir="ltr">${escapeHtml(acct)}</b>.`) : '');
   }
   return '';
 }
