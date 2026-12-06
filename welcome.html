@@ -446,6 +446,15 @@ window.heroNlRegister = function () {
 // §629 — "עוד לא נרשמתם? להרשמה" בראש חלון ההתחברות. ביום ההשקה כ-95 איש לחצו "להתחברות"
 // לפני שנרשמו ונכשלו ב-Google/Apple/קוד. מדידה נפרדת: formOpen loginModalReg (ואחריו joinModal).
 // אותו מעבר בין המודאלים כמו heroNlRegister - בלי closeModal (ר' ההערה שם).
+// §847 - הכיוון ההפוך: "לכניסה" מתוך "כבר נרשמת" בטופס ההרשמה (iframe) → חלון הכניסה.
+// עד היום fan-register קרא ל-scrollToHeroLogin שלא הייתה קיימת - הכפתור רק סגר את החלון.
+// method='code' פותח מיד את שדות הקוד.
+window.heroRegisterLogin = function (method) {
+  window.logEvent && window.logEvent('formStep', { blockId: 'dupPanel', channel: 'openLogin:' + (method || '') });
+  document.getElementById('joinOverlay').classList.remove('open');
+  openLoginModal();
+  if (method === 'code') setTimeout(function () { window.heroShowCodePath && window.heroShowCodePath(); }, 0);
+};
 window.heroLoginRegister = function () {
   window.logEvent && window.logEvent('formOpen', { blockId: 'loginModalReg' });
   document.getElementById('loginOverlay').classList.remove('open');

@@ -3001,11 +3001,13 @@
   // ── EMBED MODE — "כבר רשום? כניסה" בתוך ה-iframe מפעיל את מנגנון-ההתחברות האמיתי
   // שכבר קיים ב-welcome.html (heroLoginWidget), לא מכפיל אותו כאן. עובד רק כי שני
   // הדפים מוגשים מאותו origin (השרת המקומי) — same-origin iframe access.
-  function embedGoLogin() {
+  function embedGoLogin(method) {
     try {
       if (window.parent && window.parent !== window) {
-        window.parent.closeModal?.('joinOverlay');
-        window.parent.scrollToHeroLogin?.();
+        // §847 - פותח את חלון הכניסה ב-welcome. עד היום נקראה כאן scrollToHeroLogin שלא הייתה
+        // קיימת אף פעם, והכפתור "לכניסה" רק סגר את חלון ההרשמה (חבר 270, 6.12).
+        if (typeof window.parent.heroRegisterLogin === 'function') window.parent.heroRegisterLogin(method);
+        else window.parent.closeModal?.('joinOverlay');
       }
     } catch (e) { console.error('embedGoLogin: לא ניתן לגשת לעמוד ההורה', e); }
   }
@@ -3061,8 +3063,8 @@
   }
   // בתוך המודאל ב-welcome.html — מנגנון הכניסה של הדף העוטף; אחרת — welcome.html?login=1
   // (§444: פותח את חלון הכניסה מיד, גם בדפדפן וגם באפליקציה).
-  function goLoginFromDup() {
-    if (window.parent && window.parent !== window) { embedGoLogin(); return; }
+  function goLoginFromDup(method) {
+    if (window.parent && window.parent !== window) { embedGoLogin(method); return; }
     location.href = 'welcome.html?login=1';
   }
   // §586 — "שלחו לי את קוד הכניסה למייל" ישירות מ"כבר נרשמת". נמדד 21.10: 3 חברים רשומים
@@ -3138,7 +3140,7 @@
     };
     const loginBtn = (label, cls) => {
       const b = el('button', 'dp-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button';
-      b.onclick = () => { logEvent('formStep', { blockId: 'dupPanel', channel: 'login:' + (how.method || '') }); goLoginFromDup(); };
+      b.onclick = () => { logEvent('formStep', { blockId: 'dupPanel', channel: 'login:' + (how.method || '') }); goLoginFromDup(how.method === 'apple' || how.method === 'google' ? how.method : 'code'); };
       return b;
     };
     if (how.status !== 'pending') {
