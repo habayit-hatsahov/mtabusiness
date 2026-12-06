@@ -910,7 +910,7 @@
             <div class="field-error" id="err-socialUrl">זה לא קישור לפרופיל וגם לא שם משתמש. אפשר להדביק את הקישור לפרופיל, לכתוב את שם המשתמש - או להשאיר ריק.</div>
             <div class="field-note" id="note-socialUrl"></div>
             <div id="socialNetBlock" style="display:none;margin-top:10px">
-              <label>זה שם המשתמש שלך ב… <span class="req">*</span></label>
+              <label>זה שם המשתמש שלך ב…</label>
               <div class="toggle-row" id="socialNetRow">
                 <button type="button" class="toggle-btn" id="socialNetIg" data-net="instagram">אינסטגרם</button>
                 <button type="button" class="toggle-btn" id="socialNetFb" data-net="facebook">פייסבוק</button>
@@ -947,12 +947,12 @@
             <label for="facebookUrl">האינסטגרם שלך (או פייסבוק) <span class="req">*</span></label>
             <div style="font-size:12.5px;color:var(--text-muted);margin:-2px 0 6px">כדי שנוכל לוודא שזה אתה. הכי פשוט - שם המשתמש באינסטגרם.</div>
             <input type="url" id="facebookUrl" placeholder="שם המשתמש באינסטגרם, או קישור לפרופיל" inputmode="url" />
-            <div class="field-error" id="err-facebookUrl">צריך כתובת פרופיל (facebook.com/… או instagram.com/…) או שם המשתמש שלך. שם מלא בעברית לא מאפשר לנו למצוא אותך.</div>
+            <div class="field-error" id="err-facebookUrl">נא לכתוב את שם המשתמש שלך באינסטגרם, או להדביק קישור לפרופיל בפייסבוק.</div>
             <div class="field-note" id="note-facebookUrl"></div>
             <!-- §567 - שם-משתמש עירום ("sagiyur") לא אומר באיזו רשת הוא. במקום לנחש - שואלים.
                  מוצג רק כשהערך הוא שם-משתמש בלי קישור, ואז הוא חובה. -->
             <div id="profileNetBlock" style="display:none;margin-top:10px">
-              <label>זה שם המשתמש שלך ב… <span class="req">*</span></label>
+              <label>זה שם המשתמש שלך ב…</label>
               <div class="toggle-row" id="profileNetRow">
                 <button type="button" class="toggle-btn" id="profileNetIg" data-net="instagram">אינסטגרם</button>
                 <button type="button" class="toggle-btn" id="profileNetFb" data-net="facebook">פייסבוק</button>
@@ -2030,11 +2030,9 @@
       // ⚠️ §567 — **ההחלטה הזו השתנתה חלקית.** ריק עדיין מותר; אבל מה שנכתב חייב להיות פרופיל
       // שאפשר לפתוח ישירות. רמי: *"אני חייב וודאות… שהאוהד ישים קישור או שהשם יהפוך לקישור
       // ישיר"* — "Ben" עבר כאן ולא הוביל לשום פרופיל.
-      const sv = _v('socialUrl');
-      if (sv) {
-        ok = vf('socialUrl', profileFieldOk(sv)) && ok;
-        if (profileNeedsNet(sv)) ok = vfNet('socialUrl') && ok;
-      }
+      // §845 - רמי (6.12): *"אסור שזה יחסום אנשים מלהרשם"*. קישור לא תקין כבר לא עוצר שליחה;
+      // ההערה הרכה (note-socialUrl) עדיין מוצגת, והערך נשמר גולמי ב-profileRaw.
+      // הבדיקות של §567 הוסרו מכאן ולא מ-profileFieldOk, שממשיכה להזין את ההערות.
     }
     if (isSub === 'no') {
       ok = vf('wasSubscriber', document.getElementById('wasSubscriber').value !== '') && ok;
@@ -2045,9 +2043,11 @@
       // את הצד השני של האימות, ואז אין על מה להחליט בכלל.
       // ⚠️ זה השדה **היחיד** בטופס שדורש שהכתובת תהיה באמת פייסבוק. בכל מקום אחר די
       // ב"ניתן לפתיחה", ובשדה-הרשות אין בדיקה בכלל (§341).
-      ok = vf('facebookUrl', profileFieldOk(_v('facebookUrl'))) && ok;   // §343
-      // §567 — שם-משתמש בלי קישור: חייבים לדעת באיזו רשת לחפש.
-      if (profileNeedsNet(_v('facebookUrl'))) ok = vfNet('facebookUrl') && ok;
+      // §845 - רמי (6.12): *"אסור שזה יחסום אנשים מלהרשם, קודם כל תאפשר להרשם גם אם הקישור
+      // לא תקין ואז נשלח להם תיקון אימות"*. חוסם **רק שדה ריק** (הרשמה עם תמונה בלבד - לא,
+      // החלטת רמי באותו יום). קישור שלא נפתח, קישור share, שם בלי רשת - עוברים, נשמרים
+      // ב-profileRaw, ומרכז הניהול שולח "האימות לא עבר" (§628) לתיקון. מחליף את §342/§567.
+      ok = vf('facebookUrl', _v('facebookUrl') !== '') && ok;
     }
 
     return ok;
