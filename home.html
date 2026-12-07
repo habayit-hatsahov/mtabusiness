@@ -2125,6 +2125,17 @@ window.loadSectionPolicy = function(policyRaw, stateRaw, fromCache) {
   if (sectionPolicyDoc) { try { localStorage.setItem('hb_section_policy_cache', JSON.stringify({ pol: sectionPolicyDoc, st: sectionStateDoc })); } catch (e) {} }
   if (typeof businesses !== "undefined" && businesses.length) renderSections();
 };
+// §848ב - פתיחות הכרטיס ב-30 הימים האחרונים לכל עסק (settings/popular30), ל"הכי פופולריים".
+// נשמר בטלפון כדי שהציור הראשון ייצא כבר בסדר הנכון ולא יקפוץ כשהמסמך מגיע.
+let _popular30 = null;
+try { const c = JSON.parse(localStorage.getItem('hb_popular30') || 'null'); if (c && typeof c === 'object') _popular30 = c; } catch (e) {}
+window.loadPopular30 = function(d) {
+  if (!d || !d.counts || typeof d.counts !== 'object') return;   // כשל / אין מסמך - נשארים עם מה שיש
+  const same = _popular30 && JSON.stringify(_popular30) === JSON.stringify(d.counts);
+  _popular30 = d.counts;
+  try { localStorage.setItem('hb_popular30', JSON.stringify(d.counts)); } catch (e) {}
+  if (!same && typeof businesses !== "undefined" && businesses.length) renderSections();
+};
 // סדר-התצוגה היומי שחושב לכל סקשן "שרירותי" (ר' renderSections) — filterCat קורא מכאן ("הכל")
 // כדי שהתצוגה המורחבת תתאים בדיוק לשורת הגלילה, בלי לחשב מסחור שונה בנפרד.
 let _dailySectionOrder = {};
@@ -2930,9 +2941,7 @@ function renderSections() {
   // "פופולריים"/"הכי אהובים" מדורגים לפי נתון אמיתי (קליקים/לייקים) — לא מסוחררים, כדי לא לפגוע
   // במשמעות הדירוג. מותר להם לזוז בעצמם כשהנתון האמיתי משתנה (זו הכוונה) — אבל הם לא נכנסים
   // ל-usedLeaders, כדי לא "לדחוף" את הסקשנים המסוחררים לזוז יחד איתם.
-  const loved = businesses.filter(b => (b.likedBy||[]).length > 0)
-                           .sort((a,b) => (b.likedBy||[]).length - (a.likedBy||[]).length)
-                           .slice(0,10);
+  const loved = _lovedRanked().slice(0, 10);   // §848ב - עם גיוון התגיות
   // §641ב — רמי: "צומפי במקום ראשון גם בהכי אהובים וגם בהכי פופולריים, ואלה הסקשנים האורגניים היחידים…
   // עסק לא יכול להיות במקביל במקום 1 או 2 בשניהם (כחוק, גם XRAY). עדיף להוציא מהפופולריים, כי בהכי
   // אהובים רואים את כמות הלבבות". לכן: מי שבמקומות 1-2 של "הכי אהובים" יורד בפופולריים למקום 3 ואילך
@@ -3200,14 +3209,12 @@ function renderCatFeedContent(cat) {
 
 // §662 — הרשימה והכותרת של קטגוריה/סקשן, בסדר שבו הם מוצגים. משותף ל-renderCatFeedContent ולסינון
 // מתוך קטגוריה (runSearch), כדי שהסינון יעבוד על אותה רשימה בדיוק ובאותו סדר.
-// §848 - רמי: "3 הראשונים בהכי פופולריים הם קעקועים... רואים כל הזמן את אותם עסקים". לשורה ולעמוד "הכל":
-//  1. מקומות 1-2 של "הכי אהובים" (היום צ'ומפי ומאמא שושה) לא מופיעים בפופולריים בכלל - הם כבר מובילים שם.
-//  2. גיוון: במקומות 1-8 עסק אחד לכל קטגוריה (התגית הראשונה), ב-9-10 עד שניים. מי שנדחה נכנס למקום
-//     הפנוי הראשון שמותר לו, לפי הקליקים. מ-11 ואילך - קליקים בלבד. בפועל: Casual tattoo 1, אולטראס טאטו 9.
-function _popularRanked() {
-  const L = b => (b.likedBy || []).length;
-  const lovedTop2 = new Set(businesses.filter(b => L(b) > 0).sort((a, b) => L(b) - L(a)).slice(0, 2).map(b => b.id));
-  const rest = businesses.filter(b => !lovedTop2.has(b.id)).sort((a, b) => b.clicks - a.clicks);
+// §848 - רמי: "3 הראשונים בהכי פופולריים הם קעקועים... רואים כל הזמן את אותם עסקים".
+// גיוון לפי **תגית** (tags[0], למשל "קעקועים ואומנות") ולא לפי קטגוריה - רמי: "קטגוריה זה רחב".
+// במקומות 1-8 עסק אחד לכל תגית, ב-9-10 עד שניים. מי שנדחה נכנס למקום הפנוי הראשון שמותר לו,
+// בסדר המקורי. מ-11 ואילך - הסדר המקורי. עסק בלי תגית לא מוגבל. משמש את "הכי פופולריים" ו"הכי אהובים".
+function _diverseByTag(sorted) {
+  const rest = [...sorted];
   const catKey = b => (b.tags && b.tags[0]) || '';
   const out = [], cnt = {};
   while (out.length < 10 && rest.length) {
@@ -3220,6 +3227,22 @@ function _popularRanked() {
   }
   return [...out, ...rest];
 }
+// "הכי אהובים" - לפי לבבות, עם גיוון התגיות (§848ב)
+function _lovedRanked() {
+  const L = b => (b.likedBy || []).length;
+  return _diverseByTag(businesses.filter(b => L(b) > 0).sort((a, b) => L(b) - L(a)));
+}
+// "הכי פופולריים" (לשורה ולעמוד "הכל"):
+//  1. מקומות 1-2 של "הכי אהובים" (היום צ'ומפי ומאמא שושה) לא מופיעים כאן בכלל - הם כבר מובילים שם.
+//  2. §848ב - לפי פתיחות הכרטיס ב-30 הימים האחרונים (settings/popular30, הוורקר מחשב כל לילה), לא לפי
+//     clicks המצטבר מההשקה. עד שהמסמך מגיע (או אם אינו קיים) - clicks. שובר שוויון: clicks.
+//  3. גיוון התגיות (_diverseByTag).
+function _popularRanked() {
+  const top2 = new Set(_lovedRanked().slice(0, 2).map(b => b.id));
+  const p30 = _popular30;
+  const score = b => p30 ? (p30[b.id] || 0) : b.clicks;
+  return _diverseByTag(businesses.filter(b => !top2.has(b.id)).sort((a, b) => (score(b) - score(a)) || (b.clicks - a.clicks)));
+}
 
 function catFeedList(cat) {
   // featured/new/deals/online/everyone נקראים מ-_dailySectionOrder (שחושב ב-renderSections) —
@@ -3229,7 +3252,7 @@ function catFeedList(cat) {
   else if (cat === 'new')     { filtered = _dailySectionOrder.new || [];      title = 'חדש אצלנו'; }
   else if (cat === 'deals')   { filtered = _dailySectionOrder.deals || [];    title = 'הטבות שוות'; }
   else if (cat === 'popular') { filtered = _popularRanked(); title = 'הכי פופולריים'; }
-  else if (cat === 'loved')   { filtered = businesses.filter(b => (b.likedBy||[]).length > 0).sort((a,b)=>(b.likedBy||[]).length-(a.likedBy||[]).length); title = 'הכי אהובים'; }
+  else if (cat === 'loved')   { filtered = _lovedRanked(); title = 'הכי אהובים'; }
   else if (cat === 'myLoved') {
     // §641ג — רמי: "בקטגוריה, כשאני מסיר לב זה זז". עסק שהלב הוסר ממנו נשאר במקומו (עם לב ריק) כל עוד
     // נמצאים במסך הזה - אחרת הוא נעלם בעדכון הבא וכל מה שמתחתיו קופץ. הרשימה מתעדכנת בכניסה הבאה.
@@ -6257,6 +6280,8 @@ Promise.all([
 ])
   .then(([pol, st]) => window.loadSectionPolicy(pol, st))
   .catch(err => console.error('Section policy load error:', err));
+// §848ב - "הכי פופולריים" לפי 30 יום (ר' loadPopular30 בסקריפט הראשי)
+getDoc(doc(db, 'settings', 'popular30')).then(sn => sn.exists() && window.loadPopular30(sn.data())).catch(() => {});
 
 // קריאת מסמך-חבר עם ניסיון-חוזר — נצפה race לסירוגין (2026-08-06, המשתמש דיווח חי, וחוזר שוב
 // ב-2026-08-13): הקריאה הראשונה ל-Firestore לפעמים מחזירה "לא קיים" על מסמך שבוודאות קיים

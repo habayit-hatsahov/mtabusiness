@@ -35,6 +35,7 @@ import { handleBizRegFailed } from './bizregfail.js';
 import { APPCHECK_PATHS, sampleAppCheck } from './appcheck.js';
 import { runStoreDownloadsSync } from './storedl.js';
 import { runPlatformDaily } from './platformdaily.js';   // §587
+import { runPopular30 } from './popular30.js';   // §848ב
 import { runBizGeo } from './bizgeo.js';   // §762ב
 import { noteMemberToken, runStuckLogins } from './stucklogin.js';   // §769
 import { handleBenefitSales, handleBenefitShop, refreshBenefitShops } from './benefitsales.js';   // §775
@@ -376,8 +377,11 @@ export default {
       // §556 - הורדות לפי מקור מהחנויות, פעם ביום על אותו טריגר. כשל כאן לא נוגע בניקוי.
       ctx.waitUntil(runStoreDownloadsSync(env).then((r) => console.log('storeDownloads', JSON.stringify(r))).catch((e) => console.error('storeDownloads failed', String(e))));
       // §587 - סיכום יומי לפאנל הפלטפורמה (platformDaily/{יום}). כשל כאן לא נוגע בשאר.
-      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPlatformDaily(env, t))
-        .then((r) => console.log('platformDaily', JSON.stringify(r))).catch((e) => console.error('platformDaily failed', String(e))));
+      // §848ב - "הכי פופולריים" לפי 30 יום: אחרי platformDaily (שכותב את engageDaily של אתמול). כשל שם לא עוצר את זה.
+      ctx.waitUntil(getGoogleAccessToken(env).then(async (t) => {
+        try { console.log('platformDaily', JSON.stringify(await runPlatformDaily(env, t))); } catch (e) { console.error('platformDaily failed', String(e)); }
+        try { console.log('popular30', JSON.stringify(await runPopular30(env, t))); } catch (e) { console.error('popular30 failed', String(e)); }
+      }).catch((e) => console.error('daily token failed', String(e))));
       return;
     }
     ctx.waitUntil(runEmailSweeps(env));
