@@ -2936,11 +2936,9 @@ function renderSections() {
   // §641ב — רמי: "צומפי במקום ראשון גם בהכי אהובים וגם בהכי פופולריים, ואלה הסקשנים האורגניים היחידים…
   // עסק לא יכול להיות במקביל במקום 1 או 2 בשניהם (כחוק, גם XRAY). עדיף להוציא מהפופולריים, כי בהכי
   // אהובים רואים את כמות הלבבות". לכן: מי שבמקומות 1-2 של "הכי אהובים" יורד בפופולריים למקום 3 ואילך
-  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי, וגם עמוד "הכל" של פופולריים (filterCat) - רשימה מלאה.
-  const lovedTop2 = new Set(loved.slice(0, 2).map(b => b.id));
-  const byClicks = [...businesses].sort((a,b) => b.clicks - a.clicks);
-  const popularHead = byClicks.filter(b => !lovedTop2.has(b.id)).slice(0, 2);
-  const popular = [...popularHead, ...byClicks.filter(b => !popularHead.includes(b))].slice(0,5);
+  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי.
+  // §848 - הוחלף: מובילי "הכי אהובים" לא נכנסים לפופולריים בכלל, ובראש יש גיוון קטגוריות - ר' _popularRanked.
+  const popular = _popularRanked().slice(0, 5);
   _writeSectionIfChanged('popular', 'popularBizScroll', popular, b => buildCard(b));
   _writeSectionIfChanged('loved', 'lovedBizScroll', loved, b => buildCard(b), _emptyRowHtml('אף עסק עדיין לא קיבל לייק'));
 
@@ -3202,6 +3200,27 @@ function renderCatFeedContent(cat) {
 
 // §662 — הרשימה והכותרת של קטגוריה/סקשן, בסדר שבו הם מוצגים. משותף ל-renderCatFeedContent ולסינון
 // מתוך קטגוריה (runSearch), כדי שהסינון יעבוד על אותה רשימה בדיוק ובאותו סדר.
+// §848 - רמי: "3 הראשונים בהכי פופולריים הם קעקועים... רואים כל הזמן את אותם עסקים". לשורה ולעמוד "הכל":
+//  1. מקומות 1-2 של "הכי אהובים" (היום צ'ומפי ומאמא שושה) לא מופיעים בפופולריים בכלל - הם כבר מובילים שם.
+//  2. גיוון: במקומות 1-8 עסק אחד לכל קטגוריה (התגית הראשונה), ב-9-10 עד שניים. מי שנדחה נכנס למקום
+//     הפנוי הראשון שמותר לו, לפי הקליקים. מ-11 ואילך - קליקים בלבד. בפועל: Casual tattoo 1, אולטראס טאטו 9.
+function _popularRanked() {
+  const L = b => (b.likedBy || []).length;
+  const lovedTop2 = new Set(businesses.filter(b => L(b) > 0).sort((a, b) => L(b) - L(a)).slice(0, 2).map(b => b.id));
+  const rest = businesses.filter(b => !lovedTop2.has(b.id)).sort((a, b) => b.clicks - a.clicks);
+  const catKey = b => (b.tags && b.tags[0]) || '';
+  const out = [], cnt = {};
+  while (out.length < 10 && rest.length) {
+    const lim = out.length < 8 ? 1 : 2;
+    const i = rest.findIndex(b => !catKey(b) || (cnt[catKey(b)] || 0) < lim);
+    if (i < 0) break;
+    const b = rest.splice(i, 1)[0];
+    if (catKey(b)) cnt[catKey(b)] = (cnt[catKey(b)] || 0) + 1;
+    out.push(b);
+  }
+  return [...out, ...rest];
+}
+
 function catFeedList(cat) {
   // featured/new/deals/online/everyone נקראים מ-_dailySectionOrder (שחושב ב-renderSections) —
   // לא מחושבים כאן מחדש, כדי שהתצוגה המורחבת ("הכל") תתאים בדיוק לשורת הגלילה, כולל הימנעות-מהובלה-כפולה.
@@ -3209,7 +3228,7 @@ function catFeedList(cat) {
   if      (cat === 'featured') { filtered = _dailySectionOrder.featured || []; title = 'עסקים נבחרים'; }
   else if (cat === 'new')     { filtered = _dailySectionOrder.new || [];      title = 'חדש אצלנו'; }
   else if (cat === 'deals')   { filtered = _dailySectionOrder.deals || [];    title = 'הטבות שוות'; }
-  else if (cat === 'popular') { filtered = [...businesses].sort((a,b)=>b.clicks-a.clicks); title = 'הכי פופולריים'; }
+  else if (cat === 'popular') { filtered = _popularRanked(); title = 'הכי פופולריים'; }
   else if (cat === 'loved')   { filtered = businesses.filter(b => (b.likedBy||[]).length > 0).sort((a,b)=>(b.likedBy||[]).length-(a.likedBy||[]).length); title = 'הכי אהובים'; }
   else if (cat === 'myLoved') {
     // §641ג — רמי: "בקטגוריה, כשאני מסיר לב זה זז". עסק שהלב הוסר ממנו נשאר במקומו (עם לב ריק) כל עוד
