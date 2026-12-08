@@ -144,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=833b" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -1788,7 +1788,12 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
         <span class="nav-sf-badge" id="navSfBadge" style="display:none"></span>
       </button>
-      <!-- בדסקטופ תיבת החיפוש כבר בהדר; כאן רק הסינון -->
+      <!-- §850 — רמי: "שהמפה לא תהיה בחיפוש" + "ליד החיפוש רק הסמל של המפה". אותה סיכה צהובה עם Z שעל המפה (pinUrl).
+           פותחת ישר את מפת העסקים בלי מצב חיפוש (sfMapDirect); לחיצה נוספת סוגרת וחוזרת לדף הבית. -->
+      <button type="button" class="nav-map-toggle" id="navMapToggle" onclick="sfMapDirect()" aria-label="מפת העסקים" title="מפת העסקים">
+        <svg width="22" height="27" viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48C20 48 37 31 37 19A17 17 0 0 0 3 19C3 31 20 48 20 48Z" fill="#FFD400" stroke="#0A2A66" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(8.9 7.9) scale(0.0205)"><path d="M394 181H1058L790 470 570 686H708L674 898H22L367 567H214Z" fill="#0A2A66"/><path d="M429 242H918L831 328 389 327Z" fill="#FFD400"/><path d="M348 415H757L421 749 638 751 622 837H183L548 500H308Z" fill="#fff"/></g></svg>
+      </button>
+      <!-- בדסקטופ תיבת החיפוש כבר בהדר; כאן רק הסינון. §850 - מוסתר: "סינון" נשאר בקיצורים שבתוך החיפוש -->
       <button type="button" class="nav-filter" id="navFilterBtn" onclick="sfOpen()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
         סינון<span class="nav-sf-n" id="navFilterN"></span>
@@ -1812,8 +1817,16 @@
 </header>
 <!-- §761 — הסינון נפתח כאן, בתוך הדף מתחת להדר (דוחף את התוכן למטה) - לא גיליון שמכסה. מצויר ע"י sfRender -->
 <div class="sf-panel" id="sfPanel"></div>
-<!-- §762 — מפת העסקים: רק מתוך החיפוש (קיצור "מפה"). מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך - ברצועה מתחת למפה. -->
+<!-- §762 — מפת העסקים. מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך - ברצועה מתחת למפה.
+     §850 — נפתחת גם מהסיכה בהדר (html.map-direct, בלי מצב חיפוש) - אז מוצג הפס העליון. מתוך החיפוש - הקיצור "מפה" כמו קודם. -->
 <div class="sf-map" id="sfMapWrap">
+  <div class="sf-map-top">
+    <b>מפת העסקים</b>
+    <button type="button" class="sf-map-top-btn" onclick="sfMapSearch()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg> חיפוש
+    </button>
+    <button type="button" class="sf-map-top-btn" onclick="sfMapDirect()">✕ סגירה</button>
+  </div>
   <div class="sf-map-cats" id="sfMapCats"></div>
   <div class="sf-map-box">
     <div id="sfMap"></div>
@@ -1875,7 +1888,7 @@
 <!-- ══ CATEGORIES ══ -->
 <!-- script קלאסי-חוסם, בכוונה כאן ולא ב-head (ר' ההערה שם) — צריך לסיים להיטען לפני ה-script
      המיידי למטה שמשתמש ב-window.CATEGORIES, אבל אין שום סיבה שיעכב את מה שמעל (המסך הצהוב). -->
-<script src="categories.js?v=829b"></script>
+<script src="categories.js?v=853"></script>
 <script src="hours.js?v=829"></script>
 <script src="il-cities.js?v=829"></script>
 <script src="maps-config.js?v=829"></script><!-- §762 — מפתח Google Maps (מוגבל לדומיין) --><!-- §645 — ישובים לפי אזור (סינון "אזור או עיר") -->
@@ -2125,6 +2138,17 @@ window.loadSectionPolicy = function(policyRaw, stateRaw, fromCache) {
   if (sectionPolicyDoc) { try { localStorage.setItem('hb_section_policy_cache', JSON.stringify({ pol: sectionPolicyDoc, st: sectionStateDoc })); } catch (e) {} }
   if (typeof businesses !== "undefined" && businesses.length) renderSections();
 };
+// §848ב - פתיחות הכרטיס ב-30 הימים האחרונים לכל עסק (settings/popular30), ל"הכי פופולריים".
+// נשמר בטלפון כדי שהציור הראשון ייצא כבר בסדר הנכון ולא יקפוץ כשהמסמך מגיע.
+let _popular30 = null;
+try { const c = JSON.parse(localStorage.getItem('hb_popular30') || 'null'); if (c && typeof c === 'object') _popular30 = c; } catch (e) {}
+window.loadPopular30 = function(d) {
+  if (!d || !d.counts || typeof d.counts !== 'object') return;   // כשל / אין מסמך - נשארים עם מה שיש
+  const same = _popular30 && JSON.stringify(_popular30) === JSON.stringify(d.counts);
+  _popular30 = d.counts;
+  try { localStorage.setItem('hb_popular30', JSON.stringify(d.counts)); } catch (e) {}
+  if (!same && typeof businesses !== "undefined" && businesses.length) renderSections();
+};
 // סדר-התצוגה היומי שחושב לכל סקשן "שרירותי" (ר' renderSections) — filterCat קורא מכאן ("הכל")
 // כדי שהתצוגה המורחבת תתאים בדיוק לשורת הגלילה, בלי לחשב מסחור שונה בנפרד.
 let _dailySectionOrder = {};
@@ -2242,6 +2266,21 @@ window.loadFirebaseData = function(data, isPreview) {
       : null;
     if (sharedBiz) openBiz(sharedBiz.id);
   }
+  // §851 - קישור ישיר למפה (/go?wk=map, ר' go.html): פותח את המפה פעם אחת, על הנתונים החיים (לא על המטמון)
+  if (!_deepMapOpened) {
+    _deepMapOpened = true;
+    let wantMap = /[?&]wk=map(&|$)/i.test(location.search);
+    try { if (sessionStorage.getItem('hb_deep_map')) { wantMap = true; sessionStorage.removeItem('hb_deep_map'); } } catch (e) {}
+    if (wantMap && window.sfMapDirect && !(window.sfMapOn && window.sfMapOn())) window.sfMapDirect('link');
+  }
+};
+let _deepMapOpened = false;
+// §851 - קישור למפה כשדף הבית כבר טעון (app-links.js): בלי ניווט. לפני הנתונים החיים - נשמר ונפתח מהם.
+window.yzOpenMap = function () {
+  if (!_deepMapOpened) { try { sessionStorage.setItem('hb_deep_map', '1'); return true; } catch (e) { return false; } }
+  if (!window.sfMapDirect) return false;
+  if (!(window.sfMapOn && window.sfMapOn())) window.sfMapDirect('link');
+  return true;
 };
 
 // §591 — קישור לעסק שנפתח באפליקציה (app-links.js) כשהדף הזה כבר טעון: פותחים את הכרטיס כאן,
@@ -2853,6 +2892,29 @@ document.addEventListener('visibilitychange', () => {
   _visitSave();
   if (typeof businesses !== 'undefined' && businesses.length) { renderSections(); refreshOpenFeed(); }
 });
+// ── §849 - "עוד לא ראית" בתוך "כל העסקים" ──────────────────────────────────────────────────────
+// רמי אישר (דמו unseen-demo.html): קודם העסקים שהאוהד עוד לא פתח, אחריהם מי שכבר פתח.
+// "ראית" = פתח את הכרטיס בלבד. אחרי 30 יום עסק שפתחת חוזר לראש. בלי סימון על הכרטיס.
+// נשמר רק בטלפון (localStorage['hb_opened'] = {id: זמן פתיחה אחרון}), בלי כתיבה לשרת.
+// הסט מוקפא לכל ביקור (_visitState().n), כך שעסק שפתחת לא קופץ מתחת לאצבע - זז רק בביקור הבא.
+const OPENED_RETURN_MS = 30 * 864e5;
+function _openedLoad() { try { const o = JSON.parse(localStorage.getItem('hb_opened') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function _markOpened(id) {
+  if (!id) return;
+  const o = _openedLoad(), now = Date.now();
+  o[id] = now;
+  for (const k in o) if (!(now - o[k] < OPENED_RETURN_MS)) delete o[k];   // ניקוי ישנים
+  try { localStorage.setItem('hb_opened', JSON.stringify(o)); } catch (e) {}
+}
+let _openedFrozen = null;
+function _openedThisVisit() {
+  const n = _visitState().n;
+  if (!_openedFrozen || _openedFrozen.n !== n) {
+    const o = _openedLoad(), now = Date.now();
+    _openedFrozen = { n, ids: new Set(Object.keys(o).filter(k => now - o[k] < OPENED_RETURN_MS)) };
+  }
+  return _openedFrozen.ids;
+}
 function seededShuffle(arr, seedStr) {
   const rand = _mulberry32(_seedFromString(seedStr));
   const a = [...arr];
@@ -2975,6 +3037,13 @@ function renderSections() {
       out.slice(0, 2).forEach(b => usedLeaders.add(b.id));
       return out;
     }
+    // §849 - ב"כל העסקים": מי שעוד לא נפתח קודם (בסבב ועם החדשים), מי שנפתח אחריו בסדר הבסיס
+    let seenTail = [];
+    if (sectionKey === 'everyone') {
+      const op = _openedThisVisit();
+      const unseen = subset.filter(b => !op.has(b.id));
+      if (unseen.length >= 2 && unseen.length < subset.length) { seenTail = subset.filter(b => op.has(b.id)); subset = unseen; }
+    }
     const start = _visitOffset('sec:' + sectionKey) % subset.length;
     let best = null, bestScore = Infinity;
     for (let attempt = 0; attempt < subset.length; attempt++) {
@@ -2982,7 +3051,7 @@ function renderSections() {
       const rotated = sectionKey === 'featured' ? interleaveFeatured(subset, attempt)
         : _rotate(subset, (start + attempt) % subset.length);
       // §662 — ב"כל העסקים" עסק חדש בכל משבצת שלישית (לא נוגע במקומות 1-2)
-      const candidate = applyAnchors(sectionKey === 'everyone' ? boostNew(rotated, sectionKey) : rotated, sectionKey);
+      const candidate = applyAnchors(sectionKey === 'everyone' ? [...boostNew(rotated, sectionKey), ...seenTail] : rotated, sectionKey);
       const score = (usedLeaders.has(candidate[0].id) ? 2 : 0) + (candidate[1] && usedLeaders.has(candidate[1].id) ? 1 : 0);
       if (score < bestScore) { best = candidate; bestScore = score; }
       if (score === 0) break;
@@ -2994,17 +3063,13 @@ function renderSections() {
   // "פופולריים"/"הכי אהובים" מדורגים לפי נתון אמיתי (קליקים/לייקים) — לא מסוחררים, כדי לא לפגוע
   // במשמעות הדירוג. מותר להם לזוז בעצמם כשהנתון האמיתי משתנה (זו הכוונה) — אבל הם לא נכנסים
   // ל-usedLeaders, כדי לא "לדחוף" את הסקשנים המסוחררים לזוז יחד איתם.
-  const loved = businesses.filter(b => likeCountOf(b) > 0)
-                           .sort((a,b) => likeCountOf(b) - likeCountOf(a))
-                           .slice(0,10);
+  const loved = _lovedRanked().slice(0, 10);
   // §641ב — רמי: "צומפי במקום ראשון גם בהכי אהובים וגם בהכי פופולריים, ואלה הסקשנים האורגניים היחידים…
   // עסק לא יכול להיות במקביל במקום 1 או 2 בשניהם (כחוק, גם XRAY). עדיף להוציא מהפופולריים, כי בהכי
   // אהובים רואים את כמות הלבבות". לכן: מי שבמקומות 1-2 של "הכי אהובים" יורד בפופולריים למקום 3 ואילך
-  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי, וגם עמוד "הכל" של פופולריים (filterCat) - רשימה מלאה.
-  const lovedTop2 = new Set(loved.slice(0, 2).map(b => b.id));
-  const byClicks = [...businesses].sort((a,b) => b.clicks - a.clicks);
-  const popularHead = byClicks.filter(b => !lovedTop2.has(b.id)).slice(0, 2);
-  const popular = [...popularHead, ...byClicks.filter(b => !popularHead.includes(b))].slice(0,5);
+  // (בסדר הקליקים שלו). "הכי אהובים" נשאר דירוג נקי.
+  // §848 - הוחלף: מובילי "הכי אהובים" לא נכנסים לפופולריים בכלל, ובראש יש גיוון קטגוריות - ר' _popularRanked.
+  const popular = _popularRanked().slice(0, 5);
   _writeSectionIfChanged('popular', 'popularBizScroll', popular, b => buildCard(b));
   _writeSectionIfChanged('loved', 'lovedBizScroll', loved, b => buildCard(b), _emptyRowHtml('אף עסק עדיין לא קיבל לייק'));
 
@@ -3266,6 +3331,41 @@ function renderCatFeedContent(cat) {
 
 // §662 — הרשימה והכותרת של קטגוריה/סקשן, בסדר שבו הם מוצגים. משותף ל-renderCatFeedContent ולסינון
 // מתוך קטגוריה (runSearch), כדי שהסינון יעבוד על אותה רשימה בדיוק ובאותו סדר.
+// §848 - רמי: "3 הראשונים בהכי פופולריים הם קעקועים... רואים כל הזמן את אותם עסקים".
+// גיוון לפי **תגית** (tags[0], למשל "קעקועים ואומנות") ולא לפי קטגוריה - רמי: "קטגוריה זה רחב".
+// במקומות 1-8 עסק אחד לכל תגית, ב-9-10 עד שניים. מי שנדחה נכנס למקום הפנוי הראשון שמותר לו,
+// בסדר המקורי. מ-11 ואילך - הסדר המקורי. עסק בלי תגית לא מוגבל. משמש רק את "הכי פופולריים".
+function _diverseByTag(sorted) {
+  const rest = [...sorted];
+  const catKey = b => (b.tags && b.tags[0]) || '';
+  const out = [], cnt = {};
+  while (out.length < 10 && rest.length) {
+    const lim = out.length < 8 ? 1 : 2;
+    const i = rest.findIndex(b => !catKey(b) || (cnt[catKey(b)] || 0) < lim);
+    if (i < 0) break;
+    const b = rest.splice(i, 1)[0];
+    if (catKey(b)) cnt[catKey(b)] = (cnt[catKey(b)] || 0) + 1;
+    out.push(b);
+  }
+  return [...out, ...rest];
+}
+// "הכי אהובים" - לפי סדר הלבבות בלבד. §848ג - רמי: "הכי אהובים תשאיר לפי סדר הלבבות" (גיוון התגיות של §848ב בוטל כאן).
+function _lovedRanked() {
+  const L = likeCountOf;   // §854 - דרך העזר המרכזי (legacy: likedBy, v2: likesCount)
+  return businesses.filter(b => L(b) > 0).sort((a, b) => L(b) - L(a));
+}
+// "הכי פופולריים" (לשורה ולעמוד "הכל"):
+//  1. מקומות 1-2 של "הכי אהובים" (היום צ'ומפי ומאמא שושה) לא מופיעים כאן בכלל - הם כבר מובילים שם.
+//  2. §848ב - לפי פתיחות הכרטיס ב-30 הימים האחרונים (settings/popular30, הוורקר מחשב כל לילה), לא לפי
+//     clicks המצטבר מההשקה. עד שהמסמך מגיע (או אם אינו קיים) - clicks. שובר שוויון: clicks.
+//  3. גיוון התגיות (_diverseByTag).
+function _popularRanked() {
+  const top2 = new Set(_lovedRanked().slice(0, 2).map(b => b.id));
+  const p30 = _popular30;
+  const score = b => p30 ? (p30[b.id] || 0) : b.clicks;
+  return _diverseByTag(businesses.filter(b => !top2.has(b.id)).sort((a, b) => (score(b) - score(a)) || (b.clicks - a.clicks)));
+}
+
 function catFeedList(cat) {
   // featured/new/deals/online/everyone נקראים מ-_dailySectionOrder (שחושב ב-renderSections) —
   // לא מחושבים כאן מחדש, כדי שהתצוגה המורחבת ("הכל") תתאים בדיוק לשורת הגלילה, כולל הימנעות-מהובלה-כפולה.
@@ -3273,8 +3373,8 @@ function catFeedList(cat) {
   if      (cat === 'featured') { filtered = _dailySectionOrder.featured || []; title = 'עסקים נבחרים'; }
   else if (cat === 'new')     { filtered = _dailySectionOrder.new || [];      title = 'חדש אצלנו'; }
   else if (cat === 'deals')   { filtered = _dailySectionOrder.deals || [];    title = 'הטבות שוות'; }
-  else if (cat === 'popular') { filtered = [...businesses].sort((a,b)=>b.clicks-a.clicks); title = 'הכי פופולריים'; }
-  else if (cat === 'loved')   { filtered = businesses.filter(b => likeCountOf(b) > 0).sort((a,b)=>likeCountOf(b)-likeCountOf(a)); title = 'הכי אהובים'; }
+  else if (cat === 'popular') { filtered = _popularRanked(); title = 'הכי פופולריים'; }
+  else if (cat === 'loved')   { filtered = _lovedRanked(); title = 'הכי אהובים'; }
   else if (cat === 'myLoved') {
     // §641ג — רמי: "בקטגוריה, כשאני מסיר לב זה זז". עסק שהלב הוסר ממנו נשאר במקומו (עם לב ריק) כל עוד
     // נמצאים במסך הזה - אחרת הוא נעלם בעדכון הבא וכל מה שמתחתיו קופץ. הרשימה מתעדכנת בכניסה הבאה.
@@ -3742,6 +3842,9 @@ function copyContactEmail(event) {
 }
 
 function showHome() {
+  // רמי: "שלוחצים על המפה ואז על Yellow Zone - שיחזור לדף הבית". המפה מהסיכה (§850) בלי סינון - sfActive()=false,
+  // ולכן filterCat לא סגר אותה. כל חזרה לדף הבית (לוגו / תפריט / "חזרה לדף הבית") סוגרת קודם את המפה.
+  if (window.sfMapOn && window.sfMapOn() && window.closeSearchMode) window.closeSearchMode();
   filterCat('all', document.querySelector('.cat-item'), true);   // §762ד - פנימי (לא "הכל" בתוך חיפוש)
 }
 
@@ -4199,6 +4302,7 @@ function openBiz(id) {
   // כלומר גיליון-העסק פשוט לא נפתח, בלי שום שגיאה על המסך. אותה תקלה בדיוק כמו הלב.
   window._recordView && window._recordView(b.id);
   window.logEvent && window.logEvent('bizClick', { bizId: id });
+  _markOpened(id);   // §849
 
   const hero = document.getElementById('sheetHero');
   const logo = document.getElementById('sheetLogo');
@@ -5085,6 +5189,21 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-map-cats button.on { background: #0A2A66; color: #fff; }
   .sf-map-cats button img { width: 18px; height: 18px; object-fit: contain; }   /* §780 - האייקונים של הקטגוריות (catIconFile), לא האימוג'י */
   .sf-map-box { position: relative; }
+  /* §850 - סיכת המפה בהדר (מובייל ודסקטופ) + פס עליון כשהמפה נפתחה ממנה */
+  .nav-map-toggle { display: flex; width: 40px; height: 40px; border-radius: var(--r-field); background: var(--field); border: none;
+    align-items: center; justify-content: center; color: var(--ink); cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+  .nav-map-toggle:active { transform: scale(.93); }
+  html.map-direct .nav-map-toggle { background: #0A2A66; }
+  @media (max-width: 639px) { .top-nav.searching .nav-map-toggle { display: none; } }
+  /* §850 - רמי: "ליד החיפוש רק הסמל של המפה" - "סינון" יורד מההדר (היה רק בדסקטופ); נשאר בקיצורים שבתוך החיפוש */
+  .nav-filter { display: none !important; }
+  .sf-map-top { display: none; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--surface-line, #E7E7E0); }
+  html.map-direct .sf-map-top { display: flex; }
+  .top-nav.searching ~ .sf-map .sf-map-top { display: none; }
+  .sf-map-top b { flex: 1; font-size: 16px; font-weight: 800; color: #0A2A66; }
+  .sf-map-top-btn { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #0A2A66; background: #fff; color: #0A2A66; border-radius: 999px;
+    padding: 5px 12px; font-family: 'Rubik', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+  html.map-direct .top-nav:not(.searching) ~ .sf-map #sfMap { height: calc(100dvh - 175px); }
   #sfMap { height: calc(100dvh - 210px); min-height: 340px; max-height: 760px; background: #E9EEF5; }
   .sf-map-count { position: absolute; top: 10px; right: 10px; z-index: 2; background: #fff; color: #0A2A66; border-radius: 999px; padding: 6px 12px;
     font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 8px rgba(10,42,102,.18); pointer-events: none; }
@@ -5123,7 +5242,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // §762 - "לידי" נשאר לכל הביקור (לא מתאפס ביציאה מהחיפוש): מסדר גם את הקטגוריות לפי קרבה. כמסנן הוא חל
   // רק בתוך מצב החיפוש - מחוץ לו דף הבית נשאר דף הבית.
-  function searching() { var n = document.querySelector('.top-nav'); return !!(n && n.classList.contains('searching')); }
+  // §850 - גם מפה שנפתחה מהסיכה בהדר נחשבת מצב חיפוש לעניין הסינון (שורת הקטגוריות במפה, §778, "לידי")
+  function searching() { var n = document.querySelector('.top-nav'); return !!(n && n.classList.contains('searching')) || document.documentElement.classList.contains('map-direct'); }
   window.sfActive = function () { return !!(S.region.length || S.city || S.kosher || S.sat || S.now || S.coupon || S.comes || ((S.near || S.cat) && searching())); };
   window.sfNearOn = function () { return !!S.near; };
   // §762ה - אפליקציה בלי הרשאת מיקום (לפני YZGeo/1) - "לידי" לא מוצג בכלל
@@ -5448,7 +5568,20 @@ document.addEventListener('DOMContentLoaded', () => {
     window.sfSearchCat(cat, el);
   };
   // §762 - מצב מפה (בתוך מצב החיפוש). הציור עצמו - sfMapRefresh בסקריפט המפה למטה.
-  function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); }
+  function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); if (!mapOn) document.documentElement.classList.remove('map-direct'); }
+  // §850 - הסיכה בהדר: פותחת את המפה עם כל העסקים, בלי להיכנס לחיפוש. פתוחה → סגירה וחזרה לדף הבית
+  window.sfMapDirect = function (via) {
+    if (mapOn) { window.closeSearchMode(); window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); return; }
+    document.documentElement.classList.add('map-direct');
+    setMap(true); panelOpen = false;
+    window.sfRender();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (window.sfMapRefresh) window.sfMapRefresh(true);
+    // §851 - 'link' = נפתחה מהקישור הישיר (/go?wk=map)
+    try { window.logEvent && window.logEvent('search', { blockId: 'map', channel: via === 'link' ? 'link' : 'header' }); } catch (e) {}
+  };
+  // §850 - "חיפוש" בפס העליון של המפה: ההדר הופך לתיבת חיפוש, המפה והקטגוריה נשארות והסיכות מתעדכנות עם הטקסט
+  window.sfMapSearch = function () { if (window.openNavSearch) window.openNavSearch(); };
   window.sfMapOn = function () { return mapOn; };
   window.sfToggleMap = function () {
     var nav = document.querySelector('.top-nav'); if (nav) nav.classList.add('searching');
@@ -5574,7 +5707,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
-// ══ §762 — מפת העסקים (מתוך החיפוש בלבד - רמי: "החיפוש וכל הלפי מיקום רק דרך פה") ═══════════════════
+// ══ §762 — מפת העסקים (§850: נפתחת גם מהסיכה בהדר, לא רק מהחיפוש) ═══════════════════
 // • נקודה = סניף אמיתי: biz-geo.json (כתובת כל סניף → lat/lng, Google Geocoding, 10.11). כתובת שהשתנתה / עסק חדש
 //   שעוד לא הומר → מרכז העיר, מסומן "משוער" (לא ממירים מהדפדפן של האוהד - תקרת 330 ביום משותפת לכולם).
 // • מי מקבל נקודה: חנות (isPhysical) ובעל מקצוע שסימן atMine ("מגיעים אליו"). מי שרק מגיע ללקוח (toClient) - בלי נקודה,
@@ -6489,6 +6622,8 @@ Promise.all([
 ])
   .then(([pol, st]) => window.loadSectionPolicy(pol, st))
   .catch(err => console.error('Section policy load error:', err));
+// §848ב - "הכי פופולריים" לפי 30 יום (ר' loadPopular30 בסקריפט הראשי)
+getDoc(doc(db, 'settings', 'popular30')).then(sn => sn.exists() && window.loadPopular30(sn.data())).catch(() => {});
 
 // קריאת מסמך-חבר עם ניסיון-חוזר — נצפה race לסירוגין (2026-08-06, המשתמש דיווח חי, וחוזר שוב
 // ב-2026-08-13): הקריאה הראשונה ל-Firestore לפעמים מחזירה "לא קיים" על מסמך שבוודאות קיים

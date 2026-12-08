@@ -11,7 +11,7 @@
      שהאדמין עצמו משתמש בו לעיצוב. נטען סינכרוני (לא preload+swap כמו ב-home.html) כדי שהמדידה
      הראשונה לא תרוץ לפני שהפונט זמין (סיכון-race עם טעינה אסינכרונית). -->
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700&display=swap" rel="stylesheet">
-<script src="categories.js?v=829b"></script>
+<script src="categories.js?v=853"></script>
 <script src="email-domain-check.js"></script>
 <script src="phone-check.js"></script>
 <script src="hours.js?v=829"></script>
@@ -4459,7 +4459,7 @@ const TAG_TAXONOMY_DEFAULTS = {   // §644 - סונכרן לקטלוג החדש 
   food:    ['מסעדות וברים','בתי קפה ומאפיות','קצביות ודגים','קייטרינג ושף פרטי','מתוקים, פיצוחים ופירות יבשים','יין ואלכוהול','מכולות וקיוסקים'],   // §824
   events:  ['מוזיקה ודיג\'יי','אטרקציות ומתנפחים','אוכל ואלכוהול לאירועים','צילום ומדיה','הפקה, עיצוב וציוד לאירועים','מקומות אירוח','מופעים ובידור'],
   vehicle: ['מוסכים, פחחות וחלקי חילוף','מצברים וחשמלאות','ציוד ואביזרים לרכב, לשטח ולרכיבה','שליחויות ולוגיסטיקה','הובלות ומנופים','שירותי דרך וגרר','מכירת רכבים וסוכנויות','אופניים וקורקינטים חשמליים'],
-  home:    ['בנייה ושיפוצים','נגרות וריהוט','טקסטיל וכלי בית','אלומיניום, חלונות ותריסים','עבודת גינון והדברה','ניקיון ואחזקה','חשמל, גז, מים, מיזוג ומנעולנים','אבטחה, תקשורת ומערכות חכמות','חיות מחמד - חנויות ואילוף'],
+  home:    ['בנייה ושיפוצים','הנדימן','נגרות וריהוט','טקסטיל וכלי בית','אלומיניום, חלונות ותריסים','עבודת גינון והדברה','ניקיון ואחזקה','חשמל, גז, מים, מיזוג ומנעולנים','אבטחה, תקשורת ומערכות חכמות','חיות מחמד - חנויות ואילוף'],
   gifts:   ['מתנות ומארזים','פרחים ובלונים','הדפסה אישית ומוצרי פרסום'],
   fashion: ['בגדים ואופנה','תכשיטים ויהלומים','משקפיים ואביזרי אופנה','מספרות וטיפוח','מרפאות ורופאים','עיסוי ורפואה משלימה','קעקועים ואומנות','תזונה ואורח חיים בריא'],
   sport:   ['חנויות ספורט ובריכות','גלישה','אטרקציות ופנאי','אימון אישי, סטודיו כושר ושיקום','משחקיות וחוגים לילדים'],
@@ -20384,7 +20384,19 @@ function m2BuiltinSaved() {
     d.wa.text = v(aud === 'fans' ? 'fan_wa' : 'wa');
     return { id: 'tpl_' + id, name: item.title + ' (הנוסח הקבוע)', aud, doc: d, builtin: true };
   };
-  return [mk('fanManual', 'fans'), mk('bizManual', 'biz')].filter(Boolean);
+  // §847 - "אושרתם - ככה נכנסים" לאוהדים שאושרו ולא נכנסו אף פעם (קהל: כניסה לאפליקציה ← אושר ולא
+  // נכנס אף פעם). {login} מראה לכל אחד איך נרשם - Apple / Google והחשבון / טלפון וקוד. מכתב אישי
+  // (§560 - שם של אדם ובלי לוגו: פחות "קידומי מכירות" ב-Gmail). פוש - רק למי שיש לו טוקן.
+  const approvedNotIn = (() => {
+    // פוש רק יחד עם הודעה באפליקציה (§504ו) - בלי app הוורקר דוחה את כל החבילה (push_needs_app, 7.12).
+    const d = m2Blank(); d.ch.mail = true; d.ch.app = true; d.ch.push = true;
+    d.app = { title: 'אושרתם ב-Yellow Zone', text: 'ברוכים הבאים! מעכשיו נכנסים תמיד ב"להתחברות" - לא צריך להירשם שוב.', link: '' };
+    d.mail = { subject: '{name}, אושרתם ב-Yellow Zone - ככה נכנסים', personal: true,
+      body: 'היי {name},\n\n{big}*אושרתם - החשבון שלכם ב-Yellow Zone מחכה*\n\nנרשמתם ל-Yellow Zone ואישרנו אתכם, אבל עוד לא נכנסתם לאפליקציה. אין צורך להירשם שוב - הנה בדיוק איך נכנסים:\n\n{login}\n\nבפנים: כל העסקים של אוהדי מכבי, והטבות שרק חברי הקהילה מקבלים.\n\nלא מצליחים? במסך הכניסה יש כפתור "לא מצליחים להיכנס? כתבו לנו" - ונחזור אליכם.\n\nרמי' };
+    d.push = { title: 'אושרתם ב-Yellow Zone', body: 'נכנסים ב"להתחברות" - לא צריך להירשם שוב. במייל שלחנו בדיוק איך.' };
+    return { id: 'b847_approved', name: 'אושרתם - ככה נכנסים (למי שלא נכנס אף פעם)', aud: 'fans', doc: d, builtin: true };
+  })();
+  return [mk('fanManual', 'fans'), mk('bizManual', 'biz'), approvedNotIn].filter(Boolean);
 }
 async function m2LoadSaved() {
   if (m2.savedLoaded) return; m2.savedLoaded = true;
@@ -20475,14 +20487,23 @@ function m2RenderPv() {
     // §526 — בתבנית: {login}/{social}/{login_link} מצוירים בידי המנוע עצמו (fn מחזיר null = לא דורסים),
     // ובלוק הכניסה בשני מצביו - כמו התצוגה הישנה של התבניות (§444).
     const v = Object.fromEntries(vars.map(([k, , , fn]) => [k, fn(p)]).filter((x) => x[1] != null));
-    if (T) v.login_mode = m2.loginMode;
+    // §847 - בלוק הכניסה: בתבנית לפי הכפתור; בשידור לאוהד - לפי הנמען שבתצוגה (כמו הוורקר), והכפתור דורס.
+    if (/\{login\}/.test(d.mail.body || '') && (T || p._k !== 'b')) {
+      const auto = p.signupMethod === 'apple' && p.appleSub ? 'apple' : p.signupMethod === 'google' && (p.googleSub || p.googleEmail) ? 'google'
+        : p.appleSub ? 'apple' : (p.googleSub || p.googleEmail) ? 'google' : 'code';
+      const mode = T || m2.loginModeSet ? m2.loginMode : auto;
+      v.login_mode = mode;
+      v.login_account = mode === 'google' ? (p.googleEmail || p.email || 'name@gmail.com') : mode === 'code' && /@(gmail|googlemail)\.com$/i.test(p.email || '') ? p.email : '';
+      v.phone_tail = String(p.phone || '').replace(/\D/g, '').slice(-2) || '67';
+      if (v.code === undefined) v.code = '123456';
+    }
     const subj = m2Fill(d.mail.subject || 'הנושא', p, vars);
     let body;
     try { body = mailPreviewDocHtml(d.mail.body || 'שלום {name},\n\nהתוכן יופיע כאן.', v, T ? AUTO_TPL_LINK_LABEL[T.id] : v.code !== undefined ? 'לפתיחת האפליקציה' : 'כניסה לאזור העסק שלי', !T && !!d.mail.personal); }
     catch (e) { body = `<div style="padding:16px;white-space:pre-line">${esc(d.mail.body)}</div>`; }
     const lm = (m, l) => `<button class="m2-link${m2.loginMode === m ? ' on' : ''}" onclick="m2SetLoginMode('${m}')">${l}</button>`;
     html = `<div class="m2-cap">${warn('mail', 'לו אין מייל.')}מעוצב בדיוק כמו שיישלח (אותו מנוע).${!T && m2MailOnlyMissing(d) && m2CanApp(p) ? '<br><b style="color:var(--orange)">לו לא יישלח מייל - הוא מקבל באפליקציה ("רק מי שלא יקבל").</b>' : ''}
-      ${T && /\{login\}/.test(d.mail.body) ? `<br>בלוק הכניסה אצל מי ש: ${lm('google', 'נכנס עם Google / Apple')} · ${lm('code', 'נכנס עם קוד')}` : ''}</div>
+      ${/\{login\}/.test(d.mail.body || '') && (T || p._k !== 'b') ? `<br>בלוק הכניסה אצל מי שנרשם עם: ${lm('apple', 'Apple')} · ${lm('google', 'Google')} · ${lm('code', 'טלפון וקוד')}` : ''}</div>
       <div class="m2-mail"><div class="m2-mailh">מאת: <b>${!T && d.mail.personal ? 'רמי מ-Yellow Zone' : 'Yellow Zone'}</b> · אל: ${esc((p._k === 'b' ? p.ownerEmail : p.email) || '-')}<br>נושא: <b>${esc(subj)}</b></div><div class="m2-maildoc">${body}</div></div>`;
   } else if (m2.pv === 'wa') {
     html = `<div class="m2-cap">${warn('wa', 'לו אין טלפון.')}נפתח אצלך בוואטסאפ מוכן - נשאר ללחוץ "שלח".</div>
@@ -21051,7 +21072,7 @@ function m2TplRenderSitePv(t) {
   m2$('m2Pv').innerHTML = `<div class="m2-cap">ככה זה מופיע ${t.long ? 'בדף התקנון' : 'מיד אחרי שליחת הטופס'}.</div>
     <div class="m2-scr${t.long ? ' long' : ''}">${t.long ? '' : `<div style="font-size:44px">✅</div><h2>${esc(s.title)}</h2>`}${body}</div>`;
 }
-window.m2SetLoginMode = function (m) { m2.loginMode = m === 'code' ? 'code' : 'google'; m2RenderPv(); };
+window.m2SetLoginMode = function (m) { m2.loginMode = m === 'code' || m === 'apple' ? m : 'google'; m2.loginModeSet = true; m2RenderPv(); };   // §847
 
 function m2TplCheck() {
   const t = m2T(), d = m2.doc;

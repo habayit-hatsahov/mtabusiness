@@ -79,7 +79,9 @@
       return;
     }
     if (only && /\/home(\.html)?$/.test(path)) {
-      try { if (wk && window.WK && window.WK.deep && window.WK.deep(wk)) return; } catch (e) {}
+      // §851 - wk=map: המפה, לא הקרוסלה
+      try { if (wk === 'map' && typeof window.yzOpenMap === 'function' && window.yzOpenMap()) return; } catch (e) {}
+      try { if (wk && wk !== 'map' && window.WK && window.WK.deep && window.WK.deep(wk)) return; } catch (e) {}
       // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
       try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) return; } catch (e) {}
     }

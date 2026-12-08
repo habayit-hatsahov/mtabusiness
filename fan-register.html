@@ -571,7 +571,7 @@
   </style>
   <script src="reg-queue.js?v=829"></script><!-- §760 הרשמה שנשמרת בטלפון בלי קליטה -->
   <script src="native-push.js?v=833b"></script><script src="push-ask.js?v=829"></script><!-- §502 בקשת התראות במסך ההצלחה -->
-  <script src="app-links.js?v=833b" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -3165,6 +3165,63 @@
   }
 
   // 'change' על input טקסט נורה ביציאה מהשדה — בדיוק הרגע שבו הערך סופי
+  // ── §847 — מאושר שלוחץ Apple/Google בטופס ההרשמה נכנס ישר ─────────────────────────────
+  // אוהד שאושר ב-20.10 עם Apple לא נכנס 47 יום: פתח, לחץ "להרשמה", Apple, מילא הכול, קיבל
+  // "כבר נרשמת" ורק אז חיפש את הכניסה. Apple/Google הם הזדהות אמיתית - אותה בדיקה שחלון
+  // הכניסה עושה (/apple-login, /google-login) - ולכן ברגע שהטוקן הגיע שואלים "כבר חבר?":
+  //   customToken (מאושר) / linkable (המייל המאומת יושב על רשומה) → welcome מכניס במסלול הרגיל.
+  //   pending → "הבקשה שלך כבר אצלנו" מיד, לא אחרי טופס שלם.
+  //   כל השאר (חדש, נדחה, תקלה) → ממשיכים בטופס כמו היום, בלי להציג כלום.
+  // ⚠️ רק בתוך welcome (iframe) - שם יש את מסלול הכניסה. פעם אחת לכל טוקן (onFilled נורה שוב
+  // כשהשם משוחזר).
+  let directProbeTok = null;
+  async function directLoginProbe(prov) {
+    const mod = prov === 'apple' ? window.hbAppleSignup : window.hbGoogleSignup;
+    const tok = mod && typeof mod.token === 'function' ? mod.token() : null;
+    if (!tok || tok === directProbeTok) return;
+    directProbeTok = tok;
+    let parentOk = false;
+    try { parentOk = window.parent !== window && typeof window.parent.heroEnterFromRegister === 'function'; } catch (e) {}
+    if (!parentOk) return;
+    let data = null;
+    try {
+      const r = await hbApiFetch('/' + prov + '-login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: tok }), signal: AbortSignal.timeout(9000),
+      });
+      data = await r.json();
+    } catch (e) { logEvent('formStep', { blockId: 'directLogin', channel: prov + ':net' }); return; }
+    if (mod.token() !== tok) return;   // "זה לא החשבון שלי" בינתיים
+    const linkable = data && /_not_linked$/.test(data.error || '') && data.linkable && data.linkable.memberId;
+    if (data && (data.customToken || linkable)) {
+      logEvent('formStep', { blockId: 'directLogin', channel: prov + (data.customToken ? ':approved' : ':linkable') });
+      showDirectPanel();
+      setTimeout(() => { try { window.parent.heroEnterFromRegister(prov, tok); } catch (e) { console.error('directLogin: המעבר לכניסה נכשל', e); } }, 1200);
+      return;
+    }
+    if (data && data.error === 'pending' && !data.biz) {
+      logEvent('formStep', { blockId: 'directLogin', channel: prov + ':pending' });
+      showDupPanel({ status: 'pending', first: (document.getElementById('firstName').value || '').trim() });
+      return;
+    }
+    logEvent('formStep', { blockId: 'directLogin', channel: (prov + ':' + ((data && data.error) || 'none')).slice(0, 50) });
+  }
+  function showDirectPanel() {
+    const panel = document.getElementById('dupPanel');
+    const form = document.getElementById('registrationForm');
+    if (!panel || !form) return;
+    dupRegistered = true;
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    const first = (document.getElementById('firstName').value || '').trim();
+    panel.innerHTML = '';
+    const t = document.createElement('div'); t.className = 'dp-t'; t.textContent = 'היי' + (first ? ' ' + first : '') + ', כבר אושרת 🎉';
+    const x = document.createElement('div'); x.className = 'dp-x'; x.textContent = 'אין צורך להירשם שוב. נכנסים...';
+    panel.appendChild(t); panel.appendChild(x);
+    panel.hidden = false;
+    form.style.display = 'none';
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   ['firstName', 'lastName', 'phone', 'email'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', warmDedupCheck);
@@ -3184,7 +3241,7 @@
     fields: { first: 'firstName', last: 'lastName', email: 'email' },
     // המילוי נשמר לטיוטה מיד: מי שלחץ על גוגל וסגר את הדף יחזור לשדות מלאים, בדיוק כמו
     // מי שהקליד אותם ביד (המסלול הידני נשמר ממילא במעבר לתקנון).
-    onFilled: () => { window.hbSignupSource?.markMethod('google'); try { saveRegDraft(); } catch (e) { console.error('draft save after google fill failed', e); } },
+    onFilled: () => { window.hbSignupSource?.markMethod('google'); try { saveRegDraft(); } catch (e) { console.error('draft save after google fill failed', e); } directLoginProbe('google'); },
     // §411 — המדידה מוזרקת מכאן ולא נקראת מתוך המודול: `logEvent` הוא פונקציה מקומית של
     // הקובץ הזה, ו-`blockId` חייב להיות 'fanRegister' דווקא — אותו מודול משרת גם את טופס
     // העסקים, ובלבול ביניהם היה מייחס הרשמות לטופס הלא-נכון.
@@ -3220,7 +3277,7 @@
     warnId: 'warn-email',
     fields: { first: 'firstName', last: 'lastName', email: 'email' },
     apiFetch: hbApiFetch,   // §455 — שליחת ה-authorizationCode ברגע ההרשאה
-    onFilled: () => { window.hbSignupSource?.markMethod('apple'); try { saveRegDraft(); } catch (e) { console.error('draft save after apple fill failed', e); } },
+    onFilled: () => { window.hbSignupSource?.markMethod('apple'); try { saveRegDraft(); } catch (e) { console.error('draft save after apple fill failed', e); } directLoginProbe('apple'); },
     log: (channel) => {
       if (channel === 'asShown') { try { moveOrAfterApple(); } catch (e) { console.error('apple: הזזת המפריד נכשלה', e); } }
       logEvent('formStep', { blockId: 'fanRegister', channel: channel });

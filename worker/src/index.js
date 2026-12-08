@@ -15,7 +15,7 @@ import { handleBizFixDone, handleBizFixDecline, handleBizFixReply, runBizRequest
 import { isStrongMatch, describeRegistration } from './regmethod.js';
 import { pendingOwnerExtras, pendingOwnerMailLink } from './ownerpending.js';
 import { sendLoginCodeEmail, sendBusinessApprovedEmail, sendCombinedWelcomeEmail, sendBroadcastEmail, sendConversationReplyEmail, sendDashboardLinkEmail, sendPendingBizLinkEmail, sendRejectEmail } from './brevo.js';
-import { loginModeFor } from '../../mail-format.js';
+import { loginModeFor, loginAccountFor, phoneTailFor } from '../../mail-format.js';
 import { shortenBenefitText } from './anthropic.js';
 import { suggestFallbackImages } from './pexels.js';
 import { runBackfillThumbnails } from './backfill.js';
@@ -36,6 +36,7 @@ import { handleBizRegFailed } from './bizregfail.js';
 import { APPCHECK_PATHS, sampleAppCheck } from './appcheck.js';
 import { runStoreDownloadsSync } from './storedl.js';
 import { runPlatformDaily } from './platformdaily.js';   // §587
+import { runPopular30 } from './popular30.js';   // §848ב
 import { runBizGeo } from './bizgeo.js';   // §762ב
 import { noteMemberToken, runStuckLogins } from './stucklogin.js';   // §769
 import { handleBenefitSales, handleBenefitShop, refreshBenefitShops } from './benefitsales.js';   // §775
@@ -377,8 +378,11 @@ export default {
       // §556 - הורדות לפי מקור מהחנויות, פעם ביום על אותו טריגר. כשל כאן לא נוגע בניקוי.
       ctx.waitUntil(runStoreDownloadsSync(env).then((r) => console.log('storeDownloads', JSON.stringify(r))).catch((e) => console.error('storeDownloads failed', String(e))));
       // §587 - סיכום יומי לפאנל הפלטפורמה (platformDaily/{יום}). כשל כאן לא נוגע בשאר.
-      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPlatformDaily(env, t))
-        .then((r) => console.log('platformDaily', JSON.stringify(r))).catch((e) => console.error('platformDaily failed', String(e))));
+      // §848ב - "הכי פופולריים" לפי 30 יום: אחרי platformDaily (שכותב את engageDaily של אתמול). כשל שם לא עוצר את זה.
+      ctx.waitUntil(getGoogleAccessToken(env).then(async (t) => {
+        try { console.log('platformDaily', JSON.stringify(await runPlatformDaily(env, t))); } catch (e) { console.error('platformDaily failed', String(e)); }
+        try { console.log('popular30', JSON.stringify(await runPopular30(env, t))); } catch (e) { console.error('popular30 failed', String(e)); }
+      }).catch((e) => console.error('daily token failed', String(e))));
       return;
     }
     ctx.waitUntil(runEmailSweeps(env));
@@ -1784,7 +1788,7 @@ async function handleSendBroadcastEmail({ idToken, subject, body, audienceType, 
   if (testEmail) {
     const isFansTest = audienceType === 'fans';
     // §444 — בלוק {login} במצב שנגזר מכתובת הבדיקה עצמה, כדי שמייל הבדיקה יראה כמו המכתב האמיתי.
-    const loginTestVars = { login_mode: loginModeFor({ email: testEmail }), login_account: testEmail };
+    const loginTestVars = { login_mode: /@(gmail|googlemail)\.com$/i.test(testEmail) ? 'google' : 'code', login_account: testEmail, phone_tail: '67' };   // §847
     const vars = isFansTest
       ? { name: 'ישראל ישראלי', code: '123456', link: `${SITE_BASE}download?src=broadcast`, ...loginTestVars }
       : { name: 'ישראל ישראלי', business: 'עסק לדוגמה', link: `${SITE_BASE}business-dashboard.html?token=demo`, ...loginTestVars };
@@ -1823,7 +1827,7 @@ async function handleSendBroadcastEmail({ idToken, subject, body, audienceType, 
     }
     try {
       const vars = isFans
-        ? { name: r.fields.firstName || '', code: await loginCodeFor(env, accessToken, r.id), link: `${SITE_BASE}download?src=broadcast` }   // §248; §499 — לאפליקציה (home.html סגור לאוהדים בדפדפן מאז §497)
+        ? { name: r.fields.firstName || '', code: await loginCodeFor(env, accessToken, r.id), link: `${SITE_BASE}download?src=broadcast`, ...memberLoginVars(r.fields) }   // §847; §248; §499 — לאפליקציה (home.html סגור לאוהדים בדפדפן מאז §497)
         : { name: r.fields.ownerFirst || '', business: r.fields.name || '', link: `${SITE_BASE}business-dashboard.html?token=${await bizTokenFor(env, accessToken, r.id)}` };   // §244
       await sendBroadcastEmail(env, { toEmail: email, toName: isFans ? (r.fields.firstName || '') : (r.fields.ownerFirst || ''), subject, body, vars });
       results.push({ id: r.id, name, email, status: 'sent' });
@@ -1953,7 +1957,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
       if (!o.email) { o.mail = 'noEmail'; continue; }
       try {
         const vars = o.t === 'm'
-          ? { name: o.mf.firstName || '', code: await loginCodeFor(env, accessToken, o.id), link: `${SITE_BASE}download?src=broadcast` }
+          ? { name: o.mf.firstName || '', code: await loginCodeFor(env, accessToken, o.id), link: `${SITE_BASE}download?src=broadcast`, ...memberLoginVars(o.mf) }   // §847
           : { name: o.bf.ownerFirst || '', business: o.bf.name || '', link: `${SITE_BASE}business-dashboard.html?token=${await bizTokenFor(env, accessToken, o.id)}`,
               service: serviceLine(o.bf) };   // §710
         const r = await sendBroadcastEmail(env, { toEmail: o.email, toName: vars.name, subject: M.subject, body: M.body, vars, msgTag: 'msg_' + messageId, personal: M.personal });
@@ -1998,10 +2002,15 @@ const BIZ_SEND_GRACE_MS = 60 * 1000;
 // לאישור", כלומר המכתב היה מבטיח דלת נעולה. mode ריק = הבלוק לא מוצג.
 function memberLoginFor(fields) {
   if (!fields || fields.status !== 'approved') return null;
-  return {
-    mode: loginModeFor({ email: fields.email, googleEmail: fields.googleEmail, appleSub: fields.appleSub }),   // §465
-    account: fields.googleEmail || fields.email || '',
-  };
+  // §847 - מצב לכל ספק ("נרשמתם עם Apple / Google / טלפון") + חשבון ה-Google + סוף הטלפון.
+  const mode = loginModeFor({ googleEmail: fields.googleEmail, googleSub: fields.googleSub, appleSub: fields.appleSub, signupMethod: fields.signupMethod });
+  return { mode, account: loginAccountFor(fields, mode), phoneTail: phoneTailFor(fields.phone) };
+}
+// §847 - אותם משתנים לבלוק {login} בשידורים ממרכז ההודעות. עד היום השידור לא העביר אותם כלל,
+// ולכן {login} בהודעה ממרכז ההודעות יצא ריק.
+function memberLoginVars(fields) {
+  const l = memberLoginFor(fields);
+  return { login_mode: (l && l.mode) || '', login_account: (l && l.account) || '', phone_tail: (l && l.phoneTail) || '' };
 }
 
 // ══ §526 — התבניות הקבועות באותה זרימה (§504ג, שלב 5) ══════════════════════════════════════════

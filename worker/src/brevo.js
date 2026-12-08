@@ -25,7 +25,7 @@ export const PERSONAL_SENDER_NAME = 'רמי מ-Yellow Zone';
 // אינה יודעת להתנות. היא רק אומרת **איפה**; הוורקר אומר **מה**.
 // ⚠️ תבנית שאין בה `{login}` נשלחת כמו לפני §389 — בלי שום אזכור של Google.
 function loginVars(login) {
-  return { login_mode: (login && login.mode) || '', login_account: (login && login.account) || '' };
+  return { login_mode: (login && login.mode) || '', login_account: (login && login.account) || '', phone_tail: (login && login.phoneTail) || '' };   // §847
 }
 
 async function sendBrevoEmail(env, { sender, to, replyTo, subject, htmlContent, tag }) {

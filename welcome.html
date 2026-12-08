@@ -455,6 +455,16 @@ window.heroRegisterLogin = function (method) {
   openLoginModal();
   if (method === 'code') setTimeout(function () { window.heroShowCodePath && window.heroShowCodePath(); }, 0);
 };
+// §847 - כניסה ישירה מטופס ההרשמה: Apple/Google בטופס זיהו חבר שכבר אושר (או שאפשר לקשר לפי
+// המייל). אותו מסלול כניסה בדיוק כמו בחלון הכניסה (heroAppleLogin / heroGoogleLogin) - כולל
+// קישור, פסקי-זמן וכשלים - רק בלי שהאוהד יחפש את הכפתור. החלון נפתח כדי שיראה "מתחבר…".
+window.heroEnterFromRegister = function (prov, idToken) {
+  window.logEvent && window.logEvent('formStep', { blockId: 'directLogin', channel: 'enter:' + prov });
+  document.getElementById('joinOverlay').classList.remove('open');
+  openLoginModal();
+  if (prov === 'apple' && typeof window.heroAppleLogin === 'function') window.heroAppleLogin(idToken);
+  else if (prov === 'google' && typeof window.heroGoogleLogin === 'function') window.heroGoogleLogin({ credential: idToken });
+};
 window.heroLoginRegister = function () {
   window.logEvent && window.logEvent('formOpen', { blockId: 'loginModalReg' });
   document.getElementById('loginOverlay').classList.remove('open');
@@ -1263,7 +1273,7 @@ html.lp-checking body { visibility: hidden; }
 html.lp-checking .lp-splash { display: flex; }
 .lp-splash img { width: min(240px, 60vw); height: auto; } /* §515 — זהה ל-.hb-splash ב-home.html: בלי קפיצה במעבר */
 </style>
-  <script src="app-links.js?v=833b" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -2347,7 +2357,7 @@ html.yz-app .lm-reg-wrap { display: block; }
     </div>
     <div class="preview-topnav-stripe-blue"></div>
     <div class="preview-body">
-      <script src="categories.js?v=829b"></script>
+      <script src="categories.js?v=853"></script>
       <script src="sections-policy.js?v=854"></script>
       <div class="preview-cats">
         <div class="cat-item active">
