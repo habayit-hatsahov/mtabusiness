@@ -105,6 +105,22 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   const before = t.nav.slice(); t.fireLoad(); await new Promise((r) => setTimeout(r, 5));
   eq('§833b page still loading: waits for load', [before, t.nav], [[], ['/profile.html?conv=1']]);
 
+  // §851 - /go?wk=map
+  const IOSMAP = 'com.googleusercontent.apps.459607487972-aoig6ldhm1d9jotvqcl2t10n5h8he473://open?wk=map';
+  let maps = 0, wkd = [];
+  t = await load({ path: '/home.html', win: { yzOpenMap: () => { maps++; return true; }, WK: { deep: (k) => { wkd.push(k); return true; } } } });
+  t.fire('https://yellowzone.co.il/go?wk=map');
+  eq('§851 on home: map opened in place, carousel untouched', [maps, wkd, t.nav], [1, [], []]);
+  t = await load({ path: '/home.html', launchUrl: IOSMAP, win: { yzOpenMap: () => { maps++; return true; } } });
+  eq('§851 iPhone scheme cold start on home: map in place', [maps, t.nav], [2, []]);
+  t = await load({ path: '/home.html', win: { WK: { deep: () => true } } });
+  t.fire('https://yellowzone.co.il/go?wk=map');
+  eq('§851 old cached home without hook → navigation', t.nav, ['home.html?wk=map']);
+  const s3 = {};
+  t = await load({ path: '/welcome.html', session: s3 });
+  t.fire('https://yellowzone.co.il/go?wk=map');
+  eq('§851 welcome: target handed over', [t.nav, t.win._yzLinkTarget], [[], 'home.html?wk=map']);
+
   console.log(fail ? `${fail} FAILED` : 'all passed');
   process.exit(fail ? 1 : 0);
 })();

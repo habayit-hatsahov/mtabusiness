@@ -144,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=833b" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -2265,6 +2265,21 @@ window.loadFirebaseData = function(data, isPreview) {
       : null;
     if (sharedBiz) openBiz(sharedBiz.id);
   }
+  // §851 - קישור ישיר למפה (/go?wk=map, ר' go.html): פותח את המפה פעם אחת, על הנתונים החיים (לא על המטמון)
+  if (!_deepMapOpened) {
+    _deepMapOpened = true;
+    let wantMap = /[?&]wk=map(&|$)/i.test(location.search);
+    try { if (sessionStorage.getItem('hb_deep_map')) { wantMap = true; sessionStorage.removeItem('hb_deep_map'); } } catch (e) {}
+    if (wantMap && window.sfMapDirect && !(window.sfMapOn && window.sfMapOn())) window.sfMapDirect('link');
+  }
+};
+let _deepMapOpened = false;
+// §851 - קישור למפה כשדף הבית כבר טעון (app-links.js): בלי ניווט. לפני הנתונים החיים - נשמר ונפתח מהם.
+window.yzOpenMap = function () {
+  if (!_deepMapOpened) { try { sessionStorage.setItem('hb_deep_map', '1'); return true; } catch (e) { return false; } }
+  if (!window.sfMapDirect) return false;
+  if (!(window.sfMapOn && window.sfMapOn())) window.sfMapDirect('link');
+  return true;
 };
 
 // §591 — קישור לעסק שנפתח באפליקציה (app-links.js) כשהדף הזה כבר טעון: פותחים את הכרטיס כאן,
@@ -5431,14 +5446,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // §762 - מצב מפה (בתוך מצב החיפוש). הציור עצמו - sfMapRefresh בסקריפט המפה למטה.
   function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); if (!mapOn) document.documentElement.classList.remove('map-direct'); }
   // §850 - הסיכה בהדר: פותחת את המפה עם כל העסקים, בלי להיכנס לחיפוש. פתוחה → סגירה וחזרה לדף הבית
-  window.sfMapDirect = function () {
+  window.sfMapDirect = function (via) {
     if (mapOn) { window.closeSearchMode(); window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); return; }
     document.documentElement.classList.add('map-direct');
     setMap(true); panelOpen = false;
     window.sfRender();
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (window.sfMapRefresh) window.sfMapRefresh(true);
-    try { window.logEvent && window.logEvent('search', { blockId: 'map', channel: 'header' }); } catch (e) {}
+    // §851 - 'link' = נפתחה מהקישור הישיר (/go?wk=map)
+    try { window.logEvent && window.logEvent('search', { blockId: 'map', channel: via === 'link' ? 'link' : 'header' }); } catch (e) {}
   };
   // §850 - "חיפוש" בפס העליון של המפה: ההדר הופך לתיבת חיפוש, המפה והקטגוריה נשארות והסיכות מתעדכנות עם הטקסט
   window.sfMapSearch = function () { if (window.openNavSearch) window.openNavSearch(); };
