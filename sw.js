@@ -618,7 +618,8 @@
 // §841 - v736 (מרכז הנתונים: "מה קרה" מסודר - חברים שנכנסו, ודף נחיתה/הורדות/הרשמות; admin-usage/trackers/engage ?v=841).
 // §842 - v737 (מרכז הנתונים: כרטיסים "חברים פעילים" ו"חזרה לפי הצטרפות"; admin-usage/trackers/engage ?v=842).
 // §843 - v738 (מרכז הנתונים: "מה קרה" עם חצי מגמה ועמודות לכל יום; admin-usage/trackers/engage ?v=843).
-const CACHE_NAME = 'yz-shell-v750';
+// §853 - v751 (תגית "הנדימן" בבית ותחזוקה: categories.js?v=853 בכל הדפים, admin-dashboard, pexels.js – יחד עם settings/tagTaxonomy ו-5 עסקים).
+const CACHE_NAME = 'yz-shell-v751';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

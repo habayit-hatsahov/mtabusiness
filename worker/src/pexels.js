@@ -24,6 +24,7 @@ const TAG_TO_QUERY = {
   'שירותי דרך וגרר': 'tow truck roadside assistance',
   'מכירת רכבים וסוכנויות': 'car dealership showroom',
   'בנייה ושיפוצים': 'construction renovation tools',
+  'הנדימן': 'handyman home repair tools',   // §853
   'נגרות וריהוט': 'carpentry furniture workshop',
   'טקסטיל וכלי בית': 'home textile bedding towels kitchenware',
   'עיצוב ופיתוח גינות': 'garden landscaping design',
