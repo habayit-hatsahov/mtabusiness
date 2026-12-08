@@ -1788,7 +1788,12 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
         <span class="nav-sf-badge" id="navSfBadge" style="display:none"></span>
       </button>
-      <!-- בדסקטופ תיבת החיפוש כבר בהדר; כאן רק הסינון -->
+      <!-- §850 — רמי: "שהמפה לא תהיה בחיפוש" + "ליד החיפוש רק הסמל של המפה". אותה סיכה צהובה עם Z שעל המפה (pinUrl).
+           פותחת ישר את מפת העסקים בלי מצב חיפוש (sfMapDirect); לחיצה נוספת סוגרת וחוזרת לדף הבית. -->
+      <button type="button" class="nav-map-toggle" id="navMapToggle" onclick="sfMapDirect()" aria-label="מפת העסקים" title="מפת העסקים">
+        <svg width="22" height="27" viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48C20 48 37 31 37 19A17 17 0 0 0 3 19C3 31 20 48 20 48Z" fill="#FFD400" stroke="#0A2A66" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(8.9 7.9) scale(0.0205)"><path d="M394 181H1058L790 470 570 686H708L674 898H22L367 567H214Z" fill="#0A2A66"/><path d="M429 242H918L831 328 389 327Z" fill="#FFD400"/><path d="M348 415H757L421 749 638 751 622 837H183L548 500H308Z" fill="#fff"/></g></svg>
+      </button>
+      <!-- בדסקטופ תיבת החיפוש כבר בהדר; כאן רק הסינון. §850 - מוסתר: "סינון" נשאר בקיצורים שבתוך החיפוש -->
       <button type="button" class="nav-filter" id="navFilterBtn" onclick="sfOpen()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
         סינון<span class="nav-sf-n" id="navFilterN"></span>
@@ -1812,8 +1817,16 @@
 </header>
 <!-- §761 — הסינון נפתח כאן, בתוך הדף מתחת להדר (דוחף את התוכן למטה) - לא גיליון שמכסה. מצויר ע"י sfRender -->
 <div class="sf-panel" id="sfPanel"></div>
-<!-- §762 — מפת העסקים: רק מתוך החיפוש (קיצור "מפה"). מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך - ברצועה מתחת למפה. -->
+<!-- §762 — מפת העסקים. מצויר ע"י sfMapRefresh. בעלי מקצוע שמגיעים אליך - ברצועה מתחת למפה.
+     §850 — נפתחת גם מהסיכה בהדר (html.map-direct, בלי מצב חיפוש) - אז מוצג הפס העליון. מתוך החיפוש - הקיצור "מפה" כמו קודם. -->
 <div class="sf-map" id="sfMapWrap">
+  <div class="sf-map-top">
+    <b>מפת העסקים</b>
+    <button type="button" class="sf-map-top-btn" onclick="sfMapSearch()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg> חיפוש
+    </button>
+    <button type="button" class="sf-map-top-btn" onclick="sfMapDirect()">✕ סגירה</button>
+  </div>
   <div class="sf-map-cats" id="sfMapCats"></div>
   <div class="sf-map-box">
     <div id="sfMap"></div>
@@ -5037,6 +5050,21 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-map-cats button.on { background: #0A2A66; color: #fff; }
   .sf-map-cats button img { width: 18px; height: 18px; object-fit: contain; }   /* §780 - האייקונים של הקטגוריות (catIconFile), לא האימוג'י */
   .sf-map-box { position: relative; }
+  /* §850 - סיכת המפה בהדר (מובייל ודסקטופ) + פס עליון כשהמפה נפתחה ממנה */
+  .nav-map-toggle { display: flex; width: 40px; height: 40px; border-radius: var(--r-field); background: var(--field); border: none;
+    align-items: center; justify-content: center; color: var(--ink); cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+  .nav-map-toggle:active { transform: scale(.93); }
+  html.map-direct .nav-map-toggle { background: #0A2A66; }
+  @media (max-width: 639px) { .top-nav.searching .nav-map-toggle { display: none; } }
+  /* §850 - רמי: "ליד החיפוש רק הסמל של המפה" - "סינון" יורד מההדר (היה רק בדסקטופ); נשאר בקיצורים שבתוך החיפוש */
+  .nav-filter { display: none !important; }
+  .sf-map-top { display: none; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--surface-line, #E7E7E0); }
+  html.map-direct .sf-map-top { display: flex; }
+  .top-nav.searching ~ .sf-map .sf-map-top { display: none; }
+  .sf-map-top b { flex: 1; font-size: 16px; font-weight: 800; color: #0A2A66; }
+  .sf-map-top-btn { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #0A2A66; background: #fff; color: #0A2A66; border-radius: 999px;
+    padding: 5px 12px; font-family: 'Rubik', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+  html.map-direct .top-nav:not(.searching) ~ .sf-map #sfMap { height: calc(100dvh - 175px); }
   #sfMap { height: calc(100dvh - 210px); min-height: 340px; max-height: 760px; background: #E9EEF5; }
   .sf-map-count { position: absolute; top: 10px; right: 10px; z-index: 2; background: #fff; color: #0A2A66; border-radius: 999px; padding: 6px 12px;
     font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 8px rgba(10,42,102,.18); pointer-events: none; }
@@ -5075,7 +5103,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // §762 - "לידי" נשאר לכל הביקור (לא מתאפס ביציאה מהחיפוש): מסדר גם את הקטגוריות לפי קרבה. כמסנן הוא חל
   // רק בתוך מצב החיפוש - מחוץ לו דף הבית נשאר דף הבית.
-  function searching() { var n = document.querySelector('.top-nav'); return !!(n && n.classList.contains('searching')); }
+  // §850 - גם מפה שנפתחה מהסיכה בהדר נחשבת מצב חיפוש לעניין הסינון (שורת הקטגוריות במפה, §778, "לידי")
+  function searching() { var n = document.querySelector('.top-nav'); return !!(n && n.classList.contains('searching')) || document.documentElement.classList.contains('map-direct'); }
   window.sfActive = function () { return !!(S.region.length || S.city || S.kosher || S.sat || S.now || S.coupon || S.comes || ((S.near || S.cat) && searching())); };
   window.sfNearOn = function () { return !!S.near; };
   // §762ה - אפליקציה בלי הרשאת מיקום (לפני YZGeo/1) - "לידי" לא מוצג בכלל
@@ -5400,7 +5429,19 @@ document.addEventListener('DOMContentLoaded', () => {
     window.sfSearchCat(cat, el);
   };
   // §762 - מצב מפה (בתוך מצב החיפוש). הציור עצמו - sfMapRefresh בסקריפט המפה למטה.
-  function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); }
+  function setMap(on) { mapOn = !!on; document.documentElement.classList.toggle('sf-map-on', mapOn); if (!mapOn) document.documentElement.classList.remove('map-direct'); }
+  // §850 - הסיכה בהדר: פותחת את המפה עם כל העסקים, בלי להיכנס לחיפוש. פתוחה → סגירה וחזרה לדף הבית
+  window.sfMapDirect = function () {
+    if (mapOn) { window.closeSearchMode(); window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); return; }
+    document.documentElement.classList.add('map-direct');
+    setMap(true); panelOpen = false;
+    window.sfRender();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (window.sfMapRefresh) window.sfMapRefresh(true);
+    try { window.logEvent && window.logEvent('search', { blockId: 'map', channel: 'header' }); } catch (e) {}
+  };
+  // §850 - "חיפוש" בפס העליון של המפה: ההדר הופך לתיבת חיפוש, המפה והקטגוריה נשארות והסיכות מתעדכנות עם הטקסט
+  window.sfMapSearch = function () { if (window.openNavSearch) window.openNavSearch(); };
   window.sfMapOn = function () { return mapOn; };
   window.sfToggleMap = function () {
     var nav = document.querySelector('.top-nav'); if (nav) nav.classList.add('searching');
@@ -5526,7 +5567,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
-// ══ §762 — מפת העסקים (מתוך החיפוש בלבד - רמי: "החיפוש וכל הלפי מיקום רק דרך פה") ═══════════════════
+// ══ §762 — מפת העסקים (§850: נפתחת גם מהסיכה בהדר, לא רק מהחיפוש) ═══════════════════
 // • נקודה = סניף אמיתי: biz-geo.json (כתובת כל סניף → lat/lng, Google Geocoding, 10.11). כתובת שהשתנתה / עסק חדש
 //   שעוד לא הומר → מרכז העיר, מסומן "משוער" (לא ממירים מהדפדפן של האוהד - תקרת 330 ביום משותפת לכולם).
 // • מי מקבל נקודה: חנות (isPhysical) ובעל מקצוע שסימן atMine ("מגיעים אליו"). מי שרק מגיע ללקוח (toClient) - בלי נקודה,
