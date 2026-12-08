@@ -82,6 +82,8 @@ async function check(name, p) {
   await seed();
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'businesses/bizLiked'), { status: 'approved', name: 'עם לבבות', likedBy: ['victim', 'noname'], clicks: 10 });
+    // §854 - likedBy מותר רק כשהמתג legacy; בלי מסמך מתג הכול נחסם (ר' rules854)
+    await setDoc(doc(ctx.firestore(), 'settings/likesMode'), { mode: 'legacy', reachedV2: false, by: 'seed', at: new Date(), reason: 'seed' });
   });
   const { arrayUnion, arrayRemove, increment } = require('firebase/firestore');
 
@@ -135,6 +137,7 @@ async function check(name, p) {
     const d = ctx.firestore();
     await setDoc(doc(d, 'bizPublic/bizLiked'), { status: 'approved', name: 'עם לבבות', likedBy: ['victim'], clicks: 10 });
     await setDoc(doc(d, 'bizCodes/bizLiked'), { discountCode: 'MACCABI10', extraCodes: [] });
+    await setDoc(doc(d, 'settings/likesMode'), { mode: 'legacy', reachedV2: false, by: 'seed', at: new Date(), reason: 'seed' });
   });
   const demo = env.authenticatedContext('demo_ABCDEFGHIJKL', { role: 'demo' }).firestore();
   const { getDocs: gds, collection: col, writeBatch: wb } = require('firebase/firestore');

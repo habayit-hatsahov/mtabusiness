@@ -29,6 +29,7 @@ import { handleUploadMemberProof } from './memberproof.js';
 import { handleBrevoWebhook, handleSetupBrevoWebhook } from './brevo-webhook.js';
 import { handleDemoSession } from './demo.js';
 import { syncBizPublic, handlePublicBizList } from './bizpublic.js';
+import { deleteMemberLikes, runLikesNightly } from './likesv2.js';   // §854
 import { handleLinkBizOwner, handleBizShortTitle } from './bizowner.js';
 import { handleEvent } from './events.js';
 import { handleBizRegFailed } from './bizregfail.js';
@@ -412,6 +413,13 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStuckLogins(env, t))
         .then((r) => { if (r.wrote) console.log('stuckLogins', JSON.stringify(r)); })
         .catch((e) => console.error('stuckLogins failed', String(e))));
+    }
+    // §854 - לבבות: התאמה (דיווח בלבד עד LIKES_RECONCILE_FIX=1) + ניקוי מחיקות חשבון שלא הושלמו.
+    // פעם בלילה - 01:17 UTC (03:17/04:17 בישראל), שעת שימוש נמוכה. לפני v2 ההתאמה מדלגת לבד.
+    if (minute === 17 && new Date(event.scheduledTime).getUTCHours() === 1) {
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runLikesNightly(env, t))
+        .then((r) => console.log('likesNightly', JSON.stringify(r)))
+        .catch((e) => console.error('likesNightly failed', String(e))));
     }
     if (minute !== null && minute % 5 !== 0) return;
     // §775 - משימות חד-פעמיות בתאריך (החלפת ההטבה בקרוסלה + ההטבה בכרטיס העסק). כל 5 דק'; קריאה ל-Firestore רק בחלון של המשימה.
@@ -1417,10 +1425,25 @@ async function handleDeleteAccount({ idToken, reason }, request, env) {
     state: 'attempted',
     restoredAt: null,
     restoredBy: null,
+    // §854 - משימת ניקוי הלבבות נרשמת **לפני** המחיקה: אם הוורקר נופל באמצע, הריצה הלילית
+    // (runLikesNightly) ממשיכה ממנה. 'done' רק אחרי שכל הלבבות נמחקו והמונים ירדו.
+    likesCleanup: 'pending',
   });
 
   await firestoreDeleteDoc(env, accessToken, `members/${uid}`);
   await firestoreDeleteDoc(env, accessToken, `memberCodes/${uid}`);
+
+  // §854 - הלבבות של החשבון: הזהות נמחקת (מסמכי bizLikes / uid ב-likedBy מוחלף באסימון אקראי), והלב
+  // נשאר בספירה (retainedLikes - רמי, 7.12: "גם אם מחקו חשבון זה עדיין נחשב לב"). רשומת החבר כבר נמחקה, ולכן
+  // החוקים חוסמים לב חדש מעכשיו. כשל כאן לא מפיל את המחיקה - נשאר 'pending' לריצה הלילית.
+  let likesCleanup = 'pending';
+  try {
+    await deleteMemberLikes(env, accessToken, uid);
+    await firestorePatch(env, accessToken, `deletionLog/${logId}`, { likesCleanup: 'done' });
+    likesCleanup = 'done';
+  } catch (e) {
+    console.error('delete-account: likes cleanup failed (nightly will retry):', String(e));
+  }
 
   // ── העסק שלו נשאר, ומסומן למנהל ─────────────────────────────────────────────────────
   // החלטה מוצרית: מחיקת חשבון **אישי** אינה מורידה עסק שאוהדים רואים והטבות שלהם.

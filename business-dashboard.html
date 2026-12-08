@@ -3022,6 +3022,38 @@ async function mountDashArea() {
 // ══════════════════════════════════════════════════════
 // BIZ VIEW
 // ══════════════════════════════════════════════════════
+// ── §854 — מספר הלבבות בראש הדשבורד ──────────────────────────────────────────────────────────
+// legacy: likedBy של מסמך העסק (כמו עד היום). מחוץ ל-legacy likedBy במסמך הזה קפוא ואחר כך נמחק, והמספר
+// האמיתי הוא bizPublic/{bizId}.likesCount (המונה הציבורי) - נקרא פעם אחת יחד עם המתג settings/likesMode.
+// likesOverride גובר כמו קודם. כשל / legacy / אין העתק ציבורי = likedBy.
+let _pubLikesCount = null;
+let _pubLikesLoaded = false;
+async function loadPubLikesCount() {
+  if (_pubLikesLoaded || !bizId || window.YZ_DEMO_BIZ) return;
+  _pubLikesLoaded = true;
+  try {
+    const [m, p] = await Promise.race([
+      Promise.all([getDoc(doc(db, 'settings', 'likesMode')), getDoc(doc(db, 'bizPublic', bizId))]),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('likes_count_timeout')), 8000)),
+    ]);
+    const mode = m.exists() ? m.data().mode : 'missing';
+    const n = p.exists() ? p.data().likesCount : undefined;
+    _pubLikesCount = mode !== 'legacy' && typeof n === 'number' ? n : null;
+    if (biz) renderHeroLikes();
+  } catch (e) {
+    console.warn('likes count load failed:', e && (e.code || e.message));
+  }
+}
+function renderHeroLikes() {
+  const likesOverrideActive = biz.likesOverride != null && (!biz.likesOverrideUntil || new Date() < new Date(biz.likesOverrideUntil));
+  const likesCount = likesOverrideActive ? biz.likesOverride : (_pubLikesCount != null ? _pubLikesCount : (biz.likedBy || []).length);
+  const bizHeroLikesEl = document.getElementById('bizHeroLikes');
+  bizHeroLikesEl.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,21.35 L10.55,20.03 C5.4,15.36 2,12.27 2,8.5 C2,5.41 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.08 C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.41 22,8.5 C22,12.27 18.6,15.36 13.45,20.03 L12,21.35 Z" fill="currentColor"/></svg><span>${likesCount} אהבו</span>`;
+  bizHeroLikesEl.title = 'מספר האוהדים שסימנו לב לעסק שלך באינדקס';
+  document.getElementById('bizHeroLikesHint').textContent = 'אוהדים שסימנו לב לעסק שלך';
+  loadPubLikesCount();
+}
+
 function renderBizView(flashZone) {
   const w = { ...biz, ...(biz.pendingChanges || {}), ...draftChanges };
   changedFieldsSet = new Set([...Object.keys(biz.pendingChanges || {}), ...Object.keys(draftChanges)]);
@@ -3033,12 +3065,7 @@ function renderBizView(flashZone) {
   const types = (w.bizTypes || []).map(t =>BIZ_TYPE_LABELS_PLAIN[t]).join(' · ');
   const cat = CAT_LABELS_PLAIN[mapCatKey(w.categoryPrimary || w.cat)] || '';
   document.getElementById('bizHeroMeta').textContent = [types, cat].filter(Boolean).join(' · ');
-  const likesOverrideActive = biz.likesOverride != null && (!biz.likesOverrideUntil || new Date() < new Date(biz.likesOverrideUntil));
-  const likesCount = likesOverrideActive ? biz.likesOverride : (biz.likedBy || []).length;
-  const bizHeroLikesEl = document.getElementById('bizHeroLikes');
-  bizHeroLikesEl.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,21.35 L10.55,20.03 C5.4,15.36 2,12.27 2,8.5 C2,5.41 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.08 C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.41 22,8.5 C22,12.27 18.6,15.36 13.45,20.03 L12,21.35 Z" fill="currentColor"/></svg><span>${likesCount} אהבו</span>`;
-  bizHeroLikesEl.title = 'מספר האוהדים שסימנו לב לעסק שלך באינדקס';
-  document.getElementById('bizHeroLikesHint').textContent = 'אוהדים שסימנו לב לעסק שלך';
+  renderHeroLikes();   // §854
 
   renderStackTask(w);   // §598
   const s = biz.status || 'pending';

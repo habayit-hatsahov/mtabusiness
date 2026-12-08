@@ -293,13 +293,20 @@
   }
   // ערכים גבוהים = "ראוי יותר לחשיפה". כל הקריטריונים מדברים באותו כיוון, כך שאי אפשר
   // להתבלבל בסימן כשמוסיפים קריטריון חדש.
+  // §854 - מספר הלבבות: אותו כלל של הדף (home.html likeCountOf / admin-dashboard bizLikeCount, דרך
+  // window.likeCountOf). בלי - likedBy אם עוד קיים, אחרת המונה הציבורי likesCount.
+  function likeCount(b) {
+    if (typeof window !== 'undefined' && typeof window.likeCountOf === 'function') return Number(window.likeCountOf(b)) || 0;
+    if (Array.isArray(b.likedBy)) return b.likedBy.length;
+    return typeof b.likesCount === 'number' ? b.likesCount : 0;
+  }
   function metricFor(key, b, exp) {
     var e = exp[b.id];
     if (key === 'neverShown') return e ? 0 : 1;
     if (key === 'longestWait') return e ? -e.lastPeriod : Number.MAX_SAFE_INTEGER;
     if (key === 'leastClicks') return -(Number(b.clicks) || 0);
     if (key === 'completeProfile') return profileScore(b);
-    if (key === 'lovedButUnseen') return ((b.likedBy || []).length + 1) / ((Number(b.clicks) || 0) + 3);
+    if (key === 'lovedButUnseen') return (likeCount(b) + 1) / ((Number(b.clicks) || 0) + 3);
     if (key === 'newestFirst') return toMs(b.approvedAt) || 0;
     // ⚠️ נשמר כמספר על מסמך העסק (0-3). `Number(undefined) || 0` מכסה גם עסקים ישנים
     // שאין להם את השדה בכלל — הם פשוט 0, כלומר "רגיל".

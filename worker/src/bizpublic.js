@@ -11,6 +11,8 @@
 //    מהמסמך המלא - שניהם זהים. likesOverride מגיע לציבורי תוך דקה; תיקון clicks - רק בשינוי הבא (§649).
 
 const BASE = (projectId) => `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
+// §854 - FIRESTORE_BASE_URL: רק לבדיקות מול האמולטור (tests/likes854.emu.mjs). בייצור לא מוגדר.
+const base = (env) => env.FIRESTORE_BASE_URL || BASE(env.FIREBASE_PROJECT_ID);
 
 export const PUBLIC_FIELDS = [
   'status', 'name', 'categoryPrimary', 'alsoUnderCategory', 'tags', 'bizTypes', 'profession', 'regions',
@@ -20,7 +22,9 @@ export const PUBLIC_FIELDS = [
   'hasDiscount', 'discountText', 'discountTextFull', 'discountTypes', 'discountRedeemMode',
   'approvedAt', 'isNew', 'newUntil', 'isFeatured', 'featuredUntil', 'sectionDeals', 'sectionTurn', 'sectionQueuePos',
   'exposurePriority', 'isSubscriber', 'ownerFirst',
-  'clicks', 'likedBy', 'likesOverride', 'likesOverrideUntil',
+  // §854 - likedBy יצא מכאן: הסנכרון לא כותב אותו יותר (רק ביצירת העתק במצב legacy, ר' createPublic).
+  // clicks נשאר לצורך יצירת העתק בלבד; בעדכון רגיל המונים מחוץ ל-updateMask (COUNTER_FIELDS).
+  'clicks', 'likesOverride', 'likesOverrideUntil',
   'kosher',   // §643 - כשר/לא כשר (מנהל או הרשמה)
   // §710 - "איך מקבלים את השירות": התשובה (toClient/atMine/remote - רק נותן שירות שנענה) ומיקום השורה בכרטיס
   // שהמנהל קבע ידנית ('tags' / 'deal'; ריק = אוטומטי). serviceSetBy/serviceOwnerAckAt/serviceMsgAt - פנימיים, לא כאן.
@@ -73,7 +77,7 @@ async function listRaw(env, accessToken, coll) {
   const out = [];
   let pageToken = '';
   do {
-    const r = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}/${coll}?pageSize=300${pageToken ? '&pageToken=' + pageToken : ''}`,
+    const r = await fetch(`${base(env)}/${coll}?pageSize=300${pageToken ? '&pageToken=' + pageToken : ''}`,
       { headers: { Authorization: `Bearer ${accessToken}` } });
     if (!r.ok) throw new Error(`list ${coll} failed: ${r.status} ${await r.text()}`);
     const j = await r.json();
@@ -85,7 +89,7 @@ async function listRaw(env, accessToken, coll) {
 
 // §649 — המסלול המהיר: רק המאושרים, באותו פורמט מסמך כמו listRaw ({name, fields})
 async function listApproved(env, accessToken) {
-  const r = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:runQuery`, {
+  const r = await fetch(`${base(env)}:runQuery`, {
     method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: {
       from: [{ collectionId: 'businesses' }],
@@ -97,15 +101,85 @@ async function listApproved(env, accessToken) {
 }
 
 async function putDoc(env, accessToken, path, fields) {
-  // PATCH בלי updateMask = החלפת המסמך כולו (שדה שהוסר מהמקור יוסר גם כאן)
-  const r = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}/${path}`, {
+  // PATCH בלי updateMask = החלפת המסמך כולו (שדה שהוסר מהמקור יוסר גם כאן) - ל-bizCodes בלבד מ-§854
+  const r = await fetch(`${base(env)}/${path}`, {
     method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ fields }),
   });
   if (!r.ok) throw new Error(`put ${path} failed: ${r.status} ${await r.text()}`);
 }
+
+// ══ §854 — העתק ציבורי בלי לדרוס מונים ══════════════════════════════════════════════════════════
+// עד §854 הסנכרון החליף את bizPublic כולו מתמונת מצב של businesses - לב/כניסה שנכתבו בין הקריאה
+// לכתיבה נדרסו (מרוץ שהיה קיים גם על likedBy/clicks). עכשיו:
+//   • עדכון: updateMask = כל השדות הציבוריים **חוץ מהמונים**. שדה ציבורי שנמחק מהמקור נמחק גם כאן
+//     (הוא ב-mask ואין לו ערך). המונים - רק הלקוח (בחוקים) והתאמה/מיגרציה ייעודיות.
+//   • יצירה (עסק חדש / חזר לאישור): בטרנזקציה, עם likesCount = ספירת bizLikes/{id}/likes באותה טרנזקציה,
+//     precondition exists=false. במצב legacy מועתק גם likedBy מהמסמך המלא (הלקוח הישן עוד סופר ממנו).
+export const COUNTER_FIELDS = ['clicks', 'likedBy', 'likesCount'];
+export const PUBLIC_MASK = [...PUBLIC_FIELDS.filter((k) => !COUNTER_FIELDS.includes(k)), 'additionalDiscounts', 'hasCode'];
+async function fsCall(env, accessToken, suffix, body) {
+  const r = await fetch(`${base(env)}${suffix}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const text = await r.text();
+  let j = null; try { j = text ? JSON.parse(text) : null; } catch (e) {}
+  return { ok: r.ok, status: r.status, j, text };
+}
+// מחזיר 'missing' אם אין מסמך (ואז קוראים ל-createPublic)
+async function updatePublic(env, accessToken, id, p) {
+  const fields = {};
+  for (const k of PUBLIC_MASK) if (k in p) fields[k] = p[k];
+  const qs = PUBLIC_MASK.map((k) => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+  const r = await fetch(`${base(env)}/bizPublic/${id}?${qs}&currentDocument.exists=true`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields }),
+  });
+  if (r.ok) return 'updated';
+  const text = await r.text();
+  if (r.status === 404 || /NOT_FOUND|no entity to update/i.test(text)) return 'missing';
+  throw new Error(`update bizPublic/${id} failed: ${r.status} ${text.slice(0, 300)}`);
+}
+async function createPublic(env, accessToken, id, p, sourceFields, legacy) {
+  const name = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/bizPublic/${id}`;
+  for (let i = 0; i < 5; i++) {
+    const b = await fsCall(env, accessToken, ':beginTransaction', { options: { readWrite: {} } });
+    if (!b.ok) throw new Error(`beginTransaction failed: ${b.status} ${b.text.slice(0, 200)}`);
+    const tx = b.j.transaction;
+    const c = await fsCall(env, accessToken, `/bizLikes/${id}:runAggregationQuery`, { transaction: tx, structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'likes' }] }, aggregations: [{ alias: 'n', count: {} }] } });
+    if (!c.ok) { await fsCall(env, accessToken, ':rollback', { transaction: tx }); throw new Error(`count likes failed: ${c.status} ${c.text.slice(0, 200)}`); }
+    const row = (c.j || []).find((x) => x.result);
+    // + לבבות שנשמרו בלי זהות (חשבונות שנמחקו - רמי, 7.12: "גם אם מחקו חשבון זה עדיין נחשב לב")
+    const rg = await fsCall(env, accessToken, ':batchGet', { transaction: tx, documents: [`projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/bizLikes/${id}`] });
+    if (!rg.ok) { await fsCall(env, accessToken, ':rollback', { transaction: tx }); throw new Error(`read retained failed: ${rg.status} ${rg.text.slice(0, 200)}`); }
+    const rf = ((rg.j || []).find((x) => x.found) || {}).found;
+    const retained = rf && rf.fields && rf.fields.retainedLikes ? Number(rf.fields.retainedLikes.integerValue || 0) : 0;
+    const n = (row ? Number(row.result.aggregateFields.n.integerValue || 0) : 0) + retained;
+    const fields = { ...p, likesCount: { integerValue: String(n) } };
+    if (legacy && sourceFields.likedBy) fields.likedBy = sourceFields.likedBy; else delete fields.likedBy;
+    const w = await fsCall(env, accessToken, ':commit', { transaction: tx, writes: [{ update: { name, fields }, currentDocument: { exists: false } }] });
+    if (w.ok) return 'created';
+    if (/ALREADY_EXISTS|FAILED_PRECONDITION/i.test(w.text)) return updatePublic(env, accessToken, id, p);   // נוצר בינתיים
+    if (w.status !== 409 && !/ABORTED/i.test(w.text)) throw new Error(`create bizPublic/${id} failed: ${w.status} ${w.text.slice(0, 200)}`);
+  }
+  throw new Error(`create bizPublic/${id}: too much contention`);
+}
+async function upsertPublic(env, accessToken, id, p, sourceFields, legacy) {
+  const r = await updatePublic(env, accessToken, id, p);
+  return r === 'missing' ? createPublic(env, accessToken, id, p, sourceFields, legacy) : r;
+}
+async function readLegacyMode(env, accessToken) {
+  // מתג חסר / לא קריא = לא legacy: ביצירת העתק לא מעתיקים likedBy (כשל לכיוון הפרטיות)
+  try {
+    const r = await fetch(`${base(env)}/settings/likesMode`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!(j.fields && j.fields.mode && j.fields.mode.stringValue === 'legacy');
+  } catch (e) { return false; }
+}
 async function delDoc(env, accessToken, path) {
-  const r = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
+  const r = await fetch(`${base(env)}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
   if (!r.ok && r.status !== 404) throw new Error(`delete ${path} failed: ${r.status}`);
 }
 
@@ -144,6 +218,7 @@ export async function syncBizPublic(env, accessToken, { force = false, full = tr
   const codeIds = new Set(full ? codes.map(idOf) : mapIds.filter((id) => hashes['c:' + id]));
   let mapChanged = false;
   let writes = 0, wrote = 0, removed = 0, pending = 0;
+  let legacy;   // §854 - מצב המתג, נקרא בעצלות
   const budget = () => writes < MAX_WRITES;
   for (const [id, f] of approved) {
     const p = publicProjection(f), c = codesProjection(f);
@@ -157,7 +232,8 @@ export async function syncBizPublic(env, accessToken, { force = false, full = tr
     const missing = !pubIds.has(id) || (!!c !== codeIds.has(id));
     if (!force && !missing && hashes[id] === h) continue;
     if (!budget()) { pending++; continue; }
-    await putDoc(env, accessToken, `bizPublic/${id}`, p); writes++;
+    if (legacy === undefined) legacy = await readLegacyMode(env, accessToken);   // פעם אחת לריצה, רק כשיש מה לכתוב
+    await upsertPublic(env, accessToken, id, p, f, legacy); writes++;
     if (c) { await putDoc(env, accessToken, `bizCodes/${id}`, c); writes++; }
     else if (codeIds.has(id)) { await delDoc(env, accessToken, `bizCodes/${id}`); writes++; }
     hashes[id] = h;
@@ -203,7 +279,7 @@ export async function handlePublicBizList(env, accessToken, ctx) {
   const key = new Request('https://cache.yellowzone.internal/public-biz-list/v1');
   const hit = await cache.match(key);
   if (hit) return hit.text();
-  const r = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:runQuery`, {
+  const r = await fetch(`${base(env)}:runQuery`, {
     method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: {
       from: [{ collectionId: 'bizPublic' }],

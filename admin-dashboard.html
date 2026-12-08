@@ -16,7 +16,7 @@
 <script src="phone-check.js"></script>
 <script src="hours.js?v=829"></script>
 <script src="social-links.js"></script>
-<script src="sections-policy.js?v=829"></script>
+<script src="sections-policy.js?v=854"></script>
 <script src="store-admin.js?v=829"></script><!-- §816 - קנייה בחנות בקוד אישי: הקישור לעובדים + המימושים -->
 <script src="biz-carousel.js?v=838"></script><!-- §823 - אותו כרטיס תוצאות ההטבה כמו אצל בעל העסק (מעורבות › הטבות בלעדיות) -->
 <style>
@@ -3627,6 +3627,17 @@ function weeklyFlagOn(v) {
   if (typeof v === 'string') return ['כן', 'yes', 'true'].includes(v.trim().toLowerCase());
   return v === true;
 }
+// ── §854 — מספר הלבבות האמיתי של עסק ──────────────────────────────────────────────────────────
+// legacy: likedBy של מסמך העסק (כמו עד היום). מחוץ ל-legacy likedBy כאן קפוא ואחר כך נמחק, והמספר הוא
+// bizPublic.likesCount - נטען פעם אחת (getDocs של bizPublic, ר' ליד המאזין של bizTokens) כשהמתג
+// settings/likesMode לא legacy. likesOverride לא משתנה. גם sections-policy.js קורא דרך window.likeCountOf.
+let LIKES_MODE = null;        // null = עוד לא נקרא
+let BIZ_LIKE_COUNTS = null;   // bizId → likesCount
+function bizLikeCount(b) {
+  if (LIKES_MODE !== 'legacy' && BIZ_LIKE_COUNTS && b && typeof BIZ_LIKE_COUNTS[b.id] === 'number') return BIZ_LIKE_COUNTS[b.id];
+  return ((b && b.likedBy) || []).length;
+}
+window.likeCountOf = bizLikeCount;
 function hydrateBiz(id, raw) {
   const branches = raw.branches || [];
   // מה שבעל-העסק באמת הגיש — בלי שדות-נגזרים ובלי ערך שזהה לקיים. ר' realPendingChangeKeys.
@@ -3682,7 +3693,7 @@ function hydrateBiz(id, raw) {
     hasPendingChange: realPending.length > 0,
     city: (branches[0] && branches[0].city) || '',
     region: '', // אין שדה "אזור" בודד על עסק אמיתי — לא קריטי לשלב זה
-    likes: (raw.likedBy || []).length,
+    likes: bizLikeCount({ id, likedBy: raw.likedBy }),   // §854
     clicks: raw.clicks || 0,
     bizTypes: raw.bizTypes || [],
     isOnline: (raw.bizTypes || []).includes('online'),
@@ -4753,7 +4764,7 @@ function scopeNoteFor(tab) {
 // סדר "אוטומטי" יציב לכל טאב, לצורך התצוגה המקדימה בלבד (מדמה את הסבב היומי ההוגן האמיתי)
 function autoOrderFor(tab) {
   // mostLoved (שלב 4ג, §2 במפרט) — לא סבב-הוגן אקראי כמו שאר הסקשנים: סדר אמיתי לפי מספר לבבות,
-  // likesOverride (עריכה ממרכז-הלבבות) גובר על likedBy.length האמיתי אם קיים.
+  // likesOverride (עריכה ממרכז-הלבבות) גובר על המספר האמיתי (b.likes = bizLikeCount, §854) אם קיים.
   if (tab.key === 'mostLoved') {
     return [...poolFor(tab)].sort((a, b) => (b.likesOverride ?? b.likes ?? 0) - (a.likesOverride ?? a.likes ?? 0));
   }
@@ -25067,7 +25078,7 @@ function criteriaCardHtml(tabKey) {
 
 // ── תצוגה מקדימה ─────────────────────────────────────────────────────────────────
 function bizMiniRow(b, tabKey, curPeriod, badge) {
-  const likes = (b.likedBy || []).length;
+  const likes = bizLikeCount(b);
   return `
     <div class="sc-biz" onclick="openBizFromFan('${b.id}')">
       <div class="sc-biz-badge">${badge || ''}</div>
@@ -25175,7 +25186,7 @@ function queueCardHtml(tabKey) {
         <span class="sc-idx">${i + 1}</span>
         <span class="sc-biz-name">${b.name}${inNow[b.id] ? ' <span class="sc-now">● בפנים עכשיו</span>' : ''}</span>
         <span>${b.clicks || 0}</span>
-        <span>${(b.likedBy || []).length}</span>
+        <span>${bizLikeCount(b)}</span>
         <span>${lastShownLabel(b.id, 'featured', cur)}</span>
       </div>`).join('') || '<div class="sc-empty">אין עסקים ברשימה הזו.</div>') + '</div>',
   ]);
@@ -25476,7 +25487,7 @@ const SEC_COLS = [
   ['prio', '⭑', b => secPrio(b)],
   ['thr', 'עומד בסף', b => secPassesThresholds(b) ? 1 : 0],
   ['clicks', 'כניסות', b => Number(b.clicks) || 0],
-  ['likes', 'לבבות', b => (b.likedBy || []).length],
+  ['likes', 'לבבות', b => bizLikeCount(b)],
   ['days', 'ימים בסקשן', b => secHist(b.id).days],
   ['times', 'פעמים', b => secHist(b.id).times],
   ['last', 'הופעה אחרונה', b => { const h = secHist(b.id); return h.last ? h.last.period : -1; }],
@@ -25691,7 +25702,7 @@ function sectionsTableHtml() {
                   <td><button class="sc-t${secPrio(b) ? ' on' : ''}" onclick="secCyclePrio('${b.id}')">${secPrio(b) ? '⭑'.repeat(secPrio(b)) : '0'}</button></td>
                   <td>${secPassesThresholds(b) ? '<span class="sc-now">כן</span>' : '<span class="sc-never">לא</span>'}</td>
                   <td class="scn">${Number(b.clicks) || 0}</td>
-                  <td class="scn">${(b.likedBy || []).length}</td>
+                  <td class="scn">${bizLikeCount(b)}</td>
                   <td class="scn">${h.days}</td>
                   <td class="scn">${h.times}</td>
                   <td class="scn">${secLastLabel(b.id)}</td>
@@ -25832,7 +25843,7 @@ function sectionsReviewHtml() {
 
         <div class="sc-rv-head">
           <b>${esc(b.name) || '-'}</b>${b.status === 'pending' ? ' <span class="sc-never">ממתין לאישור</span>' : ''}
-          <span>${Number(b.clicks) || 0} כניסות · ${(b.likedBy || []).length} לבבות ·
+          <span>${Number(b.clicks) || 0} כניסות · ${bizLikeCount(b)} לבבות ·
             ${secHasDeal(b) ? 'יש הטבה' : 'אין הטבה'} ·
             ${b.coverPhoto || b.coverPhotoThumb ? 'יש תמונה' : 'אין תמונה'} ·
             ${b.logo || b.logoThumb ? 'יש לוגו' : 'אין לוגו'} ·
@@ -26884,6 +26895,38 @@ function maybeInitialRender() { if (_bizLoaded && _fanLoaded) renderAll(); }
 
 // §244 — נטען לפני/במקביל לעסקים. אם הוא מגיע אחרי, ה-map מעודכן והעסקים מוזרמים מחדש
 // דרך hydrateBiz, כדי שלינקים לדשבורד לא יישארו ריקים בטעינה הראשונה.
+// §854 — מתג הלבבות + המונים הציבוריים (ר' bizLikeCount ליד hydrateBiz)
+let _likeCountsLoading = false;
+function _rehydrateLikeCounts() {
+  if (!_bizLoaded) return;
+  MOCK_BUSINESSES = MOCK_BUSINESSES.map(b => ({ ...b, likes: bizLikeCount(b) }));
+  queueRenderAllPreserveScroll();
+}
+async function _loadLikeCounts() {
+  if (_likeCountsLoading || BIZ_LIKE_COUNTS) return;
+  _likeCountsLoading = true;
+  try {
+    const snap = await Promise.race([
+      getDocs(collection(db, 'bizPublic')),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('bizPublic_timeout')), 15000)),
+    ]);
+    const m = {};
+    snap.docs.forEach(d => { const n = d.data().likesCount; if (typeof n === 'number') m[d.id] = n; });
+    BIZ_LIKE_COUNTS = m;
+    _rehydrateLikeCounts();
+  } catch (e) {
+    console.warn('טעינת מוני הלבבות נכשלה:', e && (e.code || e.message));
+  } finally {
+    _likeCountsLoading = false;
+  }
+}
+onSnapshot(doc(db, 'settings', 'likesMode'), snap => {
+  const prev = LIKES_MODE;
+  LIKES_MODE = snap.exists() ? (snap.data().mode || 'missing') : 'missing';
+  if (LIKES_MODE !== 'legacy') _loadLikeCounts();
+  if (prev !== LIKES_MODE) _rehydrateLikeCounts();
+}, err => console.warn('טעינת מתג הלבבות נכשלה:', err && (err.code || err.message)));
+
 onSnapshot(collection(db, 'bizTokens'), snapshot => {
   BIZ_TOKENS = Object.fromEntries(snapshot.docs.map(d => [d.id, d.data().accessToken || '']));
   if (_bizLoaded) {

@@ -40,6 +40,19 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/members/$(request.auth.uid));
     }
 
+    // §854 — לבבות v2: מצב המעבר (settings/likesMode.mode = legacy | freeze | v2 | paused).
+    // מסמך חסר / קריאה שנכשלה = get זורק = הכלל נכשל = אין כתיבת לבבות (כשל בטוח). רק כתיבות לב
+    // קוראות אותו - clicks לא (כל פתיחת כרטיס).
+    function likesMode() {
+      return get(/databases/$(database)/documents/settings/likesMode).data.mode;
+    }
+    function bizLikePath(bizId, uid) {
+      return /databases/$(database)/documents/bizLikes/$(bizId)/likes/$(uid);
+    }
+    function bizPublicPath(bizId) {
+      return /databases/$(database)/documents/bizPublic/$(bizId);
+    }
+
     // "אני עסק מחובר (role: business_owner) שמקושר ל-memberId הזה?" —
     // מאפשר ל-profile.html?bizToken= לקרוא את המסמך של בעל העסק שלו בלבד.
     // §517 — **רק עסק מאושר.** עסק pending נוצר ע"י כל אחד, ו-ownerMemberId שלו נכתב בהרשמה בלי
@@ -405,8 +418,16 @@ service cloud.firestore {
         )
 
         // (ג) כל חבר מחובר — likedBy/clicks בלבד, על כל עסק (home.html).
+        // §854 — clicks לבד: תמיד (בלי לקרוא את המתג). likedBy: רק במצב legacy - מ-freeze הוא
+        // קפוא, כי הוא מקור ההשלמה של המעבר ל-bizLikes. כתיבה ישנה אחרי זה נדחית כולה.
         || (
           isSignedInMember() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']) &&
+          request.resource.data.clicks == resource.data.get('clicks', 0) + 1
+        )
+        || (
+          isSignedInMember() &&
+          likesMode() == 'legacy' &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['likedBy', 'clicks']) &&
           // §517 — חבר מוסיף/מסיר **רק את עצמו** (arrayUnion/arrayRemove ב-home.html), ולא משכתב
@@ -727,7 +748,8 @@ service cloud.firestore {
     // קורא את אותו מסמך עם ה-service-account שלו (עוקף את החוק הזה לגמרי,
     // ר' ההערה למעלה) כשהוא שולח את המיילים האוטומטיים בפועל.
     match /settings/{docId} {
-      allow read, write: if isAdmin();
+      // §854 — likesMode לא דרך הכלל הכללי: אחרת מנהל עוקף את שמירת המעברים שלמטה.
+      allow read, write: if isAdmin() && docId != 'likesMode';
 
       // יומן פעילות למסמכי settings (למשל landingContent — שלב 6) — אותו דפוס בדיוק כמו
       // members/{memberId}/activity ו-businesses/{bizId}/activity: נוסף בלבד, מנהל בלבד.
@@ -743,6 +765,31 @@ service cloud.firestore {
     match /settings/siteTexts {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // §854 — מתג המעבר של הלבבות. קריאה לכולם (הלקוח יודע לאיזה מודל לכתוב; ההכרעה בפועל היא
+    // של החוקים שלמעלה). כתיבה: מנהל, מתועד (by/at/reason), ואחרי נקודת האל-חזור אין חזרה ל-legacy.
+    // reachedV2 = "עברנו את נקודת האל-חזור": נדלק ב-v2, או כבר ב-freeze ממש לפני הסרת likedBy הציבורי
+    // (removePublicLikedBy מדליק אותו לפני שהוא מוחק), ולעולם לא כבה. ⚠️ הוורקר/סקריפטים עוקפים את
+    // החוקים - setLikesMode בוורקר אוכף את אותו כלל בעצמו.
+    match /settings/likesMode {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.data.keys().hasOnly(['mode', 'reachedV2', 'by', 'at', 'reason']) &&
+        request.resource.data.mode in ['legacy', 'freeze', 'v2', 'paused'] &&
+        request.resource.data.by == request.auth.uid &&
+        request.resource.data.at == request.time &&
+        request.resource.data.reason is string &&
+        request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 200 &&
+        request.resource.data.reachedV2 is bool &&
+        // v2, או שכבר עברנו - חייב להישאר דלוק
+        (!(request.resource.data.mode == 'v2' || (resource != null && resource.data.get('reachedV2', false) == true)) ||
+          request.resource.data.reachedV2 == true) &&
+        // הדלקה ראשונה מותרת רק ב-v2 או ב-freeze (לפני הסרת החשיפה)
+        (request.resource.data.reachedV2 == false || request.resource.data.mode in ['v2', 'freeze'] ||
+          (resource != null && resource.data.get('reachedV2', false) == true)) &&
+        !(request.resource.data.reachedV2 == true && request.resource.data.mode == 'legacy');
+      allow delete: if false;
     }
 
     // settings/sectionAnchors — עיגוני סלוטים ידניים לסקשנים/קטגוריות בעמוד הבית (home.html) —
@@ -1164,17 +1211,77 @@ service cloud.firestore {
     // **של עצמו בלבד** (אותו כלל כמו ב-businesses), באותו batch עם המסמך המלא – כך הלב מגיב מיד.
     match /bizPublic/{bizId} {
       allow get, list: if true;
-      allow update: if isSignedInMember() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'clicks']) &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['likedBy']) || (
-          request.resource.data.likedBy is list &&
-          request.resource.data.likedBy.toSet().difference(resource.data.get('likedBy', []).toSet())
-            .union(resource.data.get('likedBy', []).toSet().difference(request.resource.data.likedBy.toSet()))
-            .hasOnly([request.auth.uid])
-        )) &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['clicks']) ||
-          request.resource.data.clicks == resource.data.get('clicks', 0) + 1);
+      // §854 — שלושה ענפים, בסדר הזה (|| מקצר: פתיחת כרטיס לא קוראת את המתג):
+      //   (1) clicks לבד, +1 בדיוק.
+      //   (2) legacy: likedBy של עצמו בלבד (+clicks) - רק כשהמתג legacy.
+      //   (3) v2: likesCount ±1 בדיוק, ורק יחד עם יצירה/מחיקה של bizLikes/{bizId}/likes/{uid} שלו
+      //       באותו batch. בלי שדות אחרים. אורח (demo) לא.
+      allow update: if isSignedInMember() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']) &&
+          request.resource.data.clicks == resource.data.get('clicks', 0) + 1
+        ) || (
+          likesMode() == 'legacy' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'clicks']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['likedBy']) || (
+            request.resource.data.likedBy is list &&
+            request.resource.data.likedBy.toSet().difference(resource.data.get('likedBy', []).toSet())
+              .union(resource.data.get('likedBy', []).toSet().difference(request.resource.data.likedBy.toSet()))
+              .hasOnly([request.auth.uid])
+          )) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['clicks']) ||
+            request.resource.data.clicks == resource.data.get('clicks', 0) + 1)
+        ) || (
+          !isDemo() &&
+          likesMode() == 'v2' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']) &&
+          request.resource.data.likesCount is int && (
+            (request.resource.data.likesCount == resource.data.get('likesCount', 0) + 1 &&
+              !exists(bizLikePath(bizId, request.auth.uid)) &&
+              existsAfter(bizLikePath(bizId, request.auth.uid))) ||
+            (request.resource.data.likesCount == resource.data.get('likesCount', 0) - 1 &&
+              request.resource.data.likesCount >= 0 &&
+              exists(bizLikePath(bizId, request.auth.uid)) &&
+              !existsAfter(bizLikePath(bizId, request.auth.uid)))
+          )
+        )
+      );
       allow create, delete: if isAdmin();
+    }
+
+    // ── §854 — לבבות v2: מי סימן לב לאיזה עסק, פרטי ─────────────────────────────────────────
+    // bizLikes/{bizId}/likes/{uid} = {uid, at}. מקור האמת; bizPublic.likesCount הוא רק מונה שזז איתו.
+    // קריאה: כל אחד רק את הלבבות של עצמו (גם בשאילתת collectionGroup 'likes' - ר' למטה). מנהל הכול.
+    // בעל עסק / אנונימי / חבר אחר - לא רואים מי סימן.
+    match /bizLikes/{bizId} {
+      allow read, write: if false;
+
+      match /likes/{uid} {
+        allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+        // create: רק לעסק שיש לו העתק ציבורי (מאושר), והמונה שלו עולה בדיוק ב-1 באותו batch.
+        allow create: if isSignedInMember() && !isDemo() && request.auth.uid == uid &&
+          likesMode() == 'v2' &&
+          request.resource.data.keys().hasOnly(['uid', 'at']) &&
+          request.resource.data.uid == uid &&
+          request.resource.data.at == request.time &&
+          exists(bizPublicPath(bizId)) &&
+          getAfter(bizPublicPath(bizId)).data.get('likesCount', 0) ==
+            get(bizPublicPath(bizId)).data.get('likesCount', 0) + 1;
+        // delete: המונה יורד בדיוק ב-1. עסק שירד מאישור (אין העתק ציבורי) - מוחקים בלי מונה;
+        // הוורקר סופר מחדש כשהעסק חוזר.
+        allow delete: if request.auth != null && request.auth.uid == uid && !isDemo() &&
+          likesMode() == 'v2' && (
+            !exists(bizPublicPath(bizId)) ||
+            getAfter(bizPublicPath(bizId)).data.get('likesCount', 0) ==
+              get(bizPublicPath(bizId)).data.get('likesCount', 0) - 1
+          );
+        allow update: if false;
+      }
+    }
+    // שאילתת "מה אהבתי" (home.html): collectionGroup('likes') where uid == אני. ⚠️ השם 'likes' שמור
+    // לאוסף הזה בלבד - תת-אוסף אחר באותו שם יקבל את אותו כלל.
+    match /{path=**}/likes/{likeId} {
+      allow list: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
     }
     // bizCodes: קודי הקופון – רק חבר רשום (יש לו רשומת חבר; אורח בלינק תצוגה – אין) או מנהל.
     match /bizCodes/{bizId} {

@@ -1846,7 +1846,7 @@ window.openBizSheet = async function(id) {
       <div class="card-section-title"><span>📊 נתונים</span></div>
       <div class="sections-status-grid">
         <div class="sec-status-item"><div class="sec-status-label">👁 צפיות</div><span class="sec-badge-ro on">${b.clicks || 0}</span></div>
-        <div class="sec-status-item" title="מספר האוהדים שבאמת סימנו לב לעסק (לחיצות אמיתיות)"><div class="sec-status-label">💙 לב אמיתי</div><span class="sec-badge-ro on">${(b.likedBy || []).length}</span></div>
+        <div class="sec-status-item" title="מספר האוהדים שבאמת סימנו לב לעסק (לחיצות אמיתיות)"><div class="sec-status-label">💙 לב אמיתי</div><span class="sec-badge-ro on">${bizLikeCount(b)}</span></div>
         <div class="sec-status-item" title="המספר שמוצג בפועל באינדקס ולבעל העסק - ניתן לעריכה"><div class="sec-status-label">💙 לב מוצג</div>${likesOverrideCellHtml(b)}</div>
       </div>
     </div>`;
@@ -2502,7 +2502,7 @@ function renderStatsView() {
 
   const rows = shown.map(b => ({
     id: b.id, name: b.name || '-', cat: CAT_LABELS[mapCatKey(b.categoryPrimary || b.cat)] || b.categoryPrimary || '-',
-    clicks: b.clicks || 0, likes: (b.likedBy || []).length,
+    clicks: b.clicks || 0, likes: bizLikeCount(b),
   }));
   rows.sort((a, b) => (a[statsSort.key] - b[statsSort.key]) * (statsSort.dir === 'asc' ? 1 : -1));
 
@@ -3556,6 +3556,49 @@ function showBizLoadError(err) {
 // וממזגים חזרה ל-b.accessToken — כך כל מקום שכבר בנה לינק/הודעה מ-b.accessToken ממשיך לעבוד
 // בדיוק כמו קודם, בלי לפזר קריאה-לכל-עסק על פני עשרות מקומות רינדור.
 let BIZ_TOKENS = {};   // businessId → accessToken
+
+// ── §854 — מספר הלבבות האמיתי ─────────────────────────────────────────────────────────────────
+// legacy: likedBy של מסמך העסק (כמו עד היום). מחוץ ל-legacy likedBy כאן קפוא ואחר כך נמחק, והמספר הוא
+// bizPublic.likesCount - נטען פעם אחת (getDocs של bizPublic) כשהמתג settings/likesMode לא legacy.
+// likesOverride ("לב מוצג") לא משתנה.
+let LIKES_MODE = null;        // null = עוד לא נקרא
+let BIZ_LIKE_COUNTS = null;   // bizId → likesCount
+let _likeCountsLoading = false;
+function bizLikeCount(b) {
+  if (LIKES_MODE !== 'legacy' && BIZ_LIKE_COUNTS && b && typeof BIZ_LIKE_COUNTS[b.id] === 'number') return BIZ_LIKE_COUNTS[b.id];
+  return ((b && b.likedBy) || []).length;
+}
+function _rerenderLikeCounts() {
+  if (!businesses.length) return;
+  render();
+  if (activeTab === 'sections') renderSectionsView();
+  if (activeTab === 'stats') renderStatsView();
+}
+async function _loadLikeCounts() {
+  if (_likeCountsLoading || BIZ_LIKE_COUNTS) return;
+  _likeCountsLoading = true;
+  try {
+    const snap = await Promise.race([
+      getDocs(collection(db, 'bizPublic')),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('bizPublic_timeout')), 15000)),
+    ]);
+    const m = {};
+    snap.docs.forEach(d => { const n = d.data().likesCount; if (typeof n === 'number') m[d.id] = n; });
+    BIZ_LIKE_COUNTS = m;
+    _rerenderLikeCounts();
+  } catch (e) {
+    console.warn('טעינת מוני הלבבות נכשלה:', e && (e.code || e.message));
+  } finally {
+    _likeCountsLoading = false;
+  }
+}
+onSnapshot(doc(db, 'settings', 'likesMode'), snap => {
+  const prev = LIKES_MODE;
+  LIKES_MODE = snap.exists() ? (snap.data().mode || 'missing') : 'missing';
+  if (LIKES_MODE !== 'legacy') _loadLikeCounts();
+  if (prev !== LIKES_MODE) _rerenderLikeCounts();
+}, err => console.warn('טעינת מתג הלבבות נכשלה:', err && (err.code || err.message)));
+
 onSnapshot(collection(db, 'bizTokens'), snapshot => {
   BIZ_TOKENS = Object.fromEntries(snapshot.docs.map(d => [d.id, d.data().accessToken || '']));
   if (businesses.length) {

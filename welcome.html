@@ -2348,7 +2348,7 @@ html.yz-app .lm-reg-wrap { display: block; }
     <div class="preview-topnav-stripe-blue"></div>
     <div class="preview-body">
       <script src="categories.js?v=829b"></script>
-      <script src="sections-policy.js?v=829"></script>
+      <script src="sections-policy.js?v=854"></script>
       <div class="preview-cats">
         <div class="cat-item active">
           <div class="cat-circle" style="background:#ffffff;border:1px solid #E7E7E0"><img src="images/categories/zmark-full.png" alt=""></div>
@@ -3652,6 +3652,7 @@ await new Promise(resolve => {
     if (storedId && user && user.uid !== storedId) {
       // זהות אחרת נכנסה במכשיר הזה — הזיהוי הישן באמת כבר לא שייך לו. כאן המחיקה נכונה.
       ['hb_uid', 'hb_phone', 'hb_memberId'].forEach(k => localStorage.removeItem(k));
+      try { Object.keys(localStorage).forEach(k => { if (k.indexOf('hb_my_likes_') === 0) localStorage.removeItem(k); }); } catch (e) {}   // §854 - "מה אהבתי" השמור
       window.applyMemberUI(false, '');
     } else if (storedId && !user) {
       // שומרים את הזיהוי, מציגים טופס כניסה, וממלאים לו את הטלפון מראש — כך שנשאר לו להקיש
@@ -5257,7 +5258,7 @@ function previewCardHtml(biz) {
   const imgHtml = hasCover
     ? `${fillBg}<img ${yzImgAttrs(coverFull, coverThumb, coverPx, 'upgradeCardCover')} alt="${biz.name}" class="biz-card-cover-img${fitted ? ' fitted' : ''}"${coverStyle} loading="lazy" onerror="cardCoverFailed(this)"/>${hasLogo ? `<div class="biz-card-logo-badge${biz.logoFit === 'contain' ? ' fit' : ''}"><img ${yzImgAttrs(logo, logoThumb, 58 * dpr)} alt="" loading="lazy" onerror="if(!yzImgUseDirect(this))this.parentElement.remove()"/></div>` : ''}`
     : `<div class="biz-logo">${biz.name}</div>`;
-  const likeCount = (biz.likedBy || []).length;
+  const likeCount = biz.likeCount || 0;   // §854 - מחושב בטעינה (_lpLikeCount)
   return `
     <div class="biz-card" style="cursor:pointer" onclick="previewCardGateBlock('${biz.id}')">
       <div class="biz-card-img">
@@ -5303,7 +5304,22 @@ try {
 
 try {
   // §517ב — ההעתק הציבורי (bizPublic): בלי פרטי הבעלים ובלי קודים. ר' worker/src/bizpublic.js
-  const snap = await getDocs(query(collection(db, 'bizPublic'), where('status', '==', 'approved')));
+  // §854 - מתג הלבבות (ציבורי) במקביל, עם גבול-זמן: legacy - likedBy כמו עד היום; אחרת המונה likesCount
+  // כשהוא מספר. בלי מתג (כשל / חסר) - likedBy אם עוד קיים, אחרת המונה. הדף לא שומר likedBy בזיכרון.
+  const [snap, lmSnap] = await Promise.all([
+    getDocs(query(collection(db, 'bizPublic'), where('status', '==', 'approved'))),
+    Promise.race([
+      getDoc(doc(db, 'settings', 'likesMode')),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('likes_mode_timeout')), 4000)),
+    ]).catch(() => null),
+  ]);
+  const _lpLikesMode = lmSnap && lmSnap.exists() ? (lmSnap.data().mode || '') : '';
+  const _lpLikeCount = (b) => {
+    if (_lpLikesMode === 'legacy') return (b.likedBy || []).length;
+    if (_lpLikesMode && typeof b.likesCount === 'number') return b.likesCount;
+    if (Array.isArray(b.likedBy)) return b.likedBy.length;
+    return typeof b.likesCount === 'number' ? b.likesCount : 0;
+  };
   const data = snap.docs.map(d => {
     const b = d.data();
     return {
@@ -5325,7 +5341,7 @@ try {
       // "שווארמה שמש אירועים" (פגה 30.8, עדיין הוצג ב-3.9). שני מסכים ושתי הגדרות ל"נבחר"
       // זה מצב שנשבר שוב בכל פעם שמישהו מסתכל רק על אחד מהם. הנוסחה כאן זהה מילה-במילה לשם.
       isFeatured: !!(b.isFeatured && (!b.featuredUntil || new Date() < new Date(b.featuredUntil))),
-      likedBy: b.likedBy || [],
+      likeCount: _lpLikeCount(b),   // §854
     };
   });
   // §413 — **הסדר כאן היה הסדר ששאילתת Firestore החזירה במקרה.** getDocs בלי orderBy אינו

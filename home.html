@@ -1880,7 +1880,7 @@
 <script src="il-cities.js?v=829"></script>
 <script src="maps-config.js?v=829"></script><!-- §762 — מפתח Google Maps (מוגבל לדומיין) --><!-- §645 — ישובים לפי אזור (סינון "אזור או עיר") -->
 <script src="social-links.js"></script>
-<script src="sections-policy.js?v=829"></script>
+<script src="sections-policy.js?v=854"></script>
 <div class="cats-section">
   <div class="cats-scroll" id="catPills">
     <div class="cat-item active" onclick="filterCat('all',this)">
@@ -2171,14 +2171,15 @@ document.addEventListener('DOMContentLoaded', () => {
 // מכשיר פתוח ובנה מחדש את כל הסקשנים ואת הפיד הפתוח (שורות עם scroll-snap). מאז ההשקה זה כל כמה שניות.
 // עכשיו: snapshot שבו השתנו **רק המונים** (clicks/likedBy) מעדכן את הלבבות במקום, בלי לבנות מחדש.
 // הסדר ב"הכי פופולריים/אהובים" ממילא מוקפא לביקור (§585). שינוי אמיתי (עסק, הטבה, תמונה…) - רינדור מלא כרגיל.
-const _HB_COUNTER_FIELDS = ['clicks', 'likedBy'];
+// §854 - גם likesCount (המונה הציבורי החדש) ו-_lcBase (הבסיס המקומי שלו, ר' _applyLikeCounts) הם מונים.
+const _HB_COUNTER_FIELDS = ['clicks', 'likedBy', 'likesCount', '_lcBase'];
 let _hbStableSig = null;
 function _hbStableSignature(list) {
   return JSON.stringify(list.map(b => { const o = { ...b }; _HB_COUNTER_FIELDS.forEach(k => delete o[k]); return o; }));
 }
 function _hbMyLikedSig(list) {
   const myId = currentMemberId();
-  return myId ? list.filter(b => (b.likedBy || []).includes(myId)).map(b => b.id).join(',') : '';
+  return myId ? list.filter(b => isLikedByMe(b, myId)).map(b => b.id).join(',') : '';
 }
 let _hbMyLiked = null;
 // הקיצור רק אחרי רינדור חי מלא אחד: ה-snapshot החי הראשון (אחרי תצוגת ה-cache) חייב לעבור את כל
@@ -2579,13 +2580,76 @@ function bizLocationLine(biz) {
 function currentMemberId() { return window._auth?.currentUser?.uid || localStorage.getItem('hb_memberId') || ''; }
 
 const HEART_ICON_PATH = 'M12,21.35 L10.55,20.03 C5.4,15.36 2,12.27 2,8.5 C2,5.41 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.08 C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.41 22,8.5 C22,12.27 18.6,15.36 13.45,20.03 L12,21.35 Z';
-// מספר הלב המוצג בפועל — ברירת מחדל למספר האמיתי (likedBy.length), אלא אם למנהל מוגדר override פעיל
+// ══ §854 — לבבות v2: עזרים מרכזיים (likedBy הציבורי → bizLikes פרטי + bizPublic.likesCount) ══════════
+// §854-HELPERS-BEGIN (tests/likes854client.test.mjs מחלץ את הקטע הזה)
+// מצב המעבר מגיע מהמודול למטה (onSnapshot על settings/likesMode) אל window._hbLikesMode = {mode, reachedV2}.
+// mode: 'legacy' | 'freeze' | 'v2' | 'paused' | 'missing' (אין מסמך / לא קריא) | null (עוד לא ידוע).
+// כל קריאה של "כמה לבבות" / "אני סימנתי?" עוברת רק דרך likeCountOf / isLikedByMe - לא לקרוא likedBy ישירות.
+window._hbLikesMode = window._hbLikesMode || { mode: null, reachedV2: false };
+window._myLikes = window._myLikes || new Set();   // bizIds שאני סימנתי (v2) - מ-collectionGroup('likes')
+window._myLikesUid = window._myLikesUid || '';    // של מי הרשימה (מכשיר משותף - לא לערבב)
+window._myLikesReady = !!window._myLikesReady;    // נטענה מהשרת או מהמטמון המקומי
+const MY_LIKES_KEY = 'hb_my_likes_';
+function _likesMode() { return (window._hbLikesMode && window._hbLikesMode.mode) || null; }
+// מי מחזיק את האמת כרגע: 'legacy' (likedBy) / 'v2' (bizLikes + likesCount) / '' (לא ידוע).
+// freeze/paused - לפי reachedV2: לפני v2 ה-likedBy הוא האמת (המונה עוד לא הושלם), אחרי - המונה.
+function _likesTruth() {
+  const L = window._hbLikesMode || {};
+  if (L.mode === 'legacy') return 'legacy';
+  if (L.mode === 'v2') return 'v2';
+  if (L.mode === 'freeze' || L.mode === 'paused') return L.reachedV2 ? 'v2' : 'legacy';
+  return '';
+}
+// כמה לבבות יש לעסק (לפני likesOverride). legacy - בדיוק כמו עד היום.
+function likeCountOf(b) {
+  if (!b) return 0;
+  if (_likesMode() === 'legacy') return (b.likedBy || []).length;
+  const hasArr = Array.isArray(b.likedBy), hasNum = typeof b.likesCount === 'number';
+  if (_likesTruth() === 'v2' && hasNum) return b.likesCount;
+  if (hasArr) return b.likedBy.length;   // freeze לפני v2 / מצב לא ידוע - בלי הבהוב
+  return hasNum ? b.likesCount : 0;
+}
+// האם אני סימנתי לב לעסק הזה
+function isLikedByMe(b, myId) {
+  if (myId === undefined) myId = currentMemberId();
+  if (!b || !myId) return false;
+  if (_likesMode() === 'legacy') return (b.likedBy || []).includes(myId);
+  const mine = window._myLikesUid === myId;
+  if (_likesTruth() === 'v2' && window._myLikesReady && mine) return window._myLikes.has(b.id);
+  if (Array.isArray(b.likedBy)) return b.likedBy.includes(myId);   // עוד לא נטענה הרשימה שלי - בלי הבהוב
+  return mine && window._myLikes.has(b.id);
+}
+function _myLikesSave() {
+  if (!window._myLikesUid || !window._myLikesReady || _likesMode() === 'legacy') return;
+  try { localStorage.setItem(MY_LIKES_KEY + window._myLikesUid, JSON.stringify([...window._myLikes])); } catch (e) {}
+}
+// מחיקת "מה אהבתי" השמור של כל משתמש אחר (או של כולם - בהתנתקות, ר' profile.html)
+function _myLikesClearOthers(keepUid) {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (k.indexOf(MY_LIKES_KEY) === 0 && k !== MY_LIKES_KEY + (keepUid || '')) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+// ציור מיידי: הרשימה השמורה של המשתמש הנוכחי בלבד. משתמש אחר במכשיר - נמחקת.
+(function _myLikesFromCache() {
+  try {
+    const uid = localStorage.getItem('hb_memberId') || '';
+    _myLikesClearOthers(uid);
+    if (!uid) return;
+    const arr = JSON.parse(localStorage.getItem(MY_LIKES_KEY + uid) || 'null');
+    if (Array.isArray(arr)) { window._myLikes = new Set(arr); window._myLikesUid = uid; window._myLikesReady = true; }
+  } catch (e) {}
+})();
+// §854-HELPERS-END
+
+// מספר הלב המוצג בפועל — ברירת מחדל למספר האמיתי (likeCountOf), אלא אם למנהל מוגדר override פעיל
 // (likesOverride+likesOverrideUntil, נערך ב-admin-businesses.html)
 function hasActiveLikesOverride(biz) {
   return biz.likesOverride != null && (!biz.likesOverrideUntil || new Date() < new Date(biz.likesOverrideUntil));
 }
 function effectiveLikes(biz) {
-  return hasActiveLikesOverride(biz) ? biz.likesOverride : (biz.likedBy || []).length;
+  return hasActiveLikesOverride(biz) ? biz.likesOverride : likeCountOf(biz);
 }
 function heartIconSvg(size) {
   return `<svg class="like-heart" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_ICON_PATH}"/></svg>`;
@@ -2595,7 +2659,7 @@ function likeBadge(biz) {
   const myId   = currentMemberId();
   // הלב המלא/צהוב = "אני עשיתי לייק" — לא קשור ל-likesOverride, שהוא רק המספר המוצג (ר' effectiveLikes).
   // ערבוב בין השניים גרם לכל עסק עם override פעיל להיראות "מלוייק" לכל מבקר, גם מי שלא לחץ בכלל.
-  const liked  = !!(myId && (biz.likedBy || []).includes(myId));
+  const liked  = isLikedByMe(biz, myId);
   const count  = effectiveLikes(biz);
   return `<div class="biz-card-like ${liked ? 'liked' : ''}" onclick="event.stopPropagation();toggleLike('${biz.id}')">
     ${heartIconSvg(13)}${count > 0 ? `<span>${count}</span>` : ''}
@@ -2930,8 +2994,8 @@ function renderSections() {
   // "פופולריים"/"הכי אהובים" מדורגים לפי נתון אמיתי (קליקים/לייקים) — לא מסוחררים, כדי לא לפגוע
   // במשמעות הדירוג. מותר להם לזוז בעצמם כשהנתון האמיתי משתנה (זו הכוונה) — אבל הם לא נכנסים
   // ל-usedLeaders, כדי לא "לדחוף" את הסקשנים המסוחררים לזוז יחד איתם.
-  const loved = businesses.filter(b => (b.likedBy||[]).length > 0)
-                           .sort((a,b) => (b.likedBy||[]).length - (a.likedBy||[]).length)
+  const loved = businesses.filter(b => likeCountOf(b) > 0)
+                           .sort((a,b) => likeCountOf(b) - likeCountOf(a))
                            .slice(0,10);
   // §641ב — רמי: "צומפי במקום ראשון גם בהכי אהובים וגם בהכי פופולריים, ואלה הסקשנים האורגניים היחידים…
   // עסק לא יכול להיות במקביל במקום 1 או 2 בשניהם (כחוק, גם XRAY). עדיף להוציא מהפופולריים, כי בהכי
@@ -3029,7 +3093,7 @@ function syncLiveCardFields() {
     if (!biz) return;
     const likeEl = card.querySelector('.biz-card-like');
     if (!likeEl) return;
-    const liked = !!(myId && (biz.likedBy || []).includes(myId));
+    const liked = isLikedByMe(biz, myId);
     const count = effectiveLikes(biz);
     if (likeEl.classList.contains('liked') !== liked) likeEl.classList.toggle('liked', liked);
     let span = likeEl.querySelector('span');
@@ -3210,12 +3274,12 @@ function catFeedList(cat) {
   else if (cat === 'new')     { filtered = _dailySectionOrder.new || [];      title = 'חדש אצלנו'; }
   else if (cat === 'deals')   { filtered = _dailySectionOrder.deals || [];    title = 'הטבות שוות'; }
   else if (cat === 'popular') { filtered = [...businesses].sort((a,b)=>b.clicks-a.clicks); title = 'הכי פופולריים'; }
-  else if (cat === 'loved')   { filtered = businesses.filter(b => (b.likedBy||[]).length > 0).sort((a,b)=>(b.likedBy||[]).length-(a.likedBy||[]).length); title = 'הכי אהובים'; }
+  else if (cat === 'loved')   { filtered = businesses.filter(b => likeCountOf(b) > 0).sort((a,b)=>likeCountOf(b)-likeCountOf(a)); title = 'הכי אהובים'; }
   else if (cat === 'myLoved') {
     // §641ג — רמי: "בקטגוריה, כשאני מסיר לב זה זז". עסק שהלב הוסר ממנו נשאר במקומו (עם לב ריק) כל עוד
     // נמצאים במסך הזה - אחרת הוא נעלם בעדכון הבא וכל מה שמתחתיו קופץ. הרשימה מתעדכנת בכניסה הבאה.
     const myId = currentMemberId();
-    const liked = myId ? businesses.filter(b => (b.likedBy||[]).includes(myId)).map(b => b.id) : [];
+    const liked = myId ? businesses.filter(b => isLikedByMe(b, myId)).map(b => b.id) : [];
     if (!_myLovedKeep) _myLovedKeep = new Set(liked);
     liked.forEach(id => _myLovedKeep.add(id));
     filtered = businesses.filter(b => _myLovedKeep.has(b.id));
@@ -3758,7 +3822,7 @@ window._myBizShare = null;
 
 function sheetLikeHtml(b) {
   const myId  = currentMemberId();
-  const liked = !!(myId && (b.likedBy || []).includes(myId)); // ר' הערה זהה ב-likeBadge()
+  const liked = isLikedByMe(b, myId); // ר' הערה זהה ב-likeBadge()
   const count = effectiveLikes(b);
   return `<div class="sheet-hero-like ${liked ? 'liked' : ''}" onclick="event.stopPropagation();toggleLike('${b.id}')">${heartIconSvg(13)}${count > 0 ? `<span>${count}</span>` : ''}</div>`;
 }
@@ -3819,25 +3883,66 @@ function refreshSheetIfOpen() {
 // ⚠️ מצב-היעד נשמר ב-_likeWanted **בנפרד** מ-businesses, כי כל snapshot דורס את המערך כולו
 // (`businesses = data`). בלי זה הלב היה מתמלא בלחיצה וקופץ אחורה ב-snapshot הבא — כלומר
 // בדיוק ההתנהגות שהתיקון בא למנוע, רק מהירה יותר.
+// §854-TOGGLE-BEGIN (tests/likes854client.test.mjs מחלץ מכאן ועד toggleLike)
 const _likeWanted  = new Map();   // bizId → מצב-היעד (true = מסומן) עד שהשרת מאשר
 const _likeQueued  = new Map();   // bizId → מזהה-טיימר, ללחיצות שנעשו לפני שהמנוע נטען
 const _likeLastTap = new Map();   // bizId → חותמת-זמן הלחיצה האחרונה
 const LIKE_TAP_GUARD_MS = 600;    // לחיצה שנייה על אותו עסק בתוך הזמן הזה = מעידה, לא כוונה
 const LIKE_QUEUE_MAX_MS = 15000;  // המנוע לא נטען בזמן הזה → מחזירים את הלב ואומרים למה
+// §854 - המונה הציבורי (likesCount) מגיע מקריאה חד-פעמית של bizPublic (§649), וכל רינדור מחדש מאותה
+// קריאה מחזיר את המספר של לפני הלחיצה. לכל עסק שנלחץ בביקור הזה: orig = המצב שלי לפני הלחיצה הראשונה,
+// last = המצב האחרון שנשמר/הוחזר, at = מתי נשמר (Infinity = עוד ממתין), committedAt = שמירה אחרונה שהצליחה.
+// קריאה שיצאה אחרי at כבר כוללת את הלחיצה - והרשומה נמחקת (ר' _applyLikeCounts).
+const _likeTouched = new Map();
 
 // מחיל את מצבי-היעד שטרם אושרו על מערך businesses הנוכחי. נקרא גם אחרי כל snapshot.
 function _applyPendingLikes() {
-  if (!_likeWanted.size) return;
+  if (!_likeWanted.size && !_likeTouched.size) return;
   const myId = currentMemberId();
   if (!myId) return;
+  const legacy = _likesMode() === 'legacy';
+  if (!window._myLikesUid) window._myLikesUid = myId;
   _likeWanted.forEach((wanted, id) => {
+    // §854 - "מה אהבתי" (v2) לא נדרס ב-snapshot, אבל נטען מחדש מהשרת - ולכן מוחל גם עליו
+    if (window._myLikesUid === myId) { if (wanted) window._myLikes.add(id); else window._myLikes.delete(id); }
     const b = businesses.find(x => x.id === id);
     if (!b) return;
-    const arr = (b.likedBy || []).filter(x => x !== myId);
-    if (wanted) arr.push(myId);
-    b.likedBy = arr;
+    if (legacy || Array.isArray(b.likedBy)) {
+      const arr = (b.likedBy || []).filter(x => x !== myId);
+      if (wanted) arr.push(myId);
+      b.likedBy = arr;
+    }
+  });
+  _applyLikeCounts();
+}
+
+// §854 - likesCount = המספר מהקריאה (_lcBase) + מה שאני שיניתי מאז. legacy סופר מ-likedBy, ושם זה לא משנה דבר.
+function _applyLikeCounts() {
+  const snapAt = window._hbPubSnapAt || 0;   // מתי יצאה הקריאה של bizPublic שממנה נבנה המערך (המודול)
+  _likeTouched.forEach((t, id) => {
+    const fresh = t.at !== Infinity && snapAt > t.at;   // הקריאה כבר כוללת את מה שנשמר
+    const b = businesses.find(x => x.id === id);
+    if (b && typeof b.likesCount === 'number') {
+      if (b._lcBase === undefined) b._lcBase = b.likesCount;
+      const now = _likeWanted.has(id) ? _likeWanted.get(id) : t.last;
+      b.likesCount = fresh ? b._lcBase : Math.max(0, b._lcBase + (now ? 1 : 0) - (t.orig ? 1 : 0));
+    }
+    if (fresh) _likeTouched.delete(id);
   });
 }
+
+// §854 - "מה אהבתי" חזר מהשרת (המודול, collectionGroup). לחיצה שעוד ממתינה, או שנשמרה אחרי שהשאילתה
+// יצאה - המצב המקומי מנצח (השאילתה לא ראתה אותה).
+window._myLikesMerge = function(uid, serverIds, startedAt) {
+  const next = new Set(serverIds);
+  const prev = window._myLikesUid === uid ? window._myLikes : new Set();
+  _likeTouched.forEach((t, id) => {
+    if (t.at === Infinity || t.committedAt >= startedAt) { if (prev.has(id)) next.add(id); else next.delete(id); }
+  });
+  _likeWanted.forEach((w, id) => { if (w) next.add(id); else next.delete(id); });
+  window._myLikes = next; window._myLikesUid = uid; window._myLikesReady = true;
+  _myLikesSave();
+};
 
 function _paintLike() {
   syncLiveCardFields();
@@ -3853,11 +3958,11 @@ function syncWkLike() {
   const myId = currentMemberId();
   const id = WK.likeKey();
   const b = id && businesses.find(x => x.id === id);
-  if (b) WK.setLike(id, effectiveLikes(b), !!(myId && (b.likedBy || []).includes(myId)));
+  if (b) WK.setLike(id, effectiveLikes(b), isLikedByMe(b, myId));
   // §775 - הלב של העסק בגיליון ההטבה (Glory Street): אותו likedBy, מצב נפרד בקרוסלה
   const bid = WK.benLikeKey && WK.benLikeKey();
   const bb = bid && businesses.find(x => x.id === bid);
-  if (bb) WK.setBenLike(bid, effectiveLikes(bb), !!(myId && (bb.likedBy || []).includes(myId)));
+  if (bb) WK.setBenLike(bid, effectiveLikes(bb), isLikedByMe(bb, myId));
 }
 if (window.WK) WK.onLike(id => toggleLike(id));
 
@@ -3881,20 +3986,29 @@ function showLikeNote(text) {
 function _revertLike(id, myId, wanted) {
   _likeWanted.delete(id);
   const b = businesses.find(x => x.id === id);
-  if (b) {
+  if (b && (_likesMode() === 'legacy' || Array.isArray(b.likedBy))) {
     const arr = (b.likedBy || []).filter(x => x !== myId);
     if (!wanted) arr.push(myId);
     b.likedBy = arr;
   }
+  // §854 - גם "מה אהבתי" והמונה חוזרים (ר' _applyLikeCounts)
+  if (window._myLikesUid === myId) { if (!wanted) window._myLikes.add(id); else window._myLikes.delete(id); }
+  const t = _likeTouched.get(id);
+  if (t) { t.last = !wanted; t.at = t.committedAt; }
+  _applyLikeCounts();
   _paintLike();
 }
 
 async function _likeSend(id, myId, wanted) {
   try {
     // החתימה של _likeFirestoreToggle מקבלת את המצב **הנוכחי** ומחליטה union/remove לפיו.
+    // §854 - במצב freeze ההבטחה ממתינה (הלב נשאר כמו שהמשתמש סימן) עד שהמתג עובר ל-v2 / legacy.
     await window._likeFirestoreToggle(id, myId, !wanted);
     // לא מחזירים כלום ל-businesses: הערך האופטימי כבר שם, וה-snapshot הבא יביא את האמת.
     _likeWanted.delete(id);
+    const t = _likeTouched.get(id);
+    if (t) { t.last = wanted; t.at = t.committedAt = Date.now(); }
+    _myLikesSave();
   } catch (e) {
     console.error('like failed:', e);
     _revertLike(id, myId, wanted);
@@ -3915,7 +4029,7 @@ window._likeDrainQueue = function() {
     if (!myId) { _likeWanted.delete(id); return; }
     // האירוע לא נרשם בלחיצה עצמה — window.logEvent עדיין לא היה קיים באותו רגע. נרשם כאן,
     // ולכן לחיצות מחלון-הטעינה מפסיקות להיות בלתי-נראות גם במדידה, לא רק למשתמש.
-    if (wanted) window.logEvent && window.logEvent('heart', { bizId: id });
+    if (wanted) window.logEvent && window.logEvent('heart', { bizId: id, channel: 'v2c' });   // §854 - גרסת הלקוח
     _likeSend(id, myId, wanted);
   });
 };
@@ -3970,14 +4084,20 @@ function toggleLike(id) {
   _likeLastTap.set(id, now);
   _likeLockScroll(id);   // §641ה/ו
 
-  const wanted = !(b.likedBy || []).includes(myId);
+  const wanted = !isLikedByMe(b, myId);
+
+  // §854 - הבסיס של המונה (ר' _likeTouched): המצב שלפני הלחיצה הראשונה; מעכשיו ממתין
+  const t = _likeTouched.get(id);
+  if (t) t.at = Infinity;
+  else _likeTouched.set(id, { orig: !wanted, last: !wanted, at: Infinity, committedAt: -1 });
 
   // (1) המסך מגיב מיד — לפני כל פנייה לרשת.
   _likeWanted.set(id, wanted);
   _applyPendingLikes();
   _paintLike();
 
-  if (wanted) window.logEvent && window.logEvent('heart', { bizId: id }); // רק על הוספת-לב, לא על הסרה
+  // רק על הוספת-לב, לא על הסרה. §854 - channel 'v2c' = נלחץ בלקוח החדש (מדידת אימוץ)
+  if (wanted) window.logEvent && window.logEvent('heart', { bizId: id, channel: 'v2c' });
 
   // (2) המנוע עדיין לא נטען — שומרים את הלחיצה במקום לזרוק אותה.
   if (typeof window._likeFirestoreToggle !== 'function') {
@@ -3991,6 +4111,7 @@ function toggleLike(id) {
   }
   _likeSend(id, myId, wanted);
 }
+// §854-TOGGLE-END
 
 // ── קישור WhatsApp לעסק ─────────────────────────────────────────────────────────────
 // מחזיר URL מלא, או null אם המספר לא תקין — ואז חובה להסתיר את השורה/הכפתור לגמרי.
@@ -6067,7 +6188,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script type="module">
 import { db, auth } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
-import { collection, query, where, onSnapshot, getDocs, doc, getDoc, getDocFromServer, updateDoc, arrayUnion, arrayRemove, increment, addDoc, serverTimestamp, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+import { collection, collectionGroup, query, where, onSnapshot, getDocs, doc, getDoc, getDocFromServer, updateDoc, arrayUnion, arrayRemove, increment, addDoc, serverTimestamp, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
 // חושף את auth ל-<script> הרגיל (לא module) שמעליו — currentMemberId() שם צריך auth.currentUser, אך import הוא scoped ל-module הזה בלבד
 window._auth = auth;
@@ -6139,7 +6260,10 @@ function _hbRenderBusinesses() {
       sectionDeals: b.sectionDeals,
       popular:      false,
       clicks:       b.clicks || 0,
-      likedBy:      b.likedBy || [],
+      // §854 - likedBy רק כשהוא עוד קיים בהעתק הציבורי (נמחק בסוף המעבר); likesCount - המונה החדש.
+      // אף קריאה לא ניגשת אליהם ישירות - רק likeCountOf / isLikedByMe.
+      likedBy:      Array.isArray(b.likedBy) ? b.likedBy : undefined,
+      likesCount:   typeof b.likesCount === 'number' ? b.likesCount : undefined,
       likesOverride:      b.likesOverride ?? null,
       likesOverrideUntil: b.likesOverrideUntil || null,
       online:       bizTypes.includes('online'),
@@ -6183,7 +6307,13 @@ function _hbRenderBusinesses() {
   window.loadFirebaseData(data);
   // רק רשימה לא-ריקה נשמרת — ר’ ההסבר למעלה: [] שנדרס על מטמון תקין השאיר את האפליקציה
   // ריקה גם בפתיחה הבאה. אין מצב שבו כדאי לשמור "אין עסקים" כתמונת-פתיחה למחר.
-  if (data.length) { try { localStorage.setItem('hb_businesses_cache', JSON.stringify(data)); } catch (e) {} }
+  // §854 - מחוץ ל-legacy בלי likedBy (רשימת מזהי אוהדים) במטמון המקומי; _lcBase - פנימי (_applyLikeCounts).
+  if (data.length) { try { localStorage.setItem('hb_businesses_cache', JSON.stringify(data, _hbCacheReplacer)); } catch (e) {} }
+}
+function _hbCacheReplacer(k, v) {
+  if (k === '_lcBase') return undefined;
+  if (k === 'likedBy' && (window._hbLikesMode || {}).mode !== 'legacy') return undefined;
+  return v;
 }
 // §649 — 💸 טעינה חד-פעמית, לא onSnapshot. כל פתיחת כרטיס (clicks+1) וכל לב (likedBy) של **כל** משתמש
 // כותבים ל-bizPublic, ומאזין חי שלח כל כתיבה כזו לכל מכשיר פתוח = קריאה לכל לחיצה × כל מי שפתוח.
@@ -6195,11 +6325,13 @@ let _hbPubLoading = false, _hbPubLoadedAt = 0, _hbPubRetry = 0, _hbHiddenAt = 0;
 function _hbLoadPub() {
   if (_hbPubLoading) return;
   _hbPubLoading = true;
+  const startedAt = Date.now();   // §854 - לב שנשמר לפני הרגע הזה כבר כלול בתשובה (ר' _applyLikeCounts)
   getDocs(_hbPubQuery).then(snap => {
     // בלי רשת getDocs עלול לחזור מהמטמון (גם ריק) - מציירים מה שיש, אבל זה לא נחשב טעינה
     if (snap.metadata.fromCache) throw Object.assign(new Error('bizPublic from cache'), { snap });
     _hbPubLoading = false; _hbPubRetry = 0; _hbPubLoadedAt = Date.now();
     _hbPubSnap = snap;
+    window._hbPubSnapAt = startedAt;
     _hbRenderBusinesses();
   }).catch(err => {
     _hbPubLoading = false;
@@ -6209,6 +6341,125 @@ function _hbLoadPub() {
   });
 }
 _hbLoadPub();
+
+// ══ §854 — מתג הלבבות: settings/likesMode ═══════════════════════════════════════════════════════
+// מסמך ציבורי אחד, מאזין חי (זול): המעבר legacy → freeze → v2 קורה בזמן שהדף פתוח, והלקוח חייב להגיב מיד.
+// ⚠️ כאן, לפני שער ה-auth (ה-await הראשון): הקריאה ציבורית, והמצב נדרש כבר לרינדור הראשון.
+// מסמך חסר / לא קריא = 'missing': קוראים כרגיל (likedBy אם יש, אחרת המונה), אבל לא כותבים לב (כשל בטוח -
+// וגם החוקים דוחים). ההכרעה בפועל היא תמיד של firestore.rules.
+// §854-MODULE-BEGIN (tests/likes854client.test.mjs מחלץ מכאן ועד _likeFlushParked)
+let _hbGateOpenResolve = null;
+const _hbGateOpen = new Promise(r => { _hbGateOpenResolve = r; });   // נפתח מיד אחרי שער ה-auth
+let _likesModeKnownResolve = null;
+const _likesModeKnown = new Promise(r => { _likesModeKnownResolve = r; });
+function _setLikesMode(mode, reachedV2) {
+  const prev = window._hbLikesMode || {};
+  window._hbLikesMode = { mode, reachedV2: !!reachedV2 };
+  _likesModeKnownResolve();
+  if (prev.mode === mode && !!prev.reachedV2 === !!reachedV2) return;
+  // מחוץ ל-legacy: ניקוי מפורש של likedBy שנשמר במטמון המקומי בגרסאות קודמות
+  if (mode !== 'legacy') {
+    try {
+      const c = JSON.parse(localStorage.getItem('hb_businesses_cache') || 'null');
+      if (Array.isArray(c) && c.some(x => x && 'likedBy' in x)) localStorage.setItem('hb_businesses_cache', JSON.stringify(c, _hbCacheReplacer));
+    } catch (e) {}
+  }
+  // "מה אהבתי" - כשהאמת עוברת למסמכי הלב. כניסה ל-v2 = טעינה מחדש (ב-freeze ההשלמה עוד לא רצה)
+  if (mode === 'v2' || ((mode === 'freeze' || mode === 'paused') && reachedV2)) _loadMyLikes(mode === 'v2' && prev.mode !== 'v2');
+  _likeFlushParked();
+  // ציור מחדש: המספר והלב נקבעים לפי המצב (likeCountOf / isLikedByMe)
+  if (_hbPubSnap) _hbRenderBusinesses();
+  else if (typeof _paintLike === 'function') _paintLike();
+}
+let _likesModeTries = 0;
+function _watchLikesMode() {
+  onSnapshot(doc(db, 'settings', 'likesMode'), snap => {
+    _likesModeTries = 0;
+    const d = snap.exists() ? snap.data() : null;
+    const m = d && ['legacy', 'freeze', 'v2', 'paused'].includes(d.mode) ? d.mode : 'missing';
+    _setLikesMode(m, !!(d && d.reachedV2 === true));
+  }, err => {
+    // שגיאה מסיימת את המאזין. עד שיחזור - בלי כתיבת לבבות (reachedV2 נשמר: הוא לא כבה לעולם)
+    console.warn('likesMode load failed:', err && (err.code || err.message));
+    _setLikesMode('missing', (window._hbLikesMode || {}).reachedV2);
+    if (_likesModeTries < 4) setTimeout(_watchLikesMode, 3000 * Math.pow(2, _likesModeTries++));
+  });
+}
+_watchLikesMode();
+
+// "מה אהבתי" (v2): שאילתת collectionGroup('likes') where uid == אני - החוקים מתירים רק את הסינון הזה.
+// פעם אחת לכל משתמש בטעינה (force - בכניסה ל-v2). נשמר מקומית לציור מיידי (hb_my_likes_<uid>).
+let _myLikesLoadedFor = '', _myLikesLoading = false;
+async function _loadMyLikes(force) {
+  await _hbGateOpen;
+  const uid = auth.currentUser?.uid;
+  if (!uid || /^demo_/.test(localStorage.getItem('hb_memberId') || '')) return;
+  if (_myLikesLoading || (!force && _myLikesLoadedFor === uid)) return;
+  _myLikesLoading = true;
+  const startedAt = Date.now();
+  try {
+    const snap = await Promise.race([
+      getDocs(query(collectionGroup(db, 'likes'), where('uid', '==', uid))),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('my_likes_timeout')), 10000)),
+    ]);
+    const ids = snap.docs.map(d => d.ref.parent.parent && d.ref.parent.parent.id).filter(Boolean);
+    if (auth.currentUser?.uid !== uid) return;   // החשבון התחלף בינתיים
+    window._myLikesMerge(uid, ids, startedAt);
+    _myLikesLoadedFor = uid;
+    if (_hbPubSnap) _hbRenderBusinesses(); else if (typeof _paintLike === 'function') _paintLike();
+  } catch (e) {
+    // כשל = נשארים עם מה שיש (מטמון מקומי / likedBy); ניסיון נוסף בכניסה הבאה למצב או בטעינה הבאה
+    console.warn('my likes load failed:', e && (e.code || e.message));
+  } finally {
+    _myLikesLoading = false;
+  }
+}
+
+// כתיבת הלב לפי המצב. legacy - בדיוק ה-batch של עד היום (likedBy בשני המסמכים).
+function _likeWriteLegacy(id, memberId, liked) {
+  // §517ב — גם להעתק הציבורי, באותו batch: הדף קורא ממנו, והלב חייב להופיע בו מיד ולא אחרי הסנכרון.
+  const change = { likedBy: liked ? arrayRemove(memberId) : arrayUnion(memberId) };
+  const b = writeBatch(db);
+  b.update(doc(db, 'businesses', id), change);
+  b.update(doc(db, 'bizPublic', id), change);
+  return b.commit();
+}
+// v2 - מסמך הלב הפרטי + המונה הציבורי ±1, באותו batch ובלי שום דבר אחר (firestore.rules בודקות את הזוג).
+// אין מונה ב-businesses יותר.
+function _likeWriteV2(id, memberId, liked) {
+  const b = writeBatch(db);
+  const likeRef = doc(db, 'bizLikes', id, 'likes', memberId);
+  if (liked) {
+    b.delete(likeRef);
+    b.update(doc(db, 'bizPublic', id), { likesCount: increment(-1) });
+  } else {
+    b.set(likeRef, { uid: memberId, at: serverTimestamp() });
+    b.update(doc(db, 'bizPublic', id), { likesCount: increment(1) });
+  }
+  return b.commit();
+}
+// freeze: לא כותבים. הלחיצה ממתינה (הלב נשאר כמו שסומן) ונשלחת לבד כשהמתג עובר ל-v2 (או חוזר ל-legacy).
+// כמה לחיצות על אותו עסק = רשומה אחת: orig = המצב בשרת, wanted = האחרון שנבחר. לחיצה ולחיצה חוזרת = אין מה לכתוב.
+const _likeParked = new Map();   // bizId → { memberId, orig, wanted, waiters: [{resolve, reject}] }
+function _likeErr(mode) { return Object.assign(new Error('likes-' + (mode || 'unknown')), { code: 'likes-' + (mode || 'unknown') }); }
+function _likeFlushParked() {
+  const mode = (window._hbLikesMode || {}).mode;
+  if (!_likeParked.size || mode === 'freeze') return;
+  const items = [..._likeParked];
+  _likeParked.clear();
+  items.forEach(([id, p]) => {
+    const last = p.waiters[p.waiters.length - 1], older = p.waiters.slice(0, -1);
+    const done = () => p.waiters.forEach(w => w.resolve());
+    // כשל: רק הלחיצה האחרונה "נכשלת" - היא שמחזירה את הלב למצב שבשרת (orig) ומציגה את ההודעה
+    const fail = (e) => { older.forEach(w => w.resolve()); last.reject(e); };
+    if (p.wanted === p.orig) { done(); return; }
+    const write = mode === 'legacy' ? _likeWriteLegacy : mode === 'v2' ? _likeWriteV2 : null;
+    if (!write) { fail(_likeErr(mode)); return; }   // paused / missing - כשל כן
+    write(id, p.memberId, p.orig).then(done, fail);
+  });
+}
+// §854-MODULE-END
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { _hbHiddenAt = Date.now(); return; }
   if (_hbHiddenAt && Date.now() - _hbHiddenAt > 10 * 60 * 1000 && Date.now() - _hbPubLoadedAt > 10 * 60 * 1000) { _hbPubRetry = 0; _hbLoadPub(); }
@@ -6309,6 +6560,7 @@ await new Promise(resolve => {
     // ממילא. ההבדל הוא שעכשיו הטלפון שלו מחכה לו מלא בטופס בצד השני, ולא מסך ריק.
     if (storedId && user && user.uid !== storedId) {
       ['hb_uid', 'hb_phone', 'hb_memberId'].forEach(k => localStorage.removeItem(k));
+      try { Object.keys(localStorage).forEach(k => { if (k.indexOf('hb_my_likes_') === 0) localStorage.removeItem(k); }); } catch (e) {}   // §854 - "מה אהבתי" השמור
       location.href = 'welcome.html';
       return;
     }
@@ -6329,6 +6581,7 @@ await new Promise(resolve => {
     openGate();
   });
 });
+_hbGateOpenResolve();   // §854 - "מה אהבתי" ממתין לכאן (צריך auth)
 
 // §517ב — קודי הקופון. firestore.rules פותחות את bizCodes רק לחבר רשום; לאורח (demo_) לא מאזינים
 // בכלל (היה נדחה). כשל = אין קודים בכרטיס, שאר הדף עובד.
@@ -6528,14 +6781,28 @@ function hbMarkSeen(data) {
   });
 }
 
+// §854 — לפי מתג הלבבות: legacy - likedBy כמו עד היום; v2 - bizLikes + likesCount; freeze - ממתין (ר' _likeParked);
+// paused / מסמך חסר - נדחה, ו-_likeSend מחזיר את הלב ומציג "לא הצלחנו לשמור" (כשל כן, לא שקט).
+// ⚠️ בלי גבול-זמן על ה-commit - כמו עד היום: פסק-זמן לא מבטל כתיבה, ו"נכשל" על כתיבה שעוד תגיע היה מחזיר לב נכון.
+// §854-TOGGLEFS-BEGIN
 window._likeFirestoreToggle = async function(id, memberId, liked) {
-  // §517ב — גם להעתק הציבורי, באותו batch: הדף קורא ממנו, והלב חייב להופיע בו מיד ולא אחרי הסנכרון.
-  const change = { likedBy: liked ? arrayRemove(memberId) : arrayUnion(memberId) };
-  const b = writeBatch(db);
-  b.update(doc(db, 'businesses', id), change);
-  b.update(doc(db, 'bizPublic', id), change);
-  await b.commit();
+  let mode = (window._hbLikesMode || {}).mode;
+  if (!mode) {   // המתג עוד לא נקרא - ממתינים לו (חסום בזמן), ואם לא הגיע - כשל בטוח
+    await Promise.race([_likesModeKnown, new Promise(r => setTimeout(r, 6000))]);
+    mode = (window._hbLikesMode || {}).mode;
+  }
+  if (mode === 'legacy') return _likeWriteLegacy(id, memberId, liked);
+  if (mode === 'v2') return _likeWriteV2(id, memberId, liked);
+  if (mode === 'freeze') {
+    return new Promise((resolve, reject) => {
+      const p = _likeParked.get(id);
+      if (p) { p.wanted = !liked; p.waiters.push({ resolve, reject }); }
+      else _likeParked.set(id, { memberId, orig: liked, wanted: !liked, waiters: [{ resolve, reject }] });
+    });
+  }
+  throw _likeErr(mode);
 };
+// §854-TOGGLEFS-END
 // §431 — מרגע זה יש מנוע-כתיבה. כל לב שנלחץ קודם (בין ציור-הכרטיסים מהמטמון לבין סיום
 // המודול) ממתין בתור ונשלח עכשיו. ⚠️ חייב לשבת **מיד** אחרי ההגדרה ולא בסוף הקובץ: כל שורה
 // שביניהן יכולה לזרוק ולהשאיר את התור תקוע — וזו בדיוק תקלה שאינה משאירה שום עקבה.
