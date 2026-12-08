@@ -3003,7 +3003,7 @@ async function mountDashArea() {
   try {
     // §523 — "הודעות" אחת: תיבת הבעלים + השיחות שלו, עם תוויות וסינון (כמו בפרופיל)
     const p = new URLSearchParams(location.search);
-    const { mountMessages } = await import('./my-messages.js');
+    const { mountMessages } = await import('./my-messages.js?v=855');
     mountMessages({
       db: bizDb, memberId: biz.ownerMemberId, root: document.getElementById('dashConvRoot'),
       isOwner: true, bizName: biz.name || '', ownerBizId: biz.id,

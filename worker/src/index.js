@@ -2029,12 +2029,40 @@ const TPL_PUSH_OK = { login: true, resend: false, biz: true, combined: true };
 export function tplExtras(templates, id) {
   const a = templates[id + 'App'], p = templates[id + 'Push'];
   const A = TPL_APP_OK[id] && a && a.on === true && String(a.title || '').trim() && String(a.text || '').trim()
-    ? { title: String(a.title).trim().slice(0, 80), text: String(a.text).trim().slice(0, 1500), link: pushLinkPath(a.link).path || '' } : null;
+    ? { title: String(a.title).trim().slice(0, 80), text: String(a.text).trim().slice(0, TPL_APP_MAX), link: pushLinkPath(a.link).path || '' } : null;
   const P = A && TPL_PUSH_OK[id] && p && p.on === true && String(p.title || '').trim() && String(p.body || '').trim()
     ? { title: String(p.title).trim().slice(0, 60), body: String(p.body).trim().slice(0, 160) } : null;
   return { A, P };
 }
-const tplFill = (str, v) => String(str || '').replace(/\{(name|business)\}/g, (m, k) => v[k] || '');
+// §855 - ההודעה הקבועה לבעל עסק חדש ארוכה (דגשים, מימוש, חשיפה מיוחדת) - 1500 קטע אותה באמצע.
+const TPL_APP_MAX = 4000;
+// §855 - {redeem} ו-{special}: חלקים שנבנים לפי העסק עצמו (רמי: "דרך מימוש לפי כל אחד",
+// "במידה ולא בחר תזמין אותם"). אותו חישוב ברירת מחדל כמו computeDiscountTypesLive ב-home.html.
+const weeklyOn = (v) => typeof v === 'string' ? ['כן', 'yes', 'true'].includes(v.trim().toLowerCase()) : v === true;
+export function tplBizVars(bf) {
+  if (!bf) return { redeem: '', special: '' };
+  const rm = Array.isArray(bf.discountRedeemMode) ? bf.discountRedeemMode : (bf.discountRedeemMode ? [bf.discountRedeemMode] : []);
+  const code = String(bf.discountCode || '').trim();
+  const types = rm.length ? rm : (code ? ['online'] : [(Array.isArray(bf.bizTypes) && bf.bizTypes.includes('physical')) ? 'physical' : 'sale']);
+  const R = {
+    physical: 'בחנות: האוהד מציג בקופה את תעודת החבר מתוך כרטיס העסק שלכם באפליקציה, במסך חי ולא בצילום מסך. בודקים את שם העסק שלכם בפס הכחול, את השעון שרץ ואת שם האוהד ומספר החבר.',
+    sale: 'במעמד המכירה או השירות: בפגישה האוהד מציג את המסך עצמו. בטלפון או בוואטסאפ מבקשים ממנו צילום מסך של התעודה.',
+    online: 'באתר: האוהד מעתיק מכרטיס העסק את קוד הקופון שלכם' + (code ? ' (' + code + ')' : '') + ' ומזין אותו בהזמנה. ודאו שהקוד פעיל באתר.',
+  };
+  const redeem = bf.hasDiscount === false
+    ? 'עוד לא הגדרתם הטבה. עסק עם הטבה מקבל הרבה יותר כניסות. מוסיפים ב"העסק שלי" ← "ההטבות".'
+    : types.filter((t) => R[t]).map((t) => R[t]).join('\n');
+  const wow = weeklyOn(bf.wantsBusinessOfWeek), wob = weeklyOn(bf.wantsBenefitOfWeek);
+  const lines = [
+    'האוהד שמאחורי העסק: פעמיים בחודש אנחנו בוחרים עסק אחד ל-15 יום. מראיינים אתכם, והסיפור עולה בראש דף הבית עם פוסט ופוש לכל האוהדים.',
+    'הטבה בלעדית: פעמיים בחודש הטבה אחת, חד-פעמית וגדולה משמעותית מההטבה הקבועה, מוצגת 15 יום בראש דף הבית.',
+  ];
+  if (wow && wob) lines.push('סימנתם שאתם רוצים את שתיהן - אתם ברשימה, וניצור איתכם קשר.');
+  else if (wow || wob) lines.push('סימנתם שאתם רוצים את ' + (wow ? '"האוהד שמאחורי העסק"' : 'ההטבה הבלעדית') + ' - אתם ברשימה וניצור איתכם קשר. רוצים גם את ' + (wow ? 'ההטבה הבלעדית' : '"האוהד שמאחורי העסק"') + '? מסמנים ב"העסק שלי" ← "ההטבות" ← "רוצים חשיפה מיוחדת?".');
+  else lines.push('רוצים? מסמנים ב"העסק שלי" ← "ההטבות" ← "רוצים חשיפה מיוחדת?". אין מה למלא או להתחייב - ניצור איתכם קשר.');
+  return { redeem, special: lines.join('\n') };
+}
+const tplFill = (str, v) => String(str || '').replace(/\{(name|business|redeem|special)\}/g, (m, k) => v[k] || '');
 export async function tplDeliver(env, accessToken, templates, { id, rowId, t, member, biz, email, name, mail, mailId = null, mailError = null }) {
   const msgId = 'tpl_' + id;
   const row = {
@@ -2047,7 +2075,7 @@ export async function tplDeliver(env, accessToken, templates, { id, rowId, t, me
     const { A, P } = mail === 'sent' ? tplExtras(templates, id) : { A: null, P: null };
     const mf = (member && member.fields) || {};
     // §757 - {name}/{business} מוחלפים גם בפוש (עד כאן רק בפריט באפליקציה - פוש עם {name} היה יוצא כמו שהוא)
-    const v = { name: mf.firstName || '', business: biz ? (biz.fields.name || '') : '' };
+    const v = { name: mf.firstName || '', business: biz ? (biz.fields.name || '') : '', ...tplBizVars(biz && biz.fields) };
     if (A) {
       row.app = 'none';
       // רק לרשומת חבר מאושרת (ובעסק - גם העסק מאושר), כמו handleSendMessage
@@ -2055,7 +2083,7 @@ export async function tplDeliver(env, accessToken, templates, { id, rowId, t, me
         try {
           await firestorePatch(env, accessToken, `members/${member.id}/inbox/${msgId}`, {
             kind: 'update', block: biz ? 'myBiz' : 'personal',
-            title: tplFill(A.title, v).slice(0, 80), text: tplFill(A.text, v).slice(0, 1500), link: A.link,
+            title: tplFill(A.title, v).slice(0, 80), text: tplFill(A.text, v).slice(0, TPL_APP_MAX), link: A.link,
             bizId: biz ? biz.id : null, bizName: biz ? String(biz.fields.name || '') : null,
             pushed: !!P, sentAt: new Date(), readAt: null, clickedAt: null, pushOpenedAt: null, tpl: id,
           });

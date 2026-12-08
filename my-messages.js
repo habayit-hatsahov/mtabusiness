@@ -15,6 +15,9 @@ import {
 import { mountConversations, isUnread as convUnread } from './conversations.js?v=829';   // §615 — readOnly · §623 — refTitle
 
 const TS_ESTIMATE = { serverTimestamps: 'estimate' };   // ר' conversations.js
+// §855 - קישור בתוך טקסט ההודעה (קבוצת הוואטסאפ, אינסטגרם) לחיץ כשההודעה פתוחה. בתוך <button> אסור <a>,
+// ולכן span עם data-url, וקליק פותח <a target=_blank> זמני - כמו כל קישור חיצוני באפליקציה.
+const linkify = (escaped, open) => open ? escaped.replace(/https:\/\/[^\s<]+/g, (u) => `<span class="mm-url" data-url="${u}">${u}</span>`) : escaped;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (t) => (t && typeof t.toMillis === 'function') ? t.toMillis() : (t instanceof Date ? t.getTime() : (t ? new Date(t).getTime() : Date.now()));
 function ago(t) {
@@ -57,6 +60,7 @@ function injectStyle() {
   .mm-tt{font-size:15px;font-weight:800;line-height:1.4;word-break:break-word}
   .mm-it:not(.unread) .mm-tt{font-weight:600}
   .mm-tx{font-size:13.5px;color:var(--text-sm);line-height:1.55;margin-top:3px;white-space:pre-line;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mm-url{color:#0A2A66;font-weight:700;text-decoration:underline;word-break:break-all}
   .mm-it.open .mm-tx{-webkit-line-clamp:unset;display:block}
   .mm-go{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;border:1px solid var(--border-md);border-radius:10px;padding:6px 10px;background:#fff;color:var(--text)}
   .mm-st{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:900;border-radius:20px;padding:2px 9px;background:var(--card-bg2);color:var(--text-sm)}
@@ -132,7 +136,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     const open = !!state.expanded[r.id];
     return `<button type="button" class="mm-it ${r.side}${r.unread ? ' unread' : ''}${open ? ' open' : ''}" data-in="${esc(r.id)}">
       <div class="mm-top">${r.unread ? '<span class="mm-new">חדש</span>' : ''}${label(r)}<span class="mm-time">${ago(r.at)}</span></div>
-      <div class="mm-tt">${esc(r.title)}</div>${r.text ? `<div class="mm-tx">${esc(r.text)}</div>` : ''}
+      <div class="mm-tt">${esc(r.title)}</div>${r.text ? `<div class="mm-tx">${linkify(esc(r.text), open)}</div>` : ''}
       ${r.link && open ? `<span class="mm-go" data-go="${esc(r.link)}">לפרטים ›</span>` : ''}${canAsk(r) ? `<span class="mm-ask" data-ask="${esc(r.id)}">✉️ כתבו לנו</span>` : ''}</button>`;
   }
   // §623 — "כתבו לנו" מתחת להודעה לעסק: אין "השב" על הודעה - פותחים שיחה חדשה, והנושא שלה אומר
@@ -227,6 +231,12 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
   }
 
   root.addEventListener('click', (e) => {
+    const u = e.target.closest('[data-url]');   // §855
+    if (u && root.contains(u)) {
+      e.stopPropagation();
+      const a = document.createElement('a'); a.href = u.dataset.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
     const t = e.target.closest('[data-go],[data-ask],[data-pushask],[data-in],[data-mmcv],[data-f],[data-write],[data-readall],[data-about]');
     // ⚠️ data-mmcv ולא data-cv: conversations.js (בתוך אותו root) משתמש ב-data-cv לכפתורים שלו -
     // שם משותף גרם ל"חזרה"/"שליחה" שלו להיתפס כאן כ"פתיחת שיחה" (נתפס בהרנס).
