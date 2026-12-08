@@ -3778,6 +3778,9 @@ function copyContactEmail(event) {
 }
 
 function showHome() {
+  // רמי: "שלוחצים על המפה ואז על Yellow Zone - שיחזור לדף הבית". המפה מהסיכה (§850) בלי סינון - sfActive()=false,
+  // ולכן filterCat לא סגר אותה. כל חזרה לדף הבית (לוגו / תפריט / "חזרה לדף הבית") סוגרת קודם את המפה.
+  if (window.sfMapOn && window.sfMapOn() && window.closeSearchMode) window.closeSearchMode();
   filterCat('all', document.querySelector('.cat-item'), true);   // §762ד - פנימי (לא "הכל" בתוך חיפוש)
 }
 
