@@ -1161,9 +1161,8 @@
   import { ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-storage.js";
 
   // שדות שלא נשלחים לוורקר (/submit-member ותור §760). serverTimestamp() אינו JSON - הוורקר קובע
-  // זמנים בעצמו. §856 - profileWarned: הוורקר דוחה כל שדה שאינו ברשימה שלו (bad_field), והגרסה
-  // החיה עוד לא מכירה אותו. אחרי פריסת הוורקר (handleSubmitMember מקבל אותו מ-§856) - להוציא אותו מכאן.
-  const WORKER_SKIP = new Set(['submittedAt', 'reviewFlagAt', 'profileWarned']);
+  // זמנים בעצמו. §856 - profileWarned כן נשלח: הוורקר (17bbd9ed) מקבל אותו כ-true בלבד.
+  const WORKER_SKIP = new Set(['submittedAt', 'reviewFlagAt']);
 
   // ── §386 — טופס האוהד עבר לרשימת הכתובות של §374 ─────────────────────────────────────────
   // §375 העביר את **טופס העסקים** לשלוש הכתובות והשאיר את טופס האוהד על כתובת יחידה. זה
@@ -2410,7 +2409,7 @@
     // ⚠️ רשומות שנוצרו לפני כן אין להן את השדה — מרכז הניהול נופל שם לגזירה ומסמן "(משוער)".
     data.profileSource = reqVal ? 'nonSubRequired' : (optVal ? 'optional' : null);
     // §856 - ראה את האזהרה ושלח בלי פרופיל שמוביל לאנשהו. נכתב רק כשנכון (אין false).
-    // ⚠️ לא נשלח לוורקר (/submit-member, תור §760) עד שרשימת השדות שלו תיפרס - ר' WORKER_SKIP.
+    // נשלח גם לוורקר (/submit-member, תור §760) - הוורקר מקבל אותו מגרסה 17bbd9ed.
     if (profileWarned) data.profileWarned = true;
 
     // אין רשת בכלל — יוצאים מיד עם הודעה ברורה במקום להיכנס להמתנה שלא תיגמר. חייב לקרות
