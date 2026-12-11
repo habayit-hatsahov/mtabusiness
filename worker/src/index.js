@@ -1153,6 +1153,12 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
       out[k] = v;
       continue;
     }
+    // §856 - דגל בוליאני מהטופס: הנרשם ראה את האזהרה ושלח בלי פרופיל תקין
+    if (k === 'profileWarned') {
+      if (v !== true) return { error: 'bad_field', field: k };
+      out[k] = true;
+      continue;
+    }
     if (k === 'status') continue;   // נכפה למטה — לא נלקח מהדפדפן
     if (!(k in SUBMIT_MEMBER_STRING_FIELDS)) return { error: 'bad_field', field: k };
     if (v === null) { out[k] = null; continue; }

@@ -621,7 +621,8 @@
 // §854 - v752 (לבבות v2 בצד הלקוח: home / welcome / business-dashboard / admin-dashboard / admin-businesses / profile / landing + sections-policy.js?v=854 - מתג settings/likesMode, bizLikes פרטי + bizPublic.likesCount; ממוזג מעל §853 v751).
 // §853 - v751 (תגית "הנדימן" בבית ותחזוקה: categories.js?v=853 בכל הדפים, admin-dashboard, pexels.js – יחד עם settings/tagTaxonomy ו-5 עסקים).
 // §855 - v753 (ההודעה הקבועה לבעל עסק חדש: my-messages.js?v=855 - קישורים לחיצים בתוך הודעה; admin: מגבלת 4000 לתבנית באפליקציה; ברירות מחדל חדשות למייל האישור).
-const CACHE_NAME = 'yz-shell-v753';
+// §856 - v754 (שדה הפרופיל של לא-מנוי: קודם רשת, אחר כך שם משתמש, אזהרה רכה ועצירה אחת בשליחה; fan-register + admin-dashboard)
+const CACHE_NAME = 'yz-shell-v754';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

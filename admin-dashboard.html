@@ -3476,6 +3476,12 @@ function isProfileRefusal(raw) {
   return PROFILE_REFUSALS.includes(v.replace(/[\s._\-\/']/g, ''));
 }
 function socialProofWeakCellHtml(f) {
+  // §856 - הטופס הזהיר שבלי פרופיל לא יאושר, והנרשם לחץ "לשלוח בכל זאת". גובר על השאר: זה
+  // המקרה שבו "האימות לא עבר" (§628) עם בקשה לשם משתמש הוא כמעט תמיד הצעד הבא.
+  if (f && !f.isSubscriber && f.profileWarned === true) {
+    return '<div><div class="form-field-label">⚠️ שלח בלי פרופיל</div>' +
+           '<div class="form-field-val"><span class="opt-empty warn">ראה בטופס שבלי פרופיל לא נאשר ושלח בכל זאת. לבקש שם משתמש באינסטגרם או קישור לפייסבוק ב"האימות לא עבר".</span></div></div>';
+  }
   if (!f || f.isSubscriber || f.facebookUrl || f.instagramUrl) return '';
   const raw = String(f.profileRaw || '').trim();
   if (!raw) return '';
