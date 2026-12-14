@@ -159,7 +159,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const seen = (id) => mem.get('seen') === id;
   const myPlace = () => (S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום</span></div>` : '');
   const row = (ico, b, s, extra = '') => `<div class="prow"><div class="pico">${ico}</div><div class="ptxt"><b>${b}</b><span>${s}</span></div>${extra}</div>`;
-  const arena = (head, sub, body, pic, home) => `<div class="arena"><div class="ahead${home ? ' hm' : ''}"${pic ? ' style="align-items:center"' : ''}>${pic ? `<img class="ebull" style="margin-top:0" src="${bull('encourage')}" alt="">` : '<div class="tag">Yellow<br>League</div>'}<div class="match"><b>${head}</b><small>${sub}</small></div>${home ? '<button class="lhome" data-a="go:league">בית הליגה ›</button>' : ''}</div>${body}</div>`;
+  const arena = (head, sub, body, pic) => `<div class="arena"><div class="ahead"${pic ? ' style="align-items:center"' : ''}>${pic ? `<img class="ebull" style="margin-top:0" src="${bull('encourage')}" alt="">` : '<div class="tag">Yellow<br>League</div>'}<div class="match"><b>${head}</b><small>${sub}</small></div></div>${body}</div>`;
   const panel = (h, st = '') => `<div class="panel"${st}>${h}</div>`;
   function phase() {
     const l = S.last;
@@ -168,30 +168,32 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (l && ['open', 'locked', 'pending'].includes(l.status)) return S.lastPred ? 'locked' : ms(S.profile?.joinedAt) > ms(l.lockAt) ? 'late' : 'missed';
     return S.next ? 'soon' : 'break';
   }
-  function openPanel() {
+  // בכרטיס שבמסך הבית: כניסה לכל הליגה, באותה שורה עם הכפתור הראשי כדי לא להגביה את הכרטיס
+  const duo = (b, full) => (full ? b : `<div class="duo">${b}<button class="btn ghost" data-a="go:league">בית הליגה</button></div>`);
+  function openPanel(full) {
     const m = S.open, n = done(), t = qs(m).length;
-    if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בליגה', 'לשאלות: "צור קשר" באפליקציה');
-    if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + '<button class="btn ghost" data-a="go:predict">לניחוש</button>';
-    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, 'אפשר לשנות עד שריקת הפתיחה', myPlace()) + '<button class="btn ghost" data-a="go:predict">לשנות</button>';
-    if (n) return row(ICO.pen, `מילאת ${n} מתוך ${t}`, 'נשמר לבד, אפשר להמשיך', myPlace()) + '<button class="btn" data-a="go:predict">להמשיך ›</button>';
-    return row(ICO.pen, 'עוד לא ניחשת', `ננעל ב${wday(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + '<button class="btn" data-a="go:predict">בוא ננחש ›</button>';
+    if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בליגה', 'לשאלות: "צור קשר" באפליקציה') + duo('', full);
+    if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + duo('<button class="btn ghost" data-a="go:predict">לניחוש</button>', full);
+    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, 'אפשר לשנות עד שריקת הפתיחה', myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
+    if (n) return row(ICO.pen, `מילאת ${n} מתוך ${t}`, 'נשמר לבד, אפשר להמשיך', myPlace()) + duo('<button class="btn" data-a="go:predict">להמשיך ›</button>', full);
+    return row(ICO.pen, 'עוד לא ניחשת', `ננעל ב${wday(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn" data-a="go:predict">בוא ננחש ›</button>', full);
   }
   const moved = (m) => (m.movedFrom && ms(m.movedFrom) !== ms(m.kickoff) ? `<div class="info">${ICO.cal}<span><b>המשחק הוזז ל${when(m)}.</b>${S.pred ? ' הניחוש שלך נשמר, ואפשר לשנות אותו.' : ''}</span></div>` : '');
   // full = בית הליגה (עם שעון), אחרת הכרטיס הקטן במסך הבית
   function arenaNow(full) {
-    const box = (h, sub, body, pic) => arena(h, sub, body, pic, !full); // בכרטיס שבמסך הבית: כניסה לכל הליגה
     const p = phase(), l = S.last, o = S.open, n = S.next;
     const then = n ? row(ICO.cal, 'הניחושים ייפתחו בקרוב', `מול ${esc(n.opponent)}, ${when(n)}`) : row(ICO.cal, 'המשחק הבא עוד לא נקבע', 'נפתח את הניחושים כשיהיה מועד');
+    const more = full ? '' : duo('');
     if (p === 'result' && !full) {
       const r = S.lastRes?.result, up = S.me?.last?.matchId === l.id && S.me.change > 0;
-      return box(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${S.score.total}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div><button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button>`));
+      return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${S.score.total}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div>${duo(`<button class="btn" data-a="reveal:${l.id}">לסיכום ›</button>`)}`));
     }
-    if (o) return box(versus(o), full ? `${esc(o.competition)} · ${esc(place(o))}` : `${when(o)} · ${esc(place(o))}`, (full ? '<div class="cd" id="cd"></div>' : '') + panel(openPanel() + moved(o), full ? ' style="margin-top:10px"' : ''));
-    if (p === 'locked') return box(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : '')));
-    if (p === 'missed') return box('פספסת את הנעילה?', n ? 'קורה לכולם. הבא כבר מחכה.' : 'קורה לכולם.', panel(then), true);
-    if (p === 'late') return box(versus(l), 'המשחק הזה ננעל לפני שהצטרפת', panel(then));
-    if (n) return box(versus(n), `${when(n)} · ${esc(place(n))}`, panel(row(ICO.cal, 'הניחושים ייפתחו בקרוב', 'חוזרים לכאן כדי לנחש לפני המשחק', myPlace())));
-    return box('אין משחק בימים הקרובים', 'הליגה חוזרת יחד עם מכבי', panel(row(ICO.cal, 'המשחק הבא עוד לא נקבע', 'נפתח את הניחושים כשיהיה מועד', myPlace())));
+    if (o) return arena(versus(o), full ? `${esc(o.competition)} · ${esc(place(o))}` : `${when(o)} · ${esc(place(o))}`, (full ? '<div class="cd" id="cd"></div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
+    if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : duo(''))));
+    if (p === 'missed') return arena('פספסת את הנעילה?', n ? 'קורה לכולם. הבא כבר מחכה.' : 'קורה לכולם.', panel(then + more), true);
+    if (p === 'late') return arena(versus(l), 'המשחק הזה ננעל לפני שהצטרפת', panel(then + more));
+    if (n) return arena(versus(n), `${when(n)} · ${esc(place(n))}`, panel(row(ICO.cal, 'הניחושים ייפתחו בקרוב', 'חוזרים לכאן כדי לנחש לפני המשחק', myPlace()) + more));
+    return arena('אין משחק בימים הקרובים', 'הליגה חוזרת יחד עם מכבי', panel(row(ICO.cal, 'המשחק הבא עוד לא נקבע', 'נפתח את הניחושים כשיהיה מועד', myPlace()) + more));
   }
   function drawCard() {
     if (dead) return;
