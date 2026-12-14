@@ -164,9 +164,13 @@ export async function tester(store, by, { uid, off }, now) {
   });
   return people(store);
 }
-// יצירה מחליפה קוד קיים: הקישור הקודם מפסיק לעבוד. ביטול לא מוציא את מי שכבר נכנס
+// יש כבר קישור - מחזירים אותו. 14.12: יצירה שנייה (לחיצה כפולה / מסך ישן) החליפה קוד שכבר נשלח. קוד חדש רק אחרי ביטול. ביטול לא מוציא את מי שכבר נכנס
 export async function testerLink(store, by, { off }, now) {
-  await store.commit([off ? { path: TESTER_LINK, delete: true } : { path: TESTER_LINK, data: { code: newTesterCode(), used: 0, max: TESTER_LINK_MAX, blocked: [], createdAt: now, by } }, auditDoc(off ? 'link_off' : 'link_on', by, now, {})]);
+  await store.tx(async (t) => {
+    if (!off === !!(await t.get(TESTER_LINK))) return;
+    if (off) t.del(TESTER_LINK); else t.set(TESTER_LINK, { code: newTesterCode(), used: 0, max: TESTER_LINK_MAX, blocked: [], createdAt: now, by });
+    const a = auditDoc(off ? 'link_off' : 'link_on', by, now, {}); t.set(a.path, a.data);
+  });
   return people(store);
 }
 export { loadSettings };

@@ -16,11 +16,11 @@ function takeLink() {
   return q && (q.league || q.pred) && Date.now() - (q.at || 0) < 30 * 864e5 ? q : null;
 }
 
-// הודעה קצרה בתחתית המסך, כשקישור הבדיקה לא עבד והליגה לא נטענה
+// כשקישור הבדיקה לא עבד והליגה לא נטענה: נשאר עד לחיצה, כדי שלא יפספסו
 function notice(text) {
-  const el = document.createElement('div'); el.setAttribute('role', 'status'); el.textContent = text;
-  el.style.cssText = 'position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;max-width:88vw;padding:13px 18px;border-radius:14px;background:#0A2A66;color:#fff;font-size:15px;font-weight:600;text-align:center;direction:rtl';
-  document.body.append(el); setTimeout(() => el.remove(), 6000);
+  const el = document.createElement('button'); el.type = 'button'; el.setAttribute('role', 'alert'); el.textContent = `${text}  ✕`; el.onclick = () => el.remove();
+  el.style.cssText = 'position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;max-width:88vw;padding:13px 18px;border-radius:14px;background:#0A2A66;color:#fff;font-size:15px;font-weight:600;font-family:inherit;border:0;text-align:center;direction:rtl';
+  document.body.append(el);
 }
 const isTesterCode = (q) => /^0/.test(q?.league || ''); // קודי ליגות אף פעם לא מתחילים ב-0
 

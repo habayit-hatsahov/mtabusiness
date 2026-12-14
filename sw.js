@@ -628,7 +628,8 @@
 // §860 - v758 (פודקאסטים: podcasts.html, podcast-strip.js, native-audio.js, admin-podcasts.js; רצועה ותפריט ב-home.html; app-links.js?v=862 + go.html - קישור לפרק. נעלם מהאוהדים עד שפותחים ב"ניהול").
 // §861 - v759 (מרכז הניהול: רשימת מעקב "מתחת לגיל 13" ב"כל האוהדים")
 // §857 - v760 (ליגת הניחושים, בודקים בלבד: predictions/ חדש; home.html הכרטיס + קישורים; app-links.js?v=862; go.html; my-messages.js?v=857; admin-dashboard.html)
-const CACHE_NAME = 'yz-shell-v760';
+// §857 - v761 (קישור בדיקה: יצירה חוזרת לא מחליפה קוד; ההודעה על קישור שלא פעיל נשארת עד לחיצה)
+const CACHE_NAME = 'yz-shell-v761';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
