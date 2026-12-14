@@ -623,8 +623,12 @@
 // §855 - v753 (ההודעה הקבועה לבעל עסק חדש: my-messages.js?v=855 - קישורים לחיצים בתוך הודעה; admin: מגבלת 4000 לתבנית באפליקציה; ברירות מחדל חדשות למייל האישור).
 // §856 - v754 (שדה הפרופיל של לא-מנוי: קודם רשת, אחר כך שם משתמש, אזהרה רכה ועצירה אחת בשליחה; fan-register + admin-dashboard)
 // §856 - v755 (הוורקר נפרס - profileWarned נשלח גם בנתיב הגיבוי ובתור ההרשמה בלי קליטה)
-// §857 - v756 (ליגת הניחושים, בודקים בלבד: predictions/ חדש; home.html הכרטיס + קישורים; app-links.js?v=857; go.html; my-messages.js?v=857; admin-dashboard.html)
-const CACHE_NAME = 'yz-shell-v756';
+// §858 - v756 (הרשמה מגיל 13: fan-register.html, business.html, terms.html, admin-dashboard.html)
+// §858 - v757 (הודעת מתחת ל-13: ההורה ממלא את הפרטים שלו באותו טופס)
+// §860 - v758 (פודקאסטים: podcasts.html, podcast-strip.js, native-audio.js, admin-podcasts.js; רצועה ותפריט ב-home.html; app-links.js?v=862 + go.html - קישור לפרק. נעלם מהאוהדים עד שפותחים ב"ניהול").
+// §861 - v759 (מרכז הניהול: רשימת מעקב "מתחת לגיל 13" ב"כל האוהדים")
+// §857 - v760 (ליגת הניחושים, בודקים בלבד: predictions/ חדש; home.html הכרטיס + קישורים; app-links.js?v=862; go.html; my-messages.js?v=857; admin-dashboard.html)
+const CACHE_NAME = 'yz-shell-v760';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

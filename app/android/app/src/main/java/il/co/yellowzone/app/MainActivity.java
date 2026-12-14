@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // §559 — התוסף נרשם לפני super.onCreate (שם נוצר הגשר); התמונה מעל ה-WebView מיד אחריו
         registerPlugin(YZSplashPlugin.class);
+        registerPlugin(YZAudioPlugin.class);   // נגן הפודקאסטים (ממשיך ברקע)
         super.onCreate(savedInstanceState);
         if (getBridge() != null) YZSplash.attach(this, getBridge().getWebView());
     }

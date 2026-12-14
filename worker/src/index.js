@@ -45,6 +45,7 @@ import { runScheduledJobs } from './schedule.js';   // §775
 import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink } from './onlineshops.js';   // §796
 import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
+import { runPodcasts, handleAdminPodcasts, handlePodLog, deleteMemberPodcasts } from './podcasts.js';   // §860
 import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
 import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י - התוצאות בקרוסלה לבעל העסק   // §816 - קוד אישי לקנייה בחנות   // §804 - מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
@@ -302,6 +303,14 @@ export default {
           return json(await H[0](await request.json().catch(() => ({})), env), env, request);
         }
       }
+      // §860 - פודקאסטים: ניהול (מנהל בלבד) + מדידה של מי שפתח קישור ששותף בלי להיות מחובר
+      if (request.method === 'POST' && url.pathname === '/admin-podcasts') {
+        return json(await handleAdminPodcasts(await request.json().catch(() => ({})), env), env, request);
+      }
+      if (request.method === 'POST' && url.pathname === '/pod-log') {
+        if (memQuota('podlog', clientIp(request, env), 200, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
+        return json(await handlePodLog(await request.json().catch(() => null), env), env, request);
+      }
       // §816י - התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק. אימות בעלים כמו /biz-weekly-stats
       if (request.method === 'POST' && url.pathname === '/biz-carousel-stats') {
         if (memQuota('carstats', clientIp(request, env), 60, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
@@ -427,6 +436,12 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStuckLogins(env, t))
         .then((r) => { if (r.wrote) console.log('stuckLogins', JSON.stringify(r)); })
         .catch((e) => console.error('stuckLogins failed', String(e))));
+    }
+    // §860 - פודקאסטים: פרקים חדשים מה-RSS + התראות למי שעוקב. כל 5 דק' (דקה 2, 7, …).
+    if (minute !== null && minute % 5 === 2) {
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPodcasts(env, t))
+        .then((r) => { if (r.changed || r.push.sent || r.errors.length) console.log('podcasts', JSON.stringify(r)); })
+        .catch((e) => console.error('podcasts failed', String(e))));
     }
     // §854 - לבבות: התאמה (דיווח בלבד עד LIKES_RECONCILE_FIX=1) + ניקוי מחיקות חשבון שלא הושלמו.
     // פעם בלילה - 01:17 UTC (03:17/04:17 בישראל), שעת שימוש נמוכה. לפני v2 ההתאמה מדלגת לבד.
@@ -1482,6 +1497,8 @@ async function handleDeleteAccount({ idToken, reason }, request, env) {
 
   // §857 - ליגת הניחושים: ניחושים, ניקוד וחברות בליגות. כשל לא מפיל את המחיקה - הריצה הלילית משלימה (sweepPredDeleted).
   try { await purgePredPlayer(env, accessToken, uid); } catch (e) { console.error('delete-account: predictions cleanup failed (nightly will retry):', String(e)); }
+  // §860 - הפודקאסטים: בחירות, האזנות ופעולות של החשבון. כשל כאן לא מפיל את המחיקה.
+  try { await deleteMemberPodcasts(env, accessToken, uid); } catch (e) { console.error('delete-account: podcasts cleanup failed:', String(e)); }
 
   // ── העסק שלו נשאר, ומסומן למנהל ─────────────────────────────────────────────────────
   // החלטה מוצרית: מחיקת חשבון **אישי** אינה מורידה עסק שאוהדים רואים והטבות שלהם.

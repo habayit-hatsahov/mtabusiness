@@ -29,11 +29,17 @@
     var league = (q.get('league') || '').toUpperCase();   // §857 - הזמנה לליגת חברים
     if (!/^[A-Z0-9]{6}$/.test(league)) league = '';
     var qs = wk ? 'wk=' + wk : biz ? 'biz=' + encodeURIComponent(biz) : league ? 'league=' + league : '';
-    var src = 'go' + (wk ? '_' + wk : biz ? '_biz' : league ? '_league' : '');
+    // §860 - /go?pod=1 (הפודקאסטים) · /go?pod=1&ep=<פרק>&from=&to=&n= (פרק או קטע ששותף)
+    var pod = q.get('pod') === '1';
+    if (pod) {
+      qs = 'pod=1';
+      ['ep', 'from', 'to', 'n'].forEach(function (k) { var v = (q.get(k) || '').slice(0, 120); if (v) qs += '&' + k + '=' + encodeURIComponent(v); });
+    }
+    var src = pod ? 'go_pod' : 'go' + (wk ? '_' + wk : biz ? '_biz' : league ? '_league' : '');
     var dl = 'download.html?src=' + src;
     if (!qs) { location.replace(dl); return; }
 
-    var appPath = 'home.html?' + qs;
+    var appPath = pod ? 'podcasts.html?' + qs.replace('pod=1', '').replace(/^&/, '').replace('ep=', 'open=') : 'home.html?' + qs;
     var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
     var member = false; try { member = !!localStorage.getItem('hb_memberId'); } catch (e) {}
     var ua = navigator.userAgent || '';

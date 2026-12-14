@@ -2201,6 +2201,17 @@ textarea.m2-t.mail { min-height:200px; border-top-left-radius:0; border-top-righ
 .bucket-pill.active { background: var(--accent); border-style: solid; border-color: var(--accent); color: #fff; font-weight: 700; }
 
 .fan-bucket-banner { background: var(--nav-bg); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 2px 0 4px; }
+/* §861 */
+.age-check { padding: 14px 16px; margin-bottom: 14px; }
+.age-check-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: var(--text-sm); }
+.age-check-head b { font-size: 16px; color: var(--text); }
+.age-check-help { font-size: 12.5px; line-height: 1.6; color: var(--text-sm); margin: 4px 0 8px; }
+.age-check-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border-md); }
+.age-check-row.done { opacity: .55; }
+.age-check-who { flex: 1; min-width: 240px; font-size: 14px; color: var(--text); }
+.age-check-contact { font-size: 12.5px; color: var(--text-sm); margin-top: 2px; }
+.age-check-ok { background: var(--nav-bg); border: 1px solid var(--accent); border-radius: 8px; padding: 1px 7px; margin-inline-start: 6px; font-size: 12px; font-weight: 700; }
+.age-check-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .fan-bucket-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .fan-bucket-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
 .fan-bucket-count { font-size: 16px; font-weight: 800; color: var(--accent); }
@@ -12070,6 +12081,7 @@ function fanClassCounts() {
     neverEntered: fans.filter(f => f.status === 'approved' && !f.lastSeenAt).length,
     legacyRejected: legacyRejectedFans().length,   // §628ג
     rejected: fans.filter(f => f.status === 'rejected' && !fanInFix(f)).length,   // §647ג · §690 - רק סופי
+    ageCheck: fans.filter(inAgeCheck).length,   // §861
     fix: fans.filter(fanInFixActive).length,   // §690 · §742 - בלי מי שנרשם שוב
   };
 }
@@ -12088,6 +12100,7 @@ function fanFilteredList() {
       // ובכוונה: פיל שסופר אחרת מהמספר שממנו המנהל הגיע הוא בדיוק הפער של §353.
       : fanClassPill === 'neverEntered' ? (f.status === 'approved' && !f.lastSeenAt)
       : fanClassPill === 'legacyRejected' ? isLegacyRejected(f)   // §628ג
+      : fanClassPill === 'ageCheck' ? inAgeCheck(f)   // §861
       : fanClassPill === 'fix' ? fanInFixActive(f)   // §690 · §742
       : fanClassPill === 'rejected' ? (f.status === 'rejected' && !fanInFix(f))   // §647ג · §690 - רק סופי
       : fanClassPill === 'rr:__none' ? (f.status === 'rejected' && !fanRejectReasons(f).length)
@@ -13107,6 +13120,50 @@ window.openLegacyRejectPicker = function() {
   document.body.appendChild(ov); upd();
 };
 
+// ══ §861 — "מתחת לגיל 13": מעקב אחרי מי שקיבל בקשה לתקן תאריך לידה או להעביר את החשבון להורה ══
+// מי ברשימה: מאושר שגילו לפי התאריך מתחת ל-13, או מי שכבר נכנס למעקב (members.ageCheck) - כך שמי שתיקן
+// תאריך נשאר גלוי עד שמסמנים "טופל". ageCheck: 'sent' | 'replied' | 'done'. כלום לא נחסם ולא משתנה לבד.
+const AGE_CHECK = { sent: 'מחכים לתשובה', replied: 'ענו - לטפל', done: 'טופל' };
+const ageCheckYoung = (f) => { const a = m2Age(f); return a !== null && a < 13; };
+function inAgeCheck(f) { return f.status === 'approved' && (!!f.ageCheck || ageCheckYoung(f)); }
+const ageCheckState = (f) => f.ageCheck || 'sent';
+function ageCheckPanelHtml() {
+  if (fanClassPill !== 'ageCheck' || fanSearch.trim()) return '';
+  // סדר העבודה: ענו, אחר כך מי שהתאריך שלו כבר עודכן, אחר כך מי שמחכים לו, ובסוף מי שטופל
+  const rank = (f) => ageCheckState(f) === 'done' ? 3 : ageCheckState(f) === 'replied' ? 0 : ageCheckYoung(f) ? 2 : 1;
+  const list = fanCardList().filter(inAgeCheck).sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'he'));
+  const n = (k) => list.filter((f) => ageCheckState(f) === k).length;
+  const mail = (f) => !f.broadcastEmailSentAt ? '' : (f.broadcastEmailOpenedAt || f.broadcastEmailClickedAt) ? 'המייל נפתח' : mailDeliveryFailed(f.broadcastEmailDelivery) ? 'המייל חזר' : f.broadcastEmailDelivery ? 'המייל נמסר, לא נפתח' : 'המייל נשלח';
+  return `<div class="dcard age-check">
+    <div class="age-check-head"><b>מתחת לגיל 13</b><span>${n('sent')} מחכים לתשובה · ${n('replied')} ענו · ${n('done')} טופלו</span></div>
+    <div class="age-check-help">התשובות מגיעות למייל yellowzonemta@gmail.com. מחפשים כאן לפי כתובת המייל או השם, ומסמנים "ענו". בכרטיס: עריכה, שם ההורה, שמירה. ואז "טופל".</div>
+    ${list.map((f) => { const st = ageCheckState(f), young = ageCheckYoung(f); return `<div class="age-check-row${st === 'done' ? ' done' : ''}">
+      <div class="age-check-who"><b>${esc(f.name)}</b> <span>${fmtBirthDate(f.birthDate)} (גיל ${m2Age(f)})</span>${young ? '' : '<span class="age-check-ok">התאריך עודכן. אם עבר להורה - לעדכן גם שם</span>'}
+        <div class="age-check-contact"><span dir="ltr">${esc(f.email || '-')}</span> · <span dir="ltr">${esc(f.phone || '-')}</span></div>
+        <div class="age-check-contact">${[mail(f), f.lastSeenAt ? 'נכנס לאחרונה ' + fmtDate(f.lastSeenAt) : 'לא נכנס לאפליקציה'].filter(Boolean).join(' · ')}</div></div>
+      <div class="age-check-acts">${Object.entries(AGE_CHECK).map(([k, l]) => `<button class="bucket-pill ${st === k ? 'active' : ''}" onclick="setAgeCheck('${f.id}','${k}')">${l}</button>`).join('')}
+        <button class="bucket-pill" onclick="openAgeCheckFan('${f.id}')">לכרטיס</button></div>
+    </div>`; }).join('')}
+  </div>`;
+}
+window.openAgeCheckFan = function(id) {
+  selectFanDetail(id);
+  const dc = document.getElementById('fanDetailCol');
+  if (dc) dc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+window.setAgeCheck = async function(id, state) {
+  const f = findFan(id);
+  if (!f || !AGE_CHECK[state] || f.ageCheck === state) return;
+  const before = ageCheckState(f);
+  if (state === 'done' && ageCheckYoung(f) && !confirm('התאריך של ' + f.name + ' עדיין מתחת לגיל 13. לסמן בכל זאת "טופל"?')) return;
+  try {
+    await updateDoc(doc(db, 'members', id), { ageCheck: state, ageCheckAt: serverTimestamp() });
+    f.ageCheck = state;
+    await logActivity('members', id, { type: 'adminEdit', title: 'מתחת לגיל 13: ' + AGE_CHECK[state], field: 'ageCheck', before, after: state });
+    const y = window.scrollY; renderMain(); window.scrollTo(0, y);   // renderMainPreserveScroll מרענן רק את הכרטיס הפתוח
+  } catch (e) { console.error(e); alert('שגיאה בשמירה: ' + e.message); }
+};
+
 function fanBucketBannerHtml() {
   // §521 — סינון "כמה ימים נכנס" שהגיע ממרכז הנתונים - אותו באנר, כדי שיהיה ברור למה הרשימה קצרה
   if (fanVisitBucket !== 'all' && FAN_VISIT_BUCKETS[fanVisitBucket]) {
@@ -13157,6 +13214,7 @@ function fanFilterBarHtml(opts) {
         ${pill('unverified', 'טרם נבדקו')}
         ${pill('neverEntered', 'מעולם לא נכנסו')}
         ${counts.legacyRejected ? pill('legacyRejected', '🔁 נדחו - להחלטה') : ''}
+        ${counts.ageCheck ? pill('ageCheck', 'מתחת לגיל 13') : ''}
         ${pill('fix', '✏️ צריך לתקן')}
         ${pill('rejected', '⛔ נדחו סופית')}
       </div>
@@ -13256,6 +13314,7 @@ function fanListHtml() {
     </div>
     ${notConnectedBannerHtml()}
     ${joinsOverviewHtml({ scope: 'fan' })}
+    ${ageCheckPanelHtml()}
     <div class="task-split ${fanMobileShowDetail?'mobile-show-detail':''}" id="fanSplit">
       <div class="task-list-col dcard" id="fanListCol">
         ${fanFilterBarHtml({ searchId: 'fanSearchInput' })}
@@ -24415,13 +24474,13 @@ window.dcHubSet = (k) => { dcHub = k; renderMain(); };
 function dcHubTabsHtml() {
   const t = (k, l, also) => `<button class="${dcHub === k || also ? 'on' : ''}" onclick="dcHubSet('${k}')">${l}</button>`;
   return `<style>.dc-hub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.dc-hub h1{font-size:20px;margin:0 12px 0 0}.dc-hub button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;color:#0A2A66}.dc-hub button.on{background:#0A2A66;color:#fff;border-color:#0A2A66}.dc-exp{display:flex;gap:6px;margin-inline-start:auto}.dc-hub .dc-exp button{font-size:13px;padding:6px 12px;background:#FFF7DB;border-color:#F2D46B}.dc-hub .dc-exp button:disabled{opacity:.5;cursor:wait}.dc-back{margin:0 0 10px}.dc-back a{cursor:pointer;color:#3E63B8;font-weight:600}</style>
-    <div class="dc-hub"><h1>מרכז הנתונים</h1>${t('usage', 'אפליקציה ושימוש')}${t('trackers', 'מעקבים')}${t('engage', 'מעורבות', dcHub === 'engageOld')}
+    <div class="dc-hub"><h1>מרכז הנתונים</h1>${t('usage', 'אפליקציה ושימוש')}${t('trackers', 'מעקבים')}${t('engage', 'מעורבות', dcHub === 'engageOld')}${t('pods', 'פודקאסטים')}
       <span class="dc-exp"><button onclick="dcExport('xlsx')" title="הלשונית הפתוחה, כמו שהיא על המסך">⬇ אקסל</button><button onclick="dcExport('csv')" title="הלשונית הפתוחה, כמו שהיא על המסך">⬇ CSV</button><button onclick="dcExport('all')" title="שלוש הלשוניות, גיליון לכל אחת">⬇ הכול לאקסל</button></span></div>`;
 }
 // ── §798 — ייצוא מרכז הנתונים לאקסל / CSV (רמי, 24.11: "שיהיה אפשר לייצא כל סקשן"). קורא את מה שעל המסך,
 // כולל הטווח והבחירות הפתוחות - ולכן כל שינוי במסכים עצמם נכנס לייצוא בלי לגעת כאן.
 // חוק השורה: אלמנט שהטקסט שלו בשורה אחת = תא; אלמנט שכל הילדים שלו בשורה אחת = שורה עם תא לכל ילד; אחרת - יורדים פנימה.
-const DC_TAB_NAMES = { usage: 'אפליקציה ושימוש', trackers: 'מעקבים', engage: 'מעורבות', engageOld: 'מעורבות - המסך הקודם' };
+const DC_TAB_NAMES = { usage: 'אפליקציה ושימוש', trackers: 'מעקבים', engage: 'מעורבות', engageOld: 'מעורבות - המסך הקודם', pods: 'פודקאסטים' };
 const XLSX_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 function dcCollectRows(root) {
   const rows = [];
@@ -24560,6 +24619,7 @@ function legacyOwnerReadinessHtml() {
     ${platRow('לא יכולים להיכנס כחבר', r.notReady.length.toLocaleString('he-IL'), r.notReady.length ? Object.entries(r.byReason).map(([k, n]) => `${BIZ_READY_REASONS[k]}: ${n}`).join(' · ') : 'אין', r.notReady.length ? 'לכל אחד מהם צריך להנפיק קוד, לאשר את רשומת החבר, או לתקן את הקישור לעסק.' : '✅ כל בעלי העסק המאושרים יכולים להיכנס כחבר.')}</div>${list}`;
 }
 // הקובץ נטען פעם אחת; הנתונים נטענים פעם אחת (רענון - מתוך המסך)
+let dcPodsImport = null;   // §860 - לשונית "פודקאסטים" (admin-podcasts.js)
 let dcUsageImport = null, dcTrackersImport = null, dcEngageImport = null;
 let serviceReviewImport = null;   // §710
 function dcUsageEnsure() {
@@ -24702,6 +24762,18 @@ function renderMainInnerRest(wrap) {
   // §699 — מרכז הנתונים: לשוניות. "אפליקציה ושימוש" חי ב-admin-usage.js (נטען בכניסה הראשונה),
   // "מעקבים" - בבנייה, "מעורבות" - בינתיים המסך הקודם של מרכז הנתונים, עד שייבנה מחדש.
   // §702 — "מעורבות" חדש (admin-engage.js). המסך הקודם (engageOld) נשאר נגיש מכפתור - בשביל "הקליקים שלנו במונה".
+  // §860 — "פודקאסטים": המסך מצייר את עצמו. כשהוא כבר על המסך לא נוגעים בו - ציור מחדש היה קוטע הקלדה בטופס.
+  if (activeTab === DATA_KEY && dcHub === 'pods') {
+    if (!document.getElementById('yzpRoot')) wrap.innerHTML = dcHubTabsHtml() + '<div id="yzpRoot"></div>';
+    if (window.YZP) { window.YZP.mount(document.getElementById('yzpRoot')); return; }
+    document.getElementById('yzpRoot').innerHTML = '<div class="placeholder-note">טוען…</div>';
+    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=860').then((m) => {
+      m.init({ db, fs: { collection, getDocs, query, where, orderBy, limit, doc, getDoc }, fans: () => MOCK_FANS,
+        api: async (path, body) => { const idToken = await auth.currentUser.getIdToken(); return (await hbApiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json(); } });
+      window.YZP = m; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = ''; renderMain();
+    }).catch((e) => { console.error(e); dcPodsImport = null; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = `<div class="placeholder-note">טעינת המסך נכשלה: ${esc(e.message)}</div>`; });
+    return;
+  }
   if (activeTab === DATA_KEY && dcHub !== 'engageOld') {
     const ready = window.YZU && window.YZU.isLoaded();
     const body = dcHub === 'usage'
