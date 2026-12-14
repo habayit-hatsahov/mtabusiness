@@ -610,7 +610,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (pred && pred !== '1' && joined()) go('reveal', { id: pred }); else go('league');
     return true;
   }
-  const ready = load().then(drawCard).catch((e) => console.error('pred load', e)); // הכרטיס פשוט לא מופיע; מסך הבית לא נפגע
+  const ready = load().then(drawCard).catch((e) => { console.error('pred load', e); return e; }); // מוחזר ל-home.js: אם הוצג "הליגה נטענת" הוא הופך ל"לנסות שוב", אחרת הכרטיס פשוט לא מופיע
   return {
     ready, refresh, open,
     destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },

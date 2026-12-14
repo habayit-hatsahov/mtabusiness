@@ -32,28 +32,32 @@ export function start(args) {
 
 async function begin({ db, auth, uid, member, hosts, card }) {
   const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const off = () => { card.hidden = true; card.style.minHeight = ''; try { localStorage.removeItem(H_KEY); } catch { /* אין אחסון */ } };
+  const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   let s;
-  try { s = await read('settings', 'predictions'); } catch (e) { off(); if (e.code !== 'permission-denied') console.warn('pred settings', e.code || e.message); return null; }
+  try { s = await read('settings', 'predictions'); } catch (e) { if (e.code === 'permission-denied') off(); else { console.warn('pred settings', e.code || e.message); if (!window._yzPredWait?.fail()) off(); } return null; }
   if (!s || s.enabled !== true) { off(); takeLink(); return null; }
   let link = null;
-  if (s.testersOnly && !(await read('predTesters', uid).catch(() => null))) {
+  let netErr = false;
+  if (s.testersOnly && !(await read('predTesters', uid).catch((e) => { netErr = e.code !== 'permission-denied'; return null; }))) {
+    if (netErr && window._yzPredWait?.fail()) return null; // אין קליטה ≠ לא בודק
     if (member.approved === false) { off(); return null; } // הקישור ממשיך לחכות לאישור החשבון
     link = takeLink();
     if (!isTesterCode(link)) { off(); return null; }
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=863');
+  const { mountPredictions } = await import('./fan.js?v=864');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=857',
     api,
   });
-  await pred.ready;
+  const err = await pred.ready;
+  if (err && window._yzPredWait?.fail()) { pred.destroy(); return null; }
+  window._yzPredWait?.done();
   // בפעם הבאה המקום נשמר מראש, כדי שמסך הבית לא יקפוץ כשהכרטיס מגיע
-  requestAnimationFrame(() => { card.style.minHeight = ''; const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); } catch { /* אין אחסון */ } });
+  requestAnimationFrame(() => { const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); } catch { /* אין אחסון */ } });
   window._yzPred = pred;
   const q = link || takeLink();
   if (q) await pred.open(q);
