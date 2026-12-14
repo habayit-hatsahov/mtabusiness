@@ -359,14 +359,20 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
   };
 
+  /* ───── דיווח על שם ─────
+     לחיצה על שם של אוהד אחר בכל מקום שרואים אותו. למי מדווחים נשמר כאן ולא בכפתור, כי שם יכול להכיל כל תו */
+  let rep = [], repNow = null;
+  const nm = (name, body) => { if (!name || name === 'אוהד') return `<bdi>${esc(name)}</bdi>`; rep.push({ name, body }); return `<button class="nm" data-a="sheet:report:${rep.length - 1}" aria-label="${esc(name)}, לדווח על השם"><bdi>${esc(name)}</bdi></button>`; };
+  const REPORT_TIP = 'ראית שם פוגעני? לוחצים עליו ומדווחים לנו.';
+
   /* ───── טבלה ───── */
   R.table = async ({ t = 'season' }, alive) => {
     const per = S.settings.periods?.[0], month = t === 'month', tabs = per ? `<div class="tabs"><button class="${month ? '' : 'on'}" data-a="tab:season">עונה</button><button class="${month ? 'on' : ''}" data-a="tab:month">${esc(per.label || 'חודש')}</button></div>` : '';
     set(tabs + '<p class="load">טוען...</p>');
     const sid = S.settings.seasonId, [s, doc] = await Promise.all([pc.season(sid), month ? pc.period(sid, per.id) : null]);
     if (!alive()) return;
-    const T = month ? doc : s.standings, me = month ? s.me?.periods?.[per.id] : s.me;
-    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span><bdi>${esc(r.nickname)}</bdi></span><b>${r.total}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${me?.total ?? 0}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.</p>`);
+    const T = month ? doc : s.standings, me = month ? s.me?.periods?.[per.id] : s.me; rep = [];
+    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span>${r.nickname === S.profile.nickname && r.pos === me?.pos ? `<bdi>${esc(r.nickname)}</bdi>` : nm(r.nickname, { name: r.nickname })}</span><b>${r.total}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${me?.total ?? 0}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`);
   };
 
   /* ───── ליגות חברים ───── */
@@ -374,7 +380,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   R.code = () => {
     const v = S.invite, wait = member.approved === false;
     if (v) {
-      set(`<div class="hero"><img src="${bull('welcome')}" alt=""><h3>${esc(v.manager)} מזמין אותך<br>לליגה "${esc(v.name)}"</h3><p>${people(v.count)} · מתחילים מאפס מהמשחק הבא שננעל. אותו ניחוש נספר בכל הליגות.</p></div>${v.full ? `<div class="info">${ICO.info}הקבוצה מלאה. אפשר לבקש מהחבר לפתוח עוד אחת.</div>` : `<button class="btn" data-a="joinlg" ${wait ? 'disabled' : ''}>להצטרף לליגה</button><p class="note">${wait ? 'אפשר להצטרף מיד אחרי שהחשבון שלך יאושר. ההזמנה תחכה כאן.' : joined() ? 'אפשר לעזוב בכל רגע.' : 'עוד לא הצטרפת לליגת הניחושים, אז קודם נמלא שם ונאשר תקנון, ומשם ישר לליגה של החברים.'}</p>`}<div class="err" id="err"></div><button class="btn ghost" data-a="othercode">קוד אחר</button>`);
+      rep = [];
+      set(`<div class="hero"><img src="${bull('welcome')}" alt=""><h3>${esc(v.manager)} מזמין אותך<br>לליגה "${esc(v.name)}"</h3><p>${people(v.count)} · מתחילים מאפס מהמשחק הבא שננעל. אותו ניחוש נספר בכל הליגות.</p></div>${v.full ? `<div class="info">${ICO.info}הקבוצה מלאה. אפשר לבקש מהחבר לפתוח עוד אחת.</div>` : `<button class="btn" data-a="joinlg" ${wait ? 'disabled' : ''}>להצטרף לליגה</button><p class="note">${wait ? 'אפשר להצטרף מיד אחרי שהחשבון שלך יאושר. ההזמנה תחכה כאן.' : joined() ? 'אפשר לעזוב בכל רגע.' : 'עוד לא הצטרפת לליגת הניחושים, אז קודם נמלא שם ונאשר תקנון, ומשם ישר לליגה של החברים.'}</p>`}<div class="err" id="err"></div><button class="btn ghost" data-a="othercode">קוד אחר</button>${lgLink(v.name, { code: v.code, what: 'league' })}`);
       return;
     }
     set(`<div class="card" style="margin-top:0"><div class="h2">הצטרפות לקבוצה</div><p class="empty">קיבלת קוד מחבר? מקלידים אותו כאן. מי שקיבל קישור פשוט לוחץ עליו, בלי קוד.</p><div class="fld"><label for="cdIn">קוד הקבוצה</label><input class="codein" id="cdIn" type="text" maxlength="6" placeholder="K7WMQ3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><small>6 תווים, אותיות באנגלית ומספרים</small></div><div class="err" id="err"></div><button class="btn" data-a="peek">המשך</button></div>${joined() ? '<button class="btn ghost" data-a="go:create">אין לי קוד, לפתוח ליגה חדשה</button>' : ''}`);
@@ -382,15 +389,17 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   R.create = () => set('<div class="card" style="margin-top:0"><div class="h2">ליגה חדשה</div><p class="empty">תנו לה שם ושלחו לחברים. כולם מתחילים מאפס מהמשחק הבא שננעל.</p><div class="fld"><label for="lgName">שם הליגה</label><input type="text" id="lgName" placeholder="לדוגמה: החבר\'ה מהשער" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn" data-a="make">לפתוח ליגה</button></div>');
   const inviteCard = (l) => `<div style="text-align:center"><div class="h2" style="justify-content:center;font-size:20px">להזמין חברים</div><p class="empty">שלחו לחברים את הקישור או את הקוד.</p><div class="code">${[...l.code].map((c) => `<span>${esc(c)}</span>`).join('')}</div><button class="btn" data-a="share:${l.id}">שיתוף הקישור</button><button class="btn ghost" data-a="copy:${l.code}">העתקת הקוד</button><div class="cnt"><span>${l.memberUids.length} מתוך 50 חברים</span><span>עד 10 ליגות לאוהד</span></div><div class="cbar"><i style="width:${l.memberUids.length * 2}%"></i></div></div>`;
   const group = (id) => S.leagues?.find((l) => l.id === id);
+  const lgLink = (name, body) => { if (name === 'ליגת חברים') return ''; rep.push({ name, body }); return `<button class="lk" data-a="sheet:report:${rep.length - 1}">לדווח על שם הליגה</button>`; };
   const lost = () => { go('league', {}, true); toast('הליגה הזאת כבר לא ברשימה שלך'); };
   async function getGroup(id) { if (!group(id)) { S.profile = await pc.getProfile(); S.leagues = await pc.myLeagues(S.profile.leagueIds); } return group(id); }
   R.group = async ({ id, t = 'season' }, alive) => {
     if (!group(id)) set('<p class="load">טוען...</p>');
     const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
+    rep = [];
     const boss = l.managerUid === uid, m = S.open, last = S.last;
     const head = `<div class="mhead"><b>${esc(l.name)}</b><span>${people(l.memberUids.length)} · מנהל: ${esc(l.members[l.managerUid]?.name)}</span></div><div class="t3">${[['season', 'טבלת העונה'], ['next', 'המשחק הקרוב'], ['last', 'משחק אחרון']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" data-a="gtab:${k}">${x}</button>`).join('')}</div>`;
-    const foot = `<button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button><button class="btn ghost" data-a="go:manage:${id}">${boss ? 'ניהול הליגה' : 'חברים ועזיבה'}</button>`;
-    const line = (u, left, sub, right) => `<div class="tr3 ${u === uid ? 'mine' : ''}">${left}<span><bdi>${esc(l.members[u]?.name)}</bdi>${u === uid ? ' (אני)' : ''}${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
+    const foot = `<button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button><button class="btn ghost" data-a="go:manage:${id}">${boss ? 'ניהול הליגה' : 'חברים ועזיבה'}</button>${l.memberUids.length > 1 ? `<p class="note">${REPORT_TIP}</p>` : ''}${boss ? '' : lgLink(l.name, { leagueId: id, what: 'league' })}`;
+    const line = (u, left, sub, right) => `<div class="tr3 ${u === uid ? 'mine' : ''}">${left}<span>${u === uid ? `<bdi>${esc(l.members[u]?.name)}</bdi> (אני)` : nm(l.members[u]?.name, { leagueId: id, memberUid: u })}${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
     const empty = (x) => `<div class="card"><p class="empty">${x}</p></div>`;
     let body;
     if (t === 'season') {
@@ -428,6 +437,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     invite: (id) => inviteCard(group(id)),
     remove: (id, u) => `${H(`להסיר את ${esc(group(id).members[u].name)}?`)}<p class="empty">מי שהוסר לא יכול לחזור לליגה הזאת עם אותו קוד. הניקוד שלו בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="remove:${id}:${u}">להסיר מהליגה</button><button class="btn ghost" data-a="close">ביטול</button>`,
     leave: (id) => { const l = group(id); return `${H(`לעזוב את "${esc(l.name)}"?`)}<p class="empty">${l.memberUids.length === 1 ? 'אתה היחיד בליגה, אז היא תימחק.' : `${l.managerUid === uid ? 'הניהול יעבור לחבר הוותיק ביותר. ' : ''}אפשר לחזור עם הקוד, אבל הניקוד בליגה הזאת יתחיל מאפס.`} הניקוד שלך בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="leave:${id}">לעזוב</button><button class="btn ghost" data-a="close">ביטול</button>`; },
+    report: (i) => { repNow = rep[i]; const lg = repNow.body.what === 'league'; return `${H(lg ? 'לדווח על שם הליגה?' : 'לדווח על השם?')}<div class="card"><b style="overflow-wrap:anywhere"><bdi>${esc(repNow.name)}</bdi></b></div><p class="empty" style="margin-top:10px">שם פוגעני, מתחזה או לא מתאים? נבדוק אותו, ואם צריך נחליף. אף אחד לא יידע שדיווחת.</p><div class="err" id="serr"></div><button class="btn" data-a="report">שליחת דיווח</button><button class="btn ghost" data-a="close">ביטול</button>`; },
     terms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
   };
   const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
@@ -571,6 +581,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     rename: async (id) => { try { await call({ action: 'rename', leagueId: id, name: $('#lgRen').value.trim() }); await regroup(); show(true); toast('השם נשמר'); } catch (e) { fail(e.message); } },
     remove: async (id, u) => { try { await call({ action: 'remove', leagueId: id, memberUid: u }); await regroup(); await closeSheet(); show(true); toast('הוסר מהליגה. הניקוד שלו נשאר בטבלה הכללית', 2600); } catch (e) { fail(e.message, '#serr'); } },
     leave: async (id) => { const n = group(id).name; try { await call({ action: 'leave', leagueId: id }); await regroup(); await closeSheet(); go('league', {}, true); toast(`עזבת את "${n}"`); } catch (e) { fail(e.message, '#serr'); } },
+    report: async () => { try { await call({ action: 'report', ...repNow.body }); await closeSheet(); toast('תודה, נבדוק ונטפל', 3000); } catch (e) { fail(e.message, '#serr'); } },
     share: async (id) => {
       const l = group(id), url = shareBase + l.code, text = `בוא לליגת הניחושים שלנו, "${l.name}". הקוד: ${l.code}`;
       try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('ההזמנה הועתקה'); } } catch (e) { if (e.name !== 'AbortError') toast(`הקוד לשליחה: ${l.code}`, 4000); }
@@ -579,7 +590,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     push: () => { const el = $('[data-a="push"]'), on = !pushOn(); el.setAttribute('aria-checked', on); el.querySelector('.sw').classList.toggle('on', on); },
     saveme: async () => {
       const n = $('#nick2').value.trim(), c = await pc.checkNickname(n); if (!c.ok) return fail('השם: ' + c.reason, '#serr');
-      try { await timed(pc.saveProfile({ nickname: n, pushOptIn: pushOn() })); if (n !== S.profile.nickname) await call({ action: 'syncName' }).catch(() => {}); await regroup(); await closeSheet(); show(true); toast('נשמר'); } catch (e) { fail(denied(e), '#serr'); }
+      try { await timed(pc.saveProfile({ nickname: n, pushOptIn: pushOn() })); const same = n === S.profile.nickname, r = same ? null : await call({ action: 'syncName' }).catch(() => null); await regroup(); await closeSheet(); show(true); toast(r?.blocked ? 'השם הזה לא אפשרי. עד שייבחר שם אחר יופיע "אוהד"' : 'נשמר', r?.blocked ? 4500 : 2200); } catch (e) { fail(denied(e), '#serr'); }
     },
   };
   async function onClick(e) {

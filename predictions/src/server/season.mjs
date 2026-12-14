@@ -5,7 +5,7 @@
 //   3. חכירה (predJobs/lease_*) מונעת משתי הרצות לחשב את אותה עונה במקביל.
 import { STATUS, buildLockSnapshot, buildScoringRun, recomputeSeason, enterResult } from '../engine/pipeline.mjs';
 import { rank, QUESTION_ORDER } from '../engine/scoring.mjs';
-import { nicknameProblem } from '../client/pred-client.mjs';
+import { loadBlocked, safeName } from './names.mjs';
 
 const LEASE_MS = 10 * 60000;
 const TOTALS_CHUNK = 5000;
@@ -31,12 +31,11 @@ export async function withLease(store, name, now, fn) {
 }
 
 /* ───────── טעינות ───────── */
-const cleanName = (n) => (n && !nicknameProblem(n) ? n : 'אוהד');
 // פרופילים לפי uid. מי שאין לו פרופיל לא הצטרף לליגה (לא אישר תקנון); מי שנפסל לא נספר.
 export async function loadProfiles(store, uids) {
-  const m = await store.getMany([...new Set(uids)].map((u) => `gameProfiles/${u}`));
+  const [m, blocked] = await Promise.all([store.getMany([...new Set(uids)].map((u) => `gameProfiles/${u}`)), loadBlocked(store)]);
   const out = {};
-  for (const d of m.values()) out[d.id] = { nickname: cleanName(d.data.nickname), joinedAt: d.data.joinedAt, disqualified: d.data.disqualified === true };
+  for (const d of m.values()) out[d.id] = { nickname: safeName(d.data.nickname, blocked), joinedAt: d.data.joinedAt, disqualified: d.data.disqualified === true };
   return out;
 }
 export const activeOnly = (map, profiles) => Object.fromEntries(Object.entries(map).filter(([u]) => profiles[u] && !profiles[u].disqualified));

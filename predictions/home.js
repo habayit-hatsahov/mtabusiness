@@ -47,10 +47,10 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=866');
+  const { mountPredictions } = await import('./fan.js?v=867');
   card.hidden = false;
   const pred = mountPredictions({
-    card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=857',
+    card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=867',
     api,
   });
   const err = await pred.ready;

@@ -6,6 +6,7 @@ import { runJob } from './cron.mjs';
 import { PredError } from './leagues.mjs';
 import * as R from './admin-read.mjs';
 import { insights, names } from './insights.mjs';
+import { keepName, resetName, unblockName } from './names.mjs';
 
 const bad = (code, msg) => { throw new PredError(code, msg); };
 const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v) ? v : bad('bad_request', 'מזהה לא תקין'));
@@ -121,6 +122,12 @@ const A = {
       auditRow(t, off ? 'requalify' : 'disqualify', by, now, uid, { uid }, reason);
     });
     return startJob(store, 'rebuild_players', { type: 'rebuild', seasonId: settings.seasonId, by, reason }, settings, now);
+  },
+  // שם פוגעני: יורד מכל מקום שפורסם ונחסם. הניקוד והניחושים לא משתנים
+  keepName, unblockName,
+  async resetName(store, by, b, now, settings) {
+    const job = await resetName(store, by, b, now);
+    return job ? runJob(store, job, settings, now) : { ok: true };
   },
   // חשבונות שנראים של אותו אדם: אותו טלפון, מייל או מכשיר. רק מסמן - המנהל מחליט (החלטה 30)
   async duplicates(store) {

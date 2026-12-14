@@ -251,7 +251,7 @@ export default {
       }
       // §857 - ליגת הניחושים: /pred/league (האוהד) ו-/pred/admin (מנהל). האימות, המכסות והודעות השגיאה - בקוד הליגה.
       if (request.method === 'POST' && (url.pathname === '/pred/league' || url.pathname === '/pred/admin')) {
-        const r = await handlePred(url.pathname, request, env, memQuota);
+        const r = await handlePred(url.pathname, request, env, memQuota, ctx);
         return json(r.body, env, request, r.status);
       }
       // §460ח — ביטול הרשאת Apple אחרי מחיקה ע"י מנהל. מאומת כמנהל.

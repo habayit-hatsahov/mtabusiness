@@ -4,6 +4,7 @@ import { STATUS, overdueResults, periodStandings } from '../engine/pipeline.mjs'
 import { rank, seasonTotals } from '../engine/scoring.mjs';
 import { loadSettings, publishedMatches, loadTotals, loadProfiles, activeOnly } from './season.mjs';
 import { PredError, TESTER_LINK, TESTER_LINK_MAX, newTesterCode } from './leagues.mjs';
+import { nameLists } from './names.mjs';
 import { SQUAD } from './season-data.mjs';
 
 const bad = (code, msg) => { throw new PredError(code, msg); };
@@ -20,16 +21,17 @@ export async function memberNames(store, uids) {
 /* ───────── קריאות ───────── */
 export async function overview(store, by, _b, now, settings) {
   if (!settings?.seasonId) return { setup: true, now };
-  const [season, rows, players, leagues, fails, waiting] = await Promise.all([
+  const [season, rows, players, leagues, fails, waiting, reports] = await Promise.all([
     store.get(`predSeasons/${settings.seasonId}`), store.query('predMatches', [['seasonId', 'EQUAL', settings.seasonId]], { limit: 300 }),
     store.count('gameProfiles'), store.count('leagues', [['seasonId', 'EQUAL', settings.seasonId]]),
-    store.query('predJobs', [['type', 'EQUAL', 'fail']], { limit: 50 }), store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'IN', ['rescore', 'rebuild']]], { limit: 20 }),
+    store.query('predJobs', [['type', 'EQUAL', 'fail']], { limit: 50 }), store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'IN', ['rescore', 'rebuild', 'names']]], { limit: 20 }),
+    store.count('predReports', [['state', 'EQUAL', 'open']]),
   ]);
   const matches = rows.map((d) => d.data).sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
   const live = matches.filter((m) => [STATUS.OPEN, STATUS.LOCKED, STATUS.PENDING].includes(m.status));
   const counts = Object.fromEntries(await Promise.all(live.map(async (m) => [m.id, await store.count('predictions', [['matchId', 'EQUAL', m.id]])])));
   return {
-    now, settings, players, leagues, squad: season?.data.squad || [], overdue: overdueResults(matches, now),
+    now, settings, players, leagues, reports, squad: season?.data.squad || [], overdue: overdueResults(matches, now),
     matches: matches.map(({ squad, ...m }) => ({ ...m, squadSize: squad.length, predictions: counts[m.id] ?? null })),
     fails: fails.map((f) => f.data).filter((f) => Date.parse(now) - Date.parse(f.at) < DAY).map(({ step, id, count, error, at }) => ({ step, id, count, error, at })),
     waiting: waiting.map((j) => j.data.matchId || j.id),
@@ -92,10 +94,10 @@ export async function auditLog(store) {
 }
 
 export async function people(store) {
-  const [t, d, l] = await Promise.all([store.queryAll('predTesters'), store.queryAll('gameProfiles', [['disqualified', 'EQUAL', true]]), store.get(TESTER_LINK)]);
+  const [t, d, l, n] = await Promise.all([store.queryAll('predTesters'), store.queryAll('gameProfiles', [['disqualified', 'EQUAL', true]]), store.get(TESTER_LINK), nameLists(store)]);
   const names = await memberNames(store, [...t, ...d].map((x) => x.id));
   const row = (x) => ({ uid: x.id, name: names[x.id] || 'נמחק' });
-  return { testers: t.map((x) => ({ ...row(x), link: x.data.by === 'link' })), disqualified: d.map(row), link: l ? { code: l.data.code, used: l.data.used, max: l.data.max } : null };
+  return { ...n, testers: t.map((x) => ({ ...row(x), link: x.data.by === 'link' })), disqualified: d.map(row), link: l ? { code: l.data.code, used: l.data.used, max: l.data.max } : null };
 }
 
 /* ───────── הקמה והגדרות ───────── */

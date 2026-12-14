@@ -8,13 +8,15 @@ import { alertAdmins } from './bizfix.js';
 
 const storeFor = (env, token) => createStore({ projectId: env.FIREBASE_PROJECT_ID, token });
 
-export async function handlePred(pathname, request, env, limited) {
-  const body = await request.json().catch(() => null);
+export async function handlePred(pathname, request, env, limited, ctx) {
+  const body = await request.json().catch(() => null), token = await getGoogleAccessToken(env);
   return handlePredictions(pathname, body, {
-    store: storeFor(env, await getGoogleAccessToken(env)),
+    store: storeFor(env, token),
     uidFromIdToken: (t) => uidFromIdToken(env, t),
     verifyAdmin: (t) => verifyAdminIdToken(env, t),
     limited,
+    // ברקע: האוהד שדיווח לא מחכה למייל ולפוש שלנו
+    alertAdmins: (a) => { const p = alertAdmins(env, token, a).catch((e) => console.error('pred report alert failed', String(e))); if (ctx?.waitUntil) ctx.waitUntil(p); else return p; },
   });
 }
 

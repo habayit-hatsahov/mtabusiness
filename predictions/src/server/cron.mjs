@@ -4,6 +4,7 @@
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
 import { answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason } from './season.mjs';
+import { scrubName } from './names.mjs';
 
 export const WAVE = 150;                 // נמענים בהרצה אחת. עד 3 בקשות רשת לנמען, 2 גלים בהרצה - מתחת ל-1,000 בקשות
 const H = 3600000, SEND = 6;             // 6 חיבורים במקביל - התקרה של Cloudflare
@@ -160,7 +161,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   let matches = await load();
 
   // תיקון / חישוב עונה שהתחילו ולא הסתיימו
-  for (const j of await store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'IN', ['rescore', 'rebuild']]], { limit: 20 })) await guard('job', j.id, () => runJob(store, j, settings, now));
+  for (const j of await store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'IN', ['rescore', 'rebuild', 'names']]], { limit: 20 })) await guard('job', j.id, () => runJob(store, j, settings, now));
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) <= Date.parse(now))) await guard('lock', m.id, () => lockMatch(store, m.id, { now }));
   for (const id of duePublish(matches, now)) await guard('publish', id, () => scoreMatch(store, id, { now, by: 'cron', settings }));
   matches = await load();
@@ -180,7 +181,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
 // עבודה שנשמרה לפני שהתחילה: תיקון רשמי / חישוב עונה. נפלה באמצע - ה-cron ממשיך אותה.
 export async function runJob(store, j, settings, now) {
   const d = j.data;
-  const r = d.type === 'rescore'
+  const r = d.type === 'names' ? await scrubName(store, settings.seasonId, d.key, { now }) : d.type === 'rescore'
     ? await scoreMatch(store, d.matchId, { now, by: d.by, result: d.result ? JSON.parse(d.result) : null, reason: d.reason, settings })
     : await rebuildSeason(store, d.seasonId, { now, by: d.by, reason: d.reason, matchId: d.matchId, settings });
   if (r.busy) return r; // נשאר todo, ההרצה הבאה תיקח

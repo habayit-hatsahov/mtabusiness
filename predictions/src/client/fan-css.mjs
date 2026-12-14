@@ -249,6 +249,8 @@ img{max-width:100%;display:block}
 .cnt{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);margin-top:8px}
 .cbar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:4px}
 .cbar i{display:block;height:100%;background:var(--y);width:16%}
+.nm{display:inline;text-align:start;font-weight:inherit;padding:9px 0;margin:-9px 0;max-width:100%;overflow-wrap:anywhere}
+.lk{display:block;margin:2px auto 0;min-height:44px;padding:0 10px;font-size:13px;color:var(--ink2);text-decoration:underline}
 .mem{display:flex;align-items:center;gap:10px;padding:10px 0}
 .mem+.mem{border-top:1px solid var(--line)}
 .av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--lb);display:grid;place-items:center;font-weight:800}

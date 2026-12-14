@@ -2,6 +2,7 @@
 // כל פעולה היא טרנזקציה אחת, כדי ששני אוהדים שמצטרפים באותו רגע לא יעברו את התקרה או ידרסו זה את זה.
 import { nicknameProblem, normalizeNickname } from '../client/pred-client.mjs';
 import { loadSettings } from './season.mjs';
+import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
 
 export const MAX_MEMBERS = 50, MAX_LEAGUES = 10;            // החלטה 28
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // בלי 0/O, 1/I/L
@@ -29,6 +30,13 @@ export function cleanLeagueName(raw) {
   const flat = normalizeNickname(n).replace(/_/g, '');
   for (let i = 0; i === 0 || i < flat.length; i += 8) { const part = flat.slice(i, i + 18); if (part.length >= 2 && nicknameProblem(part) === 'השם הזה לא אפשרי') bad('bad_name', 'השם הזה לא אפשרי'); }
   return n;
+}
+
+// שם שהמנהל איפס לא חוזר, גם לא כשם של ליגה
+async function freeLeagueName(store, raw) {
+  const n = cleanLeagueName(raw), blocked = await loadBlocked(store);
+  if (blocked.has(nameKey(n))) bad('bad_name', 'השם הזה לא אפשרי');
+  return { n, blocked };
 }
 
 /* ───────── מי רשאי ───────── */
@@ -70,7 +78,7 @@ export async function testerJoin(store, uid, { code }, now) {
 /* ───────── פעולות האוהד ───────── */
 // reqId: הטלפון שולח אותו פעם אחת לכל לחיצה. אותה בקשה שנשלחה פעמיים (רשת איטית, כתובת גיבוי) לא פותחת שתי ליגות
 export async function createLeague(store, uid, { name, reqId }, now, code = newCode) {
-  const n = cleanLeagueName(name);
+  const { n, blocked } = await freeLeagueName(store, name);
   const { settings } = await requirePlayer(store, uid);
   for (let i = 0; i < 5; i++) {
     const c = code(), id = /^[a-z0-9]{20}$/.test(reqId || '') ? reqId : crypto.randomUUID().replace(/-/g, '').slice(0, 20);
@@ -81,7 +89,7 @@ export async function createLeague(store, uid, { name, reqId }, now, code = newC
       const ids = p.data.leagueIds || [];
       if (ids.length >= MAX_LEAGUES) bad('too_many_leagues', `אפשר להיות בעד ${MAX_LEAGUES} ליגות`);
       const at = new Date(now).toISOString();
-      t.set(`leagues/${id}`, { name: n, seasonId: settings.seasonId, clubId: 'mta', managerUid: uid, code: c, createdAt: at, memberUids: [uid], members: { [uid]: { name: p.data.nickname, joinedAt: at } } });
+      t.set(`leagues/${id}`, { name: n, seasonId: settings.seasonId, clubId: 'mta', managerUid: uid, code: c, createdAt: at, memberUids: [uid], members: { [uid]: { name: safeName(p.data.nickname, blocked), joinedAt: at } } });
       t.set(`leagueInvites/${c}`, { leagueId: id, blocked: [], createdAt: at });
       t.set(`gameProfiles/${uid}`, { leagueIds: [...ids, id] }, { merge: true });
       return { leagueId: id, code: c, name: n };
@@ -105,6 +113,7 @@ export async function peekLeague(store, uid, { code }) {
 export async function joinLeague(store, uid, { code }, now) {
   const c = cleanCode(code);
   await requirePlayer(store, uid);
+  const blocked = await loadBlocked(store);
   return store.tx(async (t) => {
     const inv = await t.get(`leagueInvites/${c}`);
     const lg = inv && await t.get(`leagues/${inv.data.leagueId}`);
@@ -115,7 +124,7 @@ export async function joinLeague(store, uid, { code }, now) {
     if (l.memberUids.length >= MAX_MEMBERS) bad('full', `הקבוצה מלאה (${MAX_MEMBERS} חברים)`);
     const ids = p.leagueIds || [];
     if (ids.length >= MAX_LEAGUES) bad('too_many_leagues', `אפשר להיות בעד ${MAX_LEAGUES} ליגות`);
-    t.set(`leagues/${lg.id}`, { memberUids: [...l.memberUids, uid], members: { ...l.members, [uid]: { name: p.nickname, joinedAt: new Date(now).toISOString() } } }, { merge: true });
+    t.set(`leagues/${lg.id}`, { memberUids: [...l.memberUids, uid], members: { ...l.members, [uid]: { name: safeName(p.nickname, blocked), joinedAt: new Date(now).toISOString() } } }, { merge: true });
     t.set(`gameProfiles/${uid}`, { leagueIds: [...ids, lg.id] }, { merge: true });
     return { leagueId: lg.id, name: l.name, already: false };
   });
@@ -152,26 +161,26 @@ export const removeMember = (store, uid, { leagueId, memberUid }) => store.tx(as
   return dropMember(t, leagueId, memberUid, { block: true });
 });
 export const renameLeague = async (store, uid, { leagueId, name }) => {
-  const n = cleanLeagueName(name);
+  const { n } = await freeLeagueName(store, name);
   return store.tx(async (t) => { await requireManager(t, leagueId, uid); t.set(`leagues/${leagueId}`, { name: n }, { merge: true }); return { name: n }; });
 };
 // האוהד שינה את השם בטבלאות → מתעדכן גם ברשימות החברים
 export async function syncName(store, uid) {
   const p = (await store.get(`gameProfiles/${uid}`))?.data;
   if (!p) return { leagues: 0 };
-  const name = nicknameProblem(p.nickname) ? 'אוהד' : p.nickname;
+  const name = safeName(p.nickname, await loadBlocked(store));
   let n = 0;
   for (const id of p.leagueIds || []) await store.tx(async (t) => {
     const l = await t.get(`leagues/${id}`);
     if (l?.data.members?.[uid] && l.data.members[uid].name !== name) { t.set(`leagues/${id}`, { members: { ...l.data.members, [uid]: { ...l.data.members[uid], name } } }, { merge: true }); n++; }
   });
-  return { leagues: n };
+  return { leagues: n, ...(name !== p.nickname ? { blocked: true } : {}) };
 }
 const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ? v : bad('bad_request', 'בקשה לא תקינה'));
 
 // מי שכבר לא בליגה - המטרה הושגה. קורה כשאותה בקשה נשלחה פעמיים
 const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { if (e.code === 'not_member') return { already: true }; throw e; });
-const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin };
+const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'ליגת הניחושים סגורה כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
@@ -181,6 +190,7 @@ export async function leagueAction(store, uid, body, now) {
 /* ───────── מחיקת חשבון ───────── מחובר ל-/delete-account באינטגרציה */
 export async function purgePlayer(store, uid) {
   const p = (await store.get(`gameProfiles/${uid}`))?.data;
+  await forgetPlayer(store, uid, p); // קודם השם יורד מהטבלאות שפורסמו: אחרי שהניקוד נמחק אי אפשר לזהות את השורה
   for (const id of p?.leagueIds || []) await leaveLeague(store, uid, { leagueId: id }).catch((e) => { if (e.code !== 'not_member') throw e; });
   let n = 0;
   for (const c of ['predictions', 'predScores', 'predMe']) {
