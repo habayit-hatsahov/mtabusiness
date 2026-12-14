@@ -347,3 +347,31 @@ export async function firestoreListDocs(env, accessToken, path, maxDocs = 2000) 
   } while (pageToken && out.length < maxDocs);
   return out;
 }
+
+// ── §860 — שאילתה חופשית (structuredQuery כפי שהוא) ושליפת מסמכים רבים בבקשה אחת ──────────────
+export const fsValue = toFirestoreValue;
+export async function firestoreStructured(env, accessToken, structuredQuery) {
+  const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery }),
+  });
+  if (!resp.ok) throw new Error('firestore_structured_failed: ' + (await resp.text()).slice(0, 300));
+  return (await resp.json()).filter((r) => r.document)
+    .map((r) => ({ id: docIdFromName(r.document.name), fields: fieldsToObject(r.document.fields) }));
+}
+// מחזיר רק את מי שקיים: Map(path → fields). mask - רק השדות האלה.
+export async function firestoreBatchGet(env, accessToken, paths, mask) {
+  const root = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+  const out = new Map();
+  for (let i = 0; i < paths.length; i += 300) {
+    const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:batchGet`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documents: paths.slice(i, i + 300).map((p) => `${root}/${p}`), ...(mask ? { mask: { fieldPaths: mask } } : {}) }),
+    });
+    if (!resp.ok) throw new Error('firestore_batchget_failed: ' + (await resp.text()).slice(0, 300));
+    for (const r of await resp.json()) if (r.found) out.set(r.found.name.slice(root.length + 1), fieldsToObject(r.found.fields));
+  }
+  return out;
+}

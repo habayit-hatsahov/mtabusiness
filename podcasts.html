@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- §860 - הפודקאסטים. הנתונים: podcasts/_index + podcasts/{id} (worker/src/podcasts.js). הבחירות של החבר: podcastFans/{uid}.
+     ?ep= (עם from/to/n) = קישור ששותף, פתוח גם למי שלא רשום · ?open= = פתיחה באפליקציה (התראה / דף הבית / קישור). -->
+<script src="fresh-page.js"></script>
+<script src="demo-mode.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
+  var el = document.documentElement, mid = ''; try { mid = localStorage.getItem('hb_memberId') || ''; } catch (e) {}
+  if (q.get('ep')) return;                                   // קישור ששותף - פתוח לכולם
+  if (!inApp && window.top === window) el.classList.add('yz-gate');   // §497 - בדפדפן רק מנהל (web-gate.js מכריע)
+  else if (!mid) location.replace('welcome.html');
+})();
+</script>
+<style>html.yz-gate body{visibility:hidden}</style>
+<script type="module" src="web-gate.js"></script>
+<title>פודקאסטים של אוהדי מכבי | Yellow Zone</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Yellow Zone"><meta property="og:locale" content="he_IL">
+<meta property="og:title" content="פודקאסטים של אוהדי מכבי | Yellow Zone">
+<meta property="og:description" content="לוחצים ושומעים. האנליסטים, הקונטרה, הקול מהיציע וקומץ עמה במקום אחד.">
+<meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<meta name="theme-color" content="#0A2A66"><link rel="icon" href="icons/favicon-32.png">
+<style>
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-hebrew.woff2') format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-latin.woff2') format('woff2'); }
+:root { --acc:#FFD400; --ink:#0A2A66; --ink-2:#3A4C7A; --ink-3:#5F6E90; --bg:#F6F6F2; --surface:#fff; --field:#F2F2EC; --line:#E7E7E0; --safe:env(safe-area-inset-bottom,0px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: #E9E9E2; }
+body { margin: 0; font-family: 'Rubik', sans-serif; color: var(--ink); line-height: 1.4; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#app { max-width: 460px; min-height: 100dvh; margin: 0 auto; background: var(--bg); position: relative; padding-bottom: calc(196px + var(--safe)); }
+svg { display: block; flex: none; }
+
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 3px 0 0 var(--ink); min-height: 57px; padding: 7px 16px; display: flex; align-items: center; gap: 12px; }
+.top img { height: 30px; margin-inline-start: auto; }
+.sq { width: 44px; height: 44px; border-radius: 12px; background: var(--field); display: grid; place-items: center; flex: none; }
+.lines { display: grid; gap: 4px; } .lines i { width: 16px; height: 2px; border-radius: 2px; background: var(--ink); }
+
+.sec { padding: 26px 0 14px; }
+.sec-h { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin-bottom: 12px; min-height: 32px; }
+h2 { font-size: 17px; font-weight: 700; margin: 0; }
+.all { font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -6px; }
+
+.cv img { width: 100%; aspect-ratio: 1; border-radius: 14px; display: block; object-fit: cover; }
+.meta { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.new { background: var(--acc); color: var(--ink); font-weight: 700; font-size: 11.5px; border-radius: 6px; padding: 1px 6px; margin-inline-end: 6px; }
+
+/* מסך הפודקאסטים */
+.ttl { padding: 20px 16px 4px; } h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; } .ttl p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; padding: 14px 16px 6px; }
+.show .open { display: block; width: 100%; } .show b { display: block; font-size: 15.5px; margin-top: 8px; }
+.fol { margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--surface); }
+.fol.on { background: var(--ink); color: #fff; }
+.tabs { display: flex; gap: 8px; padding: 0 16px 10px; }
+.tab { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.tab[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.eps { background: var(--surface); border-block: 1px solid var(--line); }
+.ep { display: flex; gap: 12px; padding: 13px 16px; align-items: center; } .ep + .ep { border-top: 1px solid var(--line); }
+.ep > img { width: 58px; height: 58px; border-radius: 10px; flex: none; }
+.ep .tx { flex: 1; min-width: 0; } .ep .nm { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+.ep .et { font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 1px 0 3px; }
+.pb { width: 44px; height: 44px; border-radius: 50%; background: var(--field); display: grid; place-items: center; flex: none; } .pb.act { background: var(--acc); }
+.acts { display: flex; gap: 4px; margin: 2px -8px -8px 0; } .lk { min-height: 40px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); border-radius: 10px; } .lk.on { color: var(--ink); font-weight: 700; } .lk.on svg { fill: var(--acc); } .lk.ic { width: 44px; justify-content: center; padding: 0; }
+.cvw { position: relative; } .ht { position: absolute; top: 8px; left: 8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(10,42,102,.3); } .on > .hrt { fill: var(--acc); } .fx { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.sh > .cvw img { width: 124px; height: 124px; border-radius: 16px; display: block; }
+.sub { padding: 14px 16px 8px; font-size: 14px; font-weight: 700; background: var(--bg); } .sub:not(:first-child) { border-top: 1px solid var(--line); }
+.bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ink); }
+.empty { padding: 26px 24px; text-align: center; font-size: 14.5px; color: var(--ink-2); } .empty b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+
+/* דף פודקאסט */
+.sh { background: var(--surface); padding: 20px 16px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .sh > img { width: 124px; height: 124px; border-radius: 16px; }
+.sh .fol { margin-top: 12px; } .ds { background: var(--surface); padding: 0 16px 18px; font-size: 14.5px; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.ds a, .fnote a { color: var(--ink); font-weight: 700; }
+
+/* פס התקדמות שאפשר לגרור - משותף לנגן הקטן והמלא */
+.seek { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; direction: ltr; touch-action: none; --p: 0%; --f: var(--ink); --r: rgba(10,42,102,.22); }
+.seek::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--f) var(--p), var(--r) var(--p)); }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--f); margin-top: -7px; }
+.seek::-moz-range-track { height: 6px; border-radius: 6px; background: var(--r); } .seek::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--f); } .seek::-moz-range-thumb { width: 20px; height: 20px; border: 0; background: var(--f); }
+
+/* נגן קטן */
+#mini { position: fixed; z-index: 30; bottom: calc(10px + var(--safe)); left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 20px)); background: var(--ink); color: #fff; border-radius: 18px; padding: 10px 10px 6px; box-shadow: 0 8px 24px rgba(10,42,102,.35); }
+#mini .r { display: flex; align-items: center; gap: 12px; }
+#mini .op { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; } #mini img { width: 58px; height: 58px; border-radius: 12px; flex: none; }
+#mini .x { min-width: 0; } #mini .x div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mini .a { font-size: 16px; font-weight: 700; } #mini .b { font-size: 13.5px; color: #C9D3EA; }
+#mini .mp { width: 54px; height: 54px; border-radius: 50%; background: var(--acc); color: var(--ink); display: grid; place-items: center; flex: none; }
+#mini .cl { width: 32px; height: 44px; display: grid; place-items: center; flex: none; }
+#mini .cp { width: 100%; min-height: 50px; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.1); font-size: 15.5px; font-weight: 500; line-height: 1.35; text-align: center; display: grid; place-items: center; }
+#mini .sr { display: flex; align-items: center; gap: 10px; direction: ltr; padding: 2px 4px 0; font-size: 13px; font-variant-numeric: tabular-nums; } #mini .sr b { font-weight: 700; color: var(--acc); min-width: 34px; } #mini .sr span { color: #C9D3EA; min-width: 34px; text-align: end; }
+#mini .sr button { min-width: 48px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.16); font-weight: 700; font-size: 13.5px; text-align: center; }
+#mini .seek { --f: var(--acc); --r: rgba(255,255,255,.28); flex: 1; min-width: 0; height: 44px; }
+
+/* נגן מלא - צהוב */
+#full { position: fixed; inset: 0; z-index: 40; background: var(--acc); color: var(--ink); overflow-y: auto; scrollbar-width: none; } #full::-webkit-scrollbar { display: none; }
+#full .in { position: relative; isolation: isolate; max-width: 460px; min-height: 100%; margin: 0 auto; padding: 0 22px calc(26px + var(--safe)); display: flex; flex-direction: column; }
+#full .hd { display: flex; align-items: center; justify-content: space-between; margin: 0 -22px; padding: 8px 14px; background: #fff; border-bottom: 3px solid var(--ink); } #full .hd button { width: 44px; height: 44px; display: grid; place-items: center; } #full .hd img { height: 30px; }
+#full .in::before { content: ''; position: absolute; z-index: -1; inset: 70px -60px auto; aspect-ratio: 1; background: url('images/categories/zmark-navy.png') center/contain no-repeat; opacity: .07; }
+#full { overflow-x: hidden; }
+#full .art { width: min(260px, 32dvh, 100%); aspect-ratio: 1; border-radius: 20px; margin: 16px auto 14px; display: block; border: 4px solid #fff; box-shadow: 0 10px 28px rgba(10,42,102,.28); }
+#full h3 { font-size: 19px; margin: 0; line-height: 1.3; overflow-wrap: anywhere; } #full .sn { font-weight: 600; font-size: 15px; margin-top: 3px; color: var(--ink-2); }
+#full .seek { margin-top: 10px; }
+.tr { display: flex; align-items: center; gap: 12px; } .tr > div { flex: 1; min-width: 0; } .tr .ht { position: static; flex: none; }
+.caps { position: relative; height: 148px; overflow-y: auto; background: #fff; border-radius: 16px; padding: 52px 14px; margin-top: 12px; scrollbar-width: none; overscroll-behavior: contain; } .caps::-webkit-scrollbar { display: none; }
+.caps button { display: block; width: 100%; padding: 7px 0; font-size: 16px; font-weight: 500; line-height: 1.35; color: #66749A; text-align: center; } .caps .now { color: var(--ink); font-weight: 800; font-size: 18px; }
+.cnote { font-size: 12.5px; margin-top: 6px; text-align: center; font-weight: 500; }
+.spd { display: flex; direction: ltr; gap: 6px; margin: 0 0 12px; } .spd button { flex: 1; min-height: 44px; border-radius: 10px; background: #fff; font-weight: 700; font-size: 14px; text-align: center; } .spd button[aria-pressed=true] { background: var(--ink); color: var(--acc); }
+.tm { display: flex; justify-content: space-between; direction: ltr; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* כמו בכל נגן: אחורה משמאל, קדימה מימין - גם בעברית */
+.ct { display: flex; align-items: center; justify-content: center; gap: 26px; direction: ltr; margin: 10px 0 16px; }
+.ct .sk { width: 60px; height: 60px; border-radius: 50%; background: #fff; font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; } .ct .pl { width: 76px; height: 76px; border-radius: 50%; background: var(--ink); color: var(--acc); display: grid; place-items: center; }
+.ex { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ex button, .wide { min-height: 48px; border-radius: 12px; background: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center; } .ex button.on { background: var(--ink); color: #fff; } .ex button.on svg { fill: var(--acc); stroke: var(--acc); }
+.wide { width: 100%; margin-top: 10px; } .wide.dk { background: var(--ink); color: #fff; }
+.fnote { margin-top: 18px; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* גיליון תחתון: חיתוך ושיתוף */
+#sheet { position: fixed; inset: 0; z-index: 50; background: rgba(10,42,102,.55); display: flex; align-items: flex-end; justify-content: center; }
+#sheet .bx { width: 100%; max-width: 460px; max-height: 94dvh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 18px calc(18px + var(--safe)); }
+#sheet .bh { display: flex; align-items: center; justify-content: space-between; } #sheet .bh h3 { margin: 0; font-size: 18px; } #sheet .bh button { width: 44px; height: 44px; display: grid; place-items: center; }
+.hint { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.cpl { display: flex; align-items: center; gap: 10px; direction: ltr; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } .cpl > button { width: 52px; height: 52px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; flex: none; }
+.stp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; direction: ltr; margin: 12px 0; } .stp .mk { width: 100%; min-height: 70px; border-radius: 14px; background: var(--ink); color: #fff; text-align: center; font-size: 15px; font-weight: 700; } .stp .mk b { display: block; font-size: 21px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.stp .st { display: flex; gap: 6px; margin-top: 6px; } .stp .st button { flex: 1; min-height: 44px; border-radius: 10px; background: var(--field); font-size: 13.5px; font-weight: 700; text-align: center; } .dur { text-align: center; font-size: 14px; font-weight: 700; margin: 8px 0 0; }
+.trk { position: relative; height: 64px; direction: ltr; margin: 8px 30px 4px; touch-action: none; border-radius: 12px; background: var(--field); }
+.trk .sel { position: absolute; inset-block: 0; background: var(--acc); } .trk .now { position: absolute; inset-block: 6px; width: 3px; margin-left: -1.5px; border-radius: 3px; background: var(--ink); pointer-events: none; }
+.trk .h { position: absolute; inset-block: -4px; width: 28px; border-radius: 10px; background: var(--ink); cursor: ew-resize; touch-action: none; } .trk .h::after { content: ''; position: absolute; inset: 22px 12px; width: 4px; border-radius: 4px; background: var(--acc); }
+.trk [data-h=from] { margin-left: -28px; border-radius: 10px 3px 3px 10px; } .trk [data-h=to] { border-radius: 3px 10px 10px 3px; }
+.trk .h::before { content: ''; position: absolute; inset: -4px 0 -4px -18px; } .trk [data-h=to]::before { inset: -4px -18px -4px 0; }
+#sheet .ti { width: 84px; flex: none; min-height: 44px; border: 1.5px solid #B9C0D0; border-radius: 10px; padding: 0 4px; font-size: 16px; font-weight: 700; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; background: #fff; } #sheet .ti[aria-invalid=true] { border-color: var(--ink); background: #FFF7DB; }
+#sheet #cN { width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px solid #B9C0D0; border-radius: 12px; padding: 0 14px; font-size: 16px; background: #fff; } #sheet input::placeholder { color: var(--ink-3); }
+#sheet .wide { border: 2px solid var(--ink); } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card { display: flex; gap: 12px; align-items: center; background: var(--acc); border-radius: 14px; padding: 12px; margin: 6px 0 4px; } .card img { width: 64px; height: 64px; border-radius: 10px; flex: none; } .card b { display: block; font-size: 15px; overflow-wrap: anywhere; } .card span { font-size: 13px; }
+
+/* מה שרואה מי שקיבל קישור */
+.land { min-height: 100dvh; background: var(--acc); text-align: center; padding: 0 22px 210px; margin-bottom: calc(-196px - var(--safe)); } .land .lh { margin: 0 -22px; background: #fff; border-bottom: 3px solid var(--ink); padding: 12px; } .land .lh img { height: 34px; margin: 0 auto; display: block; }
+.land .art { width: min(250px, 70%); border-radius: 20px; border: 4px solid #fff; box-shadow: 0 10px 28px rgba(10,42,102,.28); margin: 26px auto 18px; display: block; } .land h1 { font-size: 21px; overflow-wrap: anywhere; } .land p { margin: 4px 0 18px; color: var(--ink-2); font-size: 14.5px; font-weight: 500; }
+
+/* הודעות */
+#toast { position: fixed; z-index: 60; left: 50%; bottom: calc(184px + var(--safe)); transform: translateX(-50%); width: max-content; max-width: min(400px, calc(100% - 32px)); background: var(--ink); color: #fff; border: 2px solid #fff; font-weight: 600; font-size: 14px; padding: 12px 16px; border-radius: 12px; box-shadow: 0 6px 20px rgba(10,42,102,.3); text-align: center; }
+.more { display: block; width: 100%; min-height: 52px; font-weight: 700; font-size: 14.5px; text-align: center; border-top: 1px solid var(--line); }
+.guest #fLk, .guest #fCut, .guest #fSv { display: none; } .guest .ex { grid-template-columns: 1fr; } .guest .two:has(#fSv) { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="mini" hidden>
+  <div class="r">
+    <button class="op" data-a="full" aria-label="פתיחת הנגן"><img id="mImg" alt=""><div class="x"><div class="a" id="mT"></div><div class="b" id="mS"></div></div></button>
+    <button class="mp" data-a="toggle" data-pp></button>
+    <button class="cl" data-a="stop" aria-label="סגירת הנגן"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <button class="cp" data-a="full" id="mC" dir="auto" aria-label="כתוביות - פתיחת הנגן"></button>
+  <div class="sr"><b data-t="c">0:00</b><input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק"><span data-t="d">0:00</span><button data-a="speed" data-rate aria-label="מהירות השמעה">1x</button></div>
+</div>
+
+<div id="full" hidden role="dialog" aria-modal="true" aria-label="נגן"><div class="in">
+  <div class="hd"><button data-a="down" aria-label="מזעור הנגן"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><span style="width:44px"></span></div>
+  <img class="art" id="fImg" alt="">
+  <div class="tr"><div><h3 id="fT"></h3><div class="sn" id="fS"></div></div><button class="ht" data-a="like" id="fLk"></button></div>
+  <div class="caps" id="caps" tabindex="0" aria-label="כתוביות"></div><div class="cnote" id="cNote"></div>
+  <input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק">
+  <div class="tm"><span data-t="c">0:00</span><span data-t="d">0:00</span></div>
+  <div class="ct"><button class="sk" data-a="back" aria-label="15 שניות אחורה">-15</button><button class="pl" data-a="toggle" data-pp></button><button class="sk" data-a="fwd" aria-label="30 שניות קדימה">+30</button></div>
+  <div class="spd" id="spd" role="group" aria-label="מהירות השמעה"></div>
+  <button class="wide dk" id="fWhole" data-a="whole" style="margin:0 0 10px" hidden>להמשיך לפרק המלא</button>
+  <div class="ex"><button data-a="share" id="fSh"></button><button data-a="cut" id="fCut"></button></div>
+  <div class="two" style="margin-top:10px"><button class="wide" style="margin:0" data-a="save" id="fSv"></button><button class="wide" style="margin:0" data-a="sleep" id="fSl">טיימר שינה</button></div>
+  <div class="fnote" id="fX"></div>
+</div></div>
+
+<div id="sheet" hidden><div class="bx" id="bx" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+<audio id="au" preload="none"></audio>
+
+<script src="app-links.js?v=860" defer></script>
+<script src="native-push.js?v=833b"></script>
+<script src="native-audio.js?v=860"></script>
+<script type="module">
+import { db, auth } from './firebase-config.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js';
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, arrayUnion, arrayRemove, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
+let P = [], ALL = [];
+const $ = id => document.getElementById(id), au = window.YZNativeAudio?.create() || $('au'), app = $('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const link = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener" dir="ltr">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 30)}</a>`);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('pod_' + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('pod_' + k, JSON.stringify(v)); } catch {} };
+let fan = load('fan', {}), pos = load('pos', {}), clip = null, cut = null, view = { v: 'list' }, tab = 'all', nShow = 20, cur = null, sleepT = null, dragging = false;
+let uid = '', guest = true;   // uid = חבר מחובר. guest = פתח קישור ששותף בלי להיות מחובר
+const F = k => fan[k] || [];      // follow / likeShows / likeEps / saved / clips - המקור: podcastFans/{uid}, עם עותק במכשיר
+const img = p => esc(p.art);
+const setShows = L => { P = L; ALL = P.flatMap(p => p.eps.map(e => ({ ...e, p }))).sort((a, b) => b.d.localeCompare(a.d)); };
+// פרק שכבר יצא מ-150 האחרונים נשאר זמין למי ששמר אותו או חתך ממנו - השמירה מחזיקה את פרטי הפרק
+const epOf = id => ALL.find(e => e.id === id) || [...F('saved'), ...F('clips').map(c => ({ ...c, id: c.ep }))].filter(x => x.id === id).map(x => ({ id: x.id, t: x.t, d: x.d, s: x.s, u: x.u, p: P.find(p => p.id === x.show) })).find(x => x.p);
+const snap = e => ({ show: e.p.id, t: e.t, d: e.d, s: e.s, u: e.u });
+const I = {
+  play: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>`,
+  pause: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.4" height="14" rx="1.2"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.2"/></svg>`,
+  bell: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20h4"/></svg>',
+  ok: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  heart: '<svg class="hrt" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 20.2C5.2 15.4 3 12.1 3 8.7A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 9 2.1c0 3.4-2.2 6.7-9 11.5Z"/></svg>',
+  mark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6.5 4h11v16.2L12 16l-5.5 4.2Z"/></svg>',
+  share: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 3.5L12 3.5l4 4M5 12v7.5h14V12"/></svg>',
+  cut: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.3 7.7 20 17M8.3 16.3 20 7"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  left: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg>'
+};
+const day = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+function when(d) { const n = Math.round((day(Date.now()) - day(d)) / 864e5); return n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n === 2 ? 'לפני יומיים' : n < 7 ? `לפני ${n} ימים` : new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }); }
+const isNew = d => Date.now() - new Date(d) < 48 * 36e5;
+function len(s) { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60; return h ? `${h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות'}${r ? ` ו-${r} דק'` : ''}` : `${m} דק'`; }
+const clock = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const folBtn = p => { const on = F('follow').includes(p.id); return `<button class="fol ${on ? 'on' : ''}" data-a="fol" data-id="${p.id}" aria-pressed="${on}">${on ? I.ok + 'במעקב' : I.bell + 'למעקב ועדכונים'}</button>`; };
+
+const heartP = p => `<button class="ht ${F('likeShows').includes(p.id) ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${F('likeShows').includes(p.id)}" aria-label="לב: ${esc(p.name)}">${I.heart}</button>`;
+function epRow(e, showName) {
+  const at = pos[e.id] || 0, left = e.s - at, act = cur?.id === e.id && !clip, playing = act && !au.paused, sv = F('saved').some(x => x.id === e.id), lk = F('likeEps').includes(e.id);
+  const done = at && left < 60;
+  return `<div class="ep">${showName ? `<img src="${img(e.p)}" alt="">` : ''}<div class="tx">${showName ? `<div class="nm">${esc(e.p.name)}</div>` : ''}
+    <div class="et" dir="auto">${esc(e.t)}</div>
+    <div class="meta">${isNew(e.d) && !at ? '<span class="new">חדש</span>' : ''}${when(e.d)} · ${done ? 'שמעתם' : at > 30 ? 'נשארו ' + len(left) : len(e.s)}</div>
+    ${at > 30 && !done ? `<div class="bar"><i style="width:${at / e.s * 100}%"></i></div>` : ''}
+    <div class="acts"><button class="lk ic ${lk ? 'on' : ''}" data-a="like" data-id="${e.id}" aria-pressed="${lk}" aria-label="לב לפרק">${I.heart}</button><button class="lk ${sv ? 'on' : ''}" data-a="save" data-id="${e.id}" aria-pressed="${sv}">${I.mark}${sv ? 'נשמר' : 'שמירה'}</button><button class="lk" data-a="share" data-id="${e.id}">${I.share}שיתוף</button></div></div>
+    <button class="pb ${act ? 'act' : ''}" data-a="play" data-id="${e.id}" aria-label="${playing ? 'השהיה' : 'האזנה'}: ${esc(e.t)}">${playing ? I.pause(20) : I.play(20)}</button></div>`;
+}
+function clipRow(c) {
+  const e = epOf(c.ep); if (!e) return '';
+  const playing = clip?.k === c.k && !au.paused;
+  return `<div class="ep"><img src="${img(e.p)}" alt=""><div class="tx"><div class="nm">${esc(e.p.name)}</div>
+    <div class="et" dir="auto">${esc(c.name || e.t)}</div><div class="meta">קטע של ${span(c.to - c.from)} · מדקה <bdi>${clock(c.from)}</bdi></div>
+    <div class="acts"><button class="lk" data-a="share" data-k="${c.k}">${I.share}שיתוף</button><button class="lk" data-a="delclip" data-k="${c.k}">הסרה</button></div></div>
+    <button class="pb ${clip?.k === c.k ? 'act' : ''}" data-a="playclip" data-k="${c.k}" aria-label="${playing ? 'השהיה' : 'האזנה לקטע'}">${playing ? I.pause(20) : I.play(20)}</button></div>`;
+}
+const span = s => s < 60 ? `${Math.round(s)} שניות` : s % 60 < 1 ? (s < 61 ? 'דקה' : `${Math.round(s / 60)} דקות`) : `${clock(s)} דקות`;
+const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></header>`;
+
+const more = a => a.length > nShow ? '<button class="more" data-a="more-eps">עוד פרקים</button>' : '';
+function list() {
+  const eps = (tab === 'mine' ? ALL.filter(e => F('follow').includes(e.p.id)) : ALL), sv = F('saved').map(x => epOf(x.id)).filter(Boolean).reverse(), clips = [...F('clips')].reverse(), lp = P.filter(p => F('likeShows').includes(p.id)), n = clips.length + sv.length + lp.length;
+  const empty = (a, b) => `<div class="empty"><b>${a}</b>${b}</div>`;
+  const body = tab === 'saved'
+    ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט, והכול מחכה כאן.'))
+    : eps.length ? eps.slice(0, nShow).map(e => epRow(e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
+  const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
+  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>לוחצים "למעקב ועדכונים", ונשלח לכם התראה לטלפון על כל פרק חדש שעולה.</p></div>
+  <div class="grid">${P.map(p => `<div class="show cvw">${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
+  <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>
+  <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${T('saved', 'השמורים שלי' + (n ? ` (${n})` : ''))}</div>
+  <div class="eps">${body}</div></div>`;
+}
+/* מה שרואה מי שקיבל קישור לפרק או לקטע */
+function land() {
+  const c = view.c, e = epOf(view.id); if (!e) return msg(1);
+  const on = cur?.id === e.id && !au.paused;
+  return `<div class="land"><div class="lh"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></div><img class="art" src="${img(e.p)}" alt="">
+  <h1 dir="auto">${esc(c?.name || e.t)}</h1><p>${c ? `קטע של ${span(c.to - c.from)} מתוך ` : ''}${esc(e.p.name)}${c?.name ? '<br>' + esc(e.t) : ''}</p>
+  <button class="wide dk" data-a="landplay">${on ? I.pause(20) + 'השהיה' : I.play(20) + (c ? 'לשמוע את הקטע' : 'לשמוע את הפרק')}</button>
+  ${cta()}</div>`;
+}
+// קישור ששותף: המשך באפליקציה (go.html פותח אותה, ומי שאין לו מגיע להורדה)
+const goUrl = () => { const u = new URLSearchParams({ pod: 1 }); if (view.id) u.set('ep', view.id); if (view.c) { u.set('from', view.c.from); u.set('to', view.c.to); if (view.c.name) u.set('n', view.c.name); } return 'go.html?' + u; };
+const cta = () => uid ? '<button class="wide" data-a="go" data-v="list">לכל הפודקאסטים</button>' : `<a class="wide" data-a="app" href="${esc(goUrl())}" style="color:inherit;text-decoration:none">פתיחה באפליקציה של Yellow Zone</a><a class="wide" data-a="dl" href="download.html?src=podcast" style="color:inherit;text-decoration:none">להורדת האפליקציה</a>`;
+let note = 'load';
+function msg(missing) {
+  const T = missing ? ['הפרק כבר לא זמין', 'אפשר לשמוע את הפרקים החדשים באפליקציה.'] : note === 'load' ? ['טוענים את הפודקאסטים…', ''] : note === 'err' ? ['הפודקאסטים לא נטענו', 'בדקו את החיבור לאינטרנט ונסו שוב.'] : ['הפודקאסטים בדרך', 'ממש בקרוב יהיה אפשר להאזין כאן.'];
+  const box = `<div class="empty" style="padding-top:70px"><b>${T[0]}</b>${T[1]}${!missing && note === 'err' ? '<button class="wide dk" data-a="retry" style="margin-top:18px">ניסיון נוסף</button>' : ''}</div>`;
+  return view.v === 'land' ? `<div class="land"><div class="lh"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></div>${box}${note === 'load' ? '' : cta()}</div>` : header() + box;
+}
+function show(id) {
+  const p = P.find(x => x.id === id); if (!p) return list();
+  return header() + `<div class="sh"><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}<div class="fx">${F('follow').includes(p.id) ? 'תקבלו התראה לטלפון על כל פרק חדש.' : 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש.'}</div></div></div>
+  <div class="ds">${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</div>
+  <div class="sec"><div class="sec-h"><h2>פרקים</h2></div><div class="eps">${p.eps.slice(0, nShow).map(e => epRow({ ...e, p })).join('')}${more(p.eps)}</div></div>`;
+}
+function draw() {
+  app.innerHTML = !P.length ? msg() : view.v === 'land' ? land() : view.v === 'show' ? show(view.id) : list();
+}
+// d = כמה מסכים נפתחו בתוך הדף. 0 = "חזרה" יוצאת לדף הבית
+function go(v, id) { view = { v, id, d: (view.d || 0) + 1 }; history.pushState(view, ''); nShow = 20; draw(); scrollTo(0, 0); }
+function back() { if (view.d) history.back(); else if (view.v !== 'list') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
+addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { $('full').hidden = true; document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; draw(); scrollTo(0, 0); });
+
+let tT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3500); };
+
+/* ── נגן ── */
+const total = () => (isFinite(au.duration) && au.duration) || cur?.s || 0;
+const rng = () => clip && clip.k !== '_prev' ? [clip.from, clip.to] : [0, total()];
+const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+let pend = 0, lastK = 0, sleepOn = false;
+const start = () => { au.range?.(clip); return au.play().catch(err => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); }); };
+function loadEp(e, from) {
+  if (cur?.id === e.id && au.readyState) au.currentTime = from;
+  else if (au.native) { cur = e; au.open({ id: e.id, url: e.u, title: clip?.name || e.t, artist: e.p.name, artwork: new URL(e.p.art, location.href).href, at: from, rate: load('rate', 1), duration: e.s }); }
+  else {
+    cur = e; pend = from; au.src = e.u; au.playbackRate = au.defaultPlaybackRate = load('rate', 1);
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: e.t, artist: e.p.name, album: 'Yellow Zone', artwork: [{ src: new URL(e.p.art, location.href).href, sizes: '480x480', type: 'image/jpeg' }] });
+      const H = { play: start, pause: () => au.pause(), seekbackward: () => skip(-15), seekforward: () => skip(30) };
+      for (const k in H) try { navigator.mediaSession.setActionHandler(k, H[k]); } catch {}
+    }
+  }
+  info(); start(); draw();
+}
+const toggle = () => au.paused ? start() : au.pause();
+function play(id, open) {
+  const e = epOf(id); if (!e) return;
+  if (cur?.id === id && !clip) toggle();
+  else { keep(); clip = null; const at = pos[id] || 0; loadEp(e, e.s - at < 60 ? 0 : at); }
+  if (open) openFull();
+}
+function playClip(c) {
+  const e = epOf(c.ep); if (!e) return;
+  if (clip?.k === c.k) return toggle();
+  keep(); clip = c; loadEp(e, c.from);
+}
+function info() {
+  $('mini').hidden = !cur; if (!cur) return;
+  $('mImg').src = $('fImg').src = cur.p.art; $('mT').textContent = $('fT').textContent = clip?.name || cur.t;
+  notes(cur); $('fWhole').hidden = !clip; const sv = F('saved').some(x => x.id === cur.id), lk = F('likeEps').includes(cur.id); $('fSv').innerHTML = I.mark + (sv ? 'הפרק נשמר' : 'שמירת הפרק'); $('fSv').classList.toggle('dk', sv); $('fSv').setAttribute('aria-pressed', sv); $('fLk').innerHTML = I.heart; $('fLk').classList.toggle('on', lk); $('fLk').setAttribute('aria-pressed', lk); $('fLk').setAttribute('aria-label', 'לב לפרק');
+  const rt = load('rate', 1); document.querySelector('[data-rate]').textContent = rt + 'x'; $('spd').innerHTML = RATES.map(r => `<button data-a="rate" data-n="${r}" aria-pressed="${r === rt}">${r}x</button>`).join('');
+  $('fSh').innerHTML = I.share + (clip ? 'שיתוף הקטע' : 'שיתוף הפרק'); $('fCut').innerHTML = I.cut + 'חיתוך קטע';
+  state(); tick();
+}
+/* תיאורי הפרקים במסמך נפרד (podcastNotes) - נטענים פעם אחת לכל פודקאסט, רק כשיש מה להציג */
+const N = {};
+function notes(e) {
+  const put = () => { if (cur?.id === e.id) $('fX').innerHTML = link(N[e.p.id]?.[e.id] || ''); };
+  if (N[e.p.id]) return put(); $('fX').innerHTML = '';
+  getDoc(doc(db, 'podcastNotes', e.p.id)).then(d => { N[e.p.id] = d.exists() ? JSON.parse(d.data().json) : {}; put(); }).catch(() => {});
+}
+function tick() {
+  au.range?.(clip);
+  if (!cur || dragging) return; const [a, b] = rng(), t = Math.min(b, Math.max(a, pend || au.currentTime || 0));
+  caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
+}
+function paintT(t, d) {
+  document.querySelectorAll('.seek').forEach(x => x.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'));
+  document.querySelectorAll('[data-t=c]').forEach(x => x.textContent = clock(t)); document.querySelectorAll('[data-t=d]').forEach(x => x.textContent = clock(d));
+}
+/* כתוביות: CAPS[מזהה פרק] = [[התחלה, סוף, טקסט], ...]. לפרק בלי תמלול אין אזור כתוביות (התמלול נדחה, משימה במסך הניהול) */
+let capsFor = null, capI = -1;
+const capsOf = id => window.CAPS?.[id];
+function caps(t) {
+  const L = capsOf(cur.id); $('mC').hidden = $('caps').hidden = $('cNote').hidden = !L; if (!L) return;
+  if (capsFor !== cur.id) {
+    capsFor = cur.id; capI = -1; $('cNote').textContent = '';
+    $('caps').innerHTML = L.map(c => `<button data-a="cap" data-n="${c[0]}" dir="auto">${esc(c[2])}</button>`).join('');
+  }
+  let i = L.findIndex(c => c[0] > t); i = (i < 0 ? L.length : i) - 1;
+  if (i === capI) return; const k = $('caps').children; k[capI]?.classList.remove('now'); capI = i; const el = k[i];
+  $('mC').textContent = el ? el.textContent : '…'; if (!el) return; el.classList.add('now');
+  if (!$('full').hidden) $('caps').scrollTop = el.offsetTop - $('caps').clientHeight / 2 + el.offsetHeight / 2;
+}
+function state() {
+  const on = cur && !au.paused; document.querySelectorAll('[data-pp]').forEach(b => { const s = b.classList.contains('pl') ? 34 : 22; b.innerHTML = on ? I.pause(s) : I.play(s); b.setAttribute('aria-label', on ? 'השהיה' : 'האזנה'); });
+  if (cur) $('mS').textContent = $('fS').textContent = on && au.readyState < 3 ? 'טוען…' : (clip ? 'קטע מתוך ' : '') + cur.p.name;
+}
+function keep() { if (cur && !clip && !pend && au.currentTime > 5) { pos[cur.id] = Math.floor(au.currentTime); save('pos', pos); } }
+const skip = n => { if (pend) return; const [a, b] = rng(); au.currentTime = Math.min(b - .2, Math.max(a, au.currentTime + n)); tick(); };
+function openFull() { if (!cur || !$('full').hidden) return; history.pushState({ ...view, full: 1 }, ''); $('full').hidden = false; $('full').scrollTop = 0; document.body.style.overflow = 'hidden'; capI = -1; tick(); }
+au.addEventListener('loadedmetadata', () => { if (pend) { au.currentTime = pend; pend = 0; } tick(); });
+au.addEventListener('timeupdate', () => {
+  heardWeb();
+  if (clip && !pend && au.currentTime >= clip.to) { au.pause(); au.currentTime = clip.from; }
+  tick(); if (cut) drawNow(); if (Date.now() - lastK > 5000) { lastK = Date.now(); keep(); }
+});
+['play', 'pause'].forEach(k => au.addEventListener(k, () => { keep(); if (k === 'pause') flush(); state(); draw(); if (cut) drawCut(); }));
+['playing', 'waiting'].forEach(k => au.addEventListener(k, state));
+au.addEventListener('ended', () => { if (cur) add(cur, 0, cur.s); flush(); if (cur && !clip) { pos[cur.id] = cur.s; save('pos', pos); } draw(); });
+au.addEventListener('error', () => { if (cur && au.getAttribute('src')) toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); });
+addEventListener('pagehide', () => { keep(); flush(); });
+document.addEventListener('visibilitychange', () => flush());
+setInterval(() => { if (!document.hidden) flush(); }, 60000);
+document.addEventListener('input', e => { const x = e.target; if (x.matches('.seek')) { dragging = true; paintT(+x.value, +x.max); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.ti')) e.target.blur(); });
+document.addEventListener('focusin', e => { if (e.target.matches('.ti')) e.target.select(); });
+document.addEventListener('change', e => { const x = e.target; if (x.matches('.ti')) return typed(x); if (x.matches('.seek')) { dragging = false; if (clip?.k === '_prev') clip = null; const t = rng()[0] + +x.value; if (pend) pend = t || .01; else au.currentTime = t; tick(); if (cut) drawCut(); } });
+
+/* ── גיליון ── */
+const sheetTop = t => `<div class="bh"><h3>${t}</h3><button data-a="close" aria-label="סגירה">${I.x}</button></div>`;
+function showSheet() { if ($('sheet').hidden) { history.pushState({ ...view, sheet: 1 }, ''); $('sheet').hidden = false; document.body.style.overflow = 'hidden'; } }
+function hideSheet() { endCut(); $('sheet').hidden = true; if ($('full').hidden) document.body.style.overflow = ''; }
+
+/* ── חיתוך קטע: מסמנים "כאן מתחיל" ו"כאן נגמר" תוך כדי האזנה; הפס המוגדל מתאים את עצמו לקטע ── */
+const MIN = 3;
+function openCut() {
+  const t = Math.floor(au.currentTime || 0), b = Math.floor(total());
+  cut = { ep: cur.id, from: Math.max(0, t - 30), to: Math.max(t, 1), b, clip0: clip };
+  if (clip) { cut.from = clip.from; cut.to = clip.to; } else if (cut.to - cut.from < 10) cut.to = Math.min(b, cut.from + 30);
+  clip = null; zoom();
+  const card = (k, l) => `<div><button class="mk" data-a="stamp" data-k="${k}">${l}<b id="c_${k}"></b></button><div class="st"><button data-a="nudge" data-k="${k}" data-n="-1" aria-label="${l}: שנייה אחורה">-1</button><input class="ti" id="i_${k}" data-k="${k}" type="text" inputmode="text" autocomplete="off" maxlength="8" aria-label="${l}: הקלדת דקה"><button data-a="nudge" data-k="${k}" data-n="1" aria-label="${l}: שנייה קדימה">+1</button></div></div>`;
+  $('bx').innerHTML = sheetTop('חיתוך קטע') + `<p class="hint">שומעים את הפרק, ולוחצים "כאן מתחיל" ו"כאן נגמר" ברגע הנכון. אפשר גם להקליד את הדקה, למשל 12:30.</p>
+  <div class="cpl"><button data-a="cutplay" data-pp></button><span data-t="c"></span><input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק"><span data-t="d"></span></div>
+  <div class="stp">${card('from', 'כאן מתחיל')}${card('to', 'כאן נגמר')}</div>
+  <div class="trk" id="trk"><div class="sel"></div><div class="now"></div><div class="h" data-h="from" role="slider" tabindex="0" aria-label="תחילת הקטע"></div><div class="h" data-h="to" role="slider" tabindex="0" aria-label="סוף הקטע"></div></div>
+  <div class="dur" id="cL"></div>
+  <input type="text" id="cN" maxlength="60" placeholder="שם לקטע (לא חובה)" aria-label="שם לקטע">
+  <button class="wide" data-a="prev" id="cP"></button>
+  <div class="two"><button class="wide" data-a="saveclip">שמירה</button><button class="wide dk" data-a="saveclip" data-n="1">${I.share}שמירה ושיתוף</button></div>`;
+  showSheet(); state(); tick(); drawCut();
+  const trk = $('trk'); let h = null, off = 0;
+  const at = ev => { const r = trk.getBoundingClientRect(); return cut.w0 + (ev.clientX - r.left) / r.width * cut.w; };
+  trk.addEventListener('pointerdown', ev => { ev.preventDefault(); const s = at(ev), k = ev.target.dataset.h; h = k || (Math.abs(s - cut.from) < Math.abs(s - cut.to) ? 'from' : 'to'); off = k ? cut[k] - s : 0; try { trk.setPointerCapture(ev.pointerId); } catch {} if (!k) setCut(h, s); });
+  trk.addEventListener('pointermove', ev => { if (h) setCut(h, at(ev) + off); });
+  for (const n of ['pointerup', 'pointercancel']) trk.addEventListener(n, () => { if (h) { h = null; zoom(); drawCut(); } });
+  trk.addEventListener('keydown', ev => { const k = ev.target.dataset.h, n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k && n) { ev.preventDefault(); setCut(k, cut[k] + n); zoom(); drawCut(); } });
+}
+function zoom() { const L = cut.to - cut.from; cut.w = Math.min(cut.b, Math.max(60, L * 1.8)); cut.w0 = Math.max(0, Math.min(cut.b - cut.w, (cut.from + cut.to) / 2 - cut.w / 2)); }
+function setCut(k, v) {
+  v = Math.round(Math.max(0, Math.min(cut.b, v)));
+  cut[k] = k === 'from' ? Math.max(0, Math.min(v, cut.to - MIN)) : Math.min(cut.b, Math.max(v, cut.from + MIN));
+  if (clip) { clip = null; au.pause(); } drawCut();
+}
+/* "12:30", "1:02:15", "12.30", "1230" (ארבע ספרות = דקות ושניות) או "12" (דקות) */
+function parseT(v) {
+  v = v.trim().replace(/[.,\s-]+/g, ':'); if (/^\d{3,4}$/.test(v)) v = v.slice(0, -2) + ':' + v.slice(-2);
+  if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(v)) return null;
+  const a = v.split(':').map(Number); if (a.slice(1).some(x => x > 59)) return null;
+  return a.length === 1 ? a[0] * 60 : a.reduce((s, x) => s * 60 + x, 0);
+}
+function typed(i) {
+  const k = i.dataset.k, t = parseT(i.value);
+  if (t == null || t > cut.b) { i.setAttribute('aria-invalid', true); toast(t == null ? 'כותבים דקה ושנייה, למשל 12:30' : 'הפרק נגמר ב-' + clock(cut.b)); return; }
+  if (clip) { clip = null; au.pause(); }
+  if (k === 'from') { cut.from = Math.min(t, cut.b - MIN); if (cut.to < cut.from + MIN) cut.to = Math.min(cut.b, cut.from + 30); }
+  else { cut.to = Math.max(t, MIN); if (cut.from > cut.to - MIN) cut.from = Math.max(0, cut.to - 30); }
+  zoom(); drawCut(); i.value = clock(cut[k]); i.removeAttribute('aria-invalid');
+}
+function stamp(k) {
+  const t = Math.round(au.currentTime); if (clip) clip = null;
+  if (k === 'from') { cut.from = Math.min(t, cut.b - MIN); if (cut.to < cut.from + MIN) cut.to = Math.min(cut.b, cut.from + 30); }
+  else { cut.to = Math.max(t, MIN); if (cut.from > cut.to - MIN) cut.from = Math.max(0, cut.to - 30); }
+  zoom(); drawCut();
+}
+const pc = s => Math.max(0, Math.min(100, (s - cut.w0) / cut.w * 100));
+function drawCut() {
+  const T = $('trk'); if (!T || !cut) return;
+  T.querySelector('.sel').style.cssText = `left:${pc(cut.from)}%;width:${pc(cut.to) - pc(cut.from)}%`;
+  for (const k of ['from', 'to']) { const h = T.querySelector(`[data-h=${k}]`); h.style.left = pc(cut[k]) + '%'; h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', cut.b); h.setAttribute('aria-valuenow', cut[k]); h.setAttribute('aria-valuetext', clock(cut[k])); $('c_' + k).textContent = clock(cut[k]); const i = $('i_' + k); if (document.activeElement !== i) { i.value = clock(cut[k]); i.removeAttribute('aria-invalid'); } }
+  $('cL').textContent = 'אורך הקטע: ' + span(cut.to - cut.from);
+  $('cP').innerHTML = clip && !au.paused ? I.pause(18) + 'עצירה' : I.play(18) + 'להשמיע רק את הקטע'; drawNow();
+}
+function drawNow() { const n = $('trk')?.querySelector('.now'); if (n) { const t = au.currentTime; n.hidden = t < cut.w0 || t > cut.w0 + cut.w; n.style.left = pc(t) + '%'; } }
+function endCut() { if (!cut) return; const c = cut; cut = null; clip = c.clip0; if (clip && (au.currentTime < clip.from || au.currentTime > clip.to)) au.currentTime = clip.from; info(); }
+
+/* ── שיתוף ── */
+let sh = null, shEp = null, shClip = false;
+function openShare(e, c, fresh) {
+  const u = new URL('/podcasts.html', 'https://yellowzone.co.il'); u.searchParams.set('ep', e.id); shEp = e; shClip = !!c;
+  if (c) { u.searchParams.set('from', c.from); u.searchParams.set('to', c.to); if (c.name) u.searchParams.set('n', c.name); }
+  const t = c ? `${c.name ? c.name + ' - ' : ''}קטע מתוך ${e.p.name}: ${e.t}` : `${e.p.name}: ${e.t}`;
+  sh = { title: 'Yellow Zone', text: t, url: u.href };
+  $('bx').innerHTML = sheetTop(fresh ? 'הקטע נשמר. למי לשלוח?' : c ? 'שיתוף קטע' : 'שיתוף פרק') + `<div class="card"><img src="${img(e.p)}" alt=""><div><b dir="auto">${esc(c?.name || e.t)}</b><span>${c ? `קטע של ${span(c.to - c.from)} מתוך ` : ''}${esc(e.p.name)}</span></div></div>
+  <button class="wide dk" data-a="wa">שליחה בוואטסאפ</button><button class="wide" data-a="copy">העתקת קישור</button>${navigator.share ? '<button class="wide" data-a="more">אפשרויות נוספות</button>' : ''}`;
+  showSheet();
+}
+
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) history.back(); });
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return; const { a, id, v, k } = b.dataset, n = +b.dataset.n;
+  if (a === 'go') go(v, id);
+  else if (a === 'back-nav') back();
+  else if (a === 'down' || a === 'close') history.back();
+  else if (a === 'more-eps') { nShow += 30; draw(); }
+  else if (a === 'retry') { note = 'load'; draw(); loadAll(); }
+  else if (a === 'dl' || a === 'app') act('dl', view.id);
+  else if (a === 'tab') { tab = v; nShow = 20; draw(); }
+  else if (a === 'play') play(id);
+  else if (a === 'playclip') playClip(F('clips').find(c => c.k === k));
+  else if (a === 'landplay') view.c ? playClip(view.c) : play(view.id);
+  else if (a === 'toggle') toggle();
+  else if (a === 'whole') { clip = null; info(); draw(); }
+  else if (a === 'full') openFull();
+  else if (a === 'back') skip(-15);
+  else if (a === 'fwd') skip(30);
+  else if (a === 'stop') { keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
+  else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; info(); }
+  else if (a === 'love') { const on = flip('likeShows', id), m = P.find(x => x.id === id).name; draw(); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
+  else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
+  else if (a === 'sleep') setSleep(!sleepOn);
+  else if (a === 'save') {
+    const i = id || cur.id, old = F('saved').find(x => x.id === i), e = epOf(i); if (!old && F('saved').length >= 1000) return toast('אפשר לשמור עד 1,000 פרקים');
+    old ? drop('saved', old) : put('saved', { id: i, ...snap(e) }); info(); draw(); toast(old ? 'הפרק הוסר מהשמורים' : 'הפרק נשמר אצלכם ב"שמורים"');
+  }
+  else if (a === 'like') { flip('likeEps', id || cur.id); info(); draw(); }
+  else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
+  else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
+  else if (a === 'nudge') { setCut(k, cut[k] + n); zoom(); drawCut(); }
+  else if (a === 'stamp') stamp(k);
+  else if (a === 'cutplay') { if (clip) { clip = null; au.paused && start(); drawCut(); } else toggle(); }
+  else if (a === 'prev') { if (clip?.k === '_prev') toggle(); else { clip = { k: '_prev', ep: cut.ep, from: cut.from, to: cut.to }; au.currentTime = cut.from; start(); } }
+  else if (a === 'saveclip') {
+    if (F('clips').length >= 300) return toast('אפשר לשמור עד 300 קטעים');
+    const e = epOf(cut.ep), c = { k: Date.now().toString(36), ep: cut.ep, from: cut.from, to: cut.to, name: $('cN').value.trim(), ...snap(e) }; put('clips', c); act('cut', c.ep); endCut(); draw();
+    if (n) openShare(e, c, 1); else { history.back(); toast('הקטע נשמר אצלכם ב"שמורים"'); }
+  }
+  else if (a === 'delclip') { const c = F('clips').find(x => x.k === k); if (c) drop('clips', c); draw(); toast('הקטע הוסר'); }
+  else if (a === 'wa') { shared(); window.open('https://wa.me/?text=' + encodeURIComponent(sh.text + '\n' + sh.url), '_blank', 'noopener'); }
+  else if (a === 'copy') { try { await navigator.clipboard.writeText(sh.url); shared(); toast('הקישור הועתק'); } catch { toast('ההעתקה לא הצליחה. נסו שוב.'); } }
+  else if (a === 'more') navigator.share(sh).then(shared, () => {});
+  else if (a === 'fol') {
+    const on = flip('follow', id), m = P.find(x => x.id === id).name; act(on ? 'follow' : 'unfollow', '', id); draw();
+    if (!on) return toast(`${m}: המעקב הופסק, לא יישלחו התראות`);
+    const r = await askPush();
+    toast(r === 'ok' ? `מעכשיו תקבלו התראה לטלפון על כל פרק חדש של ${m}` : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
+  }
+});
+function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); setSleep(false); }, 18e5); $('fSl').classList.toggle('dk', on); $('fSl').textContent = on ? 'נעצר בעוד 30 דק\'' : 'טיימר שינה'; }
+
+
+/* ── החשבון: כל שינוי נשמר מיד במכשיר וגם ברשומת החבר (arrayUnion / arrayRemove - שני מכשירים לא דורסים זה את זה) ── */
+const ref = () => doc(db, 'podcastFans', uid);
+const keepFan = () => save('fan', { ...fan, _uid: uid });
+function write(k, op) { if (!uid || /^demo_/.test(uid)) return; setDoc(ref(), { [k]: op, updatedAt: serverTimestamp() }, { merge: true }).catch(e => { console.warn('podcastFans', e.code); toast('השמירה לא הצליחה. בדקו את החיבור ונסו שוב.'); loadFan().then(() => { info(); draw(); }); }); }
+function put(k, x) { fan[k] = [...F(k), x]; keepFan(); write(k, arrayUnion(x)); }
+function drop(k, x) { fan[k] = F(k).filter(y => y !== x); keepFan(); write(k, arrayRemove(x)); }
+function flip(k, x) { const on = !F(k).includes(x); on ? put(k, x) : drop(k, x); return on; }
+async function loadFan() { if (!uid || /^demo_/.test(uid)) return; try { const d = await getDoc(ref()); fan = d.exists() ? d.data() : {}; keepFan(); } catch (e) { console.warn('podcastFans', e.code); } }
+
+/* הרשאת התראות + שמירת הטלפון ברשומת החבר (אותו מנגנון כמו "הפעל התראות" בדף הבית) */
+async function askPush() {
+  const np = window.YZNativePush; if (!np || !np.available()) return 'web';
+  const r = await np.register(); if (!r.ok) return 'no';
+  try { await updateDoc(doc(db, 'members', uid), { ['nativePushTokens.' + r.installId]: { token: r.token, platform: r.platform, updatedAt: new Date().toISOString() } }); } catch (e) { return 'no'; }
+  return 'ok';
+}
+
+/* ── מדידה: כמה שניות נשמעו מכל פרק ביום, ועד איזה אחוז הגיעו. באפליקציה הנגן סופר לבד גם כשהמסך כבוי (takeLog) ── */
+const IL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }), IH = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' });
+const inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent), HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
+const dev = (() => { let d = load('dev', ''); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); save('dev', d); } return d; })();
+let Q = load('q', {}), DAYS = load('days', {}), srcOf = {}, lastT = 0, busy = false;
+function add(e, sec, t, when = Date.now()) {
+  if (!e || sec < 0) return; const day = IL.format(when), key = day + '|' + e.id, D = DAYS[key] ||= { max: 0, hour: +IH.format(when), tot: 0, src: srcOf[e.id] || 'section' };
+  D.max = Math.max(D.max, Math.min(100, Math.round(t / e.s * 100) || 0)); (Q[key] ||= { day, ep: e.id, show: e.p.id, sec: 0 }).sec += sec;
+}
+function heardWeb() { if (au.native) return; const n = Date.now(); if (cur && !au.paused && lastT && n - lastT < 3000) add(cur, (n - lastT) / 1000, au.currentTime); lastT = au.paused ? 0 : n; }
+const post = b => { const go = i => fetch(HOSTS[i] + '/pod-log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev, ...b }), keepalive: true }).catch(e => { if (i + 1 < HOSTS.length) return go(i + 1); throw e; }); return go(0); };
+const real = /(^|\.)yellowzone\.co\.il$/.test(location.hostname) || load('testlog', 0);   // בדיקה מקומית לא כותבת נתונים
+async function flush() {
+  if (busy || !P.length) return; busy = true;
+  try {
+    if (au.takeLog) { const L = await au.takeLog(true).catch(() => null); for (const id in L || {}) add(epOf(id), L[id].heard, L[id].t, L[id].at || Date.now()); }
+    const today = IL.format(Date.now()); for (const k in DAYS) if (k.slice(0, 10) < today && !Q[k]) delete DAYS[k];
+    for (const k of Object.keys(Q)) {
+      const r = Q[k], D = DAYS[k], n = Math.round(r.sec); if (n < 1 || !D) continue; delete Q[k]; D.tot += n; save('q', Q);
+      if (!real || /^demo_/.test(uid)) continue;
+      try {
+        if (uid) await setDoc(doc(db, 'podcastPlays', `${r.day}_${uid}_${r.show}~${r.ep}`), { day: r.day, who: uid, show: r.show, ep: r.ep, app: inApp, at: serverTimestamp(), sec: increment(n), max: D.max, hour: D.hour, src: D.src }, { merge: true });
+        else await post({ show: r.show, ep: r.ep, sec: D.tot, max: D.max });
+      } catch (e) { D.tot -= n; Q[k] = { ...r, sec: n + (Q[k]?.sec || 0) }; if (e.code === 'permission-denied') delete Q[k]; }
+    }
+  } finally { save('q', Q); save('days', DAYS); busy = false; }
+}
+function act(name, ep, showId) {
+  const s = showId || epOf(ep)?.p.id || '-', b = { act: name, show: s, ep: ep || '-' }; if (!real || /^demo_/.test(uid)) return;
+  if (uid) addDoc(collection(db, 'podcastActs'), { ...b, day: IL.format(Date.now()), who: uid, app: inApp, at: serverTimestamp() }).catch(() => {}); else post(b).catch(() => {});
+}
+const shared = () => act(shClip ? 'shareClip' : 'share', shEp.id);
+
+/* ── פתיחה ── */
+const q = new URLSearchParams(location.search), ask = q.get('open') || '', f = +q.get('from'), t2 = +q.get('to');
+const linkClip = id => t2 > f ? { k: '_shared', ep: id, from: f, to: t2, name: (q.get('n') || '').slice(0, 60) } : null;
+if (q.get('ep')) view = { v: 'land', id: q.get('ep'), c: linkClip(q.get('ep')), d: 0 }; else view = { v: 'list', d: 0 };
+history.replaceState(view, ''); state();
+const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+async function loadShows() {
+  const i = await limit(getDoc(doc(db, 'podcasts', '_index')), 12000), x = i.exists() ? i.data() : { mode: 'off' };
+  if (x.mode !== 'on') {
+    let ok = x.mode === 'team' && (fan.tester === true || view.v === 'land');
+    if (!ok && uid) { const m = await getDoc(doc(db, 'members', uid)).catch(() => null); ok = !!m?.exists() && m.data().isAdmin === true; }
+    if (!ok) { save('shows', []); note = 'soon'; setShows([]); return; }
+  }
+  const L = await limit(Promise.all(x.shows.map(s => getDoc(doc(db, 'podcasts', s.id)))), 15000);
+  const A = L.filter(d => d.exists() && d.data().eps?.length).map(d => { const y = d.data(); return { id: d.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
+  save('shows', A); note = A.length ? '' : 'soon'; setShows(A);
+}
+async function loadAll() {
+  try { await loadShows(); } catch (e) { console.warn('podcasts', e.code || e.message); if (!P.length) note = 'err'; }
+  if (cur) cur = epOf(cur.id) || cur; draw();
+}
+(async () => {
+  const mid = localStorage.getItem('hb_memberId') || '';
+  if (fan._uid !== mid) fan = {}; if (mid) { guest = false; setShows(load('shows', [])); }
+  draw(); const restoring = au.restore?.();
+  const u = await limit(new Promise(r => { const off = onAuthStateChanged(auth, x => { off(); r(x); }); }), 6000).catch(() => null);
+  if (u && (!mid || u.uid === mid)) uid = u.uid;
+  guest = !uid; document.body.classList.toggle('guest', guest && view.v === 'land');
+  if (guest && view.v !== 'land' && !mid && !document.documentElement.classList.contains('yz-gate')) { location.replace('welcome.html'); return; }
+  await loadFan(); await loadAll();
+  // באפליקציה הנגן ממשיך לחיות גם כשהדף נטען מחדש - חוזרים למה שמתנגן
+  const r = await restoring, was = r && epOf(r.id);
+  if (was && !cur) { cur = was; if (r.to > r.from) clip = { k: '_native', ep: was.id, from: r.from, to: r.to, name: r.title === was.t ? '' : r.title }; info(); }
+  if (view.v === 'land') act('land', view.id);
+  else act('open');
+  const from = { push: 'push', home: 'home' }[q.get('src')] || (ask ? 'link' : '');
+  const shId = q.get('show'); if (shId && P.some(p => p.id === shId)) view = { v: 'show', id: shId, d: 0 };
+  if (ask) {
+    const e = epOf(ask); if (from === 'push') act('pushOpen', ask); if (!e && P.length) toast('הפרק כבר לא זמין');
+    if (e) { srcOf[e.id] = from; view = { v: 'show', id: e.p.id, d: 0 }; }
+    history.replaceState(view, '', location.pathname); draw();
+    if (e) { const c = linkClip(e.id); if (c) playClip(c); else if (cur?.id !== e.id || clip || au.paused) play(e.id); openFull(); }
+  } else { history.replaceState(view, '', view.v === 'land' ? location.href : location.pathname); draw(); }
+  if (view.v === 'land') srcOf[view.id] = 'link';
+  flush();
+})();
+</script>
+</body>
+</html>

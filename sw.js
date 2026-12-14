@@ -624,7 +624,8 @@
 // §856 - v754 (שדה הפרופיל של לא-מנוי: קודם רשת, אחר כך שם משתמש, אזהרה רכה ועצירה אחת בשליחה; fan-register + admin-dashboard)
 // §856 - v755 (הוורקר נפרס - profileWarned נשלח גם בנתיב הגיבוי ובתור ההרשמה בלי קליטה)
 // §858 - v756 (הרשמה מגיל 13: fan-register.html, business.html, terms.html, admin-dashboard.html)
-const CACHE_NAME = 'yz-shell-v756';
+// §860 - v757 (פודקאסטים: podcasts.html, podcast-strip.js, native-audio.js, admin-podcasts.js; רצועה ותפריט ב-home.html; app-links.js?v=860 + go.html - קישור לפרק. נעלם מהאוהדים עד שפותחים ב"ניהול").
+const CACHE_NAME = 'yz-shell-v757';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
