@@ -75,8 +75,9 @@ android {
         // "מתחברים…" ב-error.html (§525ב), אייקון התראה כחול כהה. minify עדיין כבוי (DEX 1% – ל-1.4).
         // §762ה — 5: הרשאת מיקום ל"לידי" בחיפוש (ACCESS_COARSE/FINE_LOCATION). הועלתה כטיוטה ונמחקה –
         // Play סימן מיקום כ"תכונה נדרשת". 6: אותו דבר + uses-feature location required=false.
-        versionCode 6
-        versionName "1.4"
+        // 7: נגן הפודקאסטים שממשיך ברקע (YZAudioService, Media3).
+        versionCode 7
+        versionName "1.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -120,6 +121,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.media3:media3-exoplayer:$media3Version"
+    implementation "androidx.media3:media3-session:$media3Version"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

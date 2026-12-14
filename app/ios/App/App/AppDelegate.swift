@@ -102,6 +102,7 @@ class MainViewController: CAPBridgeViewController {
         // §559 — תמונת הפתיחה כבר בפריים הראשון (לפני שהאתר נטען), והתוסף שהאתר מוריד איתו אותה
         YZSplash.shared.attach(to: host)
         bridge?.registerPluginInstance(YZSplashPlugin())
+        bridge?.registerPluginInstance(YZAudioPlugin())   // נגן הפודקאסטים (YZAudio.swift)
     }
 
     // WKWebView עלול להוסיף תת-views משלו אחרי הטעינה — לשמור את הרקע ואת תמונת הפתיחה עליונים.

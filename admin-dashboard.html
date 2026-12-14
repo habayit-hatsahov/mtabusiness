@@ -24467,13 +24467,13 @@ window.dcHubSet = (k) => { dcHub = k; renderMain(); };
 function dcHubTabsHtml() {
   const t = (k, l, also) => `<button class="${dcHub === k || also ? 'on' : ''}" onclick="dcHubSet('${k}')">${l}</button>`;
   return `<style>.dc-hub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.dc-hub h1{font-size:20px;margin:0 12px 0 0}.dc-hub button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;color:#0A2A66}.dc-hub button.on{background:#0A2A66;color:#fff;border-color:#0A2A66}.dc-exp{display:flex;gap:6px;margin-inline-start:auto}.dc-hub .dc-exp button{font-size:13px;padding:6px 12px;background:#FFF7DB;border-color:#F2D46B}.dc-hub .dc-exp button:disabled{opacity:.5;cursor:wait}.dc-back{margin:0 0 10px}.dc-back a{cursor:pointer;color:#3E63B8;font-weight:600}</style>
-    <div class="dc-hub"><h1>מרכז הנתונים</h1>${t('usage', 'אפליקציה ושימוש')}${t('trackers', 'מעקבים')}${t('engage', 'מעורבות', dcHub === 'engageOld')}
+    <div class="dc-hub"><h1>מרכז הנתונים</h1>${t('usage', 'אפליקציה ושימוש')}${t('trackers', 'מעקבים')}${t('engage', 'מעורבות', dcHub === 'engageOld')}${t('pods', 'פודקאסטים')}
       <span class="dc-exp"><button onclick="dcExport('xlsx')" title="הלשונית הפתוחה, כמו שהיא על המסך">⬇ אקסל</button><button onclick="dcExport('csv')" title="הלשונית הפתוחה, כמו שהיא על המסך">⬇ CSV</button><button onclick="dcExport('all')" title="שלוש הלשוניות, גיליון לכל אחת">⬇ הכול לאקסל</button></span></div>`;
 }
 // ── §798 — ייצוא מרכז הנתונים לאקסל / CSV (רמי, 24.11: "שיהיה אפשר לייצא כל סקשן"). קורא את מה שעל המסך,
 // כולל הטווח והבחירות הפתוחות - ולכן כל שינוי במסכים עצמם נכנס לייצוא בלי לגעת כאן.
 // חוק השורה: אלמנט שהטקסט שלו בשורה אחת = תא; אלמנט שכל הילדים שלו בשורה אחת = שורה עם תא לכל ילד; אחרת - יורדים פנימה.
-const DC_TAB_NAMES = { usage: 'אפליקציה ושימוש', trackers: 'מעקבים', engage: 'מעורבות', engageOld: 'מעורבות - המסך הקודם' };
+const DC_TAB_NAMES = { usage: 'אפליקציה ושימוש', trackers: 'מעקבים', engage: 'מעורבות', engageOld: 'מעורבות - המסך הקודם', pods: 'פודקאסטים' };
 const XLSX_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 function dcCollectRows(root) {
   const rows = [];
@@ -24612,6 +24612,7 @@ function legacyOwnerReadinessHtml() {
     ${platRow('לא יכולים להיכנס כחבר', r.notReady.length.toLocaleString('he-IL'), r.notReady.length ? Object.entries(r.byReason).map(([k, n]) => `${BIZ_READY_REASONS[k]}: ${n}`).join(' · ') : 'אין', r.notReady.length ? 'לכל אחד מהם צריך להנפיק קוד, לאשר את רשומת החבר, או לתקן את הקישור לעסק.' : '✅ כל בעלי העסק המאושרים יכולים להיכנס כחבר.')}</div>${list}`;
 }
 // הקובץ נטען פעם אחת; הנתונים נטענים פעם אחת (רענון - מתוך המסך)
+let dcPodsImport = null;   // §860 - לשונית "פודקאסטים" (admin-podcasts.js)
 let dcUsageImport = null, dcTrackersImport = null, dcEngageImport = null;
 let serviceReviewImport = null;   // §710
 function dcUsageEnsure() {
@@ -24732,6 +24733,18 @@ function renderMainInnerRest(wrap) {
   // §699 — מרכז הנתונים: לשוניות. "אפליקציה ושימוש" חי ב-admin-usage.js (נטען בכניסה הראשונה),
   // "מעקבים" - בבנייה, "מעורבות" - בינתיים המסך הקודם של מרכז הנתונים, עד שייבנה מחדש.
   // §702 — "מעורבות" חדש (admin-engage.js). המסך הקודם (engageOld) נשאר נגיש מכפתור - בשביל "הקליקים שלנו במונה".
+  // §860 — "פודקאסטים": המסך מצייר את עצמו. כשהוא כבר על המסך לא נוגעים בו - ציור מחדש היה קוטע הקלדה בטופס.
+  if (activeTab === DATA_KEY && dcHub === 'pods') {
+    if (!document.getElementById('yzpRoot')) wrap.innerHTML = dcHubTabsHtml() + '<div id="yzpRoot"></div>';
+    if (window.YZP) { window.YZP.mount(document.getElementById('yzpRoot')); return; }
+    document.getElementById('yzpRoot').innerHTML = '<div class="placeholder-note">טוען…</div>';
+    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=860').then((m) => {
+      m.init({ db, fs: { collection, getDocs, query, where, orderBy, limit, doc, getDoc }, fans: () => MOCK_FANS,
+        api: async (path, body) => { const idToken = await auth.currentUser.getIdToken(); return (await hbApiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json(); } });
+      window.YZP = m; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = ''; renderMain();
+    }).catch((e) => { console.error(e); dcPodsImport = null; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = `<div class="placeholder-note">טעינת המסך נכשלה: ${esc(e.message)}</div>`; });
+    return;
+  }
   if (activeTab === DATA_KEY && dcHub !== 'engageOld') {
     const ready = window.YZU && window.YZU.isLoaded();
     const body = dcHub === 'usage'

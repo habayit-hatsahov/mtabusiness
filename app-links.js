@@ -35,6 +35,14 @@
       }
       var conv = u.searchParams.get('conv') || '';
       if (conv) return 'profile.html?conv=' + encodeURIComponent(conv);
+      // §860 - /open?pod=1 (הפודקאסטים), עם ep / from / to / n = פרק או קטע ששותף
+      if (u.searchParams.get('pod') === '1') {
+        var ps = [];
+        [['ep', 'open'], ['from', 'from'], ['to', 'to'], ['n', 'n']].forEach(function (k) {
+          var v = (u.searchParams.get(k[0]) || '').slice(0, 120); if (v) ps.push(k[1] + '=' + encodeURIComponent(v));
+        });
+        return 'podcasts.html' + (ps.length ? '?' + ps.join('&') : '');
+      }
       var wk = (u.searchParams.get('wk') || '').toLowerCase();
       if (/^[a-z]{2,12}$/.test(wk)) return 'home.html?wk=' + wk;
       var biz = u.searchParams.get('biz') || '';

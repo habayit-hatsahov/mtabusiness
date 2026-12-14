@@ -72,11 +72,25 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- נגן הפודקאסטים: ממשיך לנגן כשהאפליקציה ברקע או המסך כבוי. exported – כדי שמסך הנעילה, שעון ובלוטות' יוכלו לשלוט בו. -->
+        <service
+            android:name=".YZAudioService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- נגן הפודקאסטים ברקע. mediaPlayback מחייב הצהרה + סרטון ב-Play Console ← תוכן האפליקציה ← שירותים שפועלים בחזית. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- §762ה – "לידי" בחיפוש: navigator.geolocation בתוך ה-WebView. BridgeWebChromeClient של Capacitor מבקש את ההרשאה
          בזמן ריצה רק אם היא מוצהרת כאן (שתיהן – משתמש באנדרואיד 12+ יכול לבחור "משוער"). מיקום בחזית בלבד, לא ברקע. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

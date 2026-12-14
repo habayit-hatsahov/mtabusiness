@@ -890,6 +890,54 @@ service cloud.firestore {
 
     // messageBroadcasts — היסטוריית שידורי מייל למרכז ההודעות (admin-dashboard.html).
     // נכתב מהקליינט אחרי שהוורקר (/send-broadcast-email) כבר שלח בפועל — מנהל בלבד, אין קריאה ציבורית.
+    // ── §860 — פודקאסטים (worker/src/podcasts.js) ────────────────────────────────────────────
+    // התוכן (שמות, פרקים) ציבורי - הוא מגיע מ-RSS פתוח, וגם מי שקיבל קישור ולא רשום שומע.
+    // כתיבה: הוורקר בלבד (גם הניהול עובר דרכו, /admin-podcasts).
+    match /podcasts/{id} { allow read: if true; allow write: if false; }
+    match /podcastNotes/{id} { allow read: if true; allow write: if false; }
+    match /podcastState/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /podcastPushes/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // הבחירות של החבר: מעקב, לבבות, פרקים שמורים וקטעים. הוא בלבד כותב; tester נקבע רק בניהול.
+    match /podcastFans/{uid} {
+      function podList(f, max) {
+        return !(f in request.resource.data) || (request.resource.data[f] is list && request.resource.data[f].size() <= max);
+      }
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow delete: if false;
+      allow create, update: if isSignedInMember() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['follow', 'likeShows', 'likeEps', 'saved', 'clips', 'tester', 'updatedAt']) &&
+        podList('follow', 60) && podList('likeShows', 60) && podList('likeEps', 3000) && podList('saved', 1000) && podList('clips', 300) &&
+        request.resource.data.get('tester', false) == (resource == null ? false : resource.data.get('tester', false)) &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    // מדידה. מי שמחובר כותב רק בשם עצמו; מי שלא מחובר - דרך הוורקר (/pod-log). קריאה: מנהל.
+    function podBase() {
+      let d = request.resource.data;
+      return isSignedInMember() && d.who == request.auth.uid && d.at == request.time && d.app is bool &&
+        d.day is string && d.day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') &&
+        d.show is string && d.show.size() <= 40 && d.ep is string && d.ep.size() <= 90;
+    }
+    match /podcastPlays/{id} {
+      allow read: if isAdmin();
+      allow delete: if false;
+      allow create, update: if podBase() &&
+        id == request.resource.data.day + '_' + request.auth.uid + '_' + request.resource.data.show + '~' + request.resource.data.ep &&
+        request.resource.data.keys().hasOnly(['day', 'who', 'show', 'ep', 'app', 'at', 'sec', 'max', 'hour', 'src']) &&
+        request.resource.data.sec is number && request.resource.data.sec > 0 && request.resource.data.sec <= 86400 &&
+        request.resource.data.max is int && request.resource.data.max >= 0 && request.resource.data.max <= 100 &&
+        request.resource.data.hour is int && request.resource.data.hour >= 0 && request.resource.data.hour <= 23 &&
+        request.resource.data.src in ['section', 'home', 'push', 'link'];
+    }
+    match /podcastActs/{id} {
+      allow read: if isAdmin();
+      allow update, delete: if false;
+      allow create: if podBase() &&
+        request.resource.data.keys().hasOnly(['day', 'who', 'show', 'ep', 'app', 'at', 'act']) &&
+        request.resource.data.act in ['land', 'dl', 'open', 'share', 'shareClip', 'cut', 'pushOpen', 'follow', 'unfollow'];
+    }
+
     match /messageBroadcasts/{broadcastId} {
       allow read, write: if isAdmin();
     }

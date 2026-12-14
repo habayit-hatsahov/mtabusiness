@@ -144,7 +144,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=860" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -1942,6 +1942,10 @@ wkLoad(0);
 
 <!-- ══ MAIN FEED ══ -->
 <div id="mainFeed">
+
+  <!-- §860 - הפודקאסטים (podcast-strip.js). מוסתר עד שהקובץ מצייר: רק כשהסקשן פתוח בניהול -->
+  <div class="section" id="podSection" style="display:none"></div>
+  <script type="module" src="podcast-strip.js?v=860"></script>
 
   <div class="section" id="featuredSection">
     <div class="section-header">
@@ -6183,6 +6187,10 @@ document.addEventListener('DOMContentLoaded', () => {
       <span class="menu-item-icon">🔔</span>
       <span class="menu-item-label" id="menuPushLabel">הפעל התראות</span>
     </button>
+    <a class="menu-item" id="menuPodItem" href="podcasts.html" style="display:none"><!-- §860 - מוצג מ-podcast-strip.js -->
+      <span class="menu-item-icon">🎧</span>
+      <span class="menu-item-label">פודקאסטים</span>
+    </a>
     <a class="menu-item" href="profile.html">
       <span class="menu-item-icon">👤</span>
       <span class="menu-item-label">האזור שלי</span>
