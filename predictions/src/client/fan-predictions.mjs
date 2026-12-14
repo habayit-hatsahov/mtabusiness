@@ -186,18 +186,20 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (dead) return;
     const el = C.$('#card'), m = S.open || S.next;
     if (!S.ready || !S.on) { el.innerHTML = ''; return; }
-    const h = joined() ? arenaNow(false) : arena(m ? versus(m) : 'ליגת הניחושים', m ? when(m) : 'של הצהובים', panel(`<div class="prow"><div class="ptxt"><b>בוא לנחש עם הצהובים</b><span>8 שאלות לפני כל משחק, נקודות, טבלה ופרסים.</span></div><img class="nbull" src="${bull('welcome')}" alt=""></div><button class="btn" data-a="enter">איך מצטרפים? ›</button>`));
+    const h = joined() ? arenaNow(false) : arena(m ? versus(m) : 'ליגת הניחושים', m ? when(m) : 'של הצהובים', panel(`<div class="prow"><div class="ptxt"><b>בוא לנחש עם הצהובים</b><span>8 שאלות לפני כל משחק, נקודות${prizes() ? ', טבלה ופרסים' : ' וטבלה'}.</span></div><img class="nbull" src="${bull('welcome')}" alt=""></div><button class="btn" data-a="enter">איך מצטרפים? ›</button>`));
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
   }
 
   /* ───── הצטרפות ───── */
   const period = () => { const p = S.settings?.periods?.[0]; return p && now() < ms(p.to) ? p : null; };
+  /* הרצה לבודקים היא בלי פרסים: שום מסך לא מציג פרס עד שהליגה נפתחת לכולם */
+  const prizes = () => S.settings?.testersOnly === false;
   const R = {};
   R.join = () => {
     const m = S.open || S.next, item = (i, b, s) => `<div class="step"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></div>`;
     set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>ליגת<br>הניחושים<br>של הצהובים</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p></div><img src="${bull('welcome')}" alt=""></div>
     <div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', '8 שאלות קצרות: תוצאה, כובשים, מבשל ועוד. אפשר לשנות עד שריקת הפתיחה.')}${item(2, 'צוברים נקודות', 'עד 100 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>
-    <div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>
+    ${prizes() ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>` : '<div class="card"><div class="h2" style="margin-bottom:2px">הרצת בדיקה</div><p class="empty">בשלב הזה משחקים בלי פרסים. כשהליגה תיפתח לכולם, כולם יתחילו מאפס.</p></div>'}
     <div class="card"><div class="h2" style="margin-bottom:4px">חבר הזמין אותך?</div><p class="empty">אפשר להצטרף ישר לליגה שלו עם הקוד ששלח.</p><button class="btn ghost" data-a="go:code">יש לי קוד מחבר</button></div>
     <div class="stick">${member.approved === false ? `<button class="btn" disabled>אני רוצה להצטרף ›</button><small>${mem.get('invite') ? 'ההזמנה של החבר נשמרה. ' : ''}אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</small>` : `<button class="btn" data-a="go:signup">אני רוצה להצטרף ›</button>${m ? `<small>המשחק הקרוב: מכבי נגד ${esc(m.opponent)}, ${when(m)}</small>` : ''}`}</div></div>`);
   };
@@ -209,7 +211,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ageHtml = () => {
     const a = age(); if (a === null || a >= 18) return '';
     if (a < 13) return `<div class="info"><span><b>הליגה היא מגיל 13.</b> אפשר לשחק יחד עם הורה, דרך החשבון שלו.${member.birthDate ? ' התאריך אצלנו לא נכון? אפשר לתקן אותו בפרטים האישיים.' : ''}</span></div>`;
-    return `<div class="info"><span>הפרסים הם מגיל 18. עד אז משחקים ומופיעים בטבלה כרגיל.</span></div>${member.parentOk ? '' : `<button class="ck ${form.parent ? 'on' : ''}" data-a="fpar" role="checkbox" aria-checked="${form.parent}"><i>${form.parent ? '✓' : ''}</i><span>יש לי אישור מהורה להשתתף בליגה</span></button>`}`;
+    return `${prizes() ? '<div class="info"><span>הפרסים הם מגיל 18. עד אז משחקים ומופיעים בטבלה כרגיל.</span></div>' : ''}${member.parentOk ? '' : `<button class="ck ${form.parent ? 'on' : ''}" data-a="fpar" role="checkbox" aria-checked="${form.parent}"><i>${form.parent ? '✓' : ''}</i><span>יש לי אישור מהורה להשתתף בליגה</span></button>`}`;
   };
   const form = { push: true, ok: false, nick: null, birth: '', parent: true };
   R.signup = () => {
@@ -250,7 +252,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     ${unseen ? `<div class="card">${row(ICO.check, 'הסיכום מוכן', `מול ${esc(l.opponent)} · ${S.score.total} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>המשחק מול ${esc(l.opponent)} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
     <div class="card"><div class="h2">העונה שלי<button data-a="go:table">לטבלה המלאה</button></div>${!me?.pos ? `<p class="empty">עוד אין ניקוד. הנקודות והמקום הראשונים שלך יופיעו ${S.open ? `אחרי המשחק מול ${esc(S.open.opponent)}` : phase() === 'locked' ? `כשהתוצאה מול ${esc(l.opponent)} תאושר` : 'אחרי המשחק הראשון שתנחש'}.</p>` : `<div class="trio"><div><b>${rankTxt(me)}</b><span>מקום ${delta(me.change)}</span></div><div><b>${me.total}</b><span>נקודות בעונה</span></div><div><b>${me.last?.total ?? '-'}</b><span>במשחק האחרון</span></div></div>${S.score && !unseen ? `<button class="btn ghost" data-a="reveal:${l.id}">הסיכום מול ${esc(l.opponent)}</button>` : ''}`}</div>
     <div class="card"><div class="h2">הליגות שלי</div><div id="lgs">${S.leagues ? leaguesHtml() : '<p class="empty">טוען...</p>'}</div><div class="two"><button class="btn" data-a="go:code">הצטרפות לקבוצה</button><button class="btn ghost" data-a="go:create">+ ליגה חדשה</button></div></div>
-    <div class="card"><div class="h2">הפרסים<button data-a="sheet:prizes">פרטים</button></div><div class="prize">${CUP}<div><b>אלוף העונה</b><span>כרטיס למשחק חוץ בחיפה או לדרבי</span></div></div>${per ? `<div class="prize">${GIFT}<div><b>אלוף החודש הראשון</b><span>100 ₪ בחנות של מכבי${mp?.pos ? ` · אתה כרגע במקום ${mp.pos}` : ''}</span></div></div>` : ''}</div>
+    ${prizes() ? `<div class="card"><div class="h2">הפרסים<button data-a="sheet:prizes">פרטים</button></div><div class="prize">${CUP}<div><b>אלוף העונה</b><span>כרטיס למשחק חוץ בחיפה או לדרבי</span></div></div>${per ? `<div class="prize">${GIFT}<div><b>אלוף החודש הראשון</b><span>100 ₪ בחנות של מכבי${mp?.pos ? ` · אתה כרגע במקום ${mp.pos}` : ''}</span></div></div>` : ''}</div>` : ''}
     <div class="links"><button data-a="go:table">טבלה כללית</button><button data-a="sheet:rules">חוקים וניקוד</button><button data-a="sheet:me">השם וההתראות</button></div>`);
     tick(); loadLeagues();
   };
@@ -409,7 +411,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   };
   const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
   async function fillTerms() {
-    let h; try { const x = await fetch(termsUrl); if (!x.ok) throw new Error(x.status); h = md(await x.text()); } catch { h = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; }
+    let h; try { const x = await fetch(termsUrl); if (!x.ok) throw new Error(x.status); h = (prizes() ? '' : '<p><b>הרצת בדיקה: בשלב הזה אין פרסים, וסעיפים 5 עד 7 לא חלים.</b></p>') + md(await x.text()); } catch { h = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; }
     const el = $('#terms'); if (el) el.innerHTML = h;
   }
   const RUN = Math.random().toString(36).slice(2), mark = () => ({ yzPred: stack.length, run: RUN });

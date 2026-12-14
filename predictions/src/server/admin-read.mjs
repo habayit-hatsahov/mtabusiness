@@ -100,8 +100,10 @@ export async function people(store) {
 
 /* ───────── הקמה והגדרות ───────── */
 // נוצר כבוי ובמצב בודקים. הפעלה היא פעולה נפרדת ומכוונת
+// עונת בדיקה (מזהה שמתחיל ב-test): הניקוד של הבודקים נשאר בה, והעונה האמיתית מוקמת אחריה ומתחילה מאפס
+export const isTestSeason = (id) => /^test/.test(id || '');
 export async function setup(store, by, { seasonId = 's27', name = 'עונת 2026/27' }, now, settings) {
-  if (settings?.seasonId) bad('exists', 'העונה כבר הוקמה');
+  if (settings?.seasonId && !(isTestSeason(settings.seasonId) && !isTestSeason(seasonId))) bad('exists', 'העונה כבר הוקמה');
   if (!/^[a-z0-9]{2,12}$/.test(seasonId)) bad('bad_request', 'מזהה עונה לא תקין');
   await store.commit([
     { path: `predSeasons/${seasonId}`, data: { id: seasonId, name, squad: SQUAD, createdAt: now } },
@@ -115,6 +117,7 @@ export async function saveSettings(store, by, { patch = {} }, now) {
   return store.tx(async (t) => {
     const cur = (await t.get('settings/predictions')).data, p = {};
     for (const k of FLAGS) if (k in patch) { if (typeof patch[k] !== 'boolean') bad('bad_request', 'ערך לא תקין'); p[k] = patch[k]; }
+    if (p.testersOnly === false && isTestSeason(cur.seasonId)) bad('test_season', 'זו עונת בדיקה. לפני שפותחים לכולם צריך להקים את העונה האמיתית');
     if (patch.period) {
       const { id, from, to } = patch.period, i = (cur.periods || []).findIndex((x) => x.id === id);
       if (i < 0) bad('no_period', 'התקופה לא קיימת');

@@ -121,7 +121,7 @@ export function mount(root, { api, searchMembers }) {
   const top = (t) => `<div class="pz-top"><button class="pz-back" data-a="back" aria-label="חזרה">→</button><h2>${t}</h2></div>`;
 
   /* ── הקמה ── */
-  const vSetup = () => `<div class="pz-card"><div class="pz-h">ליגת הניחושים עוד לא הוקמה</div><div class="pz-note">ההקמה יוצרת את עונת 2026/27 עם סגל התחלתי. הליגה נשארת כבויה, ואף אוהד לא רואה אותה עד שמפעילים ב"הגדרות".</div>${btn('setup', 'הקמת העונה', 'main')}</div>`;
+  const vSetup = () => `<div class="pz-card"><div class="pz-h">ליגת הניחושים עוד לא הוקמה</div><div class="pz-note">קודם עונת בדיקה: משחקים בה רק הבודקים, בלי פרסים, והנקודות לא עוברות לעונה האמיתית. הליגה נשארת כבויה עד שמפעילים ב"הגדרות".</div>${btn('setup', 'הקמת עונת בדיקה', 'main')}</div>`;
 
   /* ── משחקים ── */
   const mode = () => (!O.settings.enabled ? 'off' : O.settings.testersOnly ? 'test' : 'on');
@@ -321,7 +321,7 @@ export function mount(root, { api, searchMembers }) {
     const s = O.settings, p = s.periods?.[0], md = mode();
     const m = (v, t) => `<button data-a="mode" data-v="${v}" class="${md === v ? 'on' : ''}" aria-pressed="${md === v}">${t}</button>`;
     const t = (k, title, sub) => `<div class="pz-r"><span><b>${title}</b><br><span class="pz-note">${sub}</span></span>${sw(k, s[k] === true, title)}</div>`;
-    return `<div class="pz-card"><div class="pz-h">מי רואה את הליגה</div><div class="pz-seg">${m('off', 'כבויה')}${m('test', 'בודקים בלבד')}${m('on', 'פתוחה לכולם')}</div><div class="pz-note" style="margin-top:8px">${{ off: 'אף אחד לא משחק, ואין נעילה, פרסום או הודעות.', test: 'רק מי שברשימה למטה משחק ומקבל הודעות.', on: 'כל חבר מאושר יכול להצטרף.' }[md]}</div></div>
+    return `<div class="pz-card"><div class="pz-h">מי רואה את הליגה</div><div class="pz-seg">${m('off', 'כבויה')}${m('test', 'בודקים בלבד')}${m('on', 'פתוחה לכולם')}</div><div class="pz-note" style="margin-top:8px">${{ off: 'אף אחד לא משחק, ואין נעילה, פרסום או הודעות.', test: 'רק מי שברשימה למטה משחק ומקבל הודעות.', on: 'כל חבר מאושר יכול להצטרף.' }[md]}</div>${/^test/.test(s.seasonId || '') ? `<div class="pz-note" style="margin-top:8px">עכשיו זו עונת בדיקה, בלי פרסים. לפני שפותחים לכולם צריך להקים את העונה האמיתית.</div>${btn('season', 'הקמת העונה האמיתית')}` : ''}</div>
       <div class="pz-card"><div class="pz-h">בודקים <small>${D.testers.length}</small></div><div class="pz-f"><label for="pzT">הוספה לפי שם או טלפון</label><input id="pzT" type="text" data-find autocomplete="off"></div><div data-hits>${vHits()}</div>${D.testers.map((x) => `<div class="pz-r"><span>${esc(x.name)}</span><button class="lnk" data-a="testerOff" data-id="${esc(x.uid)}">הסרה</button></div>`).join('') || '<div class="pz-note">עוד אין בודקים ברשימה.</div>'}</div>
       <div class="pz-card"><div class="pz-h">מה קורה לבד</div>${t('autoOpen', 'פתיחת המשחק הבא', 'אחרי שהמשחק הקודם נגמר, אם סימנתם במשחק "לפתוח לבד"')}${t('resultsPush', 'פוש תוצאות', 'כבוי: התוצאות מחכות בתיבה ובתזכורת הבאה. דלוק: גם פוש אחרי כל פרסום, למי שלא כיבה התראות')}</div>
       ${p ? `<div class="pz-card"><div class="pz-h">אלוף החודש הראשון</div><div class="pz-two"><div class="pz-f"><label for="pzFrom">מתאריך</label><input id="pzFrom" type="date" value="${toLocal(p.from).slice(0, 10)}"></div><div class="pz-f"><label for="pzTo">עד תאריך, כולל</label><input id="pzTo" type="date" value="${toLocal(Date.parse(p.to) - 1).slice(0, 10)}"></div></div>${btn('period$', 'שמירת התאריכים')}<div class="pz-note" style="margin-top:8px">התאריכים כתובים גם בתקנון. אם משנים כאן, צריך לעדכן גם שם.</div></div>` : ''}
@@ -334,7 +334,8 @@ export function mount(root, { api, searchMembers }) {
 
   /* ── אירועים: מאזין אחד לכל המסך ── */
   const CLICK = {
-    reload: () => go(view, arg), setup: () => run({ action: 'setup' }, 'העונה הוקמה'), tab: (d) => go(d.v), match: (d) => go('match', d.id),
+    reload: () => go(view, arg), setup: () => run({ action: 'setup', seasonId: 'test1', name: 'עונת בדיקה' }, 'עונת הבדיקה הוקמה'),
+    season: () => openSheet({ title: 'להקים את העונה האמיתית?', text: 'כולם מתחילים מאפס. המשחקים והנקודות של הבדיקה נשמרים בצד ולא נספרים. הליגה נכבית עד שמפעילים אותה שוב. אי אפשר לחזור לעונת הבדיקה מכאן.', ok: 'הקמת העונה', done: () => run({ action: 'setup' }, 'העונה הוקמה') }), tab: (d) => go(d.v), match: (d) => go('match', d.id),
     back: () => (view === 'data' ? data.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
     new: () => startEdit(null), edit: () => startEdit(D.match), saveMatch, result: startResult, saveRes: (d) => saveRes(d.now === '1'),
     act: (d) => openSheet({ title: 'לפתוח לניחושים?', text: `האוהדים יוכלו לנחש עד ${fmt(D.match.lockAt)}.${O.matches.some((m) => m.id !== D.match.id && status(m) === 'open') ? ' <b>שימו לב: יש כבר משחק אחר פתוח.</b>' : ''}`, ok: 'פתיחה', done: () => run({ action: 'transition', matchId: D.match.id, to: d.to }, 'נפתח לניחושים') }),
