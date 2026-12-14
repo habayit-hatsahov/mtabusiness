@@ -1159,6 +1159,12 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
       out[k] = true;
       continue;
     }
+    // §858 - אישור הורה (13-17), מסומן בטופס
+    if (k === 'parentOk') {
+      if (v !== true) return { error: 'bad_field', field: k };
+      out[k] = true;
+      continue;
+    }
     if (k === 'status') continue;   // נכפה למטה — לא נלקח מהדפדפן
     if (!(k in SUBMIT_MEMBER_STRING_FIELDS)) return { error: 'bad_field', field: k };
     if (v === null) { out[k] = null; continue; }
@@ -1166,6 +1172,11 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
     out[k] = v;
   }
   if (!out.firstName || !out.lastName || (!out.phone && !out.email)) return { error: 'missing_fields' };
+  // §858 - הרשמה מגיל 13, אותו כלל כמו regAgeOk ב-firestore.rules (תאריך חסר עובר: דף ישן ששמור במכשיר)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(out.birthDate || '')) {
+    const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10).replace(/-/g, '');
+    if (+out.birthDate.replace(/-/g, '') + 130000 > +today) return { error: 'under_age' };
+  }
   if (out.photoProofUrl && !out.photoProofUrl.startsWith(PROOF_URL_PREFIX)) return { error: 'bad_field', field: 'photoProofUrl' };
   if (out.reviewFlag && out.reviewFlag !== 'possible_duplicate') return { error: 'bad_field', field: 'reviewFlag' };
   if (out.regTicketHash && !/^[0-9a-f]{64}$/.test(out.regTicketHash)) return { error: 'bad_field', field: 'regTicketHash' };

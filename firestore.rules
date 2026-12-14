@@ -115,6 +115,14 @@ service cloud.firestore {
     }
 
     // ── MEMBERS ──────────────────────────────────────────────────────────
+    // §858 - הרשמה מגיל 13. תאריך חסר או לא מלא עובר (בעל עסק, דף ישן שעוד שמור במכשיר) - הטופס הוא שמחייב אותו.
+    // birthDate הוא 'YYYY-MM-DD'. שעון ישראל בקירוב: UTC+3.
+    function regAgeOk(v) {
+      let t = request.time + duration.value(3, 'h');
+      return !(v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+        || int(v[0:4] + v[5:7] + v[8:10]) + 130000 <= t.year() * 10000 + t.month() * 100 + t.day();
+    }
+
     match /members/{memberId} {
 
       // מנהל: הכול. חבר מחובר: רק המסמך של עצמו. בעל עסק מחובר: רק אם הוא
@@ -132,6 +140,7 @@ service cloud.firestore {
         || (
           request.resource.data.status == 'pending' &&
           !('isAdmin' in request.resource.data) &&
+          regAgeOk(request.resource.data.get('birthDate', null)) &&
           // §517 — שדות שהמערכת סומכת עליהם לזהות, לאישור או לשליחת מייל לא נולדים מטופס ציבורי.
           // googleSub/appleSub שתול חוסם את כניסת הבעלים האמיתי; *EmailStatus:'pending' הופך את
           // סריקת המיילים לממסר ספאם. fan-register/business.html לא שולחים אף אחד מהם (נבדק 13.10).

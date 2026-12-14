@@ -12670,7 +12670,8 @@ function fanFullDetailHtml(id, opts) {
         <div class="form-field"><div class="form-field-label">תאריך לידה</div><div class="form-field-val">${
           // "לא מולא בהרשמה" נאמר עד עכשיו גם על מי שנרשם ביוני, חודשיים לפני שהשדה
           // בכלל נוסף לטופס — כלומר טען שהוא דילג על שאלה שמעולם לא נשאל.
-          f.birthDate ? esc(fmtBirthDate(f.birthDate)) : optionalFieldEmptyHtml(f, 'birthDate')
+          // §858 - הגיל, אישור ההורה, וסימון למי שמתחת ל-13
+          f.birthDate ? esc(fmtBirthDate(f.birthDate)) + (m2Age(f) === null ? '' : ` (גיל ${m2Age(f)}${m2Age(f) < 13 ? ' - מתחת לגיל ההרשמה, 13' : m2Age(f) < 18 && f.parentOk ? ', עם אישור הורה' : ''})`) : optionalFieldEmptyHtml(f, 'birthDate')
         }</div></div>
         <!-- §300 - "מנוי בפועל" ו"היה מנוי בעבר" עברו לכרטיס "אימות האוהד".
              המשתמש: *"אם מנוי בפועל או היה מנוי בעבר - זה בקטע של האימות צריך להיות"*.

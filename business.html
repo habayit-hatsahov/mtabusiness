@@ -1532,7 +1532,7 @@
           <select id="ownerBirthYear"><option value="">שנה</option></select>
         </div>
         <input type="hidden" id="ownerBirthDate" />
-        <div class="field-error" id="err-ownerBirthDate">נא לבחור תאריך לידה תקין</div>
+        <div class="field-error" id="err-ownerBirthDate">נא לבחור תאריך לידה תקין. ההרשמה היא מגיל 13</div>
       </div>
 
       <!-- §756 — הנייד האישי בשורה משלו ובמסגרת צהובה רכה: 103/164 עסקים (9.11) הזינו כאן את טלפון
@@ -4573,6 +4573,7 @@
     if (isNaN(d.getTime())) return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    today.setFullYear(today.getFullYear() - 13);   // §858 - השימוש ב-Yellow Zone הוא מגיל 13
     return d <= today;
   }
 
