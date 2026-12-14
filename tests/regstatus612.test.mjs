@@ -72,5 +72,17 @@ check('גיבוי ההרשמה שומר regTicketHash', r.j && r.j.ok && db['mem
 r = await call('/submit-member', { memberId: 'SubmitMemberBBBBBBBB', data: { ...base, phone: '0548888888', email: 'm@x.co', regTicketHash: 'not-a-hash' } });
 check('hash לא חוקי נדחה', r.j && r.j.error === 'bad_field' && r.j.field === 'regTicketHash', r.j);
 
+console.log('§858 - גיל');
+const ago = (n, d = 0) => { const t = new Date(Date.now() + 3 * 36e5 + d * 864e5).toISOString().slice(0, 10); return (+t.slice(0, 4) - n) + t.slice(4); };
+let seq = 0; const reg858 = async (x) => { const id = 'AgeMemberXXXXXXXXX' + (10 + seq++); const q = await call('/submit-member', { memberId: id, data: { ...base, phone: '05471111' + (10 + seq), email: 'age' + seq + '@x.co', ...x } }, '8.8.8.' + seq); return { j: q.j, rec: db['members/' + id] }; };
+let a = await reg858({ birthDate: ago(13), parentOk: true });
+check('בן 13 היום עם אישור הורה נשמר', a.j?.ok && a.rec?.parentOk === true, a.j);
+a = await reg858({ birthDate: ago(13, 1), parentOk: true });
+check('בן 13 מחר נדחה ולא נשמר', a.j?.error === 'under_age' && !a.rec, a.j);
+a = await reg858({});
+check('דף ישן בלי תאריך עדיין נשמר', a.j?.ok && !!a.rec, a.j);
+a = await reg858({ birthDate: '1990-01-01', parentOk: 'yes' });
+check('parentOk שאינו true נדחה', a.j?.error === 'bad_field' && a.j.field === 'parentOk', a.j);
+
 console.log(fail ? `❌ ${pass}/${pass + fail}` : `✅ ${pass}/${pass}`);
 process.exit(fail ? 1 : 0);

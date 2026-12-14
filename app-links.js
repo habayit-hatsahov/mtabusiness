@@ -38,7 +38,10 @@
       var wk = (u.searchParams.get('wk') || '').toLowerCase();
       if (/^[a-z]{2,12}$/.test(wk)) return 'home.html?wk=' + wk;
       var biz = u.searchParams.get('biz') || '';
-      return biz ? 'home.html?biz=' + encodeURIComponent(biz) : '';
+      if (biz) return 'home.html?biz=' + encodeURIComponent(biz);
+      // §857 - הזמנה לליגת חברים
+      var league = (u.searchParams.get('league') || '').toUpperCase();
+      return /^[A-Z0-9]{6}$/.test(league) ? 'home.html?league=' + league : '';
     } catch (e) { return ''; }
   }
 
@@ -65,11 +68,12 @@
   //   • כל השאר → מנווטים רק אחרי שהדף הנוכחי סיים להיטען.
   var NEXT = 'yz_next_target';
   function openTarget(target) {
-    var wk = '', biz = '', only = false;
+    var wk = '', biz = '', league = '', pred = '', only = false;
     try {
       var u = new URL(target, 'https://yellowzone.co.il/');
       wk = u.searchParams.get('wk') || ''; biz = u.searchParams.get('biz') || '';
-      only = /\/home(\.html)?$/.test(u.pathname) && u.search.indexOf('&') < 0 && !!(wk || biz);
+      league = u.searchParams.get('league') || ''; pred = u.searchParams.get('pred') || '';   // §857
+      only = /\/home(\.html)?$/.test(u.pathname) && u.search.indexOf('&') < 0 && !!(wk || biz || league || pred);
     } catch (e) {}
     var path = location.pathname || '';
     if (/\/welcome(\.html)?$/.test(path)) {
@@ -84,6 +88,7 @@
       try { if (wk && wk !== 'map' && window.WK && window.WK.deep && window.WK.deep(wk)) return; } catch (e) {}
       // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
       try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) return; } catch (e) {}
+      try { if ((league || pred) && typeof window.yzOpenPred === 'function' && window.yzOpenPred({ league: league, pred: pred })) return; } catch (e) {}
     }
     var went = false, nav = function () { if (went) return; went = true; location.href = target; };
     if (document.readyState === 'complete') return nav();
@@ -135,6 +140,8 @@
     var now = Date.now();
     if (now - lastBack < 350) return;   // הגנה מרישום כפול (pageshow מ-bfcache)
     lastBack = now;
+    // §857 - מסך של ליגת הניחושים פתוח (הוא תמיד השכבה העליונה, וכל מסך בו הוא רשומת היסטוריה)
+    try { if (window._yzPred && history.state && history.state.yzPred) { history.back(); return; } } catch (err) {}
     try { var ov = topOverlay(); if (ov) { ov.click(); return; } } catch (err) {}
     var hooks = window.yzBackHooks || [];
     for (var i = hooks.length - 1; i >= 0; i--) { try { if (hooks[i]()) return; } catch (err) {} }

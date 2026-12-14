@@ -11,6 +11,7 @@
      (§497), אז home.html?wk=fan נחת בדף הנחיתה.
        • /go?wk=fan  - הסיפור של האוהד בקרוסלה · /go?wk=ben - ההטבה · /go?biz=<id|slug> - כרטיס עסק
        • §851 /go?wk=map - מפת העסקים (home.html פותח את sfMapDirect; app-links → yzOpenMap)
+       • §857 /go?league=<קוד> - הזמנה לליגת חברים בליגת הניחושים
        • באפליקציה / מחובר בדפדפן במחשב (מנהל, בעל עסק) → ישר ל-home.html?...
        • אנדרואיד → intent:// אל https://yellowzone.co.il/open?... (App Link קיים מ-§496) עם החבילה;
          האפליקציה נפתחת ו-app-links.js קופץ ליעד. אין אפליקציה → download.html (החנות).
@@ -25,8 +26,10 @@
     var wk = (q.get('wk') || '').toLowerCase();
     var biz = (q.get('biz') || '').slice(0, 120);
     if (!/^[a-z]{2,12}$/.test(wk)) wk = '';
-    var qs = wk ? 'wk=' + wk : (biz ? 'biz=' + encodeURIComponent(biz) : '');
-    var src = 'go' + (wk ? '_' + wk : (biz ? '_biz' : ''));
+    var league = (q.get('league') || '').toUpperCase();   // §857 - הזמנה לליגת חברים
+    if (!/^[A-Z0-9]{6}$/.test(league)) league = '';
+    var qs = wk ? 'wk=' + wk : biz ? 'biz=' + encodeURIComponent(biz) : league ? 'league=' + league : '';
+    var src = 'go' + (wk ? '_' + wk : biz ? '_biz' : league ? '_league' : '');
     var dl = 'download.html?src=' + src;
     if (!qs) { location.replace(dl); return; }
 

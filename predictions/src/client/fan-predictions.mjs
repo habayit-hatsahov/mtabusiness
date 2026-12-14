@@ -1,0 +1,593 @@
+// ליגת הניחושים - מסכי האוהד (YELLOW ARENA). העיצוב והנוסחים מהדמו המאושר, הנתונים מהשרת.
+// mountPredictions({ card, F, db, uid, member, api, now, assets, termsUrl, shareBase }) → { ready, open, refresh, destroy }
+//   card    אלמנט במסך הבית שהכרטיס נכנס אליו. הליגה סגורה (או הרצה סגורה ואני לא בודק) = לא מוצג כלום
+//   api     async (body) => תשובה מ-POST /pred/league. זורק Error עם הודעה בעברית
+//   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
+// אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
+import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
+import { CSS } from './fan-css.mjs';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TZ = 'Asia/Jerusalem';
+const svg = (p, a = 'stroke-width="2.2"') => `<svg viewBox="0 0 24 24" fill="none" stroke="#0A2A66" ${a} aria-hidden="true">${p}</svg>`;
+const ICO = {
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  pen: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'),
+  lock: '<svg viewBox="0 0 24 24" fill="#0A2A66" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#0A2A66" stroke-width="2.4"/></svg>',
+  check: svg('<path d="m5 12 5 5 9-10"/>', 'stroke-width="3"'),
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7A9B" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+  off: svg('<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4 4 0 0 1 6 0"/><path d="M3 3l18 18"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  home: svg('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'),
+};
+const CUP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h16v8a8 8 0 0 1-16 0z" fill="#FFD400" stroke="#0A2A66" stroke-width="2"/><path d="M12 9H7a5 5 0 0 0 5 7M28 9h5a5 5 0 0 1-5 7" fill="none" stroke="#0A2A66" stroke-width="2"/><path d="M20 22v6M14 34h12l-2-6h-8z" fill="#0A2A66"/></svg>';
+const GIFT = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="10" width="30" height="20" rx="4" fill="#FFD400" stroke="#0A2A66" stroke-width="2"/><path d="M5 16h30" stroke="#0A2A66" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-size="9" font-weight="900" fill="#0A2A66">100</text></svg>';
+const MAC = (n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 10 44 6q6 8 12 0l12 4 22 16-10 16-10-6v56H30V36l-10 6L10 26z" fill="#FFD400" stroke="#0A2A66" stroke-width="3" stroke-linejoin="round"/><path d="M44 6q6 9 12 0" fill="none" stroke="#0A2A66" stroke-width="3"/>${n === '' ? '' : `<text x="50" y="72" text-anchor="middle" font-size="36" font-weight="900" fill="#0A2A66" font-family="Rubik,Arial">${n}</text>`}</svg>`;
+const OG = 'OG', NONE = 'NONE';
+const who = (v) => (v === OG ? 'שער עצמי של היריבה' : v === NONE ? 'אף אחד' : v);
+// צמד: "דור פרץ ×2" ולא השם פעמיים
+const names = (a) => [...new Set(a || [])].map((p) => { const n = a.filter((x) => x === p).length; return who(p) + (n > 1 ? ` ×${n}` : ''); }).join(', ');
+const yn = (v) => (v === 'Y' || v === true ? 'כן' : v === 'N' || v === false ? 'לא' : null);
+const dirOf = (m, o) => (m > o ? 'W' : m < o ? 'L' : 'D');
+const rankTxt = (r) => (r?.pos == null ? '-' : (r.shared ? '=' : '') + r.pos);
+const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
+const people = (n) => (n === 1 ? 'חבר אחד' : `${n} חברים`);
+const points = (n) => (n === 1 ? 'נקודה אחת' : `${n} נקודות`);
+const TITLES = { join: 'ליגת הניחושים', signup: 'הצטרפות לליגה', league: 'בית הליגה', predict: 'הניחוש שלי', reveal: 'סיכום המשחק', table: 'הטבלה', code: 'הצטרפות לקבוצה', create: 'ליגה חדשה', group: 'ליגת חברים', manage: 'ניהול הליגה' };
+const ASK = { dir: 'מי ינצח?', exact: 'תוצאה מדויקת', scorers: 'מי יכבוש למכבי?', ht: 'מה יהיה במחצית?', cs: 'מכבי תסיים בלי לספוג?', ast: 'מי יבשל למכבי?', sub1: 'מי ייכנס ראשון מהספסל?', subsc: 'מחליף של מכבי יכבוש?' };
+const PTS = { dir: "עד 10 נק'", exact: "עד 25 נק'", scorers: "עד 25 נק'", ht: "עד 10 נק'", cs: "7 נק'", ast: "8 נק'", sub1: "8 נק'", subsc: "7 נק'", bonusQ: "10 נק' בונוס" };
+const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
+
+export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=' }) {
+  const bull = (k) => `${assets}bull-${k}.webp`;
+  const S = { on: false, ready: false, settings: null, profile: null, open: null, last: null, next: null, me: null, score: null, pred: null, leagues: null, invite: null };
+  let ans = { scorers: [] }, saver = null, save = { state: 'idle' }, stack = [], dead = false;
+  const pc = createPredClient(F, db, uid, { now, onState });
+  const ms = pc.ms, joined = () => !!S.profile;
+
+  /* ───── מארחים: הכרטיס במסך הבית, והליגה עצמה במסך מלא מעל הדף ───── */
+  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="w">${html}</div>`; parent.append(h); return { h, r, $: (q) => r.querySelector(q) }; };
+  const C = mk(card, '<div class="hcard" id="card"></div>');
+  const A = mk(document.body, `<div class="app" id="app" style="display:none"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title"></h1><button class="ico" data-a="exit" aria-label="מסך הבית">${ICO.home}</button></div><section class="scr" id="scr"></section></div><div class="ov" id="ov" style="z-index:5010"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" style="z-index:5020"></div>`);
+  const $ = A.$, set = (h) => { $('#scr').innerHTML = h; };
+
+  /* ───── זיכרון במכשיר ───── */
+  const key = (k) => `yz_pred_${uid}_${k}`;
+  const mem = {
+    get: (k) => { try { return JSON.parse(localStorage.getItem(key(k))); } catch { return null; } },
+    set: (k, v) => { try { if (v == null) localStorage.removeItem(key(k)); else localStorage.setItem(key(k), JSON.stringify(v)); } catch { /* אחסון חסום: ממשיכים בלי */ } },
+  };
+
+  /* ───── תאריכים ───── */
+  const fmt = (t, o) => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, ...o }).format(new Date(ms(t)));
+  const wday = (t) => fmt(t, { weekday: 'long' }).replace('יום שבת', 'שבת');
+  const hour = (t) => fmt(t, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dm = (t) => fmt(t, { day: 'numeric', month: 'numeric' });
+  const when = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}`;
+  const place = (m) => (m.home ? 'בית' : m.stadium ? `חוץ, ${m.stadium}` : 'חוץ');
+  const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
+
+  /* ───── טעינה ───── */
+  let loading = null, loadedAt = 0;
+  const load = () => (loading ||= doLoad().finally(() => { loading = null; }));
+  async function doLoad() {
+    S.settings = await pc.settings();
+    S.on = !!S.settings?.enabled && (!S.settings.testersOnly || await pc.isTester());
+    if (S.on) {
+      const sid = S.settings.seasonId;
+      const [profile, near] = await Promise.all([pc.getProfile(), pc.nearMatches(sid)]);
+      if (profile) {
+        const last = near.last;
+        const [season, pred, lastPred, res] = await Promise.all([pc.season(sid), near.open && pc.myPrediction(near.open.id), last && pc.myPrediction(last.id), last?.status === 'published' ? pc.matchResults(last.id) : null]);
+        Object.assign(S, near, { profile, me: season.me, pred, lastPred, score: res?.score || null, lastRes: res });
+        openDraft();
+      } else Object.assign(S, near, { profile });
+    }
+    S.ready = true; loadedAt = Date.now();
+  }
+  const fromDoc = (d) => { const o = {}; for (const k of ['dir', 'm', 'o', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ']) if (d[k] != null) o[k] = d[k]; o.scorers = [...(d.scorers || [])]; return o; };
+  const copy = () => ({ ...ans, scorers: [...ans.scorers] });
+  const newSaver = () => { saver = { id: S.open.id, s: pc.createSaver(S.open, { leagues: S.profile.leagueIds || [] }) }; };
+  const unsaved = () => ['dirty', 'saving', 'error'].includes(save.state);
+  const CLOCK_SLACK = 10 * 60e3; // שעון טלפון שמפגר בכמה דקות לא מוחק שינוי שלא נקלט
+  // טיוטה מהמכשיר: שינוי שלא נקלט בשרת (האפליקציה נסגרה בלי קליטה). חדשה ממה שבשרת = נשלחת שוב. המשחק ננעל בינתיים = נזרקת, ואומרים
+  function openDraft() {
+    const was = mem.get('draft');
+    if (was && was.id !== S.open?.id) { mem.set('draft', null); if (S.last?.id === was.id) toast(LOCKED_OFFLINE_MSG, 4500); }
+    if (!S.open) { saver = null; ans = { scorers: [] }; save = { state: 'idle' }; return; }
+    if (saver?.id === S.open.id && (saver.s.dirty || unsaved())) return; // באמצע מילוי: לא דורסים
+    const d = was?.id === S.open.id ? was : null, newer = d && d.at + CLOCK_SLACK > (ms(S.pred?.updatedAt) || 0);
+    ans = fromDoc(newer ? d.a : S.pred || {}); save = { state: S.pred ? 'saved' : 'idle' }; newSaver();
+    if (newer) { saver.s.change(copy()); saver.s.flush(); } else if (d) mem.set('draft', null);
+  }
+  let slow;
+  function onState(e) {
+    if (e.matchId !== S.open?.id) return;
+    clearTimeout(slow); save = e;
+    if (e.state === 'saving') slow = setTimeout(() => { save = { ...e, slow: true }; showSave(); drawCard(); }, 4000); // אין אישור מהשרת = לא אומרים "נשמר"
+    if (e.state === 'saved') { if (!saver?.s.dirty) mem.set('draft', null); S.pred = toPredDoc(ans); }
+    if (e.state === 'locked') { mem.set('draft', null); toast(e.message, 4000); load().then(() => { drawCard(); if (cur().id === 'predict') go('league', {}, true); }).catch(() => {}); }
+    showSave(); drawCard();
+  }
+  function change() { mem.set('draft', { id: S.open.id, at: now(), a: ans }); saver.s.change(copy()); }
+  const offline = () => navigator.onLine === false || !!save.slow;
+  function showSave() {
+    const el = $('#sv'); if (!el) return;
+    el.innerHTML = unsaved() && offline() ? `<div class="info" style="text-align:start">${ICO.off}<span><b>נשמר במכשיר, עוד לא נקלט.</b> יישלח לבד כשהחיבור יחזור. אם הנעילה תעבור קודם, הניחוש לא ייקלט.</span></div>`
+      : save.state === 'error' ? esc(save.message) : unsaved() ? 'שומר...' : save.state === 'saved' ? 'נשמר' : 'כל שינוי נשמר לבד. אין חובה לענות על הכול.';
+  }
+
+  /* ───── שאלות ───── */
+  const qs = (m) => [...Object.keys(ASK), ...(m?.bonusQ ? ['bonusQ'] : [])].filter((k) => !(m?.voided || []).includes(k));
+  const title = (k, m) => (k === 'bonusQ' ? `שאלת בונוס: ${m.bonusQ?.text || ''}` : ASK[k]);
+  const short = (k, m) => title(k, m).replace('שאלת בונוס', 'בונוס');
+  function has(k, a = ans) {
+    if (k === 'dir') return !!a.dir || a.m != null;
+    if (k === 'exact') return a.m != null && a.o != null;
+    if (k === 'scorers') return a.m != null && (a.scorers || []).length === a.m;
+    if (k === 'ht') return a.ht?.m != null && a.ht?.o != null;
+    return a[k] != null;
+  }
+  const done = () => qs(S.open).filter((k) => has(k)).length;
+  const dirName = (d, m) => ({ W: 'מכבי', D: 'תיקו', L: m.opponent }[d] || null);
+  function said(k, a, m) {
+    if (!a || (!has(k, a) && !(k === 'scorers' && a.scorers?.length))) return null;
+    if (k === 'dir') return dirName(a.dir || dirOf(a.m, a.o), m);
+    if (k === 'exact') return `${a.m}:${a.o}`;
+    if (k === 'scorers') return a.m === 0 ? 'בלי כובשים' : names(a.scorers);
+    if (k === 'ht') return `${a.ht.m}:${a.ht.o}`;
+    return k === 'cs' || k === 'subsc' ? yn(a[k]) : who(a[k]);
+  }
+  function real(k, r, m) {
+    const list = (a) => names(a) || 'אף אחד';
+    const v = { dir: () => dirName(dirOf(r.m, r.o), m), exact: () => `${r.m}:${r.o}`, scorers: () => list(r.scorers), ht: () => r.ht && `${r.ht.m}:${r.ht.o}`, cs: () => yn(r.o === 0), ast: () => list(r.assists), sub1: () => list(r.firstSubs), subsc: () => yn(!!r.subScored), bonusQ: () => r.bonusQ }[k]();
+    return v || '-';
+  }
+  const guess = (a, m) => (a?.m != null ? `${a.m}:${a.o}` : a?.dir ? dirName(a.dir, m) : '');
+
+  /* ───── כרטיס מסך הבית ───── */
+  const seen = (id) => mem.get('seen') === id;
+  const myPlace = () => (S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום</span></div>` : '');
+  const row = (ico, b, s, extra = '') => `<div class="prow"><div class="pico">${ico}</div><div class="ptxt"><b>${b}</b><span>${s}</span></div>${extra}</div>`;
+  const arena = (head, sub, body, pic) => `<div class="arena"><div class="ahead"${pic ? ' style="align-items:center"' : ''}>${pic ? `<img class="ebull" style="margin-top:0" src="${bull('encourage')}" alt="">` : '<div class="tag">Yellow<br>League</div>'}<div class="match"><b>${head}</b><small>${sub}</small></div></div>${body}</div>`;
+  const panel = (h, st = '') => `<div class="panel"${st}>${h}</div>`;
+  function phase() {
+    const l = S.last;
+    if (l?.status === 'published' && S.score && !seen(l.id) && now() - ms(l.kickoff) < 7 * 864e5) return 'result';
+    if (S.open) return 'open';
+    if (l && ['open', 'locked', 'pending'].includes(l.status)) return S.lastPred ? 'locked' : ms(S.profile?.joinedAt) > ms(l.lockAt) ? 'late' : 'missed';
+    return S.next ? 'soon' : 'break';
+  }
+  function openPanel() {
+    const m = S.open, n = done(), t = qs(m).length;
+    if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בליגה', 'לשאלות: "צור קשר" באפליקציה');
+    if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + '<button class="btn ghost" data-a="go:predict">לניחוש</button>';
+    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, 'אפשר לשנות עד שריקת הפתיחה', myPlace()) + '<button class="btn ghost" data-a="go:predict">לשנות</button>';
+    if (n) return row(ICO.pen, `מילאת ${n} מתוך ${t}`, 'נשמר לבד, אפשר להמשיך', myPlace()) + '<button class="btn" data-a="go:predict">להמשיך ›</button>';
+    return row(ICO.pen, 'עוד לא ניחשת', `ננעל ב${wday(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + '<button class="btn" data-a="go:predict">בוא ננחש ›</button>';
+  }
+  const moved = (m) => (m.movedFrom && ms(m.movedFrom) !== ms(m.kickoff) ? `<div class="info">${ICO.cal}<span><b>המשחק הוזז ל${when(m)}.</b>${S.pred ? ' הניחוש שלך נשמר, ואפשר לשנות אותו.' : ''}</span></div>` : '');
+  // full = בית הליגה (עם שעון), אחרת הכרטיס הקטן במסך הבית
+  function arenaNow(full) {
+    const p = phase(), l = S.last, o = S.open, n = S.next;
+    const then = n ? row(ICO.cal, 'הניחושים ייפתחו בקרוב', `מול ${esc(n.opponent)}, ${when(n)}`) : row(ICO.cal, 'המשחק הבא עוד לא נקבע', 'נפתח את הניחושים כשיהיה מועד');
+    if (p === 'result' && !full) {
+      const r = S.lastRes?.result, up = S.me?.last?.matchId === l.id && S.me.change > 0;
+      return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${S.score.total}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div><button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button>`));
+    }
+    if (o) return arena(versus(o), full ? `${esc(o.competition)} · ${esc(place(o))}` : `${when(o)} · ${esc(place(o))}`, (full ? '<div class="cd" id="cd"></div>' : '') + panel(openPanel() + moved(o), full ? ' style="margin-top:10px"' : ''));
+    if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : '')));
+    if (p === 'missed') return arena('פספסת את הנעילה?', n ? 'קורה לכולם. הבא כבר מחכה.' : 'קורה לכולם.', panel(then), true);
+    if (p === 'late') return arena(versus(l), 'המשחק הזה ננעל לפני שהצטרפת', panel(then));
+    if (n) return arena(versus(n), `${when(n)} · ${esc(place(n))}`, panel(row(ICO.cal, 'הניחושים ייפתחו בקרוב', 'חוזרים לכאן כדי לנחש לפני המשחק', myPlace())));
+    return arena('אין משחק בימים הקרובים', 'הליגה חוזרת יחד עם מכבי', panel(row(ICO.cal, 'המשחק הבא עוד לא נקבע', 'נפתח את הניחושים כשיהיה מועד', myPlace())));
+  }
+  function drawCard() {
+    if (dead) return;
+    const el = C.$('#card'), m = S.open || S.next;
+    if (!S.ready || !S.on) { el.innerHTML = ''; return; }
+    const h = joined() ? arenaNow(false) : arena(m ? versus(m) : 'ליגת הניחושים', m ? when(m) : 'של הצהובים', panel(`<div class="prow"><div class="ptxt"><b>בוא לנחש עם הצהובים</b><span>8 שאלות לפני כל משחק, נקודות, טבלה ופרסים.</span></div><img class="nbull" src="${bull('welcome')}" alt=""></div><button class="btn" data-a="enter">איך מצטרפים? ›</button>`));
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  }
+
+  /* ───── הצטרפות ───── */
+  const period = () => { const p = S.settings?.periods?.[0]; return p && now() < ms(p.to) ? p : null; };
+  const R = {};
+  R.join = () => {
+    const m = S.open || S.next, item = (i, b, s) => `<div class="step"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></div>`;
+    set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>ליגת<br>הניחושים<br>של הצהובים</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p></div><img src="${bull('welcome')}" alt=""></div>
+    <div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', '8 שאלות קצרות: תוצאה, כובשים, מבשל ועוד. אפשר לשנות עד שריקת הפתיחה.')}${item(2, 'צוברים נקודות', 'עד 100 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>
+    <div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>
+    <div class="card"><div class="h2" style="margin-bottom:4px">חבר הזמין אותך?</div><p class="empty">אפשר להצטרף ישר לליגה שלו עם הקוד ששלח.</p><button class="btn ghost" data-a="go:code">יש לי קוד מחבר</button></div>
+    <div class="stick">${member.approved === false ? `<button class="btn" disabled>אני רוצה להצטרף ›</button><small>${mem.get('invite') ? 'ההזמנה של החבר נשמרה. ' : ''}אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</small>` : `<button class="btn" data-a="go:signup">אני רוצה להצטרף ›</button>${m ? `<small>המשחק הקרוב: מכבי נגד ${esc(m.opponent)}, ${when(m)}</small>` : ''}`}</div></div>`);
+  };
+  const suggested = () => [member.firstName, member.lastName ? member.lastName[0] + '.' : ''].filter(Boolean).join(' ').slice(0, 20);
+  /* גיל: 13 ומעלה משחק, 13-17 עם אישור הורה (מסומן מראש), פרסים מגיל 18. נאכף גם בחוקים. */
+  const ageOf = (b) => { const [y, m, d] = String(b || '').split('-').map(Number); if (!d) return null; const n = new Date(now()); return n.getFullYear() - y - ((n.getMonth() + 1) * 100 + n.getDate() < m * 100 + d ? 1 : 0); };
+  const isoOf = (t) => { const g = t.replace(/\D/g, ''), [d, m, y] = [+g.slice(0, 2), +g.slice(2, 4), +g.slice(4, 8)], x = new Date(y, m - 1, d); return g.length === 8 && x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d && y > 1900 && x <= new Date(now()) ? `${g.slice(4, 8)}-${g.slice(2, 4)}-${g.slice(0, 2)}` : ''; };
+  const birth = () => member.birthDate || isoOf(form.birth), age = () => ageOf(birth());
+  const ageHtml = () => {
+    const a = age(); if (a === null || a >= 18) return '';
+    if (a < 13) return `<div class="info"><span><b>הליגה היא מגיל 13.</b> אפשר לשחק יחד עם הורה, דרך החשבון שלו.${member.birthDate ? ' התאריך אצלנו לא נכון? אפשר לתקן אותו בפרטים האישיים.' : ''}</span></div>`;
+    return `<div class="info"><span>הפרסים הם מגיל 18. עד אז משחקים ומופיעים בטבלה כרגיל.</span></div>${member.parentOk ? '' : `<button class="ck ${form.parent ? 'on' : ''}" data-a="fpar" role="checkbox" aria-checked="${form.parent}"><i>${form.parent ? '✓' : ''}</i><span>יש לי אישור מהורה להשתתף בליגה</span></button>`}`;
+  };
+  const form = { push: true, ok: false, nick: null, birth: '', parent: true };
+  R.signup = () => {
+    const v = S.invite;
+    set(`${v ? `<div class="info" style="margin:0 0 12px"><b>${esc(v.manager)} מחכה לך ב"${esc(v.name)}". נכנסים לשם מיד אחרי ההצטרפות.</b></div>` : ''}
+    <div class="card" style="margin-top:0"><div class="fld" style="margin-top:0"><label for="nick">השם שלך בטבלאות</label><input type="text" id="nick" value="${esc(form.nick ?? suggested())}" maxlength="20" autocomplete="off"><small>ככה החברים יזהו אותך. אפשר לשנות אחר כך.</small></div>${member.birthDate ? '' : `<div class="fld"><label for="bd">תאריך לידה</label><input type="text" id="bd" value="${esc(form.birth)}" placeholder="DD/MM/YYYY" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off" style="text-align:center"><small>נשמר בפרטים האישיים שלך, ולא מוצג לאחרים.</small></div>`}</div>
+    <div id="age">${ageHtml()}</div>
+    <button class="tg" data-a="fpush" role="switch" aria-checked="${form.push}"><div><b>תזכורת לפני כל משחק</b><span>פוש אחד, יום לפני הנעילה. בנפרד מההודעות הרגילות.</span></div><i class="sw ${form.push ? 'on' : ''}"></i></button>
+    <div style="display:flex;align-items:center;gap:6px"><button class="ck ${form.ok ? 'on' : ''}" data-a="fok" role="checkbox" aria-checked="${form.ok}" style="width:auto"><i>${form.ok ? '✓' : ''}</i><span>קראתי ואני מסכים</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div>
+    <div class="err" id="err"></div><button class="btn" data-a="signup">להצטרף לליגה</button>`);
+  };
+
+  /* ───── בית הליגה ───── */
+  function tick() {
+    const o = S.open; if (!o) return;
+    const left = ms(o.lockAt) - now();
+    if (left <= 3000 && saver?.s.dirty) saver.s.flush(); // שינוי של הרגע האחרון לא מחכה לשקט
+    if (left <= 0) {
+      Object.assign(S, { last: o, lastPred: S.pred, lastRes: null, score: null, open: null });
+      if (cur().id === 'predict') { toast('הניחושים ננעלו בשריקת הפתיחה', 3000); go('league', {}, true); } else if (cur().id === 'league') show(true);
+      drawCard(); load().then(drawCard).catch(() => {}); return;
+    }
+    const el = $('#cd'); if (!el) return;
+    // שניות רק ביממה האחרונה, במקום הימים
+    const units = [[864e5, 1e9, 'ימים'], [36e5, 24, 'שעות'], [6e4, 60, 'דק׳'], [1e3, 60, 'שנ׳']];
+    el.innerHTML = (left < 864e5 ? units.slice(1) : units.slice(0, 3)).map(([u, mod, l]) => `<div><b>${String(Math.floor(left / u) % mod).padStart(2, '0')}</b><span>${l}</span></div>`).join('');
+  }
+  function lgRow(l) {
+    const rows = (l.snap?.members || []).filter((x) => l.memberUids.includes(x.uid)), mine = rows.find((x) => x.uid === uid), n = l.memberUids.length;
+    const my = mine?.total || 0, top = Math.max(0, ...rows.filter((x) => x.uid !== uid).map((x) => x.total)), any = rows.some((x) => x.played);
+    const t = n === 1 ? 'רק אתה בינתיים · הזמן חברים' : `${people(n)} · ${!any ? 'מתחיל מהמשחק הבא' : my > top ? `מוביל ב-${my - top}` : my === top ? 'שווה לראשון' : `${points(top - my)} מהראשון`}`;
+    return `<button class="lg" data-a="group:${l.id}"><i class="rk" style="font-style:normal">${mine && any && n > 1 ? rankTxt(mine) : '-'}</i><div><b>${esc(l.name)}</b><span>${t}</span></div>${any ? delta(mine?.change) : ''}</button>`;
+  }
+  const leaguesHtml = () => S.leagues.map(lgRow).join('') || '<p class="empty">עוד אין לך ליגת חברים. אפשר לפתוח אחת, או להצטרף לליגה של חבר.</p>';
+  R.league = () => {
+    const me = S.me, l = S.last, per = period(), mp = per && me?.periods?.[per.id], unseen = phase() === 'result';
+    set(`${arenaNow(true)}
+    ${unseen ? `<div class="card">${row(ICO.check, 'הסיכום מוכן', `מול ${esc(l.opponent)} · ${S.score.total} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>המשחק מול ${esc(l.opponent)} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
+    <div class="card"><div class="h2">העונה שלי<button data-a="go:table">לטבלה המלאה</button></div>${!me?.pos ? `<p class="empty">עוד אין ניקוד. הנקודות והמקום הראשונים שלך יופיעו ${S.open ? `אחרי המשחק מול ${esc(S.open.opponent)}` : phase() === 'locked' ? `כשהתוצאה מול ${esc(l.opponent)} תאושר` : 'אחרי המשחק הראשון שתנחש'}.</p>` : `<div class="trio"><div><b>${rankTxt(me)}</b><span>מקום ${delta(me.change)}</span></div><div><b>${me.total}</b><span>נקודות בעונה</span></div><div><b>${me.last?.total ?? '-'}</b><span>במשחק האחרון</span></div></div>${S.score && !unseen ? `<button class="btn ghost" data-a="reveal:${l.id}">הסיכום מול ${esc(l.opponent)}</button>` : ''}`}</div>
+    <div class="card"><div class="h2">הליגות שלי</div><div id="lgs">${S.leagues ? leaguesHtml() : '<p class="empty">טוען...</p>'}</div><div class="two"><button class="btn" data-a="go:code">הצטרפות לקבוצה</button><button class="btn ghost" data-a="go:create">+ ליגה חדשה</button></div></div>
+    <div class="card"><div class="h2">הפרסים<button data-a="sheet:prizes">פרטים</button></div><div class="prize">${CUP}<div><b>אלוף העונה</b><span>כרטיס למשחק חוץ בחיפה או לדרבי</span></div></div>${per ? `<div class="prize">${GIFT}<div><b>אלוף החודש הראשון</b><span>100 ₪ בחנות של מכבי${mp?.pos ? ` · אתה כרגע במקום ${mp.pos}` : ''}</span></div></div>` : ''}</div>
+    <div class="links"><button data-a="go:table">טבלה כללית</button><button data-a="sheet:rules">חוקים וניקוד</button><button data-a="sheet:me">השם וההתראות</button></div>`);
+    tick(); loadLeagues();
+  };
+  async function loadLeagues() {
+    try { S.leagues = await pc.myLeagues(S.profile.leagueIds); const el = $('#lgs'); if (el) el.innerHTML = leaguesHtml(); }
+    catch { const el = $('#lgs'); if (el && !S.leagues) el.innerHTML = '<p class="empty">הליגות לא נטענו. אפשר לנסות שוב בכניסה הבאה.</p>'; }
+  }
+
+  /* ───── הניחוש ───── */
+  let qi = 0, sum = false;
+  R.predict = ({ fresh } = {}) => {
+    const m = S.open; if (!m || S.profile.disqualified) { go('league', {}, true); return; }
+    const L = qs(m);
+    if (fresh) { const i = L.findIndex((k) => !has(k)); sum = i < 0; qi = Math.max(0, i); cur().p = {}; }
+    const bar = (head, pts, c) => `<div class="qtop"><span>${head}</span><span>${pts}</span></div><div class="prog">${L.map((k, i) => `<i class="${i === c ? 'c' : has(k) ? 'f' : ''}"></i>`).join('')}</div>`;
+    if (sum) {
+      set(`${bar('סיכום', `${done()} מתוך ${L.length}`, -1)}<div class="qbody"><div class="mhead"><b>${versus(m)}</b><span>${when(m)} · ננעל בשריקת הפתיחה</span></div>${L.map((k, i) => { const v = said(k, ans, m); return `<div class="sumr"><i>${i + 1}</i><span>${esc(short(k, m))}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b><button data-a="edit:${i}" aria-label="לערוך: ${esc(title(k, m))}">${ICO.pen}</button></div>`; }).join('')}</div>
+      <button class="btn" data-a="send">${done() ? 'סיימתי' : 'לבית הליגה'}</button><div class="info" style="background:var(--lb)">${ICO.lock}אפשר לשנות עד שריקת הפתיחה.</div><div class="sv" id="sv"></div>`);
+      showSave(); return;
+    }
+    const k = L[qi];
+    let h = `<div class="qbody"><div class="qt">${esc(title(k, m))}</div>`;
+    if (k === 'dir') {
+      h += `<div class="qs">10 נקודות על כיוון נכון. מתעדכן לבד לפי התוצאה המדויקת.</div>${[['W', 'מכבי', MAC('')], ['D', 'תיקו', ''], ['L', m.opponent, '']].map(([v, l, j]) => `<button class="opt ${ans.dir === v ? 'on' : ''}" aria-pressed="${ans.dir === v}" data-a="dir:${v}">${j}${esc(l)}</button>`).join('')}`;
+    } else if (k === 'exact' || k === 'ht') {
+      const a = k === 'ht' ? ans.ht || {} : ans, st = (s, l) => `<div class="stp"><button data-a="st:${s}+" aria-label="עוד שער ל${esc(l)}">+</button><button data-a="st:${s}-" aria-label="פחות שער ל${esc(l)}">−</button></div>`;
+      h += `<div class="qs">${k === 'ht' ? 'התוצאה בהפסקה. 10 נקודות על תוצאה מדויקת.' : '25 נקודות, בנוסף ל-10 של הכיוון. 90 דקות כולל תוספת.'}</div><div class="jers"><div class="jer"><div id="jm">${MAC(a.m ?? '-')}</div><div class="nm">מכבי</div>${st('m', 'מכבי')}</div><div class="colon">:</div><div class="jer"><div id="jo"><div class="tile">${a.o ?? '-'}</div></div><div class="nm">${esc(m.opponent)}</div>${st('o', m.opponent)}</div></div>`;
+      if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))} · שער נקי: ${yn(ans.cs)}</div>`;
+      if (k === 'ht' && has('exact') && ((a.m ?? 0) > ans.m || (a.o ?? 0) > ans.o)) h += `<div class="auto">במחצית יש יותר שערים מבתוצאה הסופית שניחשת (${ans.m}:${ans.o}). כדאי לבדוק.</div>`;
+    } else if (k === 'scorers') {
+      if (!has('exact')) h += `<div class="qs">מספר הכובשים נקבע לפי מספר השערים של מכבי.</div><div class="auto">קודם צריך לנחש תוצאה מדויקת.</div><button class="btn ghost" data-a="edit:${L.indexOf('exact')}">לתוצאה המדויקת</button>`;
+      else if (ans.m === 0) h += '<div class="auto">לפי הניחוש שלך מכבי לא תכבוש, אז אין כאן מה לבחור.</div>';
+      else h += `<div class="qs">כובש לכל שער שניחשת. אפשר לבחור שחקן כמה פעמים. הסדר לא משנה.</div><div class="slots">${Array.from({ length: ans.m }, (_, i) => (ans.scorers[i] ? `<span class="slot f">${esc(who(ans.scorers[i]))}<button data-a="unpick:${i}" aria-label="להסיר את ${esc(who(ans.scorers[i]))}">×</button></span>` : `<span class="slot">שער ${i + 1}</span>`)).join('')}</div>${SEARCH}`;
+    } else if (k === 'ast' || k === 'sub1') {
+      h += `<div class="qs">${k === 'ast' ? '8 נקודות אם השחקן שבחרת בישל לפחות שער אחד.' : '8 נקודות. חילוף כפול - שניהם נחשבים.'}</div>${SEARCH}`;
+    } else {
+      const ops = k === 'bonusQ' ? m.bonusQ.options.map((v) => [v, v]) : [['Y', 'כן'], ['N', 'לא']], small = ops.length === 2 && ops.every((x) => x[1].length < 7);
+      h += `<div class="qs">${{ cs: 'שער עצמי של מכבי נחשב ספיגה.', subsc: 'שער עצמי של היריבה לא נחשב.', bonusQ: 'שאלה מיוחדת למשחק הזה, מעבר ל-100 הרגילות.' }[k]}</div><div class="${small ? 'yn' : ''}">${ops.map(([v, l], i) => `<button class="opt ${ans[k] === v ? 'on' : ''}" aria-pressed="${ans[k] === v}" data-a="pick1:${i}">${esc(l)}</button>`).join('')}</div>${k === 'cs' && has('exact') ? `<div class="auto">נקבע לבד לפי התוצאה המדויקת שניחשת (${ans.m}:${ans.o}).</div>` : ''}`;
+    }
+    set(`${bar(`שאלה ${qi + 1} מתוך ${L.length}`, PTS[k], qi)}${h}</div><div class="nav"><button class="btn ghost" data-a="prevq" ${qi ? '' : 'disabled'}>הקודמת</button><button class="btn" data-a="nextq">${qi === L.length - 1 ? 'לסיכום' : 'הבאה ›'}</button></div><div class="sv" id="sv"></div>`);
+    if ($('#pl')) players('');
+    showSave();
+  };
+  const plain = (s) => s.replace(/['"׳״\s]/g, '').replace(/[ךםןףץ]/g, (c) => 'כמנפצ'['ךםןףץ'.indexOf(c)]);
+  function players(q) {
+    const k = qs(S.open)[qi], hit = (s) => plain(s).includes(plain(q));
+    const found = [...(k === 'ast' && !q ? [NONE] : []), ...[...S.open.squad].reverse().filter(hit), /* הסגל רשום משוער לחלוץ; כאן ההתקפה קודם */ ...(k === 'scorers' && hit(who(OG)) ? [OG] : [])];
+    $('#pl').innerHTML = found.map((p) => { const on = k !== 'scorers' && ans[k] === p; return `<button class="pl ${on ? 'on' : ''}" data-a="pl:${esc(p)}">${p === NONE || p === OG ? '' : MAC('')}<span>${p === NONE ? 'אף אחד לא יבשל' : esc(who(p))}</span>${k === 'scorers' ? '<b>+</b>' : '<i class="rd"></i>'}</button>`; }).join('') || '<p class="note">לא נמצא שחקן בשם הזה</p>';
+  }
+  function setExact(m, o) { ans.m = m; ans.o = o; ans.dir = dirOf(m, o); ans.cs = o === 0 ? 'Y' : 'N'; ans.scorers = ans.scorers.slice(0, m); }
+  const draw = () => R.predict();
+  function step(d) { const L = qs(S.open); if (d > 0 && qi === L.length - 1) sum = true; else qi = Math.min(L.length - 1, Math.max(0, qi + d)); draw(); $('#app').scrollTop = 0; }
+  function autoNext(k) { setTimeout(() => { if (cur().id === 'predict' && S.open && !sum && qs(S.open)[qi] === k) step(1); }, 260); }
+
+  /* ───── סיכום משחק ───── */
+  R.reveal = async ({ id }, alive) => {
+    set('<p class="load">טוען את הסיכום...</p>');
+    const m = [S.last, S.open].find((x) => x?.id === id) || await pc.match(id);
+    if (!alive()) return;
+    if (!m || m.status === 'draft' || (m.status === 'open' && ms(m.lockAt) > now())) { go('league', {}, true); return; }
+    const [r, pred] = await Promise.all([pc.matchResults(id), pc.myPrediction(id)]);
+    if (!alive()) return;
+    const sc = r.score, res = r.result, cr = r.crowd, voided = m.status === 'void';
+    const head = `<div class="mhead"><b>${res && !voided ? `מכבי ${res.m}:${res.o} <i>${esc(m.opponent)}</i>` : versus(m)}</b><span>${esc(m.competition)}${res?.ht && !voided ? ` · מחצית ${res.ht.m}:${res.ht.o}` : ` · ${when(m)}`}</span></div>`;
+    const next = S.open && S.open.id !== id ? `<button class="btn" data-a="go:predict">לנחש את המשחק מול ${esc(S.open.opponent)}</button>` : '<button class="btn ghost" data-a="go:league">לבית הליגה</button>';
+    const dir = res ? dirOf(res.m, res.o) : null;
+    const meter = !cr ? '' : `<div class="card"><div class="h2">מה הצהובים חשבו</div><div class="meter">${[['ניצחון', 'W'], ['תיקו', 'D'], ['הפסד', 'L']].map(([l, d]) => `<div class="mrow ${d === dir ? 'me' : ''}"><span>${l}</span><div class="tr"><i data-w="${cr.dir[d]}"></i></div><b>${cr.dir[d]}%</b></div>`).join('')}</div>${cr.exact?.length ? `<p class="empty" style="margin-top:8px">התוצאות הכי נפוצות: ${cr.exact.map((x) => `${x.v.replace('-', ':')} (${x.pct}%)`).join(', ')}</p>` : ''}</div>`;
+    if (!sc || voided) {
+      set(`${head}<div class="card">${voided ? row(ICO.info, 'המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות') : pred ? row(ICO.lock, 'הניחושים ננעלו', 'הניקוד יופיע כאן כשהתוצאה תאושר') : `<div class="prow"><img class="ebull" style="margin:0" src="${bull('encourage')}" alt=""><div class="ptxt"><b>לא ניחשת במשחק הזה</b><span>קורה לכולם.${S.open || S.next ? ' הבא כבר מחכה.' : ''}</span></div></div>`}</div>
+      ${pred ? `<div class="card"><div class="h2">הניחוש שלך</div>${qs(m).map((k) => `<div class="qr" style="opacity:1;animation:none"><div><b>${esc(short(k, m))}</b></div><span>${esc(said(k, pred, m) || 'לא מולא')}</span></div>`).join('')}</div>` : ''}${voided ? '' : meter}${next}`);
+    } else {
+      const anim = !seen(id) && id === S.last?.id, mine = S.me?.last?.matchId === id && S.me.pos, ch = mine ? S.me.change || 0 : 0, party = ch > 0 || (cr?.avg != null && sc.total > cr.avg);
+      const rows = sc.rows.map((x, i) => {
+        const fact = res ? ` · בפועל ${real(x.q, res, m)}` : '';
+        const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
+        return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${x.got}${x.bonus ? ` +${x.bonus}` : ''} <small>/ ${x.max}</small></em>`}</div>`;
+      }).join('');
+      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : sc.total}</div><div class="lbl">בסיס ${sc.base} · בונוס נדירות ${sc.bonus}</div>${mine ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${cr.avg} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
+      ${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${sc.updated.from}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
+      if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
+      if (anim) { countUp($('#bigN'), 0, sc.total, 900); if (ch) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
+  };
+
+  /* ───── טבלה ───── */
+  R.table = async ({ t = 'season' }, alive) => {
+    const per = S.settings.periods?.[0], month = t === 'month', tabs = per ? `<div class="tabs"><button class="${month ? '' : 'on'}" data-a="tab:season">עונה</button><button class="${month ? 'on' : ''}" data-a="tab:month">${esc(per.label || 'חודש')}</button></div>` : '';
+    set(tabs + '<p class="load">טוען...</p>');
+    const sid = S.settings.seasonId, [s, doc] = await Promise.all([pc.season(sid), month ? pc.period(sid, per.id) : null]);
+    if (!alive()) return;
+    const T = month ? doc : s.standings, me = month ? s.me?.periods?.[per.id] : s.me;
+    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span><bdi>${esc(r.nickname)}</bdi></span><b>${r.total}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${me?.total ?? 0}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.</p>`);
+  };
+
+  /* ───── ליגות חברים ───── */
+  let code = '';
+  R.code = () => {
+    const v = S.invite, wait = member.approved === false;
+    if (v) {
+      set(`<div class="hero"><img src="${bull('welcome')}" alt=""><h3>${esc(v.manager)} מזמין אותך<br>לליגה "${esc(v.name)}"</h3><p>${people(v.count)} · מתחילים מאפס מהמשחק הבא שננעל. אותו ניחוש נספר בכל הליגות.</p></div>${v.full ? `<div class="info">${ICO.info}הקבוצה מלאה. אפשר לבקש מהחבר לפתוח עוד אחת.</div>` : `<button class="btn" data-a="joinlg" ${wait ? 'disabled' : ''}>להצטרף לליגה</button><p class="note">${wait ? 'אפשר להצטרף מיד אחרי שהחשבון שלך יאושר. ההזמנה תחכה כאן.' : joined() ? 'אפשר לעזוב בכל רגע.' : 'עוד לא הצטרפת לליגת הניחושים, אז קודם נמלא שם ונאשר תקנון, ומשם ישר לליגה של החברים.'}</p>`}<div class="err" id="err"></div><button class="btn ghost" data-a="othercode">קוד אחר</button>`);
+      return;
+    }
+    set(`<div class="card" style="margin-top:0"><div class="h2">הצטרפות לקבוצה</div><p class="empty">קיבלת קוד מחבר? מקלידים אותו כאן. מי שקיבל קישור פשוט לוחץ עליו, בלי קוד.</p><div class="fld"><label for="cdIn">קוד הקבוצה</label><input class="codein" id="cdIn" type="text" maxlength="6" placeholder="K7WMQ3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><small>6 תווים, אותיות באנגלית ומספרים</small></div><div class="err" id="err"></div><button class="btn" data-a="peek">המשך</button></div>${joined() ? '<button class="btn ghost" data-a="go:create">אין לי קוד, לפתוח ליגה חדשה</button>' : ''}`);
+  };
+  R.create = () => set('<div class="card" style="margin-top:0"><div class="h2">ליגה חדשה</div><p class="empty">תנו לה שם ושלחו לחברים. כולם מתחילים מאפס מהמשחק הבא שננעל.</p><div class="fld"><label for="lgName">שם הליגה</label><input type="text" id="lgName" placeholder="לדוגמה: החבר\'ה מהשער" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn" data-a="make">לפתוח ליגה</button></div>');
+  const inviteCard = (l) => `<div style="text-align:center"><div class="h2" style="justify-content:center;font-size:20px">להזמין חברים</div><p class="empty">שלחו לחברים את הקישור או את הקוד.</p><div class="code">${[...l.code].map((c) => `<span>${esc(c)}</span>`).join('')}</div><button class="btn" data-a="share:${l.id}">שיתוף הקישור</button><button class="btn ghost" data-a="copy:${l.code}">העתקת הקוד</button><div class="cnt"><span>${l.memberUids.length} מתוך 50 חברים</span><span>עד 10 ליגות לאוהד</span></div><div class="cbar"><i style="width:${l.memberUids.length * 2}%"></i></div></div>`;
+  const group = (id) => S.leagues?.find((l) => l.id === id);
+  const lost = () => { go('league', {}, true); toast('הליגה הזאת כבר לא ברשימה שלך'); };
+  async function getGroup(id) { if (!group(id)) { S.profile = await pc.getProfile(); S.leagues = await pc.myLeagues(S.profile.leagueIds); } return group(id); }
+  R.group = async ({ id, t = 'season' }, alive) => {
+    if (!group(id)) set('<p class="load">טוען...</p>');
+    const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
+    const boss = l.managerUid === uid, m = S.open, last = S.last;
+    const head = `<div class="mhead"><b>${esc(l.name)}</b><span>${people(l.memberUids.length)} · מנהל: ${esc(l.members[l.managerUid]?.name)}</span></div><div class="t3">${[['season', 'טבלת העונה'], ['next', 'המשחק הקרוב'], ['last', 'משחק אחרון']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" data-a="gtab:${k}">${x}</button>`).join('')}</div>`;
+    const foot = `<button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button><button class="btn ghost" data-a="go:manage:${id}">${boss ? 'ניהול הליגה' : 'חברים ועזיבה'}</button>`;
+    const line = (u, left, sub, right) => `<div class="tr3 ${u === uid ? 'mine' : ''}">${left}<span><bdi>${esc(l.members[u]?.name)}</bdi>${u === uid ? ' (אני)' : ''}${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
+    const empty = (x) => `<div class="card"><p class="empty">${x}</p></div>`;
+    let body;
+    if (t === 'season') {
+      const by = Object.fromEntries((l.snap?.members || []).map((x) => [x.uid, x])), scored = l.memberUids.some((u) => by[u]?.played);
+      const list = [...l.memberUids].sort((a, b) => (by[a]?.pos ?? 999) - (by[b]?.pos ?? 999));
+      body = list.map((u) => { const x = by[u]; return line(u, `<i class="rk ${scored && x?.pos <= 3 ? 'g' : ''}" style="font-style:normal">${scored ? rankTxt(x) : '-'}</i>`, scored && !x?.played ? 'עוד אין ניקוד בליגה הזאת' : '', `${scored ? delta(x?.change) : ''}<b>${x?.total ?? 0}</b>`); }).join('') + (scored ? '' : '<p class="note">הניקוד מתחיל מהמשחק הבא שננעל.</p>');
+    } else if (t === 'next') {
+      if (!m) body = empty('אין כרגע משחק פתוח לניחושים.');
+      else {
+        set(head + '<p class="load">טוען...</p>'); const st = await pc.leagueStatus(id, m.id); if (!alive()) return;
+        body = `<p class="note" style="margin:0 0 12px">מול ${esc(m.opponent)}, ${when(m)}. עד הנעילה רואים רק מי מילא, לא מה ניחשו.</p>${l.memberUids.map((u) => line(u, '', '', `<em class="pill ${st[u] === 'complete' ? 'y' : ''}" style="font-style:normal">${{ complete: 'מילא', started: 'התחיל' }[st[u]] || 'עוד לא'}</em>`)).join('')}`;
+      }
+    } else {
+      set(head + '<p class="load">טוען...</p>'); const sn = last && await pc.leagueSnap(id, last.id); if (!alive()) return;
+      const rows = (sn?.members || []).filter((x) => l.memberUids.includes(x.uid)).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
+      const what = (x) => (!x.filled ? 'לא השתתף' : esc([guess(x.pred, last), x.pred.scorers?.length ? 'כובשים: ' + names(x.pred.scorers) : ''].filter(Boolean).join(' · ')) || 'מילא חלק מהשאלות');
+      body = !rows.length ? empty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => line(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${x.total}</b>` : '')).join('')}`;
+    }
+    set(head + body + foot);
+  };
+  R.manage = async ({ id }, alive) => {
+    const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
+    const boss = l.managerUid === uid, at = (u) => ms(l.members[u].joinedAt), list = [...l.memberUids].sort((a, b) => (b === l.managerUid) - (a === l.managerUid) || at(a) - at(b));
+    set(`<div class="card" style="margin-top:0"><div class="h2">${boss ? 'ניהול הליגה' : esc(l.name)}<span style="font-size:13px;color:var(--ink3);font-weight:500">${l.memberUids.length} מתוך 50</span></div>${boss ? `<div class="fld" style="margin-top:0"><label for="lgRen">שם הליגה</label><input type="text" id="lgRen" value="${esc(l.name)}" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn ghost" data-a="rename:${id}">לשמור שם</button>` : ''}
+    <div style="margin-top:12px">${list.map((u) => `<div class="mem"><span class="av">${esc([...(l.members[u].name || '?')][0])}</span><div><b><bdi>${esc(l.members[u].name)}</bdi>${u === uid ? ' (אני)' : ''}</b><span>${u === l.managerUid ? 'מנהל' : `הצטרף ב-${dm(l.members[u].joinedAt)}`}</span></div>${boss && u !== uid ? `<button data-a="sheet:remove:${id}:${u}">להסיר</button>` : ''}</div>`).join('')}</div>
+    <button class="btn ghost" data-a="sheet:leave:${id}">לעזוב את הליגה</button><p class="note">מנהל שעוזב - הניהול עובר לחבר הוותיק ביותר. ניקוד וחוקים לא משתנים.</p></div>`);
+  };
+
+  /* ───── גיליונות ───── */
+  const H = (t) => `<div class="h2" style="font-size:20px">${t}</div>`, GOT = '<button class="btn ghost" data-a="terms">לתקנון המלא</button><button class="btn" data-a="close">הבנתי</button>';
+  const SH = {
+    prizes: () => `${H('הפרסים')}<div class="card"><b>אלוף העונה</b><p class="empty">כרטיס למשחק חוץ של מכבי בחיפה, או לדרבי.</p></div>${period() ? `<div class="card"><b>אלוף החודש הראשון</b><p class="empty">100 ₪ לקנייה בחנות של מכבי. נספרים המשחקים עד ${dm(ms(period().to) - 1)}.</p></div>` : ''}<p class="note">הזוכה הוא המקום הראשון בטבלה הכללית. בשוויון - קודם התוצאות המדויקות. הפרסים מגיל 18: אם המקום הראשון צעיר יותר, הפרס עובר לבא אחריו.</p>${GOT}`,
+    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${n}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>100</b></div></div><p class="empty" style="margin-top:10px">שאלת בונוס, כשיש: עוד 10. צדקת כשפחות מחצי צדקו? בונוס נדירות של 10% עד 50% מהשאלה. בלי חצאים - הכול מעוגל. 90 דקות כולל תוספת.</p>${GOT}`,
+    me: () => `${H('השם וההתראות')}<div class="card"><div class="fld" style="margin-top:0"><label for="nick2">השם שלך בטבלאות</label><input type="text" id="nick2" value="${esc(S.profile.nickname)}" maxlength="20" autocomplete="off"><small>בליגות החברים מתעדכן מיד. בטבלה הכללית - אחרי המשחק הבא.</small></div></div><button class="tg" data-a="push" role="switch" aria-checked="${!!S.profile.pushOptIn}"><div><b>תזכורת לפני כל משחק</b><span>פוש אחד, יום לפני הנעילה, רק אם עוד לא ניחשת</span></div><i class="sw ${S.profile.pushOptIn ? 'on' : ''}"></i></button><p class="note">התוצאות מחכות במסך הליגה ובתיבת ההודעות. ליגת חברים לא שולחת התראות.</p><div class="err" id="serr"></div><button class="btn" data-a="saveme">לשמור</button>`,
+    invite: (id) => inviteCard(group(id)),
+    remove: (id, u) => `${H(`להסיר את ${esc(group(id).members[u].name)}?`)}<p class="empty">מי שהוסר לא יכול לחזור לליגה הזאת עם אותו קוד. הניקוד שלו בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="remove:${id}:${u}">להסיר מהליגה</button><button class="btn ghost" data-a="close">ביטול</button>`,
+    leave: (id) => { const l = group(id); return `${H(`לעזוב את "${esc(l.name)}"?`)}<p class="empty">${l.memberUids.length === 1 ? 'אתה היחיד בליגה, אז היא תימחק.' : `${l.managerUid === uid ? 'הניהול יעבור לחבר הוותיק ביותר. ' : ''}אפשר לחזור עם הקוד, אבל הניקוד בליגה הזאת יתחיל מאפס.`} הניקוד שלך בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="leave:${id}">לעזוב</button><button class="btn ghost" data-a="close">ביטול</button>`; },
+    terms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
+  };
+  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
+  async function fillTerms() {
+    let h; try { const x = await fetch(termsUrl); if (!x.ok) throw new Error(x.status); h = md(await x.text()); } catch { h = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; }
+    const el = $('#terms'); if (el) el.innerHTML = h;
+  }
+  const RUN = Math.random().toString(36).slice(2), mark = () => ({ yzPred: stack.length, run: RUN });
+  let sheetTimer, sheetOn = false, skipPop = null;
+  function sheet(k, ...a) {
+    clearTimeout(sheetTimer);
+    $('#sheet').innerHTML = `<div class="grab"></div><button class="shx" data-a="close" aria-label="סגירה">×</button>${SH[k](...a)}`; $('#sheet').scrollTop = 0;
+    if (k === 'terms') fillTerms();
+    $('#ov').classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => sheetOn && $('#ov').classList.add('vis')));
+    if (!sheetOn) { sheetOn = true; history.pushState(mark(), ''); }
+  }
+  function hideSheet() { sheetOn = false; $('#ov').classList.remove('vis'); clearTimeout(sheetTimer); sheetTimer = setTimeout(() => $('#ov').classList.remove('on'), 250); }
+  // סגירה מהקוד: מחכים ל"חזרה" לפני שממשיכים, כדי שמעבר מיד אחריה לא ייסגר יחד איתה
+  const closeSheet = () => new Promise((ok) => { if (!sheetOn) { ok(); return; } hideSheet(); skipPop = ok; history.back(); });
+
+  /* ───── ניווט: כל מסך = רשומה בהיסטוריה, כך שכפתור החזרה של הטלפון עובד ───── */
+  const cur = () => stack.slice(-1)[0] || { id: null };
+  let token = 0, clock = null, floor = 0;
+  function show(stay) {
+    const c = cur(), t = ++token, y = $('#app').scrollTop;
+    $('#title').textContent = TITLES[c.id];
+    const el = $('#scr'); if (!stay) { $('#app').scrollTop = 0; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+    Promise.resolve().then(() => R[c.id](c.p, () => t === token && !!stack.length)).then(() => { if (stay && t === token) $('#app').scrollTop = y; })
+      .catch((e) => { if (t !== token) return; console.error('pred screen', c.id, e); set(`<div class="card">${row(ICO.off, 'לא הצלחנו לטעון', 'כדאי לבדוק את החיבור ולנסות שוב')}<button class="btn" data-a="retry">לנסות שוב</button></div>`); });
+  }
+  function go(id, p = {}, replace = false) {
+    if (!joined() && !['join', 'signup', 'code'].includes(id)) id = 'join';
+    if (joined() && ['join', 'signup'].includes(id)) id = 'league';
+    if (id === 'predict') p = { fresh: true };
+    if (cur().id === 'predict' && id !== 'predict') saver?.s.flush();
+    if (!stack.length) { $('#app').style.display = ''; document.documentElement.style.overflow = 'hidden'; clock = setInterval(tick, 1000); }
+    if (replace && stack.length) { stack[stack.length - 1] = { id, p }; history.replaceState(mark(), ''); } else { stack.push({ id, p }); history.pushState(mark(), ''); }
+    show();
+  }
+  function closeApp() { saver?.s.flush(); stack = []; floor = 0; token++; clearInterval(clock); $('#app').style.display = 'none'; document.documentElement.style.overflow = ''; drawCard(); load().then(drawCard).catch(() => {}); }
+  function onPop(e) {
+    if (skipPop) { const ok = skipPop; skipPop = null; ok(); return; }
+    if (!stack.length) return;
+    if (sheetOn) { hideSheet(); return; }
+    const d = e.state?.run === RUN ? e.state.yzPred : 0; // רשומה מטעינה קודמת של הדף = מחוץ לליגה
+    if (!d) { closeApp(); return; }
+    if (cur().id === 'predict') saver?.s.flush();
+    stack = stack.slice(0, d);
+    if (d < floor) { history.go(-d); return; } // המסכים שלפני ההצטרפות כבר לא רלוונטיים: חזרה = יציאה
+    if (cur().id === 'predict') cur().p = { fresh: true };
+    show();
+  }
+
+  /* ───── כלים קטנים ───── */
+  let tt; function toast(m, t = 2200) { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), t); }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function confetti() { if (calm) return; const c = document.createElement('div'); c.className = 'conf'; c.style.zIndex = 5015; c.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#FFD400', '#0A2A66', '#FFD400', '#1E4FB8', '#fff'][i % 5]};animation-delay:${Math.random() * 0.35}s"></i>`).join(''); $('.w').append(c); setTimeout(() => c.remove(), 2000); }
+  function countUp(el, a, b, t) { if (calm || document.hidden) { el.textContent = b; return; } const t0 = performance.now(); const f = (x) => { const p = Math.min(1, Math.max(0, (x - t0) / t)); el.textContent = Math.round(a + (b - a) * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { el.textContent = b; }, t + 400); } // גם אם הדפדפן עצר את האנימציה, המספר הסופי תמיד נכון
+  function fail(msg, q = '#err') { const e = $(q); if (!e) { toast(msg, 3000); return; } e.textContent = msg; e.style.display = 'block'; }
+  const NET = 'אין חיבור. אפשר לנסות שוב';
+  const call = async (b) => { try { return await api(b); } catch (e) { throw e instanceof TypeError ? new Error(NET) : e; } };
+  const timed = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(NET)), 12000))]);
+  const denied = (e) => (/permission/i.test(`${e.code} ${e.message}`) ? 'לא הצלחנו לשמור. ייתכן שהליגה סגורה כרגע' : e.message);
+  async function regroup() { // אחרי שינוי בליגות: רשימה חדשה, וגם "מי מילא" לליגה שנוספה
+    S.profile = await pc.getProfile(); S.leagues = await pc.myLeagues(S.profile.leagueIds);
+    if (S.open && saver) { await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(x, 3000))]); newSaver(); if (done()) { saver.s.change(copy()); saver.s.flush(); } }
+  }
+  async function enterInvite() { const r = await call({ action: 'join', code: S.invite.code }); S.invite = null; code = ''; mem.set('invite', null); await regroup(); return r; }
+  async function peek(c) { const v = await call({ action: 'peek', code: c }); if (!v.member) { S.invite = { ...v, code: c }; mem.set('invite', c); } return v; }
+
+  /* ───── פעולות ───── */
+  const keep = () => { const e = $('#nick'), b = $('#bd'); if (e) form.nick = e.value; if (b) form.birth = b.value; };
+  const typeBirth = (e) => { const g = e.value.replace(/\D/g, '').slice(0, 8); e.value = [g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('/'); keep(); $('#age').innerHTML = ageHtml(); $('#err').style.display = 'none'; };
+  const pushOn = () => $('[data-a="push"]').getAttribute('aria-checked') === 'true';
+  const ACT = {
+    back: () => history.back(), exit: () => history.go(-stack.length), enter: () => open({}), close: () => closeSheet(),
+    retry: async () => { await load(); drawCard(); show(); },
+    go: (id, x) => go(id, x ? { id: x } : {}), reveal: (id) => go('reveal', { id }), group: (id) => go('group', { id }), sheet, terms: () => sheet('terms'),
+    tab: (t) => { cur().p = { t }; show(); }, gtab: (t) => { cur().p = { ...cur().p, t }; show(); },
+    fpush: () => { keep(); form.push = !form.push; R.signup(); }, fok: () => { keep(); form.ok = !form.ok; R.signup(); }, fpar: () => { keep(); form.parent = !form.parent; R.signup(); },
+    signup: async () => {
+      keep(); const n = form.nick.trim(), c = await pc.checkNickname(n);
+      if (!c.ok) return fail('השם: ' + c.reason);
+      const a = age();
+      if (a === null) return fail('צריך למלא תאריך לידה מלא, למשל 25/03/1990');
+      if (a < 13) return fail('הליגה היא מגיל 13. אפשר לשחק יחד עם הורה, דרך החשבון שלו');
+      const minor = a < 18 && !member.parentOk;
+      if (minor && !form.parent) return fail('מגיל 13 עד 17 צריך אישור של הורה כדי להשתתף');
+      if (!form.ok) return fail('צריך לאשר את התקנון כדי להצטרף');
+      try {
+        if (!member.birthDate) { const b = birth(); await timed(pc.saveBirthDate(b)); member.birthDate = b; }
+        await timed(pc.saveProfile({ nickname: n, pushOptIn: form.push, parentOk: minor })); S.profile = await pc.getProfile(); } catch (e) { return fail(denied(e)); }
+      const v = S.invite; let msg = 'ברוך הבא לליגה';
+      if (v) { try { await enterInvite(); msg = `הצטרפת, וגם ל"${v.name}"`; } catch (e) { msg = `הצטרפת. לליגה "${v.name}" לא נכנסת: ${e.message}`; S.invite = null; mem.set('invite', null); } }
+      await load(); drawCard(); go('league', {}, true); floor = stack.length; toast(msg, 3000);
+    },
+    dir: (v) => {
+      const on = ans.dir === v;
+      if (ans.m != null && (on || dirOf(ans.m, ans.o) !== v)) { delete ans.m; delete ans.o; delete ans.cs; ans.scorers = []; toast('התוצאה המדויקת נוקתה כי היא לא מתאימה לכיוון'); }
+      if (on) delete ans.dir; else ans.dir = v;
+      change(); draw(); if (!on) autoNext('dir');
+    },
+    st: (x) => {
+      const ht = qs(S.open)[qi] === 'ht', s = x[0], a = { m: 0, o: 0, ...(ht ? ans.ht : ans.m != null ? { m: ans.m, o: ans.o } : {}) };
+      a[s] = Math.max(0, Math.min(9, a[s] + (x[1] === '+' ? 1 : -1)));
+      if (ht) ans.ht = a; else setExact(a.m, a.o);
+      change(); draw(); $(s === 'm' ? '#jm' : '#jo').classList.add('bump');
+    },
+    pick1: (i) => {
+      const k = qs(S.open)[qi], v = k === 'bonusQ' ? S.open.bonusQ.options[i] : 'YN'[i], on = ans[k] === v;
+      if (k === 'cs' && has('exact')) { toast('נקבע לפי התוצאה המדויקת. לשינוי - לשנות את התוצאה'); return; }
+      if (on) delete ans[k]; else ans[k] = v;
+      change(); draw(); if (!on) autoNext(k);
+    },
+    pl: (...p) => {
+      const n = p.join(':'), k = qs(S.open)[qi], q = $('#ps').value, y = $('#pl').scrollTop;
+      if (k === 'scorers') { if (ans.scorers.length >= ans.m) { toast('כל השערים כבר קיבלו כובש'); return; } ans.scorers.push(n); change(); draw(); return; }
+      if (ans[k] === n) delete ans[k]; else ans[k] = n;
+      change(); draw(); $('#ps').value = q; players(q.trim()); $('#pl').scrollTop = y;
+    },
+    unpick: (i) => { ans.scorers.splice(+i, 1); change(); draw(); },
+    edit: (i) => { sum = false; qi = +i; draw(); $('#app').scrollTop = 0; }, prevq: () => step(-1), nextq: () => step(1),
+    send: async () => {
+      if (done()) {
+        const r = await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(() => x('slow'), 4000))]); if (r === 'locked') return;
+        toast(unsaved() ? 'נשמר במכשיר ויישלח כשהחיבור יחזור' : 'הניחוש נשמר. אפשר לשנות עד הנעילה', 2600);
+      }
+      if (stack.length > 1) history.back(); else go('league', {}, true);
+    },
+    peek: async () => {
+      code = $('#cdIn').value.trim().toUpperCase(); if (code.length !== 6) return fail('הקוד צריך להיות 6 תווים');
+      try { const v = await peek(code); if (v.member) { go('league', {}, true); toast('אתה כבר בליגה הזאת'); } else show(); } catch (e) { fail(e.message); }
+    },
+    othercode: () => { S.invite = null; code = ''; mem.set('invite', null); show(); },
+    joinlg: async () => { if (!joined()) { go('signup'); return; } try { const r = await enterInvite(); go('group', { id: r.leagueId }, true); toast(r.already ? 'אתה כבר בליגה הזאת' : `הצטרפת לליגה "${r.name}"`); } catch (e) { fail(e.message); } },
+    make: async () => { const n = $('#lgName').value.trim(); if (n.length < 2) return fail('צריך לתת לליגה שם, לפחות 2 תווים'); try { const r = await call({ action: 'create', name: n, reqId: [...crypto.getRandomValues(new Uint8Array(20))].map((x) => (x % 36).toString(36)).join('') }); await regroup(); go('group', { id: r.leagueId }, true); sheet('invite', r.leagueId); } catch (e) { fail(e.message); } },
+    rename: async (id) => { try { await call({ action: 'rename', leagueId: id, name: $('#lgRen').value.trim() }); await regroup(); show(true); toast('השם נשמר'); } catch (e) { fail(e.message); } },
+    remove: async (id, u) => { try { await call({ action: 'remove', leagueId: id, memberUid: u }); await regroup(); await closeSheet(); show(true); toast('הוסר מהליגה. הניקוד שלו נשאר בטבלה הכללית', 2600); } catch (e) { fail(e.message, '#serr'); } },
+    leave: async (id) => { const n = group(id).name; try { await call({ action: 'leave', leagueId: id }); await regroup(); await closeSheet(); go('league', {}, true); toast(`עזבת את "${n}"`); } catch (e) { fail(e.message, '#serr'); } },
+    share: async (id) => {
+      const l = group(id), url = shareBase + l.code, text = `בוא לליגת הניחושים שלנו, "${l.name}". הקוד: ${l.code}`;
+      try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('ההזמנה הועתקה'); } } catch (e) { if (e.name !== 'AbortError') toast(`הקוד לשליחה: ${l.code}`, 4000); }
+    },
+    copy: async (c) => { try { await navigator.clipboard.writeText(c); toast('הקוד הועתק'); } catch { toast(`הקוד: ${c}`, 4000); } },
+    push: () => { const el = $('[data-a="push"]'), on = !pushOn(); el.setAttribute('aria-checked', on); el.querySelector('.sw').classList.toggle('on', on); },
+    saveme: async () => {
+      const n = $('#nick2').value.trim(), c = await pc.checkNickname(n); if (!c.ok) return fail('השם: ' + c.reason, '#serr');
+      try { await timed(pc.saveProfile({ nickname: n, pushOptIn: pushOn() })); if (n !== S.profile.nickname) await call({ action: 'syncName' }).catch(() => {}); await regroup(); await closeSheet(); show(true); toast('נשמר'); } catch (e) { fail(denied(e), '#serr'); }
+    },
+  };
+  async function onClick(e) {
+    if (e.target.id === 'ov') { closeSheet(); return; }
+    const b = e.target.closest?.('[data-a]'); if (!b || b.dataset.busy) return;
+    const [a, ...x] = b.dataset.a.split(':'), r = ACT[a](...x);
+    if (!r?.then) return;
+    b.dataset.busy = '1'; const dim = setTimeout(() => { b.style.opacity = '.5'; }, 150);
+    try { await r; } catch (err) { console.error('pred action', a, err); toast('משהו השתבש. אפשר לנסות שוב', 3000); } finally { clearTimeout(dim); delete b.dataset.busy; b.style.opacity = ''; }
+  }
+  A.r.addEventListener('click', onClick); C.r.addEventListener('click', onClick);
+  A.r.addEventListener('input', (e) => { if (e.target.id === 'ps') players(e.target.value.trim()); if (e.target.id === 'nick') keep(); if (e.target.id === 'bd') typeBirth(e.target); });
+  A.r.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const a = { cdIn: 'peek', lgName: 'make', nick: 'signup', bd: 'signup', nick2: 'saveme' }[e.target.id]; if (a) $(`[data-a="${a}"]`)?.click(); });
+  // חזרה לאפליקציה: רענון לכל היותר פעם בדקה. מסך שממלאים בו לא מתחלף מתחת לידיים
+  const sig = () => (S.ready && S.on ? phase() + (S.open?.id || '') : '');
+  async function refresh() { const was = sig(); await load(); drawCard(); if (stack.length && !sheetOn && (cur().id === 'league' || (cur().id === 'predict' && sig() !== was))) show(true); }
+  const onVis = () => { if (document.hidden) saver?.s.flush(); else if (Date.now() - loadedAt > 60000) refresh().catch(() => {}); };
+  const onNet = () => { showSave(); drawCard(); };
+  window.addEventListener('popstate', onPop); document.addEventListener('visibilitychange', onVis); window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
+
+  // pred = '1' (בית הליגה) או מזהה משחק (הסיכום שלו). league = קוד הזמנה מקישור
+  async function open({ pred, league } = {}) {
+    await ready; if (!S.on) return false;
+    const c = String(league || (!joined() && mem.get('invite')) || '').toUpperCase();
+    if (c && member.approved === false) mem.set('invite', c); // עוד לא אושר: ההזמנה מחכה במכשיר, ונפתחת בכניסה הראשונה אחרי האישור
+    else if (c) {
+      try { const v = await peek(c); code = c; if (v.member && league) toast('אתה כבר בליגה הזאת'); } catch (e) { if (!(e.message === NET)) mem.set('invite', null); if (league) toast(e.message, 3500); }
+      if (S.invite) { go('code'); return true; }
+    }
+    if (pred && pred !== '1' && joined()) go('reveal', { id: pred }); else go('league');
+    return true;
+  }
+  const ready = load().then(drawCard).catch((e) => console.error('pred load', e)); // הכרטיס פשוט לא מופיע; מסך הבית לא נפגע
+  return {
+    ready, refresh, open,
+    destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },
+  };
+}

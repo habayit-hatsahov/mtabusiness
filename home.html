@@ -52,6 +52,20 @@
         localStorage.setItem('hb_shared_biz', JSON.stringify({ v: _hbSharedBiz.slice(0, 120), at: Date.now() }));
       }
     } catch (e) {}
+    // §857 - קישור לליגת הניחושים: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
+    var _hbLeague = '';
+    try {
+      var _hbPq = new URLSearchParams(location.search), _hbPm = _hbPq.get('pred') || '';
+      _hbLeague = (_hbPq.get('league') || '').toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(_hbLeague)) _hbLeague = '';
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(_hbPm)) _hbPm = '';
+      if (_hbLeague || _hbPm) {
+        var _hbPl = JSON.stringify({ league: _hbLeague, pred: _hbPm, at: Date.now() });
+        sessionStorage.setItem('hb_pred_link', _hbPl);
+        if (_hbLeague) localStorage.setItem('hb_pred_link', _hbPl);   // הזמנה מחכה גם למי שנרשם ומאושר אחרי כמה ימים
+        history.replaceState(history.state, '', location.pathname);   // רענון לא פותח שוב את אותו מסך
+      }
+    } catch (e) {}
     if (!localStorage.getItem('hb_memberId')) {
       document.documentElement.classList.add('hb-checking');
       // §499 — קישור-שיתוף ישן (home.html?biz=) בדפדפן → כרטיס-הטיזר של העסק (open.html), לא
@@ -64,6 +78,7 @@
         ? 'open.html?biz=' + encodeURIComponent(_hbSharedBiz)
         : (/^[a-z]{2,12}$/.test(_hbWk) && !_hbInApp && window.top === window)
           ? 'go.html?wk=' + _hbWk
+          : (_hbLeague && !_hbInApp && window.top === window) ? 'go.html?league=' + _hbLeague
           : 'welcome.html';
     }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -144,7 +159,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=857" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -1835,6 +1850,24 @@
   </div>
   <div class="sf-map-pros" id="sfMapPros"></div>
 </div>
+
+<!-- §857 - ליגת הניחושים: הכרטיס מעל "שלום". ריק ומוסתר עד ש-predictions/home.js מוודא שהליגה פתוחה לאוהד הזה.
+     אם הוצג בביקור הקודם - הגובה נשמר מראש, כדי שהדף לא יקפוץ כשהוא מגיע. -->
+<div id="predCard" hidden></div>
+<script>
+(function () {
+  try {
+    var h = parseInt(localStorage.getItem('yz_pred_h'), 10), el = document.getElementById('predCard');
+    if (h > 20 && h < 900) { el.style.minHeight = h + 'px'; el.hidden = false; }
+  } catch (e) {}
+  // app-links.js / פוש כשדף הבית כבר פתוח. לפני שהליגה נטענה - נשמר ונפתח משם.
+  window.yzOpenPred = function (q) {
+    if (window._yzPred) { window._yzPred.open(q); return true; }
+    try { sessionStorage.setItem('hb_pred_link', JSON.stringify({ league: q.league || '', pred: q.pred || '', at: Date.now() })); } catch (e) {}
+    return true;
+  };
+})();
+</script>
 
 <!-- ══ HERO / SEARCH ══ -->
 <div class="hero">
@@ -6842,6 +6875,13 @@ const hbApiFetch = (path, opts) => {
       // כדי שלא יישאר ב-localStorage לנצח.
       try { localStorage.removeItem('hb_google_just_linked'); } catch (e) {}
     } catch (e) { console.error('google link init failed:', e); }
+    // §857 - ליגת הניחושים: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
+    if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
+      import('./predictions/home.js?v=857').then((m) => m.start({
+        db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
+        member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
+      })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred) { c.hidden = true; c.style.minHeight = ''; } });
+    }
     const el = document.getElementById('heroUserName');
     // "חבר" הוא רק גיבוי לכשאין *שום* שם — הוא לא דורס שם אמיתי שכבר הוצג מה-cache המקומי
     // (ר' ההצגה המיידית למעלה). אחרת ניתוק-רשת רגעי היה מוריד את "שלום, רמי" ל"שלום, חבר".

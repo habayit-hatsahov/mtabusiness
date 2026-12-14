@@ -375,6 +375,8 @@
        השליחה משם נכשלה (.help-fallback). */
 
     /* ── TERMS ── */
+    .parent-ok { align-items:center; gap:10px; margin-top:10px; min-height:44px; font-size:15px; font-weight:500; cursor:pointer; }
+    .parent-ok input { -webkit-appearance:auto; appearance:auto; padding:0; width:24px; height:24px; flex:none; margin:0; accent-color:var(--blue, #0A2A66); }
     .terms-row {
       font-size: 12.5px; color: var(--text-muted); line-height: 1.6;
     }
@@ -590,7 +592,7 @@
   </style>
   <script src="reg-queue.js?v=829"></script><!-- §760 הרשמה שנשמרת בטלפון בלי קליטה -->
   <script src="native-push.js?v=833b"></script><script src="push-ask.js?v=829"></script><!-- §502 בקשת התראות במסך ההצלחה -->
-  <script src="app-links.js?v=851" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=857" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -707,6 +709,90 @@
             <div class="field-warn-actions"><button type="button" onclick="goLoginFromDup()">לכניסה</button><button type="button" class="ghost" id="dupResendBtn" onclick="dupSendCode()">שלחו לי את קוד הכניסה למייל</button></div>
             <div id="dupResendMsg" style="margin-top:6px;font-size:13px"></div>
           </div>
+        </div>
+
+        <!-- §858 - התאריך חזר לכאן מהכרטיס האחרון (§325): הוא חייב להגיע לפני תמונת האימות, שעולה כבר ברגע הבחירה (§381).
+             הפורמט השמור לא השתנה: #birthDate מוסתר עם YYYY-MM-DD, חוזה עם שאר הקבצים. -->
+        <div class="form-group">
+          <label for="birthDateText">תאריך לידה <span class="req">*</span></label>
+          <!-- dir=ltr — ערך לטיני/מספרי בדף RTL; בלעדיו הסלאשים והספרות מסתדרים הפוך בזמן
+               ההקלדה. אותו כלל כמו ltr-value בכרטיסי העסק. -->
+          <!-- ⚠️ autocomplete="off" ולא "bday" בכוונה: מילוי-אוטומטי של bday מגיע בפורמט
+               ISO (1985-02-11), המסכה מפשיטה את המקפים ומקבלת 19850211 — כלומר יום 19,
+               חודש 85. התוצאה על המסך היא "19/85/0211", השדה המוסתר נשאר ריק והנרשם רואה
+               שדה שנראה כאילו האתר שבר לו את התאריך. שאר השדות בטופס (שם/טלפון/מייל)
+               כן נהנים ממילוי-אוטומטי — שם הפורמט חד-משמעי. -->
+          <input type="text" id="birthDateText" placeholder="DD/MM/YYYY" inputmode="numeric"
+                 autocomplete="off" dir="ltr" maxlength="10" style="text-align:center" />
+          <input type="hidden" id="birthDate" />
+          <!-- ⚠️ §327 — הנוסח הקודם היה "רק כדי שנדע מי חוגג". מעבר לכך שהוא מבלבל
+               (התאריך אומר **מתי**, לא מי), הוא מבטיח פיצ'ר שלא קיים: אין שום הטבת
+               יום-הולדת במערכת. birthDate נקרא רק לתצוגה במרכז הניהול, בפרופיל ובדשבורד
+               העסק — אין אף נתיב שמשתמש ביום/חודש למשהו. הנוסח החדש אומר רק את מה שנכון. -->
+          <div class="hint">נשמר אצלנו בלבד - לא מוצג באפליקציה ולא מועבר לאף עסק.</div>
+          <div class="field-error" id="err-birthDate">נא להזין תאריך לידה מלא, למשל 25/03/1990</div>
+          <!-- §858 - הרשמה מגיל 13 (רמי, 13.12). מתחת ל-13: השליחה, הטיוטה והעלאת התמונה נעצרות, ושום פרט לא נשמר.
+               13-17: אישור הורה, מסומן מראש (החלטת רמי). הגיל לא נכתב ליד השדה בכוונה, כדי לא לרמוז איזה תאריך להקליד. -->
+          <div class="field-warn" id="underAgeBox">
+            <b>ההרשמה ל-Yellow Zone היא מגיל 13.</b><br>
+            אפשר להשתתף יחד עם הורה: ההורה נרשם בשם שלו, ומשתמשים דרך החשבון שלו. הפרטים שמילאת כאן לא נשמרו.<br>
+            טעית בתאריך? פשוט לתקן אותו.
+          </div>
+          <label class="parent-ok" id="parentOkRow" style="display:none">
+            <input type="checkbox" id="parentOk" checked />
+            <span>יש לי אישור מהורה להירשם ולהשתמש באפליקציה</span>
+          </label>
+          <div class="field-error" id="err-parentOk">מגיל 13 עד 17 צריך אישור של הורה כדי להירשם</div>
+          <!-- §314 — הסלאשים והכתיבה ל-#birthDate נעשים **כאן**, בסקריפט קלאסי שרץ בזמן
+               הפרסור, ולא במודול שבתחתית הדף שממתין להורדת firebase מ-gstatic. שדה שמסרב
+               לקבל הקלדה נקרא למשתמש בדיוק כמו אתר שבור — אותו לקח בדיוק כמו הבוררים
+               הריקים שהיו כאן קודם. זה DOM טהור בלי שום תלות. -->
+          <script>
+            (function () {
+              var vis = document.getElementById('birthDateText'),
+                  hid = document.getElementById('birthDate');
+              if (!vis || !hid) return;
+              // §858 - הגיל לפי השדה, או null כשאין תאריך מלא ותקין
+              window.HB_regAge = function () {
+                var p = hid.value.split('-').map(Number), n = new Date();
+                if (p.length !== 3) return null;
+                var a = n.getFullYear() - p[0] - ((n.getMonth() + 1) * 100 + n.getDate() < p[1] * 100 + p[2] ? 1 : 0);
+                return a < 0 || a > 110 ? null : a;
+              };
+              window.HB_ageUi = function () {
+                var a = window.HB_regAge();
+                document.getElementById('underAgeBox').classList.toggle('show', a !== null && a < 13);
+                document.getElementById('parentOkRow').style.display = a !== null && a >= 13 && a < 18 ? 'flex' : 'none';
+                if (a !== null && a < 13) { try { localStorage.removeItem('_hb_regDraft'); } catch (e) {} }
+              };
+              // חשוף ל-window כדי שהמודול (שחזור-טיוטה) יוכל לקרוא לו. ר' §310 —
+              // כל פונקציה שנקראת מחוץ למודול חייבת window מפורש.
+              window.HB_syncBirthDate = function () {
+                var g = vis.value.replace(/\D/g, '').slice(0, 8);
+                var out = g.slice(0, 2);
+                if (g.length > 2) out += '/' + g.slice(2, 4);
+                if (g.length > 4) out += '/' + g.slice(4, 8);
+                vis.value = out;
+                hid.value = '';
+                window.HB_ageUi();
+                if (g.length !== 8) return;
+                var d = +g.slice(0, 2), m = +g.slice(2, 4), y = +g.slice(4, 8);
+                // הרכבה תמימה של 31/02 לא נכשלת ב-JS אלא מחליקה ל-3 במרץ — לכן משווים
+                // שהתאריך שחזר זהה בדיוק למה שהוקלד. כך 30/02 ו-31/04 נפסלים בלי טבלה.
+                var dt = new Date(y, m - 1, d);
+                if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
+                  hid.value = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+                  window.HB_ageUi();
+                }
+              };
+              vis.addEventListener('input', window.HB_syncBirthDate);
+              // §346 — אבן-דרך חמישית. §304 קבע בכוונה ארבע ("לא שדה-שדה"), וזו חריגה
+              // מכוונת ממנה: מרגע שהשדה הוא רשות, אותו אירוע נותן **שני** מספרים שאין
+              // בלעדיו — כמה מגיעים לכרטיס האחרון, וכמה בכלל טורחים למלא אותו. השני הוא
+              // תנאי להחלטה אם להסיר את השדה לגמרי: פילוח על 20% מהנרשמים אינו פילוח.
+              vis.addEventListener('input', function () { window.HB_markBirthStep && window.HB_markBirthStep(); });
+            })();
+          </script>
         </div>
       </div>
 
@@ -988,77 +1074,6 @@
             </div>
             <div class="field-error" id="err-facebookUrl">נא לבחור רשת ולכתוב את שם המשתמש שלך.</div>
           </div>
-        </div>
-      </div>
-
-      <!-- ── §325 — תאריך לידה: כרטיס אחרון, שדה אחד ─────────────────────────────────────────
-           יושב **אחרי** כרטיס האימות ולפני התקנון: בנקודה הזאת הנרשם כבר עבר את החלק היקר
-           (מנוי/לא, ענף, מסלול-אימות, לפעמים תמונה), והשדה נקרא כ"עוד פרט ונסיים" במקום
-           כחומה. שדה טקסט אחד ולא שלושה בוררים — בורר השנה לבדו הוא 101 אפשרויות, כלומר
-           גלילה ארוכה במובייל, וזה 89% מהתנועה.
-
-           ⚠️ **הפורמט השמור לא השתנה**: #birthDate נשאר שדה מוסתר עם 'YYYY-MM-DD' בדיוק כמו
-           קודם. הוא חוזה בין שישה קבצים (admin-dashboard, admin-members, business-dashboard,
-           business.html, profile.html, worker/src/index.js) ובין 18 רשומות קיימות — הקלט
-           השתנה, הנתון לא. אף אחד מהקבצים האחרים לא נגוע בשינוי הזה.
-
-           ⚠️ input[type=date] עדיין **לא** בשימוש, מאותה סיבה כמו ב-2026-08-24: הבורר הנייטיב
-           נפתח על החודש הנוכחי וצריך לדפדף עשרות שנים אחורה כדי להגיע לשנת לידה. -->
-      <div class="form-card">
-        <div class="section-title">עוד פרט קטן - ואפשר לשלוח</div>
-        <div class="form-group">
-          <label for="birthDateText">תאריך לידה <span class="opt">(רשות)</span></label>
-          <!-- dir=ltr — ערך לטיני/מספרי בדף RTL; בלעדיו הסלאשים והספרות מסתדרים הפוך בזמן
-               ההקלדה. אותו כלל כמו ltr-value בכרטיסי העסק. -->
-          <!-- ⚠️ autocomplete="off" ולא "bday" בכוונה: מילוי-אוטומטי של bday מגיע בפורמט
-               ISO (1985-02-11), המסכה מפשיטה את המקפים ומקבלת 19850211 — כלומר יום 19,
-               חודש 85. התוצאה על המסך היא "19/85/0211", השדה המוסתר נשאר ריק והנרשם רואה
-               שדה שנראה כאילו האתר שבר לו את התאריך. שאר השדות בטופס (שם/טלפון/מייל)
-               כן נהנים ממילוי-אוטומטי — שם הפורמט חד-משמעי. -->
-          <input type="text" id="birthDateText" placeholder="DD/MM/YYYY" inputmode="numeric"
-                 autocomplete="off" dir="ltr" maxlength="10" style="text-align:center" />
-          <input type="hidden" id="birthDate" />
-          <!-- ⚠️ §327 — הנוסח הקודם היה "רק כדי שנדע מי חוגג". מעבר לכך שהוא מבלבל
-               (התאריך אומר **מתי**, לא מי), הוא מבטיח פיצ'ר שלא קיים: אין שום הטבת
-               יום-הולדת במערכת. birthDate נקרא רק לתצוגה במרכז הניהול, בפרופיל ובדשבורד
-               העסק — אין אף נתיב שמשתמש ביום/חודש למשהו. הנוסח החדש אומר רק את מה שנכון. -->
-          <div class="hint">לא חובה. נשמר אצלנו בלבד - לא מוצג באפליקציה ולא מועבר לאף עסק.</div>
-          <div class="field-error" id="err-birthDate">התאריך לא תקין - אפשר לתקן, או להשאיר את השדה ריק</div>
-          <!-- §314 — הסלאשים והכתיבה ל-#birthDate נעשים **כאן**, בסקריפט קלאסי שרץ בזמן
-               הפרסור, ולא במודול שבתחתית הדף שממתין להורדת firebase מ-gstatic. שדה שמסרב
-               לקבל הקלדה נקרא למשתמש בדיוק כמו אתר שבור — אותו לקח בדיוק כמו הבוררים
-               הריקים שהיו כאן קודם. זה DOM טהור בלי שום תלות. -->
-          <script>
-            (function () {
-              var vis = document.getElementById('birthDateText'),
-                  hid = document.getElementById('birthDate');
-              if (!vis || !hid) return;
-              // חשוף ל-window כדי שהמודול (שחזור-טיוטה) יוכל לקרוא לו. ר' §310 —
-              // כל פונקציה שנקראת מחוץ למודול חייבת window מפורש.
-              window.HB_syncBirthDate = function () {
-                var g = vis.value.replace(/\D/g, '').slice(0, 8);
-                var out = g.slice(0, 2);
-                if (g.length > 2) out += '/' + g.slice(2, 4);
-                if (g.length > 4) out += '/' + g.slice(4, 8);
-                vis.value = out;
-                hid.value = '';
-                if (g.length !== 8) return;
-                var d = +g.slice(0, 2), m = +g.slice(2, 4), y = +g.slice(4, 8);
-                // הרכבה תמימה של 31/02 לא נכשלת ב-JS אלא מחליקה ל-3 במרץ — לכן משווים
-                // שהתאריך שחזר זהה בדיוק למה שהוקלד. כך 30/02 ו-31/04 נפסלים בלי טבלה.
-                var dt = new Date(y, m - 1, d);
-                if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
-                  hid.value = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
-                }
-              };
-              vis.addEventListener('input', window.HB_syncBirthDate);
-              // §346 — אבן-דרך חמישית. §304 קבע בכוונה ארבע ("לא שדה-שדה"), וזו חריגה
-              // מכוונת ממנה: מרגע שהשדה הוא רשות, אותו אירוע נותן **שני** מספרים שאין
-              // בלעדיו — כמה מגיעים לכרטיס האחרון, וכמה בכלל טורחים למלא אותו. השני הוא
-              // תנאי להחלטה אם להסיר את השדה לגמרי: פילוח על 20% מהנרשמים אינו פילוח.
-              vis.addEventListener('input', function () { window.HB_markBirthStep && window.HB_markBirthStep(); });
-            })();
-          </script>
         </div>
       </div>
 
@@ -1719,6 +1734,8 @@
   function startProofUpload(inputId) {
     const file = document.getElementById(inputId)?.files?.[0];
     if (!file) return;
+    // §858 - התמונה לא יוצאת מהמכשיר לפני שיודעים שהגיל 13 ומעלה. בלי תאריך היא תעלה בלחיצה על "שלח".
+    if (window.HB_regAge() === null || window.HB_regAge() < 13) return;
     if (proofUpload && proofUpload.inputId === inputId && proofUpload.file === file) return;   // אותו קובץ — כבר בדרך
     // §293 — הסיומת האקראית היא מה שהופך את הנתיב לבלתי-ניתן-לניחוש. `_fan` הקבוע הקודם
     // היה נגזר ישירות ממזהה החבר, ולכן מי שהכיר את המזהה הכיר גם את הנתיב.
@@ -2018,7 +2035,7 @@
     let ok = true;
     ok = vf('firstName', fn.length >= 2) && ok;
     ok = vf('lastName',  ln.length >= 2) && ok;
-    // ── §346 — תאריך הלידה הוא **רשות** ─────────────────────────────────────────────────────
+    // ── §346 — תאריך הלידה היה **רשות** עד §858 ─────────────────────────────────────────────────────
     // המשתמש: *"בוא נקצר את הטופס, אני רוצה המרה גבוהה"*. השדה נאסף לפילוח משתמשים ולא
     // לשום פיצ'ר פעיל (אין הטבת יום-הולדת, ר' §327), ולכן אין שום דבר שנשבר כשהוא ריק:
     // profile.html כבר מציג "לא מולא בהרשמה — אפשר להשלים" ומאפשר להשלימו בלחיצה.
@@ -2026,10 +2043,16 @@
     // ⚠️ ריק עובר — אבל **מולא-חלקית נעצר**. הבחנה זו נמדדת על השדה הגלוי ולא על המוסתר:
     // "12/0" משאיר את #birthDate ריק לגמרי, ובלי הבדיקה הזאת הוא היה נשלח כאילו הנרשם
     // בחר לדלג — כלומר מי שכן טרח למלא היה מאבד את הנתון בלי שאיש יידע.
-    const birthTyped = (document.getElementById('birthDateText').value || '').trim();
-    const birthOk    = !birthTyped || birthDateOk(document.getElementById('birthDate').value);
+    // §858 - מחליף את §346: התאריך חובה, כי הוא מה שקובע אם מותר להירשם (מגיל 13).
+    window.HB_ageUi();   // הדפדפן משחזר שדות אחרי רענון בלי אירוע הקלדה
+    const age        = window.HB_regAge();
+    const birthOk    = birthDateOk(document.getElementById('birthDate').value) && age !== null;
     markBirthDateError(!birthOk);
     ok = vf('birthDate', birthOk) && ok;
+    if (birthOk && age < 13) { document.getElementById('birthDateText').classList.add('error'); markStep('under13'); ok = false; }
+    const parentBad = birthOk && age >= 13 && age < 18 && !document.getElementById('parentOk').checked;
+    document.getElementById('err-parentOk').style.display = parentBad ? 'block' : 'none';
+    ok = !parentBad && ok;
     ok = vf('phone',     phoneOk(phone)) && ok;
     const emailFormatOk = vf('email', emailRx.test(email));
     ok = emailFormatOk && ok;
@@ -2408,6 +2431,8 @@
     // שם שמדבר על פייסבוק בלבד היה מטעה את מי שיקרא את הרשומה בעוד חצי שנה.
     // ⚠️ רשומות שנוצרו לפני כן אין להן את השדה — מרכז הניהול נופל שם לגזירה ומסמן "(משוער)".
     data.profileSource = reqVal ? 'nonSubRequired' : (optVal ? 'optional' : null);
+    // §858 - רק לבני 13-17. נכתב רק כשנכון, כמו profileWarned.
+    if (window.HB_regAge() < 18) data.parentOk = true;
     // §856 - ראה את האזהרה ושלח בלי פרופיל שמוביל לאנשהו. נכתב רק כשנכון (אין false).
     // נשלח גם לוורקר (/submit-member, תור §760) - הוורקר מקבל אותו מגרסה 17bbd9ed.
     if (profileWarned) data.profileWarned = true;
@@ -3468,6 +3493,7 @@
   const DRAFT_KEY = '_hb_regDraft';
 
   function saveRegDraft() {
+    if (window.HB_regAge() !== null && window.HB_regAge() < 13) return;   // §858 - מתחת ל-13 שום פרט לא נשמר, גם לא במכשיר
     if (dupRegistered) return;   // §665 — כבר רשום: אין טיוטה, ו"ההרשמה שלכם מחכה" לא יחזור
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       t:                 Date.now(),   // §639 — welcome.html מציג "ההרשמה שלכם מחכה" רק לטיוטה טרייה

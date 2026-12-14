@@ -121,6 +121,18 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   t.fire('https://yellowzone.co.il/go?wk=map');
   eq('§851 welcome: target handed over', [t.nav, t.win._yzLinkTarget], [[], 'home.html?wk=map']);
 
+  // §857 - הזמנה לליגת חברים + קישור להודעה של ליגת הניחושים
+  const LG = 'https://yellowzone.co.il/go?league=hc2763', opened = [];
+  t = await load(); t.fire(LG);
+  eq('§857 invite from another page → home with the code', t.nav, ['home.html?league=HC2763']);
+  t = await load({ path: '/home.html', win: { yzOpenPred: (q) => { opened.push(q); return true; } } });
+  t.fire(LG); t.win.yzOpenTarget('/home.html?pred=m1');
+  eq('§857 on home: opened in place', [t.nav, opened], [[], [{ league: 'HC2763', pred: '' }, { league: '', pred: 'm1' }]]);
+  t = await load({ path: '/home.html' }); t.fire(LG);
+  eq('§857 old cached home without hook → navigation', t.nav, ['home.html?league=HC2763']);
+  t = await load(); t.fire('https://yellowzone.co.il/go?league=<script>');
+  eq('§857 bad code ignored', t.nav, []);
+
   console.log(fail ? `${fail} FAILED` : 'all passed');
   process.exit(fail ? 1 : 0);
 })();

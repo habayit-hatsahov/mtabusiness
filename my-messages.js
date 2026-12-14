@@ -123,6 +123,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     if (r.block === 'myBiz') return `<span class="mm-lbl biz">🏪 לעסק שלך${(r.bizName || bizName) ? ' · ' + esc(r.bizName || bizName) : ''}</span>`;
     if (r.block === 'allBiz') return '<span class="mm-lbl biz2">🏪 לכל בעלי העסקים</span>';
     if (r.block === 'personal') return '<span class="mm-lbl fan">הודעה אישית</span>';
+    if (r.block === 'predictions') return '<span class="mm-lbl fan">ליגת הניחושים</span>';   // §857
     if (r.block === 'push') return '<span class="mm-lbl fan">📲 התראה לכל האוהדים</span>';
     return '<span class="mm-lbl fan">לכל האוהדים</span>';
   }

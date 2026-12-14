@@ -30,6 +30,7 @@ import { handleBrevoWebhook, handleSetupBrevoWebhook } from './brevo-webhook.js'
 import { handleDemoSession } from './demo.js';
 import { syncBizPublic, handlePublicBizList } from './bizpublic.js';
 import { deleteMemberLikes, runLikesNightly } from './likesv2.js';   // §854
+import { handlePred, runPredCron, purgePredPlayer, sweepPredDeleted } from './predictions.js';   // §857 - ליגת הניחושים
 import { handleLinkBizOwner, handleBizShortTitle } from './bizowner.js';
 import { handleEvent } from './events.js';
 import { handleBizRegFailed } from './bizregfail.js';
@@ -247,6 +248,11 @@ export default {
       if (request.method === 'POST' && url.pathname === '/delete-account') {
         return json(await handleDeleteAccount(await request.json(), request, env), env, request);
       }
+      // §857 - ליגת הניחושים: /pred/league (האוהד) ו-/pred/admin (מנהל). האימות, המכסות והודעות השגיאה - בקוד הליגה.
+      if (request.method === 'POST' && (url.pathname === '/pred/league' || url.pathname === '/pred/admin')) {
+        const r = await handlePred(url.pathname, request, env, memQuota);
+        return json(r.body, env, request, r.status);
+      }
       // §460ח — ביטול הרשאת Apple אחרי מחיקה ע"י מנהל. מאומת כמנהל.
       if (request.method === 'POST' && url.pathname === '/admin-apple-revoke') {
         return json(await handleAdminAppleRevoke(await request.json(), env), env, request);
@@ -391,6 +397,10 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runBizRequestAlerts(env, t))
         .then((r) => { if (r.sent) console.log('bizRequestAlerts', JSON.stringify(r)); })
         .catch((e) => console.error('bizRequestAlerts failed', String(e))));
+      // §857 - ליגת הניחושים: נעילה, פרסום, פתיחת המשחק הבא והודעות. כבוי = קריאה אחת ויציאה. כשל כאן לא נוגע בשאר.
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPredCron(env, t))
+        .then((r) => { if (r.did?.length || r.errors?.length) console.log('predictions', JSON.stringify(r)); })
+        .catch((e) => console.error('predictions failed', String(e))));
       // §816י - פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
       if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
         ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))
@@ -424,6 +434,10 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runLikesNightly(env, t))
         .then((r) => console.log('likesNightly', JSON.stringify(r)))
         .catch((e) => console.error('likesNightly failed', String(e))));
+      // §857 - נתוני הליגה של מי שחשבונו נמחק (גם במחיקה ממרכז הניהול, וגם אם הניקוי המיידי נכשל)
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => sweepPredDeleted(env, t))
+        .then((r) => { if (r.gone) (r.stopped ? console.error : console.log)('predSweep', JSON.stringify(r)); })
+        .catch((e) => console.error('predSweep failed', String(e))));
     }
     if (minute !== null && minute % 5 !== 0) return;
     // §775 - משימות חד-פעמיות בתאריך (החלפת ההטבה בקרוסלה + ההטבה בכרטיס העסק). כל 5 דק'; קריאה ל-Firestore רק בחלון של המשימה.
@@ -1159,6 +1173,12 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
       out[k] = true;
       continue;
     }
+    // §858 - אישור הורה (13-17), מסומן בטופס
+    if (k === 'parentOk') {
+      if (v !== true) return { error: 'bad_field', field: k };
+      out[k] = true;
+      continue;
+    }
     if (k === 'status') continue;   // נכפה למטה — לא נלקח מהדפדפן
     if (!(k in SUBMIT_MEMBER_STRING_FIELDS)) return { error: 'bad_field', field: k };
     if (v === null) { out[k] = null; continue; }
@@ -1166,6 +1186,11 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
     out[k] = v;
   }
   if (!out.firstName || !out.lastName || (!out.phone && !out.email)) return { error: 'missing_fields' };
+  // §858 - הרשמה מגיל 13, אותו כלל כמו regAgeOk ב-firestore.rules (תאריך חסר עובר: דף ישן ששמור במכשיר)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(out.birthDate || '')) {
+    const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10).replace(/-/g, '');
+    if (+out.birthDate.replace(/-/g, '') + 130000 > +today) return { error: 'under_age' };
+  }
   if (out.photoProofUrl && !out.photoProofUrl.startsWith(PROOF_URL_PREFIX)) return { error: 'bad_field', field: 'photoProofUrl' };
   if (out.reviewFlag && out.reviewFlag !== 'possible_duplicate') return { error: 'bad_field', field: 'reviewFlag' };
   if (out.regTicketHash && !/^[0-9a-f]{64}$/.test(out.regTicketHash)) return { error: 'bad_field', field: 'regTicketHash' };
@@ -1454,6 +1479,9 @@ async function handleDeleteAccount({ idToken, reason }, request, env) {
   } catch (e) {
     console.error('delete-account: likes cleanup failed (nightly will retry):', String(e));
   }
+
+  // §857 - ליגת הניחושים: ניחושים, ניקוד וחברות בליגות. כשל לא מפיל את המחיקה - הריצה הלילית משלימה (sweepPredDeleted).
+  try { await purgePredPlayer(env, accessToken, uid); } catch (e) { console.error('delete-account: predictions cleanup failed (nightly will retry):', String(e)); }
 
   // ── העסק שלו נשאר, ומסומן למנהל ─────────────────────────────────────────────────────
   // החלטה מוצרית: מחיקת חשבון **אישי** אינה מורידה עסק שאוהדים רואים והטבות שלהם.

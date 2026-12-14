@@ -115,6 +115,14 @@ service cloud.firestore {
     }
 
     // ── MEMBERS ──────────────────────────────────────────────────────────
+    // §858 - הרשמה מגיל 13. תאריך חסר או לא מלא עובר (בעל עסק, דף ישן שעוד שמור במכשיר) - הטופס הוא שמחייב אותו.
+    // birthDate הוא 'YYYY-MM-DD'. שעון ישראל בקירוב: UTC+3.
+    function regAgeOk(v) {
+      let t = request.time + duration.value(3, 'h');
+      return !(v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+        || int(v[0:4] + v[5:7] + v[8:10]) + 130000 <= t.year() * 10000 + t.month() * 100 + t.day();
+    }
+
     match /members/{memberId} {
 
       // מנהל: הכול. חבר מחובר: רק המסמך של עצמו. בעל עסק מחובר: רק אם הוא
@@ -132,6 +140,7 @@ service cloud.firestore {
         || (
           request.resource.data.status == 'pending' &&
           !('isAdmin' in request.resource.data) &&
+          regAgeOk(request.resource.data.get('birthDate', null)) &&
           // §517 — שדות שהמערכת סומכת עליהם לזהות, לאישור או לשליחת מייל לא נולדים מטופס ציבורי.
           // googleSub/appleSub שתול חוסם את כניסת הבעלים האמיתי; *EmailStatus:'pending' הופך את
           // סריקת המיילים לממסר ספאם. fan-register/business.html לא שולחים אף אחד מהם (נבדק 13.10).
@@ -1304,5 +1313,193 @@ service cloud.firestore {
     }
 
     // ברירת מחדל: הכול חסום. אין match לאף collection אחר.
+    // ▼ ליגת הניחושים - מכאן
+    // ══ ליגת הניחושים (שלב 3) ═════════════════════════════════════════════
+    // קטע שנכנס בתוך match /databases/{database}/documents של firestore.rules.
+    // בלי המסמך settings/predictions הכול סגור.
+    // עקרונות: ניחוש נכתב ישירות מהמכשיר וננעל בשרת (request.time - שעון השרת, לא המכשיר);
+    // אף אחד לא קורא ניחוש של אחר; כל ניקוד, טבלה, ליגה והזמנה נכתבים רק מהוורקר (חשבון שירות עוקף חוקים).
+
+    // הליגה פועלת, ובהרצה סגורה - רק מי שברשימת הבודקים. בלי המסמך = סגור.
+    function predRunning() {
+      let s = get(/databases/$(database)/documents/settings/predictions).data;
+      return s.enabled == true && (s.get('testersOnly', false) == false
+        || exists(/databases/$(database)/documents/predTesters/$(request.auth.uid)));
+    }
+
+    // משחק: רק אוהד מאושר, לא אורח דמו (החלטה 14). get אחד על רשומת החבר.
+    function isPredPlayer() {
+      return request.auth != null && !isDemo() && predRunning() &&
+        exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    // המשחק פתוח לניחושים עכשיו - לפי שעון השרת.
+    function predOpen(matchId) {
+      let m = get(/databases/$(database)/documents/predMatches/$(matchId)).data;
+      return m.status == 'open' && request.time < m.lockAt;
+    }
+
+    function predIsLeagueMember(leagueId) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/leagues/$(leagueId)).data.memberUids.hasAny([request.auth.uid]);
+    }
+
+    // המסמך שלי לפי המזהה (..._{uid}): מסמך שעוד לא נוצר מחזיר "אין" ולא שגיאת הרשאה, שאי אפשר להבדיל מתקלה.
+    function predOwnId(id) { return request.auth != null && id.matches('.+_' + request.auth.uid); }
+
+    function predScoreOk(v) { return v is int && v >= 0 && v <= 15; }
+    function predYN(v) { return v == 'Y' || v == 'N'; }
+    function predName(v) { return v is string && v.size() >= 1 && v.size() <= 60; }
+
+    // ── משחקים, עונות והגדרות: כל מחובר קורא, מנהל כותב ──
+    match /predMatches/{matchId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    match /predSeasons/{seasonId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    match /settings/predictions {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // ── התוצאה הנכונה: נקראת רק אחרי פרסום (אחרת דולפת תוך כדי הזנה) ──
+    match /predResults/{matchId} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.published == true);
+      allow write: if isAdmin();
+    }
+
+    // ── הניחוש: predictions/{matchId}_{uid} ──
+    match /predictions/{predId} {
+      // רק הבעלים (ומנהל לתמיכה). אף אחד אחר - לא לפני הנעילה ולא אחריה; מה שמוצג לחברים עובר דרך leagues/*/snaps.
+      allow get: if predOwnId(predId) || isAdmin();
+      allow list: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+
+      allow create, update: if isPredPlayer()
+        && predId == request.resource.data.matchId + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.matchId == request.resource.data.matchId)
+        && predOpen(request.resource.data.matchId)
+        && request.resource.data.keys().hasOnly(['uid', 'matchId', 'dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (!('dir' in request.resource.data) || request.resource.data.dir in ['W', 'D', 'L'])
+        && (('m' in request.resource.data) == ('o' in request.resource.data))
+        && (!('m' in request.resource.data) || (predScoreOk(request.resource.data.m) && predScoreOk(request.resource.data.o)))
+        && (!('scorers' in request.resource.data) || (request.resource.data.scorers is list
+              && 'm' in request.resource.data && request.resource.data.scorers.size() <= request.resource.data.m))
+        && (!('ht' in request.resource.data) || (request.resource.data.ht.keys().hasOnly(['m', 'o'])
+              && predScoreOk(request.resource.data.ht.m) && predScoreOk(request.resource.data.ht.o)))
+        && (!('cs' in request.resource.data) || predYN(request.resource.data.cs))
+        && (!('subsc' in request.resource.data) || predYN(request.resource.data.subsc))
+        && (!('ast' in request.resource.data) || predName(request.resource.data.ast))
+        && (!('sub1' in request.resource.data) || predName(request.resource.data.sub1))
+        && (!('bonusQ' in request.resource.data) || predName(request.resource.data.bonusQ));
+
+      allow delete: if false; // מנקים שדה בעדכון, לא מוחקים מסמך
+    }
+
+    // ── פלט הוורקר לאוהד: ניקוד המשחק והמצב העונתי שלו ──
+    match /predScores/{id} {
+      allow get: if predOwnId(id) || isAdmin();
+      allow list: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+      allow write: if false;
+    }
+    match /predMe/{id} {
+      allow get: if predOwnId(id) || isAdmin();
+      allow list: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+      allow write: if false;
+    }
+    // טבלת 100 המובילים (כינויים בלבד, בלי uid) ו"מה הצהובים חושבים" (אחוזים בלבד, נכתב בנעילה)
+    match /predStandings/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /predCrowd/{matchId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── פרופיל משחק + השם בטבלאות (משותף עם משחק האוהדים) ──
+    // השם לא ייחודי: שני "יוסי לוי" זה מצב רגיל (החלטה 22). מסנן המילים - בלקוח ובוורקר שכותב את הטבלאות.
+    match /gameProfiles/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      // האוהד כותב שם והסכמת פוש. רשימת הליגות - רק הוורקר.
+      // joinedAt = רגע ההצטרפות לליגה, שעון השרת, נכתב רק ביצירה. מכריע שוויון מלא בפרס (החלטה 26).
+      // מגיל 13. 13-17 רק עם אישור הורה, מההרשמה (members.parentOk) או מכאן.
+      allow create: if isPredPlayer() && request.auth.uid == uid
+        && predJoinAge()
+        && request.resource.data.keys().hasOnly(['nickname', 'pushOptIn', 'updatedAt', 'joinedAt', 'parentOk'])
+        && request.resource.data.get('parentOk', true) == true
+        && request.resource.data.joinedAt == request.time
+        && predNameValid()
+        && request.resource.data.pushOptIn is bool
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isPredPlayer() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'pushOptIn', 'updatedAt'])
+        && predNameValid()
+        && request.resource.data.pushOptIn is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    // birthDate = 'YYYY-MM-DD' ברשומת החבר. שעון ישראל בקירוב: UTC+3
+    function predBornBy(v, years) {
+      let t = request.time + duration.value(3, 'h');
+      return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && int(v[0:4] + v[5:7] + v[8:10]) + years * 10000 <= t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    function predJoinAge() {
+      let m = get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+      return predBornBy(m.get('birthDate', null), 18)
+        || (predBornBy(m.get('birthDate', null), 13) && (m.get('parentOk', false) == true || request.resource.data.get('parentOk', false) == true));
+    }
+    function predNameValid() {
+      let n = request.resource.data.nickname;
+      return n is string && n.size() >= 2 && n.size() <= 20;
+    }
+
+    // ── ליגות חברים: קריאה לחברים בלבד; פתיחה, הצטרפות, עזיבה ותקרות - רק דרך הוורקר ──
+    match /leagues/{leagueId} {
+      allow read: if request.auth != null && resource.data.memberUids.hasAny([request.auth.uid]);
+      allow write: if false;
+
+      // "מי כבר מילא" לפני הנעילה - בלי התשובות. האוהד כותב לכל ליגה שהוא חבר בה.
+      match /status/{statusId} {
+        allow read: if predIsLeagueMember(leagueId);
+        allow create, update: if isPredPlayer() && predIsLeagueMember(leagueId)
+          && statusId == request.resource.data.matchId + '_' + request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'matchId', 'state', 'updatedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.state in ['started', 'complete']
+          && request.resource.data.updatedAt == request.time
+          && predOpen(request.resource.data.matchId);
+        allow delete: if false;
+      }
+      // אחרי הנעילה: הניחושים של החברים; אחרי החישוב: גם הניקוד. נכתב רק מהוורקר.
+      match /snaps/{matchId} {
+        allow read: if predIsLeagueMember(leagueId);
+        allow write: if false;
+      }
+    }
+    // קוד הזמנה → ליגה: רק הוורקר קורא (אחרת אפשר לסרוק קודים)
+    match /leagueInvites/{code} {
+      allow read, write: if false;
+    }
+
+    // מי בהרצה הסגורה. כל אחד רואה רק אם הוא עצמו ברשימה. predTotals ו-predJobs (פנימיים לוורקר) - בלי כלל = סגורים.
+    match /predTesters/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // ── יומן פעולות מנהל ותיקונים: הוספה בלבד ──
+    match /predAudit/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.at == request.time && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // ▲ ליגת הניחושים - עד כאן
   }
 }
