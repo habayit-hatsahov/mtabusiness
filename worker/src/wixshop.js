@@ -31,7 +31,8 @@ async function sitemapProducts(base) {
   }).filter(p => p.slug);
 }
 async function sitemapCats(base) {
-  const x = await getText(base + '/store-categories-sitemap.xml');
+  // §862 - חנות Wix בלי קטגוריות: הקובץ לא קיים (404, נמדד ב-onlyforu.co.il) - מציגים רק "חדשים באתר". שגיאה אחרת (רשת/5xx) עדיין מפילה, כדי שלא תישמר תצוגה חלקית
+  const x = await getText(base + '/store-categories-sitemap.xml').catch(e => { if (e && e.message === 'http_404') return ''; throw e; });
   return [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => { const url = xmlDec(m[1]), slug = slugOf(url); return { id: hid('cat:' + slug), slug, url, t: slug.replace(/[-_]+/g, ' ').trim() }; })
     .filter(c => c.slug && !JUNK_CAT.test(c.t));
 }

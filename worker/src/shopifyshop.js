@@ -47,7 +47,9 @@ export function shopifyProd(base, p) {
   return { id: p.id, n: String(p.title || ''), p: Number.isFinite(price) ? price : 0, w: was > price ? was : (Number.isFinite(price) ? price : 0),
     img: imgW(img, 400), url: base + '/products/' + p.handle, avail: vs.some(v => v.available !== false), handle: p.handle };
 }
-const usable = x => x && x.avail && x.img;
+// §862 - מוצרי בדיקה שנשארו פתוחים בחנות (לרט: "מוצר בדיקה - לא למכירה", 1 ₪) לא עולים לכרטיס
+const TEST_RX = /לא למכירה|מוצר בדיקה|^test product$/i;
+const usable = x => x && x.avail && x.img && !TEST_RX.test(x.n);
 const out = x => ({ id: x.id, n: x.n, p: x.p, w: x.w, img: x.img, url: x.url });
 
 export async function shopifyCatalog(base) {

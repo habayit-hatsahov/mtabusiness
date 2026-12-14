@@ -3916,16 +3916,17 @@ function _hbLink(ch) { window.logEvent && window.logEvent('bizLink', { bizId: _o
 // מדידה: bizLink עם channel 'shop' (מוצר) / 'shopMore' (לכל החנות) / 'shopTab:<לשונית>' - אותו אירוע כמו קישורי הכרטיס.
 const SS_HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api', 'https://habayit-hatsahov-worker.yellowzone.workers.dev'];
 const _ss = { ids: null, idsP: null, data: {}, cur: {} };
-function _ssGet(path, ms) {
+function _ssGet(path, ms, cache) {
   const go = i => {
     if (i >= SS_HOSTS.length) return Promise.reject(new Error('net'));
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
-    return fetch(SS_HOSTS[i] + path, { signal: ac.signal }).then(r => { clearTimeout(tm); return r.json(); }, () => { clearTimeout(tm); return go(i + 1); });
+    return fetch(SS_HOSTS[i] + path, { signal: ac.signal, cache: cache || 'default' }).then(r => { clearTimeout(tm); return r.json(); }, () => { clearTimeout(tm); return go(i + 1); });
   };
   return go(0);
 }
 function _ssIds() {
-  if (!_ss.idsP) _ss.idsP = _ssGet('/biz-shop-list', 6000).then(j => { _ss.ids = (j && j.ids) || []; return _ss.ids; }).catch(() => { _ss.ids = []; return []; });
+  // §862 - no-cache: Cloudflare מחזיר לרשימה max-age של 4 שעות (לא ה-10 דק' של הוורקר), והדפדפן הציג רשימה ישנה אחרי סימון חדש
+  if (!_ss.idsP) _ss.idsP = _ssGet('/biz-shop-list', 6000, 'no-cache').then(j => { _ss.ids = (j && j.ids) || []; return _ss.ids; }).catch(() => { _ss.ids = []; return []; });
   return _ss.idsP;
 }
 _ssIds();   // מוקדם, כדי שהרשימה תהיה מוכנה כשפותחים כרטיס
