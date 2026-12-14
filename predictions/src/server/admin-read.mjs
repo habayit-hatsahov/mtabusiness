@@ -3,7 +3,7 @@
 import { STATUS, overdueResults, periodStandings } from '../engine/pipeline.mjs';
 import { rank, seasonTotals } from '../engine/scoring.mjs';
 import { loadSettings, publishedMatches, loadTotals, loadProfiles, activeOnly } from './season.mjs';
-import { PredError } from './leagues.mjs';
+import { PredError, TESTER_LINK, TESTER_LINK_MAX, newTesterCode } from './leagues.mjs';
 import { SQUAD } from './season-data.mjs';
 
 const bad = (code, msg) => { throw new PredError(code, msg); };
@@ -92,10 +92,10 @@ export async function auditLog(store) {
 }
 
 export async function people(store) {
-  const [t, d] = await Promise.all([store.queryAll('predTesters'), store.queryAll('gameProfiles', [['disqualified', 'EQUAL', true]])]);
+  const [t, d, l] = await Promise.all([store.queryAll('predTesters'), store.queryAll('gameProfiles', [['disqualified', 'EQUAL', true]]), store.get(TESTER_LINK)]);
   const names = await memberNames(store, [...t, ...d].map((x) => x.id));
   const row = (x) => ({ uid: x.id, name: names[x.id] || 'נמחק' });
-  return { testers: t.map(row), disqualified: d.map(row) };
+  return { testers: t.map((x) => ({ ...row(x), link: x.data.by === 'link' })), disqualified: d.map(row), link: l ? { code: l.data.code, used: l.data.used, max: l.data.max } : null };
 }
 
 /* ───────── הקמה והגדרות ───────── */
@@ -155,7 +155,18 @@ export async function squadEdit(store, by, { add, remove }, now, settings) {
 export async function tester(store, by, { uid, off }, now) {
   if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) bad('bad_request', 'מזהה לא תקין');
   if (!off) { const m = (await store.get(`members/${uid}`))?.data; if (!m || m.status !== 'approved') bad('not_approved', 'אפשר להוסיף רק חבר מאושר'); }
-  await store.commit([off ? { path: `predTesters/${uid}`, delete: true } : { path: `predTesters/${uid}`, data: { at: now, by } }, auditDoc(off ? 'tester_off' : 'tester_on', by, now, { uid })]);
+  // מי שהוסר לא חוזר לבד באותו קישור; הוספה ידנית מחזירה אותו
+  await store.tx(async (t) => {
+    const l = (await t.get(TESTER_LINK))?.data, a = auditDoc(off ? 'tester_off' : 'tester_on', by, now, { uid });
+    if (off) t.del(`predTesters/${uid}`); else t.set(`predTesters/${uid}`, { at: now, by });
+    if (l) t.set(TESTER_LINK, { blocked: [...(l.blocked || []).filter((x) => x !== uid), ...(off ? [uid] : [])] }, { merge: true });
+    t.set(a.path, a.data);
+  });
+  return people(store);
+}
+// יצירה מחליפה קוד קיים: הקישור הקודם מפסיק לעבוד. ביטול לא מוציא את מי שכבר נכנס
+export async function testerLink(store, by, { off }, now) {
+  await store.commit([off ? { path: TESTER_LINK, delete: true } : { path: TESTER_LINK, data: { code: newTesterCode(), used: 0, max: TESTER_LINK_MAX, blocked: [], createdAt: now, by } }, auditDoc(off ? 'link_off' : 'link_on', by, now, {})]);
   return people(store);
 }
 export { loadSettings };

@@ -45,6 +45,28 @@ export async function requirePlayer(store, uid, { joined = true } = {}) {
   return { settings: s, profile };
 }
 
+/* ───────── קישור בדיקה ─────────
+   מי שנכנס ממנו ויש לו חשבון מאושר נוסף לבד לרשימת הבודקים. הקוד מתחיל ב-0, תו שלא קיים בקודי ליגות, ולכן עובר
+   באותו קישור (/go?league=) בלי להתבלבל איתם. המסמך predSecrets/testerLink סגור לכולם בחוקים (אין כלל) - רק הוורקר. */
+export const TESTER_LINK = 'predSecrets/testerLink', TESTER_LINK_MAX = 20;
+export const newTesterCode = () => '0' + newCode().slice(1);
+export async function testerJoin(store, uid, { code }, now) {
+  const c = String(code || '').toUpperCase(), gone = () => bad('link_off', 'קישור הבדיקה כבר לא פעיל');
+  if (!/^0[A-Z2-9]{5}$/.test(c)) gone();
+  return store.tx(async (t) => {
+    const s = (await t.get('settings/predictions'))?.data, m = (await t.get(`members/${uid}`))?.data;
+    const mine = await t.get(`predTesters/${uid}`), l = (await t.get(TESTER_LINK))?.data;
+    if (!s?.testersOnly || mine) return { tester: true }; // פתוח לכולם, או שכבר ברשימה
+    if (!l || l.code !== c) gone();
+    if (!m || m.status !== 'approved') bad('not_approved', 'צריך חשבון מאושר כדי להיכנס לבדיקה');
+    if ((l.blocked || []).includes(uid)) gone();
+    if (l.used >= l.max) bad('link_full', 'כל המקומות בבדיקה כבר תפוסים');
+    t.set(TESTER_LINK, { used: l.used + 1 }, { merge: true });
+    t.set(`predTesters/${uid}`, { at: new Date(now).toISOString(), by: 'link' });
+    return { tester: true, fresh: true };
+  });
+}
+
 /* ───────── פעולות האוהד ───────── */
 // reqId: הטלפון שולח אותו פעם אחת לכל לחיצה. אותה בקשה שנשלחה פעמיים (רשת איטית, כתובת גיבוי) לא פותחת שתי ליגות
 export async function createLeague(store, uid, { name, reqId }, now, code = newCode) {
@@ -149,7 +171,7 @@ const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ?
 
 // מי שכבר לא בליגה - המטרה הושגה. קורה כשאותה בקשה נשלחה פעמיים
 const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { if (e.code === 'not_member') return { already: true }; throw e; });
-const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName };
+const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'ליגת הניחושים סגורה כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד

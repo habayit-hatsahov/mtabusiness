@@ -1864,6 +1864,7 @@
   window.yzOpenPred = function (q) {
     if (window._yzPred) { window._yzPred.open(q); return true; }
     try { sessionStorage.setItem('hb_pred_link', JSON.stringify({ league: q.league || '', pred: q.pred || '', at: Date.now() })); } catch (e) {}
+    if (window._yzPredRetry) window._yzPredRetry();
     return true;
   };
 })();

@@ -15,7 +15,7 @@ export async function handlePredictions(pathname, body, deps, now = new Date().t
   let uid;
   try { uid = await (admin ? deps.verifyAdmin : deps.uidFromIdToken)(body.idToken); } catch { return fail(401, 'not_signed_in', 'צריך להתחבר מחדש'); }
   // ניחוש קודים: 20 ניסיונות לרבע שעה לאוהד
-  if (!admin && deps.limited('pred_' + (['peek', 'join'].includes(body.action) ? 'code' : 'act'), uid, 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
+  if (!admin && deps.limited('pred_' + (['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : 'act'), uid, 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
   try {
     return { status: 200, body: { ok: true, ...(await (admin ? adminAction : leagueAction)(deps.store, uid, body, now)) } };
   } catch (e) {

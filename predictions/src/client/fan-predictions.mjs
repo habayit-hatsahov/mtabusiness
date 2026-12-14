@@ -578,6 +578,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   // pred = '1' (בית הליגה) או מזהה משחק (הסיכום שלו). league = קוד הזמנה מקישור
   async function open({ pred, league } = {}) {
     await ready; if (!S.on) return false;
+    if (/^0/.test(league || '')) league = ''; // קישור בדיקה: הכניסה כבר טופלה ב-home.js, כאן רק פותחים
     const c = String(league || (!joined() && mem.get('invite')) || '').toUpperCase();
     if (c && member.approved === false) mem.set('invite', c); // עוד לא אושר: ההזמנה מחכה במכשיר, ונפתחת בכניסה הראשונה אחרי האישור
     else if (c) {

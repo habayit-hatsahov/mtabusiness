@@ -16,24 +16,46 @@ function takeLink() {
   return q && (q.league || q.pred) && Date.now() - (q.at || 0) < 30 * 864e5 ? q : null;
 }
 
-export async function start({ db, auth, uid, member, hosts, card }) {
+// הודעה קצרה בתחתית המסך, כשקישור הבדיקה לא עבד והליגה לא נטענה
+function notice(text) {
+  const el = document.createElement('div'); el.setAttribute('role', 'status'); el.textContent = text;
+  el.style.cssText = 'position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;max-width:88vw;padding:13px 18px;border-radius:14px;background:#0A2A66;color:#fff;font-size:15px;font-weight:600;text-align:center;direction:rtl';
+  document.body.append(el); setTimeout(() => el.remove(), 6000);
+}
+const isTesterCode = (q) => /^0/.test(q?.league || ''); // קודי ליגות אף פעם לא מתחילים ב-0
+
+let running = null;
+export function start(args) {
+  window._yzPredRetry = () => start(args); // קישור שנלחץ כשדף הבית כבר פתוח והליגה עוד לא מוצגת
+  return running || (running = begin(args).finally(() => { running = null; }));
+}
+
+async function begin({ db, auth, uid, member, hosts, card }) {
+  const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
   const off = () => { card.hidden = true; card.style.minHeight = ''; try { localStorage.removeItem(H_KEY); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   let s;
   try { s = await read('settings', 'predictions'); } catch (e) { off(); if (e.code !== 'permission-denied') console.warn('pred settings', e.code || e.message); return null; }
-  if (!s || s.enabled !== true || (s.testersOnly && !(await read('predTesters', uid).catch(() => null)))) { off(); takeLink(); return null; }
+  if (!s || s.enabled !== true) { off(); takeLink(); return null; }
+  let link = null;
+  if (s.testersOnly && !(await read('predTesters', uid).catch(() => null))) {
+    if (member.approved === false) { off(); return null; } // הקישור ממשיך לחכות לאישור החשבון
+    link = takeLink();
+    if (!isTesterCode(link)) { off(); return null; }
+    try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
+  }
 
   const { mountPredictions } = await import('./fan.js?v=857');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=857',
-    api: makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() }),
+    api,
   });
   await pred.ready;
   // בפעם הבאה המקום נשמר מראש, כדי שמסך הבית לא יקפוץ כשהכרטיס מגיע
   requestAnimationFrame(() => { card.style.minHeight = ''; const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); } catch { /* אין אחסון */ } });
   window._yzPred = pred;
-  const q = takeLink();
+  const q = link || takeLink();
   if (q) await pred.open(q);
   return pred;
 }
