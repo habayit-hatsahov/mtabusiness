@@ -146,13 +146,17 @@ img{max-width:100%;display:block}
 .slot.f button{font-size:18px;line-height:1;width:24px;height:24px;border-radius:50%;background:rgba(10,42,102,.12)}
 .nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
 .nav .btn{margin:0}
-.sumr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px}
+.nav .btn:only-child{grid-column:1/-1}
+.sumr{width:100%;text-align:start;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px}
 .sumr i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--y);font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center}
-.sumr span{flex:1;font-size:15px;font-weight:600}
-.sumr b{font-size:15px}
+.sumr span{flex:1 1 42%;min-width:0;font-size:15px;font-weight:600}
+.sumr b{flex:0 1 auto;max-width:50%;text-align:end;overflow-wrap:anywhere;font-size:15px}
 .sumr b.e{color:var(--ink3);font-weight:500}
-.sumr button{flex:none;width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
-.sumr button svg{width:18px;height:18px}
+.sumr small{display:block;font-size:13px;font-weight:500;color:var(--ink3)}
+.min{display:flex;justify-content:center;margin:18px 0 4px}
+.min input{width:150px;height:84px;border-radius:18px;border:2px solid var(--line);background:#fff;text-align:center;font-size:40px;font-weight:800}
+.sumr em{flex:none;width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.sumr em svg{width:18px;height:18px}
 .mhead{background:var(--ink);color:#fff;border-radius:16px;text-align:center;padding:12px;margin-bottom:12px}
 .mhead b{font-size:19px;display:block}
 .mhead b i{font-style:normal;color:var(--y)}

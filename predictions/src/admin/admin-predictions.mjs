@@ -1,7 +1,7 @@
 // ליגת הניחושים - מסך הניהול. מודול אחד שנכנס לתוך אלמנט: mount(root, deps).
 // לא קורא ולא כותב ל-Firestore: כל פעולה היא בקשה אחת ל-/pred/admin, והשרת מחליט אם היא מותרת.
 // deps: api(body) → גוף התשובה (זורק Error עם הודעה בעברית), searchMembers(q) → [{uid, name, phone}]
-import { validateResult, QUESTION_ORDER } from '../engine/scoring.mjs';
+import { validateResult, isMinute, QUESTION_ORDER } from '../engine/scoring.mjs';
 import { createData, DATA_CSS } from './admin-pred-data.mjs';
 import { TEAMS, HOME_STADIUM, COMPS } from '../server/season-data.mjs';
 
@@ -151,13 +151,13 @@ export function mount(root, { api, searchMembers }) {
     return `<div class="pz-card"><div class="pz-h">מה הצהובים חשבו <small>${c.count} ניחושים</small></div>${bar('ניצחון', c.dir.W)}${bar('תיקו', c.dir.D)}${bar('הפסד', c.dir.L)}<div class="pz-note" style="margin-top:6px">תוצאות מובילות: ${c.exact.map((e) => `<bdi>${e.v}</bdi> (${e.pct}%)`).join(' · ') || 'אין'}. המספר הראשון הוא מכבי.</div></div>`;
   }
   function summary(r) {
-    return !r ? '' : `<div style="font-size:14.5px;line-height:1.7">סיום: מכבי <b>${r.m}</b>, ${esc(D.match.opponent)} <b>${r.o}</b> · מחצית ${r.ht.m} ו-${r.ht.o}<br>כובשים: ${r.scorers.map((x) => esc(pname(x))).join(', ') || 'אין'}<br>מבשלים: ${r.assists.map(esc).join(', ') || 'אף אחד'}<br>ראשון מהספסל: ${r.firstSubs.map(esc).join(', ') || 'לא היו חילופים'} · מחליף כבש: ${r.subScored ? 'כן' : 'לא'}${r.bonusQ ? '<br>בונוס: ' + esc(r.bonusQ) : ''}</div>`;
+    return !r ? '' : `<div style="font-size:14.5px;line-height:1.7">סיום: מכבי <b>${r.m}</b>, ${esc(D.match.opponent)} <b>${r.o}</b> · מחצית ${r.ht.m} ו-${r.ht.o}<br>כובשים: ${r.scorers.map((x) => esc(pname(x))).join(', ') || 'אין'}<br>מבשלים: ${r.assists.map(esc).join(', ') || 'אף אחד'}<br>ראשון מהספסל: ${r.firstSubs.map(esc).join(', ') || 'לא היו חילופים'} · מחליף כבש: ${r.subScored ? 'כן' : 'לא'}${r.bonusQ ? '<br>בונוס: ' + esc(bonusTxt(D.match, r.bonusQ)) : ''}</div>`;
   }
   function vMatch() {
     const m = D.match, st = status(m);
-    let h = top(esc(vs(m))) + `<div class="pz-card"><div class="pz-h"><span>${esc(m.competition)}</span>${pill(m)}</div><div class="pz-note">שריקה ונעילה: <b>${fmt(m.kickoff)}</b><br>${m.home ? 'בית, ' + HOME_STADIUM : 'חוץ, ' + esc(m.stadium)} · ${m.squad.length} שחקנים לבחירה${m.bonusQ ? `<br>שאלת בונוס: ${esc(m.bonusQ.text)} (${m.bonusQ.options.map(esc).join(' / ')})` : ''}${m.voided?.length ? '<br>שאלות שבוטלו: ' + m.voided.map((q) => Q[q]).join(', ') : ''}${D.reminder ? `<br>תזכורת בפוש: נשלחה ל-${D.reminder.push || 0}` : ''}</div></div>`;
+    let h = top(esc(vs(m))) + `<div class="pz-card"><div class="pz-h"><span>${esc(m.competition)}</span>${pill(m)}</div><div class="pz-note">שריקה ונעילה: <b>${fmt(m.kickoff)}</b><br>${m.home ? 'בית, ' + HOME_STADIUM : 'חוץ, ' + esc(m.stadium)} · ${m.squad.length} שחקנים לבחירה${m.bonusQ ? `<br>שאלת בונוס: ${esc(m.bonusQ.text)} (${isMin(m) ? 'כותבים דקה' : m.bonusQ.options.map(esc).join(' / ')})` : ''}${m.voided?.length ? '<br>שאלות שבוטלו: ' + m.voided.map((q) => Q[q]).join(', ') : ''}${D.reminder ? `<br>תזכורת בפוש: נשלחה ל-${D.reminder.push || 0}` : ''}</div></div>`;
     if (st === 'draft') h += `<div class="pz-card"><div class="pz-r" style="border:0;padding-top:0"><span><b>לפתוח לבד</b><br><span class="pz-note">נפתח לאוהדים אחרי שהמשחק הקודם נגמר</span></span>${sw('ready', m.ready === true, 'לפתוח לבד')}</div>${btn('act', 'פתיחה לניחושים עכשיו', 'main', 'data-to="open"')}<div class="pz-two">${btn('edit', 'עריכה')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
-    if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לניחושים <small>${D.predictions} ניחשו עד עכשיו</small></div><div class="pz-note">ננעל לבד בשריקה.</div><div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
+    if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לניחושים <small>${D.predictions} ניחשו עד עכשיו</small></div><div class="pz-note">ננעל לבד בשריקה.</div>${m.bonusQ ? '' : btn('addQ', 'הוספת שאלת בונוס')}<div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
     if (st === 'locked') h += `<div class="pz-card">${btn('result', 'הזנת תוצאה', 'main')}<div class="pz-two">${btn('ask', 'נדחה - לפתוח מחדש', '', 'data-to="reopen"')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>` + crowdCard();
     if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הליגה כבויה, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
     if (st === 'published') {
@@ -191,13 +191,17 @@ export function mount(root, { api, searchMembers }) {
   const needReason = () => { if (sheet.opts && !sheet.opt) { sheet.err = 'צריך לבחור שאלה'; drawSheet(); return false; } if (sheet.reason != null && !sheet.reason.trim()) { sheet.err = 'חסרה סיבה'; drawSheet(); return false; } return true; };
 
   /* ── יצירה ועריכה ── */
-  function startEdit(m) {
-    F = m ? { id: m.id, other: !TEAMS.some((t) => t.name === m.opponent), opponent: m.opponent, competition: m.competition, when: toLocal(m.kickoff), home: m.home, stadium: m.stadium || '', bq: !!m.bonusQ, text: m.bonusQ?.text || '', opts: (m.bonusQ?.options || ['כן', 'לא']).join(', '), ready: m.ready === true }
-      : { id: null, other: false, opponent: '', competition: COMPS[0], when: '', home: true, stadium: '', bq: false, text: '', opts: 'כן, לא', ready: true };
+  const isMin = (m) => m.bonusQ?.kind === 'minute', bonusTxt = (m, v) => (!isMin(m) ? v : v === 'NONE' ? 'לא קרה' : `דקה ${v}`);
+  function startEdit(m, only) {
+    F = m ? { id: m.id, other: !TEAMS.some((t) => t.name === m.opponent), opponent: m.opponent, competition: m.competition, when: toLocal(m.kickoff), home: m.home, stadium: m.stadium || '', bq: !!m.bonusQ, text: m.bonusQ?.text || '', opts: (m.bonusQ?.options?.length ? m.bonusQ.options : ['כן', 'לא']).join(', '), ready: m.ready === true, kind: m.bonusQ?.kind || 'opts' }
+      : { id: null, other: false, opponent: '', competition: COMPS[0], when: '', home: true, stadium: '', bq: false, text: '', opts: 'כן, לא', ready: true, kind: 'opts' };
+    if (only) { F.only = true; F.bq = true; } // משחק פתוח: רק מוסיפים שאלת בונוס
     view = 'edit'; draw(); window.scrollTo(0, 0);
   }
   function vEdit() {
     const f = F, seg = (k, v, t, on) => `<button data-a="f" data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${t}</button>`;
+    const ask = `<div class="pz-f" style="margin-top:12px"><label for="pzQ">השאלה</label><input id="pzQ" type="text" data-f="text" maxlength="80" placeholder="למשל: יהיה פנדל במשחק?" value="${esc(f.text)}"></div><div class="pz-f"><div class="pz-l">איך עונים</div><div class="pz-seg">${seg('kind', 'opts', 'בוחרים תשובה', f.kind === 'opts')}${seg('kind', 'minute', 'כותבים דקה', f.kind === 'minute')}</div></div>${f.kind === 'minute' ? '<div class="pz-note">דקה בין 1 ל-90. פגיעה בול: 10 נקודות. עד 5 דקות הפרש: 5 נקודות.</div>' : `<div class="pz-f"><label for="pzO">תשובות, מופרדות בפסיק</label><input id="pzO" type="text" data-f="opts" value="${esc(f.opts)}"></div>`}`, err = f.err ? `<div class="pz-iss" role="alert">${esc(f.err)}</div>` : '';
+    if (f.only) return top('הוספת שאלת בונוס') + `<div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד 10 נק'</small></div>${ask}</div><div class="pz-card pz-note">המשחק כבר פתוח. מי שניחש לא מאבד כלום, ויראה שנוספה לו שאלה. אחרי השמירה אי אפשר לשנות אותה.</div>${err}${btn('saveMatch', 'הוספת השאלה', 'main')}`;
     return top(f.id ? 'עריכת משחק' : 'משחק חדש') + `<div class="pz-card">
       <div class="pz-f"><label for="pzOpp">יריבה</label><select id="pzOpp" data-f="team"><option value="" ${!f.opponent && !f.other ? 'selected' : ''} disabled>בחירה</option>${TEAMS.map((t) => `<option value="${esc(t.name)}" ${!f.other && t.name === f.opponent ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="${OTHER}" ${f.other ? 'selected' : ''}>יריבה אחרת (גביע / אירופה)</option></select>
       ${f.other ? `<input type="text" data-f="opponent" aria-label="שם היריבה" placeholder="שם היריבה" maxlength="40" style="margin-top:8px" value="${esc(f.opponent)}">` : ''}</div>
@@ -206,18 +210,21 @@ export function mount(root, { api, searchMembers }) {
       <div class="pz-f" style="margin:0"><div class="pz-l">איפה</div><div class="pz-seg">${seg('home', 1, 'בית', f.home)}${seg('home', '', 'חוץ', !f.home)}</div>
       ${f.home ? `<div class="pz-note" style="margin-top:6px">${HOME_STADIUM}</div>` : `<label class="pz-l" for="pzStad" style="margin-top:10px">איצטדיון</label><input id="pzStad" type="text" data-f="stadium" maxlength="40" value="${esc(f.stadium)}">`}</div></div>
       <div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד 10 נק'</small></div><div class="pz-seg">${seg('bq', '', 'בלי', !f.bq)}${seg('bq', 1, 'עם שאלה', f.bq)}</div>
-      ${f.bq ? `<div class="pz-f" style="margin-top:12px"><label for="pzQ">השאלה</label><input id="pzQ" type="text" data-f="text" maxlength="80" placeholder="למשל: יהיה פנדל במשחק?" value="${esc(f.text)}"></div><div class="pz-f"><label for="pzO">תשובות, מופרדות בפסיק</label><input id="pzO" type="text" data-f="opts" value="${esc(f.opts)}"></div><div class="pz-note">אחרי הפתיחה אי אפשר לשנות את השאלה.</div>` : ''}</div>
+      ${f.bq ? ask + '<div class="pz-note" style="margin-top:8px">אחרי הפתיחה אי אפשר לשנות את השאלה.</div>' : ''}</div>
       <div class="pz-card pz-note">הסגל (${O.squad.length} שחקנים) נלקח מלשונית "סגל" ברגע השמירה. 8 השאלות הקבועות נוצרות לבד.</div>
-      ${f.err ? `<div class="pz-iss" role="alert">${esc(f.err)}</div>` : ''}${btn('saveMatch', f.id ? 'שמירה' : 'יצירת המשחק', 'main')}`;
+      ${err}${btn('saveMatch', f.id ? 'שמירה' : 'יצירת המשחק', 'main')}`;
   }
   function saveMatch() {
     const f = F, fail = (t) => { f.err = t; draw(); }, kickoff = fromLocal(f.when);
     if (!f.opponent.trim()) return fail('חסרה יריבה');
     if (!kickoff) return fail('חסר מועד (תאריך ושעה)');
-    const options = f.opts.split(',').map((s) => s.trim()).filter(Boolean);
-    if (f.bq && (!f.text.trim() || new Set(options).size < 2)) return fail('שאלת בונוס צריכה נוסח ולפחות 2 תשובות שונות');
+    const min = f.kind === 'minute', options = min ? [] : f.opts.split(',').map((s) => s.trim()).filter(Boolean);
+    if (f.bq && !f.text.trim()) return fail('חסר נוסח לשאלת הבונוס');
+    if (f.bq && !min && new Set(options).size < 2) return fail('שאלת בונוס צריכה לפחות 2 תשובות שונות');
     f.err = null;
-    const p = { opponent: f.opponent.trim(), competition: f.competition, kickoff, home: f.home, stadium: f.home ? '' : f.stadium.trim(), bonusQ: f.bq ? { text: f.text.trim(), options } : null, squad: O.squad.map((x) => x.name), ready: f.ready };
+    const bonusQ = f.bq ? { text: f.text.trim(), options, ...(min ? { kind: 'minute' } : {}) } : null;
+    if (f.only) return run({ action: 'update', matchId: f.id, patch: { bonusQ } }, 'השאלה נוספה', () => go('match', f.id));
+    const p = { opponent: f.opponent.trim(), competition: f.competition, kickoff, home: f.home, stadium: f.home ? '' : f.stadium.trim(), bonusQ, squad: O.squad.map((x) => x.name), ready: f.ready };
     if (f.id) return run({ action: 'update', matchId: f.id, patch: p }, 'נשמר', () => go('match', f.id));
     const id = 'm' + toLocal(kickoff).slice(0, 10).replace(/-/g, '') + '_' + Math.random().toString(36).slice(2, 6);
     return run({ action: 'create', match: { id, ...p } }, 'המשחק נוצר', () => go('match', id));
@@ -237,7 +244,7 @@ export function mount(root, { api, searchMembers }) {
     if (f.m > 0 && !f.noAst && !f.ast.length) out.push(['מבשלים, או "אף אחד לא בישל"', 'ast']);
     if (!f.noSubs && !f.subs.length) out.push(['ראשון מהספסל, או "לא היו חילופים"', 'subs']);
     if (f.subScored === null) out.push(['מחליף כבש, כן או לא', 'subs']);
-    if (f.M.bonusQ && f.bonusQ == null) out.push(['תשובה לשאלת הבונוס', 'bonus']);
+    if (f.M.bonusQ && (isMin(f.M) ? f.bonusQ !== 'NONE' && !isMinute(f.bonusQ) : f.bonusQ == null)) out.push([isMin(f.M) ? 'דקה לשאלת הבונוס (1 עד 90), או "לא קרה"' : 'תשובה לשאלת הבונוס', 'bonus']);
     if (f.fix && !f.reason.trim()) out.push(['סיבת התיקון', 'reason']);
     if (!out.length) { try { validateResult(buildRes()); } catch (e) { out.push([e.message, 'score']); } }
     return out;
@@ -265,7 +272,7 @@ export function mount(root, { api, searchMembers }) {
       <div class="pz-card" data-sec="ast"><div class="pz-h">מבשלים</div><div class="pz-chips" style="margin-bottom:10px"><button class="pz-chip alt ${f.noAst ? 'on' : ''}" data-a="noAst" aria-pressed="${f.noAst}">אף אחד לא בישל</button></div>${f.noAst ? '' : picker('ast', 'מבשל')}</div>` : ''}
       <div class="pz-card" data-sec="subs"><div class="pz-h">ראשון מהספסל <small>חילוף כפול - בוחרים שניים</small></div><div class="pz-chips" style="margin-bottom:10px"><button class="pz-chip alt ${f.noSubs ? 'on' : ''}" data-a="noSubs" aria-pressed="${f.noSubs}">לא היו חילופים</button></div>${f.noSubs ? '' : picker('subs', 'מחליף')}
       <div class="pz-h" style="margin-top:16px">מחליף של מכבי כבש?</div><div class="pz-seg">${tg('subScored', 1, 'כן', f.subScored === true)}${tg('subScored', '', 'לא', f.subScored === false)}</div></div>
-      ${m.bonusQ ? `<div class="pz-card" data-sec="bonus"><div class="pz-h">${esc(m.bonusQ.text)}</div><div class="pz-chips">${m.bonusQ.options.map((o) => `<button class="pz-chip ${f.bonusQ === o ? 'on' : ''}" data-a="bonus" data-n="${esc(o)}" aria-pressed="${f.bonusQ === o}">${esc(o)}</button>`).join('')}</div></div>` : ''}
+      ${m.bonusQ ? `<div class="pz-card" data-sec="bonus"><div class="pz-h">${esc(m.bonusQ.text)}</div>${isMin(m) ? `<div class="pz-f"><label for="pzMin">הדקה. תוספת זמן = 45 או 90</label><input id="pzMin" type="number" min="1" max="90" data-f="bonusQ" value="${f.bonusQ === 'NONE' ? '' : esc(f.bonusQ ?? '')}"></div><div class="pz-chips"><button class="pz-chip alt ${f.bonusQ === 'NONE' ? 'on' : ''}" data-a="bonus" data-n="NONE" aria-pressed="${f.bonusQ === 'NONE'}">לא קרה, אף אחד לא מקבל נקודות</button></div>` : `<div class="pz-chips">${m.bonusQ.options.map((o) => `<button class="pz-chip ${f.bonusQ === o ? 'on' : ''}" data-a="bonus" data-n="${esc(o)}" aria-pressed="${f.bonusQ === o}">${esc(o)}</button>`).join('')}</div>`}</div>` : ''}
       ${f.fix ? `<div class="pz-card" data-sec="reason"><div class="pz-f" style="margin:0"><label for="pzFix">סיבת התיקון (חובה, נשמרת ביומן)</label><textarea id="pzFix" data-f="reason">${esc(f.reason)}</textarea></div><div class="pz-note">הניקוד מחושב מחדש לכולם, בלי פוש. מי שהניקוד שלו השתנה רואה "עודכן".</div></div>` : ''}
       ${issBox()}${f.err ? `<div class="pz-iss" role="alert">${esc(f.err)}</div>` : ''}
       ${f.fix ? btn('saveRes', 'פרסום התיקון', 'main') : btn('saveRes', 'שמירה. יפורסם בעוד 30 דקות', 'main') + btn('saveRes', 'שמירה ופרסום מיד', 'navy', 'data-now="1"')}`;
@@ -343,7 +350,7 @@ export function mount(root, { api, searchMembers }) {
     reload: () => go(view, arg), setup: () => run({ action: 'setup', seasonId: 'test1', name: 'עונת בדיקה' }, 'עונת הבדיקה הוקמה'),
     season: () => openSheet({ title: 'להקים את העונה האמיתית?', text: 'כולם מתחילים מאפס. המשחקים והנקודות של הבדיקה נשמרים בצד ולא נספרים. הליגה נכבית עד שמפעילים אותה שוב. אי אפשר לחזור לעונת הבדיקה מכאן.', ok: 'הקמת העונה', done: () => run({ action: 'setup' }, 'העונה הוקמה') }), tab: (d) => go(d.v), match: (d) => go('match', d.id),
     back: () => (view === 'data' ? data.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
-    new: () => startEdit(null), edit: () => startEdit(D.match), saveMatch, result: startResult, saveRes: (d) => saveRes(d.now === '1'),
+    new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, saveRes: (d) => saveRes(d.now === '1'),
     act: (d) => openSheet({ title: 'לפתוח לניחושים?', text: `האוהדים יוכלו לנחש עד ${fmt(D.match.lockAt)}.${O.matches.some((m) => m.id !== D.match.id && status(m) === 'open') ? ' <b>שימו לב: יש כבר משחק אחר פתוח.</b>' : ''}`, ok: 'פתיחה', done: () => run({ action: 'transition', matchId: D.match.id, to: d.to }, 'נפתח לניחושים') }),
     ask: (d) => { const to = d.to, m = D.match, [title, text] = ASK[to]; openSheet({ title, text, date: ['reschedule', 'reopen'].includes(to) ? toLocal(Math.max(Date.parse(m.kickoff), now()) + 24 * H) : null, reason: to === 'reschedule' ? null : '', ok: 'אישור',
       done: (s) => run({ action: 'transition', matchId: m.id, to, ...(s.date ? { kickoff: fromLocal(s.date) } : {}), reason: s.reason?.trim() }, { reschedule: 'המועד והנעילה עודכנו', reopen: 'נפתח מחדש, הניחושים נשמרו', cancel: 'המשחק בוטל', void: 'לא נספר. הטבלאות עודכנו' }[to]) }); },
@@ -381,7 +388,7 @@ export function mount(root, { api, searchMembers }) {
     data.input(e);
     if (d.s) sheet[d.s] = e.target.value;
     if (d.q) { F.q[d.q] = e.target.value; $(`[data-pk="${d.q}"]`).innerHTML = pickBody(d.q); }
-    if (d.f && d.f !== 'team') { F[d.f] = e.target.value; if (view === 'result') refreshIssues(); }
+    if (d.f && d.f !== 'team') { F[d.f] = e.target.value; if (d.f === 'bonusQ') root.querySelector('[data-n="NONE"]')?.classList.remove('on'); if (view === 'result') refreshIssues(); }
     if ('find' in d) { const v = e.target.value.trim(); clearTimeout(findT); findT = setTimeout(async () => { hits = v.length < 2 ? null : (await searchMembers(v)).slice(0, 8); const h = $('[data-hits]'); if (h) h.innerHTML = vHits(); }, 250); }
   });
   root.addEventListener('change', (e) => {

@@ -49,13 +49,13 @@ const A = {
     await store.commit(writes.slice(1));
     return { id: m.id };
   },
-  // סגל, שאלת בונוס, איצטדיון, "מוכן לפתיחה אוטומטית". אחרי הפתיחה שאלת הבונוס נעולה - כבר ענו עליה
+  // סגל, שאלת בונוס, איצטדיון, "מוכן לפתיחה אוטומטית". אחרי הפתיחה אפשר להוסיף שאלת בונוס, אבל לא לשנות שאלה קיימת - כבר ענו עליה
   update: (store, by, { matchId, patch = {} }, now) => withMatch(store, matchId, async (t, m) => {
     if (![STATUS.DRAFT, STATUS.OPEN].includes(m.status) || (m.status === STATUS.OPEN && Date.parse(m.lockAt) <= Date.parse(now))) bad('locked', 'אחרי הנעילה אי אפשר לערוך את המשחק');
     const p = {};
     for (const k of ['squad', 'bonusQ', 'stadium', 'opponent', 'competition', 'home', 'ready']) if (k in patch) p[k] = patch[k];
     if ('kickoff' in patch) { if (m.status !== STATUS.DRAFT) bad('locked', 'אחרי הפתיחה משנים מועד דרך "שינוי מועד"'); notPast(patch.kickoff, now); p.kickoff = p.lockAt = new Date(patch.kickoff).toISOString(); }
-    if (m.status === STATUS.OPEN && 'bonusQ' in p) bad('locked', 'אוהדים כבר רואים את שאלת הבונוס, אי אפשר לשנות אותה');
+    if (m.status === STATUS.OPEN && 'bonusQ' in p && m.bonusQ) bad('locked', 'אוהדים כבר רואים את שאלת הבונוס, אי אפשר לשנות אותה');
     const next = { ...m, ...p };
     createMatch({ ...next, by, now }); // אותן בדיקות כמו ביצירה
     t.set(`predMatches/${m.id}`, next);

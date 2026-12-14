@@ -14,6 +14,10 @@ export const QUESTION_ORDER = ['dir', 'exact', 'scorers', 'ht', 'cs', 'ast', 'su
 export const OG = 'OG';        // "שער עצמי של היריבה" - נבחר ונספר ככובש רגיל
 export const NONE = 'NONE';    // "אף אחד לא יבשל"
 
+/* שאלת בונוס מסוג דקה (match.bonusQ.kind = 'minute'): 1 עד 90, תוספת זמן = 45 או 90. בול = מלא, עד 5 דקות הפרש = חצי */
+export const MINUTE_NEAR = 5;
+export const isMinute = (v) => /^([1-9]|[1-8]\d|90)$/.test(v);
+
 /* ───────── עזרים ───────── */
 const isInt = (n) => Number.isInteger(n) && n >= 0;
 const dirOf = (m, o) => (m > o ? 'W' : m === o ? 'D' : 'L');
@@ -133,7 +137,8 @@ export function evaluate(pred, res, match = {}, config = DEFAULT_CONFIG) {
   if (match.bonusQ) {
     const answered = has(pred.bonusQ);
     const full = answered && has(res.bonusQ) && pred.bonusQ === res.bonusQ;
-    out.bonusQ = { answered, max: P.bonusQ, got: full ? P.bonusQ : 0, full, bonusEligible: full, detail: { mine: pred.bonusQ ?? null, right: res.bonusQ ?? null } };
+    const near = !full && match.bonusQ.kind === 'minute' && isMinute(pred.bonusQ) && isMinute(res.bonusQ) && Math.abs(pred.bonusQ - res.bonusQ) <= MINUTE_NEAR;
+    out.bonusQ = { answered, max: P.bonusQ, got: full ? P.bonusQ : near ? P.bonusQ / 2 : 0, full, bonusEligible: full, detail: { mine: pred.bonusQ ?? null, right: res.bonusQ ?? null } };
   }
   // שאלה שבוטלה: 0 לכולם, לא נספרת בכלל (גם לא במכנה הנדירות)
   for (const q of Object.keys(out)) {

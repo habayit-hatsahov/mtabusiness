@@ -45,7 +45,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=857');
+  const { mountPredictions } = await import('./fan.js?v=863');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=857',

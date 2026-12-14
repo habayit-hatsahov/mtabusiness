@@ -46,6 +46,8 @@ export function toPredDoc(a = {}) {
   if (d.o != null) d.cs = d.o === 0 ? 'Y' : 'N'; // שער נקי נגזר מהתוצאה
   if (a.subsc === 'Y' || a.subsc === 'N') d.subsc = a.subsc;
   for (const k of ['ast', 'sub1', 'bonusQ']) if (isName(a[k])) d[k] = a[k].trim();
+  // מכבי לא כובשת = אין מבשל ואין מחליף שכובש. 0:0 = גם המחצית 0:0
+  if (d.m === 0) { d.ast = 'NONE'; d.subsc = 'N'; if (d.o === 0) d.ht = { m: 0, o: 0 }; }
   return d;
 }
 // כמה מ-8 השאלות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)
