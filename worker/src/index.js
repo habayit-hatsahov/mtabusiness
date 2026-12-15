@@ -47,6 +47,7 @@ import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
 import { runPodcasts, handleAdminPodcasts, handlePodLog, deleteMemberPodcasts } from './podcasts.js';   // §860
 import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
+import { handleDealsFan, handleDealsBiz, handleDealsAdmin } from './deals.js';   // §867
 import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י - התוצאות בקרוסלה לבעל העסק   // §816 - קוד אישי לקנייה בחנות   // §804 - מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
 const SITE_BASE = 'https://yellowzone.co.il/';
@@ -302,6 +303,12 @@ export default {
           if (memQuota(p, clientIp(request, env), H[1], 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
           return json(await H[0](await request.json().catch(() => ({})), env), env, request);
         }
+      }
+      // §867 - עסקאות (קוד בקופה / פנייה במעמד המכירה). מכסה לכתובת: ניחוש קוד דרך הקישור לעובדים חסום ב-100 ל-15 דק'.
+      if (request.method === 'POST' && (url.pathname === '/deals-fan' || url.pathname === '/deals-biz' || url.pathname === '/deals-admin')) {
+        const p = url.pathname, H = { '/deals-fan': [handleDealsFan, 300], '/deals-biz': [handleDealsBiz, 100], '/deals-admin': [handleDealsAdmin, 200] }[p];
+        if (memQuota(p, clientIp(request, env), H[1], 15 * 60)) return json({ error: 'too_many_attempts' }, env, request, 429);
+        return json(await H[0](await request.json().catch(() => ({})), env), env, request);
       }
       // §860 - פודקאסטים: ניהול (מנהל בלבד) + מדידה של מי שפתח קישור ששותף בלי להיות מחובר
       if (request.method === 'POST' && url.pathname === '/admin-podcasts') {

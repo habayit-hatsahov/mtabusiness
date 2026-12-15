@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>קוד לקנייה בקופה · Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<!-- §867 - הקישור לעובדים, לכל עסק עם חנות (dealLinks/{t} - סוד, לא בריפו). כל הנתונים דרך הוורקר (/deals-biz).
+     קוד מהאוהד ← "זכאי" (זה לא עסקה) ← חובה לבחור: סכום / בוצעה, סכום אחר כך / לא בוצעה. בלי בחירה אי אפשר להזין קוד חדש
+     (גם אחרי רענון - הוורקר מחזיר את העסקה שמחכה). מבוסס על store-redeem.html (§816). -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .wrap{max-width:460px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:0 0 40px}
+  .top{background:#FFD400;padding:18px 16px 16px}
+  .top h1{margin:0;font-size:19px;font-weight:900;line-height:1.2}
+  .top small{display:block;font-size:14px;font-weight:600;color:#25407A;margin-top:3px}
+  .card{margin:16px;padding:18px 16px;border:1.5px solid #DCE3F0;border-radius:18px}
+  .card h2{margin:0 0 6px;font-size:18px;font-weight:800}
+  .card p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#3A4C7A}
+  .code{width:100%;font:inherit;font-size:40px;font-weight:900;letter-spacing:.35em;text-align:center;padding:12px 0 12px .35em;border:2px solid #0A2A66;border-radius:14px;color:#0A2A66;background:#FFFBEA}
+  .code:focus,.amt:focus{outline:3px solid #FFD400;outline-offset:1px}
+  .btn{width:100%;margin-top:10px;border:0;border-radius:14px;padding:15px;background:#0A2A66;color:#FFD400;font:inherit;font-size:16.5px;font-weight:800;cursor:pointer;min-height:52px}
+  .btn.sec{background:#fff;color:#0A2A66;border:1.5px solid #0A2A66}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .err{margin-top:12px;padding:12px;border-radius:12px;background:#FFF4CC;border:1.5px solid #F2C200;font-size:14px;line-height:1.5;font-weight:600}
+  .ok{text-align:center;padding:14px 12px;border-radius:14px;background:#EEF3FB;border:1.5px solid #0A2A66;margin-bottom:12px}
+  .ok b{display:block;font-size:22px;font-weight:900}
+  .ok .nm{display:block;font-size:20px;font-weight:800;margin-top:4px}
+  .ok small{display:block;font-size:13px;color:#3A4C7A;margin-top:4px}
+  .must{padding:10px 12px;border-radius:12px;background:#FFF8CC;border:1px solid #F0E08A;font-size:14px;line-height:1.5;font-weight:700;margin:0 0 12px}
+  .lbl{display:block;font-size:15px;font-weight:800;margin:12px 0 6px}
+  .amtrow{display:flex;gap:8px;align-items:stretch}
+  .amt{flex:1;min-width:0;font:inherit;font-size:22px;font-weight:800;padding:10px 12px;border:2px solid #0A2A66;border-radius:12px;color:#0A2A66;text-align:center}
+  .amtrow .btn{width:auto;margin:0;padding:0 18px}
+  .or{text-align:center;color:#6B7A9B;font-size:13px;font-weight:700;margin:12px 0 0}
+  .br{display:flex;gap:8px;flex-wrap:wrap}
+  .br button{flex:1;font:inherit;font-size:14.5px;font-weight:700;padding:11px 6px;border-radius:12px;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;cursor:pointer;min-width:30%}
+  .br button.on{background:#0A2A66;color:#FFD400}
+  .done{text-align:center}
+  .done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+  .log h3{margin:22px 16px 8px;font-size:15px;font-weight:800}
+  .row{margin:0 16px;padding:10px 2px;border-top:1px solid #E6EBF4;font-size:14px}
+  .row .h{display:flex;gap:10px;align-items:center}
+  .row .t{color:#6B7A9B;font-size:13px;min-width:62px}
+  .row .m{flex:1}
+  .row .m small{display:block;color:#6B7A9B;font-size:12.5px}
+  .row .amtrow{margin-top:8px}.row .amt{font-size:17px;padding:8px}.row .amtrow .btn{font-size:14px;min-height:44px}
+  .empty{margin:0 16px;font-size:13px;color:#6B7A9B}
+  .how{margin:16px;border:1.5px solid #DCE3F0;border-radius:18px;background:#F7F9FD}
+  .how summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .how summary::-webkit-details-marker{display:none}
+  .how summary::after{content:"▾";margin-inline-start:auto;font-size:14px;transition:transform .2s}
+  .how[open] summary::after{transform:rotate(180deg)}
+  .how ol{margin:0;padding:0 16px 6px 16px;list-style:none;counter-reset:s}
+  .how li{counter-increment:s;position:relative;padding:0 34px 12px 0;font-size:14px;line-height:1.55;color:#3A4C7A}
+  .how li::before{content:counter(s);position:absolute;right:0;top:0;width:24px;height:24px;border-radius:50%;background:#0A2A66;color:#FFD400;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .how li b{color:#0A2A66}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>קוד לקנייה בקופה · Yellow Zone</h1><small id="sub">טוען…</small></div>
+  <div id="main"></div>
+  <div class="log" id="laterWrap" hidden><h3>בוצעו ומחכות לסכום</h3><div id="later"></div></div>
+  <details class="how" id="how" hidden>
+    <summary>איך זה עובד - הסבר לעובדים</summary>
+    <ol>
+      <li><b>האוהד אומר לכם קוד של 4 ספרות</b> מהאפליקציה של Yellow Zone (בכרטיס שלכם, בכפתור "קוד לקנייה בקופה"). לא צריך תעודה, צילום מסך או מספר חבר.</li>
+      <li><b>מזינים את הקוד כאן.</b> מופיע "✓ זכאי" עם השם - נותנים את ההטבה.</li>
+      <li><b>חובה לסמן מה קרה:</b> סכום, "בוצעה עסקה, סכום אחר כך" או "לא בוצעה עסקה". האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה. עד שמסמנים - אי אפשר להזין קוד חדש.</li>
+      <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> קוד שפג או שכבר שומש - האוהד לוחץ באפליקציה "קוד חדש".</li>
+    </ol>
+  </details>
+  <div class="log" id="logWrap" hidden><h3>היום מהקישור הזה</h3><div id="log"></div></div>
+</div>
+<script>
+(function () {
+  var HOSTS = location.hostname === 'localhost' && /[?&]localapi=1/.test(location.search) ? [location.origin] : ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];   // localapi - בדיקה מקומית בלבד
+  var T = new URLSearchParams(location.search).get('t') || '';
+  var info = null, view = 'code', err = '', cur = null, branch = '', busy = false, lastDone = '';
+  var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
+  var ST = { closed: 'נסגרה', later: 'בוצעה, מחכה לסכום', no: 'לא בוצעה', eligible: 'מחכה לבחירה' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function dhm(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + hm(ts); }
+  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
+  function api(body) {
+    var i = 0, payload = JSON.stringify(Object.assign({ t: T }, body || {}));
+    function next() {
+      if (i >= HOSTS.length) return Promise.reject(new Error('network'));
+      var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 9000);
+      return fetch(HOSTS[i++] + '/deals-biz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ac.signal })
+        .then(function (r) { clearTimeout(tm); return r.json(); }, function () { clearTimeout(tm); return next(); });
+    }
+    return next();
+  }
+  function bad() { document.getElementById('sub').textContent = ''; document.getElementById('main').innerHTML = '<div class="card"><h2>הקישור לא תקין</h2><p>אולי הוחלף בקישור חדש. בעל העסק מוצא את הקישור העדכני ב"העסק שלי" ← "העסקאות שלי".</p></div>'; }
+  function take(j) {
+    info = j;
+    document.getElementById('sub').textContent = j.bizName || '';
+    document.getElementById('how').hidden = false;
+    if (j.pending && j.pending.length && view !== 'decide') { cur = j.pending[0]; branch = cur.branch || ''; view = 'decide'; }
+    renderLists();
+  }
+  function load() {
+    return api({ action: 'info' }).then(function (j) {
+      if (!j || j.error) { if (j && j.error === 'bad_link') { info = null; bad(); } return; }
+      var was = view; take(j); if (!document.getElementById('main').innerHTML || was !== view) render();
+    }, function () { if (!info) document.getElementById('main').innerHTML = '<div class="card"><h2>אין חיבור</h2><p>' + NET + '</p><button class="btn" type="button" onclick="location.reload()">לנסות שוב</button></div>'; });
+  }
+
+  function render() {
+    var m = document.getElementById('main'), h = '';
+    if (!info) return;
+    var br = info.branches || [];
+    if (view === 'code') {
+      h = '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד אומר לכם קוד של 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להטבה.</p>' +
+        '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="----" dir="ltr" aria-label="הקוד מהאוהד">' +
+        '<button class="btn" id="check" type="button" disabled>' + (busy ? 'בודק…' : 'בדיקה') + '</button>' + (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
+    } else if (view === 'decide') {
+      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.fan) + '</span><small>חבר Yellow Zone מאושר · ' + hm(cur.eligibleAt || Date.now()) + '</small></div>' +
+        '<div class="must">נותנים את ההטבה, ואז חובה לסמן מה קרה. האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה.</div>' +
+        (br.length ? '<span class="lbl">באיזה סניף?</span><div class="br">' + br.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '">' + esc(b) + '</button>'; }).join('') + '</div>' : '') +
+        '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="closed"' + (busy ? ' disabled' : '') + '>סגירה</button></div>' +
+        '<div class="or">או</div>' +
+        '<button class="btn sec" type="button" data-do="later"' + (busy ? ' disabled' : '') + '>בוצעה עסקה, סכום אחר כך</button>' +
+        '<button class="btn sec" type="button" data-do="no"' + (busy ? ' disabled' : '') + '>לא בוצעה עסקה</button>' +
+        (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
+    } else {
+      h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(lastDone) + '</p><button class="btn" id="next" type="button">לאוהד הבא</button></div>';
+    }
+    m.innerHTML = h;
+    bind();
+  }
+  function bind() {
+    var c = document.getElementById('code');
+    if (c) {
+      var chk = document.getElementById('check');
+      c.oninput = function () { c.value = c.value.replace(/\D/g, '').slice(0, 4); chk.disabled = busy || c.value.length !== 4; };
+      c.onkeydown = function (e) { if (e.key === 'Enter' && c.value.length === 4) check(c.value); };
+      chk.onclick = function () { check(c.value); };
+      c.focus();
+    }
+    document.querySelectorAll('#main [data-br]').forEach(function (b) { b.onclick = function () { branch = b.getAttribute('data-br'); err = ''; var a = (document.getElementById('amt') || {}).value; render(); if (a) document.getElementById('amt').value = a; }; });
+    document.querySelectorAll('#main [data-do]').forEach(function (b) { b.onclick = function () { decide(cur.id, b.getAttribute('data-do'), (document.getElementById('amt') || {}).value); }; });
+    var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
+  }
+  var ERR = { bad_code: 'הקוד לא נמצא. בקשו מהאוהד לקרוא שוב את הקוד שבמסך שלו.', expired: 'תוקף הקוד נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".',
+    too_many_attempts: 'יותר מדי ניסיונות - חכו כמה דקות ונסו שוב.', bad_link: 'הקישור לא תקין.', bad_amount: 'צריך סכום במספרים. אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".', not_allowed: 'העסקה הזאת כבר סומנה.' };
+  function check(code) {
+    if (busy) return;
+    busy = true; err = ''; render();
+    api({ action: 'verify', code: code }).then(function (j) {
+      busy = false;
+      if (j && j.ok) { cur = j.deal; branch = ''; view = 'decide'; if (j.branches) info.branches = j.branches; render(); return; }
+      if (j && j.error === 'pending') { cur = j.deal; branch = ''; view = 'decide'; err = 'קודם מסמנים מה קרה בעסקה הקודמת.'; render(); return; }
+      err = j && j.error === 'used' ? 'הקוד הזה כבר שומש' + (j.at ? ' ב-' + hm(j.at) : '') + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש - נסו שוב.');
+      render(); var c = document.getElementById('code'); if (c) { c.value = code; document.getElementById('check').disabled = false; }
+    }, function () { busy = false; err = NET; render(); });
+  }
+  function decide(id, out, amount, fromList) {
+    if (busy) return;
+    if (out === 'closed' && !String(amount || '').replace(/\D/g, '')) { err = 'מקלידים סכום ולוחצים "סגירה". אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".'; render(); return; }
+    busy = true; err = ''; if (!fromList) render();
+    api({ action: 'decide', id: id, outcome: out, amount: amount, branch: branch }).then(function (j) {
+      busy = false;
+      if (j && j.ok) {
+        take(j);
+        if (!fromList) { lastDone = (cur ? cur.fan + ' · ' : '') + (out === 'closed' ? money(j.deal.amount) : out === 'later' ? 'בוצעה עסקה, הסכום אחר כך' : 'לא בוצעה עסקה'); view = 'done'; cur = null; render(); }
+        else if (view === 'decide' && j.pending && !j.pending.length) { view = 'code'; render(); }
+        return;
+      }
+      err = ERR[j && j.error] || 'לא נשמר - נסו שוב.'; fromList ? alert(err) : render();
+    }, function () { busy = false; err = NET; fromList ? alert(NET) : render(); });
+  }
+  function renderLists() {
+    var later = (info && info.later) || [], el = document.getElementById('later');
+    document.getElementById('laterWrap').hidden = !later.length;
+    el.innerHTML = later.map(function (r) {
+      return '<div class="row"><div class="h"><span class="t">' + dhm(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + (r.branch ? '<small>' + esc(r.branch) + '</small>' : '') + '</span></div>' +
+        '<div class="amtrow"><input class="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + esc(r.id) + '" aria-label="הסכום"><button class="btn" type="button" data-fill="' + esc(r.id) + '">שמירה</button></div></div>';
+    }).join('');
+    el.querySelectorAll('[data-fill]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-fill'), v = el.querySelector('[data-amt="' + id + '"]').value; if (!String(v).replace(/\D/g, '')) return; decide(id, 'amount', v, true); }; });
+    var today = (info && info.today) || [], lg = document.getElementById('log');
+    document.getElementById('logWrap').hidden = !info;
+    lg.innerHTML = today.length ? today.map(function (r) {
+      return '<div class="row"><div class="h"><span class="t">' + hm(r.eligibleAt) + '</span><span class="m">' + esc(r.fan) + '<small>' + esc(ST[r.status] || '') + (r.amount ? ' · ' + money(r.amount) : '') + (r.branch ? ' · ' + esc(r.branch) : '') + '</small></span></div></div>';
+    }).join('') : '<p class="empty">עוד אין קודים היום.</p>';
+  }
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(T)) { bad(); return; }
+  load();
+  setInterval(function () { if (view === 'code' && !busy && document.visibilityState === 'visible') load(); }, 60000);
+})();
+</script>
+</body>
+</html>

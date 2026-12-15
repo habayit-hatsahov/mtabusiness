@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>עסקה מ-Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<!-- §867 - עסקה אחת לבעל העסק, בלי כניסה: ?d=<id>&k=<key> (המפתח נשמר רק על העסקה ונשלח רק לבעל העסק - בהודעה, בפוש ובמייל).
+     פנייה במעמד המכירה: בוצעה (סכום / סכום אחר כך) / לא בוצעה / עוד לא. גם עסקה בחנות שבוצעה ומחכה לסכום - משלימים כאן. -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .wrap{max-width:460px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:0 0 40px}
+  .top{background:#FFD400;padding:18px 16px 16px}
+  .top h1{margin:0;font-size:19px;font-weight:900}
+  .top small{display:block;font-size:14px;font-weight:600;color:#25407A;margin-top:3px}
+  .card{margin:16px;padding:18px 16px;border:1.5px solid #DCE3F0;border-radius:18px}
+  .card h2{margin:0 0 6px;font-size:19px;font-weight:800;line-height:1.35}
+  .card p{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:#3A4C7A}
+  .said{padding:10px 12px;border-radius:12px;background:#EEF3FB;border:1.5px solid #0A2A66;font-size:14.5px;font-weight:700;margin:0 0 12px}
+  .must{padding:10px 12px;border-radius:12px;background:#FFF8CC;border:1px solid #F0E08A;font-size:14px;line-height:1.5;font-weight:700;margin:0 0 12px}
+  .lbl{display:block;font-size:15px;font-weight:800;margin:10px 0 6px}
+  .amtrow{display:flex;gap:8px}
+  .amt{flex:1;min-width:0;font:inherit;font-size:22px;font-weight:800;padding:10px 12px;border:2px solid #0A2A66;border-radius:12px;color:#0A2A66;text-align:center}
+  .amt:focus{outline:3px solid #FFD400;outline-offset:1px}
+  .btn{width:100%;margin-top:10px;border:0;border-radius:14px;padding:14px;background:#0A2A66;color:#FFD400;font:inherit;font-size:16px;font-weight:800;cursor:pointer;min-height:50px}
+  .btn.sec{background:#fff;color:#0A2A66;border:1.5px solid #0A2A66}
+  .amtrow .btn{width:auto;margin:0;padding:0 18px}
+  .btn[disabled]{opacity:.45}
+  .or{text-align:center;color:#6B7A9B;font-size:13px;font-weight:700;margin:12px 0 0}
+  .err{margin-top:12px;padding:12px;border-radius:12px;background:#FFF4CC;border:1.5px solid #F2C200;font-size:14px;font-weight:600}
+  .done{text-align:center}.done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+  .foot{margin:0 16px;font-size:13px;color:#6B7A9B;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>עסקה מ-Yellow Zone</h1><small id="sub">טוען…</small></div>
+  <div id="main"></div>
+  <p class="foot">את כל העסקאות שלכם מוצאים ב"העסק שלי" ← "העסקאות שלי".</p>
+</div>
+<script>
+(function () {
+  var HOSTS = location.hostname === 'localhost' && /[?&]localapi=1/.test(location.search) ? [location.origin] : ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];   // localapi - בדיקה מקומית בלבד
+  var q = new URLSearchParams(location.search), DID = q.get('d') || '', KEY = q.get('k') || '';
+  var deal = null, err = '', busy = false, msg = '';
+  var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function when(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
+  function api(body) {
+    var i = 0, payload = JSON.stringify(Object.assign({ d: DID, k: KEY }, body));
+    function next() {
+      if (i >= HOSTS.length) return Promise.reject(new Error('network'));
+      var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 9000);
+      return fetch(HOSTS[i++] + '/deals-biz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ac.signal })
+        .then(function (r) { clearTimeout(tm); return r.json(); }, function () { clearTimeout(tm); return next(); });
+    }
+    return next();
+  }
+  function head() {
+    var d = deal;
+    if (d.kind === 'store') return d.fan + ' קיבל את ההטבה בקופה ב-' + when(d.eligibleAt || d.at);
+    return d.fan + (d.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + ' מ-Yellow Zone ב-' + when(d.at);
+  }
+  function render() {
+    var m = document.getElementById('main'), d = deal, h;
+    if (!d) return;
+    var open = d.status === 'lead' || d.status === 'fanSaid' || d.status === 'eligible';
+    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + ' עדכן שבוצעה עסקה' + (d.fanSaid.amount ? ' ב-' + money(d.fanSaid.amount) : '') + '.</div>' : '';
+    if (msg) h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(msg) + '</p></div>';
+    else if (open) {
+      h = '<div class="card"><h2>' + esc(head()) + '</h2>' + (d.phone4 ? '<p>טלפון שמסתיים ב-<bdi>' + esc(d.phone4) + '</bdi></p>' : '') + said +
+        '<div class="must">נסגרה עסקה? האוהד מקבל מטבעות רק אחרי שתסמנו שבוצעה עסקה.</div>' +
+        '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" value="' + (d.fanSaid && d.fanSaid.amount ? d.fanSaid.amount : '') + '" aria-label="הסכום"><button class="btn" type="button" data-do="closed">סגירה</button></div>' +
+        '<div class="or">או</div><button class="btn sec" type="button" data-do="later">בוצעה עסקה, סכום אחר כך</button>' +
+        '<button class="btn sec" type="button" data-do="no">לא בוצעה עסקה</button>' +
+        (d.kind === 'sale' ? '<button class="btn sec" type="button" data-do="notyet">עוד לא, נמשיך לדבר</button>' : '') +
+        (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
+    } else if (d.status === 'later') {
+      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>סימנתם שבוצעה עסקה. חסר רק הסכום.</p><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="amount">שמירה</button></div>' +
+        (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
+    } else {
+      var t = d.status === 'closed' ? 'העסקה נסגרה ב-' + money(d.amount) + '.' : d.status === 'no' ? 'סימנתם שלא בוצעה עסקה.' : d.status === 'dispute' ? 'סימנתם שלא בוצעה עסקה, והאוהד עדכן שכן. נחזור אליכם כדי לברר.' : 'העסקה הזאת כבר טופלה.';
+      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + esc(t) + '</p></div>';
+    }
+    m.innerHTML = h;
+    m.querySelectorAll('[data-do]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-do')); }; });
+  }
+  function go(out) {
+    if (busy) return;
+    var a = (document.getElementById('amt') || {}).value || '';
+    if ((out === 'closed' || out === 'amount') && !a.replace(/\D/g, '')) { err = 'מקלידים סכום. אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".'; render(); return; }
+    busy = true; err = '';
+    api({ action: 'decide', outcome: out, amount: a }).then(function (j) {
+      busy = false;
+      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? 'נשאל אתכם שוב בהמשך. אפשר לחזור לכאן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה נסגרה ב-' + money(j.deal.amount) + '. תודה!'; render(); return; }
+      err = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר סומנה.' : 'לא נשמר - נסו שוב.'; render();
+    }, function () { busy = false; err = NET; render(); });
+  }
+  if (!/^[A-Za-z0-9]{10,40}$/.test(DID) || !KEY) { document.getElementById('sub').textContent = ''; document.getElementById('main').innerHTML = '<div class="card"><h2>הקישור לא תקין</h2></div>'; return; }
+  api({ action: 'one' }).then(function (j) {
+    if (!j || !j.ok) { document.getElementById('sub').textContent = ''; document.getElementById('main').innerHTML = '<div class="card"><h2>העסקה לא נמצאה</h2><p>את כל העסקאות מוצאים ב"העסק שלי" ← "העסקאות שלי".</p></div>'; return; }
+    document.getElementById('sub').textContent = j.bizName || ''; deal = j.deal; render();
+  }, function () { document.getElementById('main').innerHTML = '<div class="card"><h2>אין חיבור</h2><p>' + NET + '</p></div>'; });
+})();
+</script>
+</body>
+</html>
