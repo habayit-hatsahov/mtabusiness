@@ -3907,7 +3907,10 @@ let _openBizId = null;
 // עד היום נמדדו רק כפתורי "התקשר"/"WhatsApp" (bizContact). שורות הטלפון/וואטסאפ בפרטים הן אותה פנייה
 // בדיוק - ולכן גם הן bizContact (נספרות ל"פניות" של בעל העסק, §508). קישורים שאינם פנייה (אינסטגרם,
 // פייסבוק, אתר, מייל, ניווט) - אירוע נפרד bizLink, כדי לא לנפח את "פניות".
-function _hbContact(ch) { window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: ch }); }
+function _hbContact(ch) { window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: ch }); _hbDealContact(ch === 'phone' ? 'call' : 'wa'); }
+// §867 - פנייה מהכרטיס של חבר מחובר לעסק במעמד המכירה = הבקשה להטבה (deals-card.js). רק כשהמתג פתוח לו.
+function _hbDealContact(via) { const d = window._hbDealSale; if (d && d.bizId === _openBizId && window.YZDeals) window.YZDeals.contact(d.bizId, via); }
+window._hbDealContact = _hbDealContact;
 function _hbLink(ch) { window.logEvent && window.logEvent('bizLink', { bizId: _openBizId, channel: ch }); }
 
 // ── §796ה - "מה יש באתר" בכרטיס העסק ─────────────────────────────────────────────────────────
@@ -4447,6 +4450,12 @@ function openBiz(id) {
   renderSheetMeta(b);
   renderSheetShop(b);   // §796ה
 
+  // §867 - מצב העסקאות (רק כשהמתג פתוח לחבר הזה): חנות = "קוד לקנייה בקופה" במקום תעודת החבר;
+  // מעמד המכירה = הפנייה מהכרטיס (וואטסאפ / חיוג) היא הבקשה, עם נוסח מוכן בוואטסאפ, ו"איך זה נגמר?" בכרטיס.
+  const _dealT = b.discountTypes && b.discountTypes.length ? b.discountTypes : (b.discountType ? [b.discountType] : []);
+  const dealsOn = !!(b.discount && window._yzDealsOn && window.YZDeals);
+  const dealSale = dealsOn && _dealT.includes('sale');
+  window._hbDealSale = dealSale ? { bizId: b.id, text: window.YZDeals.waText(b.discountFull || b.discount) } : null;
   if (b.discount) {
     document.getElementById('sheetBenefitWrap').style.display = 'block';
 
@@ -4506,12 +4515,12 @@ function openBiz(id) {
     // המימוש כפעולה הבאה, במקביל ל"לרכישה באתר" של הקופון. שורות הטלפון/WhatsApp בהמשך הגיליון
     // נשארות — שם הן מידע על העסק, כאן הן הצעד הבא במימוש. bizWaLink מחזיר null למספר שבור
     // (§204) ולכן אסור לבנות את ה-href ידנית.
-    const redeemWaHref = b.isPro ? bizWaLink(b.whatsapp) : null;
-    const redeemContactHtml = (b.isPro && (redeemWaHref || b.phone)) ? `
+    const redeemWaHref = (b.isPro || dealSale) ? bizWaLink(b.whatsapp, dealSale ? window._hbDealSale.text : undefined) : null;
+    const redeemContactHtml = ((b.isPro || dealSale) && (redeemWaHref || b.phone)) ? `
             <div class="redeem-contact-label">צרו קשר</div>
             <div class="redeem-contact-row">
-              ${redeemWaHref ? `<a class="redeem-contact-btn" href="${redeemWaHref}" target="_blank" rel="noopener" onclick="sLogRedeem('contactWhatsapp')">${SHEET_ICONS.whatsapp}<span>WhatsApp</span></a>` : ''}
-              ${b.phone ? `<a class="redeem-contact-btn alt" href="tel:${b.phone}" onclick="sLogRedeem('contactPhone')">${SHEET_ICONS.phone}<span>התקשרו</span></a>` : ''}
+              ${redeemWaHref ? `<a class="redeem-contact-btn" href="${redeemWaHref}" target="_blank" rel="noopener" onclick="sLogRedeem('contactWhatsapp');_hbDealContact('wa')">${SHEET_ICONS.whatsapp}<span>WhatsApp</span></a>` : ''}
+              ${b.phone ? `<a class="redeem-contact-btn alt" href="tel:${b.phone}" onclick="sLogRedeem('contactPhone');_hbDealContact('call')">${SHEET_ICONS.phone}<span>התקשרו</span></a>` : ''}
             </div>` : '';
 
     // ── §272 — כרטיס-מימוש לכל הטבה, לא רק לראשית ─────────────────────────────────────
@@ -4554,6 +4563,29 @@ function openBiz(id) {
       const unitTag = multiBenefit
         ? `<div class="redeem-benefit-tag">${i === 0 ? 'ההטבה הראשית' : 'הטבה נוספת'} · <b>${u.text}</b></div>`
         : '';
+      // §867 - במצב העסקאות: בלי תעודת חבר. קוד לקנייה בקופה (חנות) ו/או פנייה מכאן (מעמד המכירה), והקופון לאתר אם יש
+      if (dealsOn && hasStore) {
+        const dSt = u.types.includes('physical'), dSl = u.types.includes('sale') && !!redeemContactHtml;
+        const dDesc = [dSt ? 'קוד של 4 ספרות לקנייה אחת בקופה. לוקחים אותו ליד הקופה - הוא תקף 15 דקות.' : '',
+          dSl ? 'פונים מכאן בוואטסאפ או בטלפון - הפנייה נרשמת אצל העסק כבקשה להטבה.' : ''].filter(Boolean).join(' ');
+        const dContact = dSl && !contactShown ? (contactShown = true, redeemContactHtml) : '';
+        areaHtml += `
+        <div class="redeem-card">
+          ${unitTag}
+          <div class="redeem-top">
+            <div class="redeem-text">
+              <div class="redeem-title">${redeemTitleFor(u.types) || storeTitle}</div>
+              <div class="redeem-desc">${dDesc || storeDesc}</div>
+            </div>
+            <div class="redeem-icon-sq">${SHEET_ICONS.lock}</div>
+          </div>
+          ${dSt ? `<button class="redeem-toggle-btn" type="button" onclick="window.YZDeals && YZDeals.openCode('${b.id}')">קוד לקנייה בקופה</button>` : ''}
+          ${dContact}
+          ${hasOnline ? `<button class="redeem-toggle-btn" data-cta="לקבלת קוד הקופון" onclick="sRevealCouponPanel(this,'${uid}',${i},false)">לקבלת קוד הקופון</button><div id="sCouponReveal-${uid}" style="display:none;"></div>` : ''}
+          ${howtoLink(i)}
+        </div>`;
+        return;
+      }
       const contactHere = (hasStore && !contactShown && redeemContactHtml) ? (contactShown = true, redeemContactHtml) : '';
       const memberBox = hidden => `
           <div class="member-box2" id="sheetMemberBox-${uid}"${hidden ? ' style="display:none;"' : ''}>
@@ -4615,6 +4647,7 @@ function openBiz(id) {
       }
     });
     area.innerHTML = areaHtml;
+    if (dealSale) window.YZDeals.outcome(area, b.id);   // §867 - "איך זה נגמר?" על הפנייה הפתוחה לעסק הזה
   } else {
     document.getElementById('sheetBenefitWrap').style.display = 'none';
     document.getElementById('sheetCouponArea').innerHTML = '';
@@ -4695,7 +4728,7 @@ function openBiz(id) {
   // WhatsApp — הקישור נבנה דרך bizWaLink, שמחזיר null למספר לא-תקין. אסור להציג שורה על
   // מספר שבור: הקוד הקודם המיר "05278786931" ל-wa.me/9725278786931 וּוואטסאפ ענה
   // "המספר לא קיים" (ר' docs/PROJECT_CONTEXT.md §204).
-  const waHref2 = bizWaLink(b.whatsapp);
+  const waHref2 = bizWaLink(b.whatsapp, dealSale ? window._hbDealSale.text : undefined);   // §867
   if (waHref2) {
     infoRows.push(`<div class="sheet-info-row">
       <span class="info-icon">${SHEET_ICONS.whatsapp}</span>
@@ -4754,12 +4787,12 @@ function openBiz(id) {
   // קיבל כפתור WhatsApp על הטלפון הקווי שלו — "יעדים לוגיסטיים" (03-5500436) ו"מאמא שושה"
   // (039673377) קיבלו כפתור שתמיד הוביל ל"המספר לא קיים". קווי כמעט מעולם לא רשום בוואטסאפ,
   // וכפתור מת גרוע מכפתור חסר. ר' docs/PROJECT_CONTEXT.md §204.
-  const ctaWaHref = bizWaLink(b.whatsapp, 'היי, ראיתי את העסק שלך ב-Yellow Zone');
+  const ctaWaHref = bizWaLink(b.whatsapp, dealSale ? window._hbDealSale.text : 'היי, ראיתי את העסק שלך ב-Yellow Zone');   // §867
   const callBtn = document.getElementById('sheetCallBtn');
   if (ctaPhone) {
     callBtn.style.display = '';
     callBtn.innerHTML = `${SHEET_ICONS.phone}<span>התקשר</span>`;
-    callBtn.onclick = () => { window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: 'phone' }); location.href = 'tel:' + ctaPhone; };
+    callBtn.onclick = () => { window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: 'phone' }); _hbDealContact('call'); location.href = 'tel:' + ctaPhone; };
   } else { callBtn.style.display = 'none'; }
   const waBtn = document.getElementById('sheetWaBtn');
   if (ctaWaHref) {
@@ -4767,6 +4800,7 @@ function openBiz(id) {
     waBtn.innerHTML = `${SHEET_ICONS.whatsapp}<span>WhatsApp</span>`;
     waBtn.onclick = () => {
       window.logEvent && window.logEvent('bizContact', { bizId: _openBizId, channel: 'whatsapp' });
+      _hbDealContact('wa');   // §867
       window.open(ctaWaHref, '_blank');
     };
   } else { waBtn.style.display = 'none'; }
@@ -7645,6 +7679,17 @@ async function loadMemberCardData() {
   const snap = await getDoc(doc(db, 'members', memberId));
   _memberCardData = snap.exists() ? snap.data() : {};
   return _memberCardData;
+}
+
+// §867 - עסקאות (deals-card.js): בודק מול הוורקר אם המתג פתוח לחבר הזה; אם כן - הכרטיס עובר לקוד בקופה / פנייה.
+// אורח (demo_) - לא. כשל - הכרטיס נשאר כמו שהוא (תעודת החבר).
+if (!/^demo_/.test(localStorage.getItem('hb_memberId') || '')) {
+  const yzDealsApi = async (body) => {
+    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+    return (await hbApiFetch('/deals-fan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json();
+  };
+  _hbGateOpen.then(() => import('./deals-card.js?v=867')).then((m) => m.init({ api: yzDealsApi, me: loadMemberCardData }))
+    .catch((e) => console.warn('deals init failed:', e && e.message));
 }
 
 window.toggleMemberCard = async function(btn, uid) {

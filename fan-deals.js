@@ -55,7 +55,8 @@ function view(r) {
   return null;
 }
 
-export function mountDeals({ root, api, onCount }) {
+// bizId + compact - בתוך כרטיס העסק: רק הפניות הפתוחות לעסק הזה ("איך זה נגמר?"), בלי הסיכום ובלי "עוד אין"
+export function mountDeals({ root, api, onCount, bizId, compact }) {
   if (!document.getElementById('fdCss')) { const s = document.createElement('style'); s.id = 'fdCss'; s.textContent = CSS; document.head.append(s); }
   let rows = [], loaded = false, err = '', busy = '', st = {};   // st[id] = { done, amt, prob, reason, text, msg, err }
   const S = (id) => (st[id] = st[id] || {});
@@ -63,7 +64,7 @@ export function mountDeals({ root, api, onCount }) {
     try {
       const j = await api({ action: 'mine' });
       if (!j || !j.ok) throw new Error((j && j.error) || 'x');
-      rows = j.rows || []; err = '';
+      rows = (j.rows || []).filter((r) => !bizId || (r.bizId === bizId && r.kind === 'sale' && ['lead', 'fanSaid', 'dispute'].includes(r.status))); err = '';
     } catch (e) { err = 'לא הצלחנו לטעון עכשיו. בדקו את החיבור ונסו שוב.'; }
     loaded = true; draw();
   }
@@ -90,11 +91,13 @@ export function mountDeals({ root, api, onCount }) {
     return h + '</div>';
   }
   function draw() {
+    if (compact && (!loaded || err || !rows.length)) { root.innerHTML = ''; return; }
     if (!loaded) { root.innerHTML = '<div class="fd-empty">טוען…</div>'; return; }
     if (err) { root.innerHTML = `<div class="fd-empty">${esc(err)}<div class="fd-btns" style="justify-content:center"><button class="fd-b" data-reload>לנסות שוב</button></div></div>`; return; }
     const shown = rows.filter((r) => view(r));
     const earn = shown.filter((r) => r.coins).length, wait = shown.filter((r) => r.status === 'lead').length;
     if (onCount) onCount(wait);
+    if (compact) { root.innerHTML = `<div class="fd">${shown.map(rowHtml).join('')}</div>`; return; }
     let h = `<div class="fd"><div class="fd-sum"><b>${earn}</b><span>עסקאות שמזכות אותך במטבעות<small>מטבעות נצברים על כל קנייה בהטבה שהעסק אישר. הספירה והמתנות - בקרוב.</small></span></div>`;
     h += shown.length ? shown.map(rowHtml).join('') : '<div class="fd-empty">עוד אין עסקאות.<br>בכרטיס של עסק בחנות: "קוד לקנייה בקופה". בעל מקצוע: פונים אליו מהכרטיס בוואטסאפ או בטלפון, והפנייה תופיע כאן.</div>';
     root.innerHTML = h + '</div>';
