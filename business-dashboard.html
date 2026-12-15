@@ -54,7 +54,8 @@
   <script src="hours.js?v=829"></script>   <!-- §734 -->
   <script src="social-links.js"></script>
   <script src="biz-guides.js?v=829"></script>
-  <script src="biz-carousel.js?v=838"></script><!-- §816י — התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק -->
+  <script src="biz-carousel.js?v=838"></script>
+  <script src="biz-deals.js?v=867"></script><!-- §867 — "העסקאות שלי": הקישור לעובדים + עדכון עסקאות --><!-- §816י — התוצאות בקרוסלה (הטבה / סיפור) לבעל העסק -->
   <script src="biz-stats.js"></script><!-- §508 — "השבוע אצלך": הנתונים השבועיים לבעל העסק --><!-- §507 — המדריכים לבעל העסק (חשיפה + אישור הטבה) -->
   <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
   <script src="signup-source.js"></script>
@@ -1692,6 +1693,7 @@
 
     <!-- §507 — המדריכים: שתי קופסאות סגורות (biz-guides.js). גם במחשב וגם באפליקציה. -->
     <div id="bizFix" hidden style="padding:0 16px;max-width:1100px;margin:0 auto"></div><!-- §672 -->
+    <div id="bizDeals" hidden style="padding:0 16px;max-width:1100px;margin:0 auto"></div><!-- §867 -->
     <div id="bizCarousel" hidden style="padding:0 16px;max-width:1100px;margin:0 auto"></div><!-- §816י -->
     <div id="bizStats" style="padding:0 16px;max-width:1100px;margin:0 auto"></div><!-- §508 -->
     <div id="bizGuides" style="padding:0 16px;max-width:1100px;margin:0 auto"></div>
@@ -2950,6 +2952,19 @@ function showDashboard() {
       });
     }
   } catch (e) { console.error('biz carousel render failed:', e); }
+  // §867 - "העסקאות שלי": כל העסקאות (קוד בקופה + פניות), "מחכות לעדכון" למעלה, והקישור לעובדים. אותו אימות.
+  try {
+    if (biz.status === 'approved' && window.YZBizDeals && authMode !== 'demo') {
+      window.YZBizDeals.render(document.getElementById('bizDeals'), {
+        api: async (extra) => {
+          const body = token ? { accessToken: token }
+            : { idToken: sharedAuth.currentUser ? await sharedAuth.currentUser.getIdToken() : '', bizId: biz.id };
+          const r = await hbApiFetch('/deals-biz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(body, extra)) });
+          return r.json();
+        },
+      });
+    }
+  } catch (e) { console.error('biz deals render failed:', e); }
   renderBizShopCard();   // §796ח
 }
 

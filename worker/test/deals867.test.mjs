@@ -14,12 +14,14 @@ function mkDb(nowRef, mode = 'on') {
   docs.set('members/ownerPPPPPPPP9', { status: 'approved', firstName: 'יוסי', nativePushTokens: { a: { token: 'x' } } });
   docs.set(`businesses/${STORE}`, { status: 'approved', name: 'חנות לדוגמה', hasDiscount: true, discountRedeemMode: ['physical'] });
   docs.set(`businesses/${PRO}`, { status: 'approved', name: 'שיפוצים לדוגמה', hasDiscount: true, discountRedeemMode: ['sale'], ownerMemberId: 'ownerPPPPPPPP9' });
-  docs.set(`businesses/${BOTH}`, { status: 'approved', name: 'גם וגם', hasDiscount: true, discountRedeemMode: ['physical', 'sale'], ownerEmail: 'o@example.com' });
+  docs.set(`businesses/${BOTH}`, { status: 'approved', name: 'גם וגם', hasDiscount: true, discountRedeemMode: ['physical', 'sale'], ownerEmail: 'o@example.com', ownerMemberId: 'ownerQQQQQQQQ8' });
+  docs.set('members/ownerQQQQQQQQ8', { status: 'approved', firstName: 'רינה' });
   const codes = [1234, 1234, 5678, 4321, 1111, 2222, 3333, 4444];
   const sent = { push: [], mail: [] };
   const d = {
     getToken: async () => 't',
     uid: async (env, tok) => { if (!tok || tok === 'bad') throw new Error('x'); return tok; },
+    bizTok: async (env, t, tok) => (String(tok).startsWith('tok_') ? tok.slice(4) : null),
     admin: async (env, tok) => { if (tok !== 'admin') throw new Error('no'); },
     get: async (env, t, p) => (docs.has(p) ? { id: p.split('/').pop(), fields: JSON.parse(JSON.stringify(docs.get(p))) } : null),
     patch: async (env, t, p, f) => { docs.set(p, { ...(docs.get(p) || {}), ...iso(f) }); },
@@ -57,10 +59,10 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   const c2 = await handleDealsFan({ idToken: F2, action: 'code', bizId: STORE }, env, d);
   assert.equal(c2.code, '5678', 'קוד תפוס לא ניתן פעמיים');
   // בעל העסק מקבל קישור
-  const L = await handleDealsBiz({ idToken: STORE, action: 'list' }, env, d);
+  const L = await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d);
   assert.ok(L.store && L.link.includes('deals-staff.html?t='));
   const tok = L.link.split('t=')[1];
-  assert.equal((await handleDealsBiz({ idToken: STORE, action: 'list' }, env, d)).link, L.link, 'אותו קישור');
+  assert.equal((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d)).link, L.link, 'אותו קישור');
   assert.equal((await handleDealsBiz({ t: tok, action: 'verify', code: '9999' }, env, d)).error, 'bad_code');
   const v = await handleDealsBiz({ t: tok, action: 'verify', code: '1234' }, env, d);
   assert.equal(v.deal.status, 'eligible'); assert.equal(v.deal.fan, 'דני כ.');
@@ -87,11 +89,14 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.equal((await handleDealsBiz({ t: tok, action: 'verify', code: c3.code }, env, d)).error, 'expired');
   assert.equal((await handleDealsFan({ idToken: F, action: 'status', id: c3.id }, env, d)).deal.status, 'expired');
   // קישור שהוחלף לא עובד
-  const R = await handleDealsBiz({ idToken: STORE, action: 'resetLink' }, env, d);
+  const R = await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'resetLink' }, env, d);
   assert.notEqual(R.link, L.link);
   assert.equal((await handleDealsBiz({ t: tok, action: 'info' }, env, d)).error, 'bad_link');
   // עסק אחר לא נוגע
-  assert.equal((await handleDealsBiz({ idToken: BOTH, action: 'decide', id: c1.id, outcome: 'no' }, env, d)).error, 'not_found');
+  assert.equal((await handleDealsBiz({ idToken: 'ownerQQQQQQQQ8', bizId: BOTH, action: 'decide', id: c1.id, outcome: 'no' }, env, d)).error, 'not_found');
+  assert.equal((await handleDealsBiz({ accessToken: 'bad', action: 'list' }, env, d)).error, 'not_business');
+  assert.equal((await handleDealsBiz({ idToken: F, bizId: STORE, action: 'list' }, env, d)).error, 'not_business', 'רק הבעלים');
+  assert.equal((await handleDealsBiz({ idToken: 'ownerQQQQQQQQ8', bizId: BOTH, action: 'list' }, env, d)).store, true, 'כניסה כחבר + bizId');
   ok('חנות: קוד, זכאי, חסימה עד בחירה, סגירה, סכום אחר כך, פג, שומש, החלפת קישור');
 }
 

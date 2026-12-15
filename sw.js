@@ -636,7 +636,8 @@
 // §864 - v768 (מרכז הניהול: לשונית "מתנות" - admin-gifts.js; admin-dashboard.html. לא מוצג לאוהדים)
 // §866 - v769 (רשימת הרכישות במרכז הנתונים כוללת גם מימושים בקוד בחנות: admin-engage.js?v=866; admin-dashboard.html)
 // §867 - v770 (לשונית "עסקאות" במרכז הניהול: admin-deals.js?v=867; admin-dashboard.html. deals-staff.html + deal.html חדשים)
-const CACHE_NAME = 'yz-shell-v770';
+// §867 - v771 ("העסקאות שלי" בדשבורד העסק: biz-deals.js?v=867; business-dashboard.html)
+const CACHE_NAME = 'yz-shell-v771';
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

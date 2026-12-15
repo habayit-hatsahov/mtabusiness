@@ -1,0 +1,134 @@
+// ══ §867 — "העסקאות שלי" לבעל העסק (דשבורד העסק) ═══════════════════════════════════════════
+// רמי (15.12): כל העסקאות במקום אחד - שלא יסתמך רק על ההודעה שקיבל. "מחכות לעדכון" למעלה, ומעדכנים בלחיצה.
+// חנות: הקישור לעובדים (העתקה / וואטסאפ / החלפה). פנייה: בוצעה (סכום / סכום אחר כך) / לא בוצעה / עוד לא.
+// הנתונים מהוורקר (/deals-biz, אימות בעלים כמו "השבוע אצלך"). מתג כבוי, או עסק בלי עסקאות בזמן בדיקה - בלי כרטיס בכלל.
+// סקריפט קלאסי (כמו biz-carousel.js). render(host, { api }) - api(body) מחזיר Promise של תשובת הוורקר.
+(function () {
+  'use strict';
+  function injectStyle() {
+    if (document.getElementById('bdStyle')) return;
+    var s = document.createElement('style');
+    s.id = 'bdStyle';
+    s.textContent =
+      '.bd-intro{font-size:13.5px;color:var(--text-sm,#3A4C7A);line-height:1.6;margin:0 0 12px}' +
+      '.bd-box{background:#F7F9FD;border:1px solid #DCE3F0;border-radius:14px;padding:12px 14px;margin:0 0 14px}' +
+      '.bd-box b{font-size:14.5px;color:#0A2A66}.bd-box p{font-size:13px;color:#3A4C7A;line-height:1.55;margin:4px 0 8px}' +
+      '.bd-url{direction:ltr;text-align:left;font-size:12.5px;background:#fff;border:1px solid #DCE3F0;border-radius:10px;padding:8px 10px;word-break:break-all;color:#25407A}' +
+      '.bd-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
+      '.bd-b{font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;border-radius:12px;padding:8px 12px;cursor:pointer;min-height:40px}' +
+      '.bd-b.f{background:#0A2A66;color:#FFD400}.bd-b[disabled]{opacity:.5}' +
+      '.bd-lk{background:none;border:0;color:#3E63B8;font:inherit;font-size:13px;font-weight:700;padding:6px 0;cursor:pointer;text-decoration:underline}' +
+      '.bd-h{font-size:14.5px;font-weight:900;color:#0A2A66;margin:16px 0 6px}' +
+      '.bd-row{border:1.5px solid #E4E8F2;border-radius:14px;padding:12px;margin:0 0 10px}' +
+      '.bd-row.w{border-color:#F2C200;background:#FFFCEB}' +
+      '.bd-t{font-size:14.5px;font-weight:800;color:#0A2A66;line-height:1.4}' +
+      '.bd-s{display:block;font-size:12.5px;font-weight:600;color:var(--text-sm,#6B7A9B);margin-top:2px}' +
+      '.bd-said{font-size:13px;font-weight:700;background:#EEF3FB;border-radius:10px;padding:6px 10px;margin-top:8px;color:#0A2A66}' +
+      '.bd-amt{display:flex;gap:8px;margin-top:10px}' +
+      '.bd-amt input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;border:1.5px solid #0A2A66;border-radius:12px;padding:8px 10px;text-align:center;color:#0A2A66}' +
+      '.bd-err{font-size:13px;font-weight:700;background:#FFF4CC;border:1px solid #F2C200;border-radius:10px;padding:8px 10px;margin-top:8px}' +
+      '.bd-old{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--border,#E7E7E0);font-size:13.5px;color:#0A2A66}' +
+      '.bd-old:last-child{border-bottom:none}.bd-old .d{color:#6B7A9B;font-size:12.5px;min-width:74px}.bd-old .m{flex:1}' +
+      '.bd-pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#F2F4F7;color:#475467;white-space:nowrap}' +
+      '.bd-pill.b{background:#E3EBFA;color:#0A2A66}.bd-pill.y{background:#FFF4C2;color:#7A5B00}' +
+      '.bd-note{font-size:12.5px;color:var(--text-sm,#6B7A9B);line-height:1.6;margin-top:8px}';
+    document.head.appendChild(s);
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function when(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
+  var WAIT = ['eligible', 'later', 'lead', 'fanSaid'];
+  var DONE_L = { closed: ['נסגרה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'] };
+  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false;
+
+  function head(r) {
+    if (r.kind === 'store') return r.fan + ' קיבל את ההטבה בקופה' + (r.branch ? ' · ' + r.branch : '');
+    return r.fan + (r.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + (r.phone4 ? ' · טלפון שמסתיים ב-' + r.phone4 : '');
+  }
+  function waitRow(r) {
+    var id = esc(r.id), dis = busy ? ' disabled' : '';
+    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + ' עדכן שבוצעה עסקה' + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מאשרים?</div>' : '';
+    var body;
+    if (r.status === 'later') {
+      body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="הסכום ב-₪" data-amt="' + id + '" aria-label="הסכום"><button class="bd-b f" data-do="amount" data-id="' + id + '"' + dis + '>שמירה</button></div>';
+    } else {
+      body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + id + '" value="' + (r.fanSaid && r.fanSaid.amount ? esc(r.fanSaid.amount) : '') + '" aria-label="הסכום"><button class="bd-b f" data-do="closed" data-id="' + id + '"' + dis + '>סגירה</button></div>' +
+        '<div class="bd-btns"><button class="bd-b" data-do="later" data-id="' + id + '"' + dis + '>בוצעה, סכום אחר כך</button><button class="bd-b" data-do="no" data-id="' + id + '"' + dis + '>לא בוצעה</button>' +
+        (r.kind === 'sale' ? '<button class="bd-b" data-do="notyet" data-id="' + id + '"' + dis + '>עוד לא</button>' : '') + '</div>';
+    }
+    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד אישר זכאות ולא סימן מה קרה' : r.notYetAt ? 'סימנתם "עוד לא" ב-' + when(r.notYetAt) : '';
+    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (sub ? ' · ' + esc(sub) : '') + '</span>' + said + body +
+      (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
+  }
+  function draw() {
+    if (!host || !R) return;
+    var rows = (R.rows || []).filter(function (r) { return r.status !== 'code' && r.status !== 'expired'; });
+    var wait = rows.filter(function (r) { return WAIT.indexOf(r.status) >= 0; }), past = rows.filter(function (r) { return WAIT.indexOf(r.status) < 0; });
+    var done = past.filter(function (r) { return r.status === 'closed'; }), sum = done.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+    var h = '<p class="bd-intro">כל אוהד שקיבל אצלכם את ההטבה מופיע כאן. ' + (R.sale ? 'גם כל פנייה מהאפליקציה בוואטסאפ או בטלפון. ' : '') +
+      '<b>האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה</b> - עם סכום, או "סכום אחר כך".</p>';
+    if (R.store) {
+      h += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
+        '<div class="bd-url">' + esc(R.link) + '</div><div class="bd-btns"><button class="bd-b f" data-copy>' + (copied ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-b" data-wa>שליחה בוואטסאפ לעובדים</button>' +
+        '<button class="bd-lk" data-reset' + (busy ? ' disabled' : '') + '>החלפת הקישור</button></div></div>';
+    }
+    h += '<div class="bd-h">מחכות לעדכון' + (wait.length ? ' (' + wait.length + ')' : '') + '</div>' + (wait.length ? wait.map(waitRow).join('') : '<p class="bd-note">אין עסקאות שמחכות לעדכון ✓</p>');
+    if (past.length) {
+      var list = more ? past : past.slice(0, 10);
+      h += '<div class="bd-h">עודכנו' + (done.length ? ' · ' + done.length + ' נסגרו' + (sum ? ' · ' + money(sum) : '') : '') + '</div>' +
+        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; return '<div class="bd-old"><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(l[0]) + '</span></div>'; }).join('') +
+        (past.length > 10 && !more ? '<button class="bd-lk" data-more>הצגת כל ' + past.length + '</button>' : '');
+    }
+    var sumEl = host.querySelector('.bd-sumline');
+    var body = host.querySelector('.bg-body');
+    if (sumEl) sumEl.textContent = wait.length ? wait.length + ' מחכות לעדכון' : 'הכול מעודכן';
+    if (body) body.innerHTML = h;
+  }
+  function act(id, out) {
+    var inp = host.querySelector('[data-amt="' + id + '"]'), amount = inp ? inp.value : '';
+    if ((out === 'closed' || out === 'amount') && !String(amount).replace(/\D/g, '')) { errs[id] = 'מקלידים סכום. אין סכום עכשיו? "בוצעה, סכום אחר כך".'; draw(); return; }
+    busy = id; errs[id] = ''; draw();
+    O.api({ action: 'decide', id: id, outcome: out, amount: amount }).then(function (j) {
+      busy = '';
+      if (j && j.ok) { R.rows = R.rows.map(function (r) { return r.id === id ? j.deal : r; }); draw(); return; }
+      errs[id] = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר עודכנה.' : 'לא נשמר - נסו שוב.'; draw();
+    }, function () { busy = ''; errs[id] = 'אין חיבור - נסו שוב.'; draw(); });
+  }
+  function bind() {
+    host.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
+      if (t.hasAttribute('data-do')) { act(t.getAttribute('data-id'), t.getAttribute('data-do')); return; }
+      if (t.hasAttribute('data-more')) { more = true; draw(); return; }
+      if (t.hasAttribute('data-copy')) {
+        var done = function () { copied = true; draw(); setTimeout(function () { copied = false; draw(); }, 2500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(R.link).then(done, function () { prompt('העתיקו את הקישור:', R.link); });
+        else prompt('העתיקו את הקישור:', R.link);
+        return;
+      }
+      if (t.hasAttribute('data-wa')) {
+        var txt = 'הקישור לאימות הטבות של Yellow Zone בקופה:\n' + R.link + '\n\nהאוהד אומר קוד של 4 ספרות, מזינים אותו בקישור ומסמנים מה קרה (סכום / בוצעה, סכום אחר כך / לא בוצעה).';
+        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+        return;
+      }
+      if (t.hasAttribute('data-reset')) {
+        if (!confirm('להחליף את הקישור?\n\nהקישור הנוכחי יפסיק לעבוד מיד, וצריך לשלוח לעובדים את הקישור החדש. מתאים כשעובד עזב או שהקישור הגיע למי שלא צריך.')) return;
+        busy = 'reset'; draw();
+        O.api({ action: 'resetLink' }).then(function (j) { busy = ''; if (j && j.ok) R = j; draw(); }, function () { busy = ''; draw(); });
+      }
+    });
+  }
+  function render(el, opts) {
+    if (!el) return;
+    injectStyle();
+    host = el; O = opts; host.hidden = true;
+    Promise.resolve().then(function () { return O.api({ action: 'list' }); }).then(function (j) {
+      if (!j || !j.ok || j.off || (!j.store && !j.sale && !(j.rows || []).length)) return;
+      R = j;
+      var waitN = (j.rows || []).filter(function (r) { return WAIT.indexOf(r.status) >= 0; }).length;
+      host.innerHTML = '<details class="bg-card" id="bizDealsCard"' + (waitN ? ' open' : '') + '><summary><span>🧾 העסקאות שלי<small class="bd-sumline"></small></span></summary><div class="bg-body" style="padding:0 16px 14px"></div></details>';
+      bind(); draw(); host.hidden = false;
+      if (/[?&#]deals\b/.test(location.search + location.hash)) { host.querySelector('details').open = true; host.scrollIntoView({ block: 'start' }); }
+    }).catch(function (e) { console.error('biz deals failed:', e); });
+  }
+  window.YZBizDeals = { render: render };
+})();

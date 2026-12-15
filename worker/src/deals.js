@@ -11,7 +11,7 @@
 // מטבעות: coins=true כשהעסקה בוצעה לפי העסק (closed/later). הספירה עצמה - בשלב 5.
 // מתג: settings/deals { mode: 'off' | 'test' | 'on', testers: [uid] }. בלי המסמך - כבוי. ב-test רק הבודקים רואים.
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
-import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreRunQuery, firestoreListDocs } from './firestore.js';
+import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreRunQuery, firestoreListDocs, bizIdFromToken } from './firestore.js';
 import { sendFcmToMember } from './fcm.js';
 import { sendBroadcastEmail } from './brevo.js';
 
@@ -23,7 +23,7 @@ const rnd = (n) => { const a = crypto.getRandomValues(new Uint8Array(n)); return
 export const D = {   // ניתן להחלפה בבדיקות
   getToken: getGoogleAccessToken, uid: uidFromIdToken, admin: verifyAdminIdToken,
   get: firestoreGetDoc, patch: firestorePatch, create: firestoreCreateDoc, createWithId: firestoreCreateDocWithId,
-  query: firestoreRunQuery, list: firestoreListDocs, push: sendFcmToMember, mail: sendBroadcastEmail,
+  query: firestoreRunQuery, list: firestoreListDocs, bizTok: bizIdFromToken, push: sendFcmToMember, mail: sendBroadcastEmail,
   now: () => Date.now(), rand: () => 1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000), key: () => rnd(18),
 };
 
@@ -268,17 +268,24 @@ export async function handleDealsBiz(body, env, d = D) {
     return { error: 'invalid_request' };
   }
 
-  // בעל העסק מחובר (דשבורד העסק: uid = bizId)
-  let bizId;
-  try { bizId = await d.uid(env, body && body.idToken); } catch (e) { return { error: 'not_signed_in' }; }
-  const b = bizId ? await d.get(env, t, `businesses/${bizId}`) : null;
+  // בעל העסק בדשבורד העסק - אותו אימות כמו /biz-weekly-stats: טוקן העסק (accessToken), או כניסה כחבר (idToken) + bizId שהוא הבעלים שלו
+  let b = null;
+  if (body && body.accessToken) { const id = await d.bizTok(env, t, body.accessToken).catch(() => null); b = id ? await d.get(env, t, `businesses/${id}`) : null; }
+  else if (body && body.idToken && /^[A-Za-z0-9_-]{6,60}$/.test(String(body.bizId || ''))) {
+    let uid = null; try { uid = await d.uid(env, body.idToken); } catch (e) { return { error: 'not_signed_in' }; }
+    const x = await d.get(env, t, `businesses/${body.bizId}`);
+    b = x && uid && x.fields.ownerMemberId === uid ? x : null;
+  }
   if (!b) return { error: 'not_business' };
+  const bizId = b.id;
   const cfg = await cfgOf(d, env, t);
   if (cfg.mode === 'off') return { ok: true, off: true };
   if (action === 'list' || action === 'resetLink') {
+    const rows = await bizRows(d, env, t, bizId, now);
+    if (cfg.mode === 'test' && !cfg.testers.includes(b.fields.ownerMemberId) && !rows.length) return { ok: true, off: true };   // בבדיקה - רק עסק של בודק או עסק שכבר יש לו עסקאות
     const store = modes(b.fields).includes('physical');
     const tok = store ? await bizLink(d, env, t, bizId, String(b.fields.name || ''), action === 'resetLink') : '';
-    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows: await bizRows(d, env, t, bizId, now) };
+    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows };
   }
   if (action === 'decide') {
     const id = String(body.id || ''), x = /^[A-Za-z0-9]{10,40}$/.test(id) ? await d.get(env, t, `deals/${id}`) : null;
