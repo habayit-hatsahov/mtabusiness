@@ -4603,6 +4603,8 @@ const SERVICE_MSG = {
 const DEMO_LINKS_KEY = 'demoLinks';
 // §857 - ליגת הניחושים: משחקים, תוצאות, בודקים, הגדרות ונתונים. המסך עצמו - predictions/admin.js (נטען בכניסה הראשונה).
 const PRED_KEY = 'predictions';
+// §864 - מתנות (§616): רמי מכניס ומעדכן. המסך - admin-gifts.js. עדיין לא מוצג לאוהדים (settings/gifts, מנהל בלבד).
+const GIFTS_KEY = 'gifts';
 // §536 — מסך פתיחה: תמונות מתחלפות באפליקציה (settings/splashScreen).
 const SPLASH_KEY = 'splashScreen';
 // עסק השבוע · הטבת השבוע — תור ניהול לבקשות מ-weekly_interest (business.html §145, נבנה בפועל 2026-08-04)
@@ -4629,6 +4631,7 @@ const ICO_WEEKLY  = `<svg ${ICO_ATTRS}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></
 const ICO_APP     = `<svg ${ICO_ATTRS}><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>`;   // §488
 const ICO_SPLASH  = `<svg ${ICO_ATTRS}><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><circle cx="12" cy="10" r="2.5"></circle><path d="m6 18 4-4 3 3 2-2 3 3"></path></svg>`;   // §536
 const ICO_LINK    =`<svg ${ICO_ATTRS}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>`;   // §516
+const ICO_GIFT    = `<svg ${ICO_ATTRS}><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 8v13"></path><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path></svg>`;   // §864
 const ICO_PRED    = `<svg ${ICO_ATTRS}><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>`;   // §857
 const ICO_TRASH   = `<svg ${ICO_ATTRS}><rect x="2" y="3" width="20" height="5" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h2"></path><path d="M20 8v11a2 2 0 0 1-2 2h-2"></path><path d="m9 15 3-3 3 3"></path><path d="M12 12v9"></path></svg>`;
 const ICO_EXIT    = `<svg ${ICO_ATTRS}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>`;
@@ -4987,6 +4990,7 @@ function renderSidebar() {
       <div class="sidebar-standalone ${SECTIONS.some(t=>t.key===activeTab)?'active':''}" onclick="goToTabGroup('section')" title="סקשנים"><span class="ic">${ICO_SECTIONS}</span></div>
       <div class="sidebar-standalone ${CAT_TABS.some(t=>t.key===activeTab)?'active':''}" onclick="goToTabGroup('category')" title="קטגוריות"><span class="ic">${ICO_CATS}</span></div>
       <div class="sidebar-standalone ${activeTab===PRED_KEY?'active':''}" onclick="selectTab('${PRED_KEY}')" title="ליגת הניחושים"><span class="ic">${ICO_PRED}</span></div>
+      <div class="sidebar-standalone ${activeTab===GIFTS_KEY?'active':''}" onclick="selectTab('${GIFTS_KEY}')" title="מתנות"><span class="ic">${ICO_GIFT}</span></div>
       <div class="sidebar-divider"></div>
       <div class="sidebar-standalone featured ${activeTab===DATA_KEY||activeTab===APP_USAGE_KEY?'active':''}" onclick="selectTab('${DATA_KEY}')" title="מרכז הנתונים"><span class="ic">${ICO_DATA}</span></div>
       <div class="sidebar-standalone ${activeTab===TRASH_KEY?'active':''}" onclick="selectTab('${TRASH_KEY}')" title="מחיקות ושחזור"><span class="ic">${ICO_TRASH}</span></div>
@@ -5044,6 +5048,9 @@ function renderSidebar() {
     </div>
     <div class="sidebar-standalone ${activeTab===PRED_KEY?'active':''}" onclick="selectTab('${PRED_KEY}')">
       <span class="ic">${ICO_PRED}</span><span>ליגת הניחושים</span>
+    </div>
+    <div class="sidebar-standalone ${activeTab===GIFTS_KEY?'active':''}" onclick="selectTab('${GIFTS_KEY}')">
+      <span class="ic">${ICO_GIFT}</span><span>מתנות</span>
     </div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-standalone featured ${activeTab===DATA_KEY||activeTab===APP_USAGE_KEY?'active':''}" onclick="selectTab('${DATA_KEY}')">
@@ -24757,8 +24764,18 @@ function predShow(wrap) {
     });
   }).catch((e) => { console.error(e); predImport = null; predEl = null; if (activeTab === PRED_KEY) document.getElementById('tabContent').innerHTML = '<div class="placeholder-note">טעינת המסך נכשלה - רענן ונסה שוב</div>'; });
 }
+// §864 - מתנות. כמו הליגה: אלמנט אחד שנשמר, כדי שציור מחדש של מרכז הניהול לא ימחק טופס באמצע.
+let giftsImport = null;
+function giftsShow(wrap) {
+  if (window.YZG) { window.YZG.mount(wrap, { db, fs: { doc, getDoc, setDoc, deleteField, serverTimestamp, addDoc, collection, getDocs, query, orderBy, limit }, uploadFile, businesses: () => MOCK_BUSINESSES, uid: () => (auth.currentUser ? auth.currentUser.uid : '') }); return; }
+  if (!wrap.querySelector('[data-gifts-load]')) wrap.innerHTML = '<div class="placeholder-note" data-gifts-load>טוען…</div>';
+  if (giftsImport) return;
+  giftsImport = import('./admin-gifts.js?v=864').then((m) => { window.YZG = m; if (activeTab === GIFTS_KEY) giftsShow(document.getElementById('tabContent')); })
+    .catch((e) => { console.error(e); giftsImport = null; if (activeTab === GIFTS_KEY) document.getElementById('tabContent').innerHTML = '<div class="placeholder-note">טעינת המסך נכשלה - רענן ונסה שוב</div>'; });
+}
 function renderMainInnerRest(wrap) {
   if (activeTab === PRED_KEY) { predShow(wrap); return; }
+  if (activeTab === GIFTS_KEY) { giftsShow(wrap); return; }
   // §699 — מרכז הנתונים: לשוניות. "אפליקציה ושימוש" חי ב-admin-usage.js (נטען בכניסה הראשונה),
   // "מעקבים" - בבנייה, "מעורבות" - בינתיים המסך הקודם של מרכז הנתונים, עד שייבנה מחדש.
   // §702 — "מעורבות" חדש (admin-engage.js). המסך הקודם (engageOld) נשאר נגיש מכפתור - בשביל "הקליקים שלנו במונה".
