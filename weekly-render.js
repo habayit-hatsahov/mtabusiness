@@ -385,7 +385,8 @@
   function leftHtml(t) { return t.left === 1 ? '<b>היום אחרון!</b>' : 'נשארו <b>' + t.left + '</b> ימים'; }
   var ORDER = ['ben', 'fan', 'us', 'redeem', 'forbiz', 'invite'];
   // עד ההשקה (שתיהן במצב "בקרוב") - תיבת "פעמיים בחודש" אחת במקומן
-  function order(d) { return d && !isLive(d.ben) && !isLive(d.fan) && d.pages.launch ? ['launch'].concat(ORDER.slice(2)) : ORDER; }
+  // §865 (רמי, 16.12: זיו 'יהיה הראשון כרגע בלי הטבה בלעדית, מחר נעלה את ההטבה') - סיפור באוויר והטבה לא = הסיפור ראשון, ה'בקרוב' של ההטבה אחריו
+  function order(d) { return d && !isLive(d.ben) && !isLive(d.fan) && d.pages.launch ? ['launch'].concat(ORDER.slice(2)) : d && !isLive(d.ben) && isLive(d.fan) ? ['fan', 'ben'].concat(ORDER.slice(2)) : ORDER; }
   // תמונה בצד שמאל: photoTop מזיז אותה למעלה/למטה, photoFade - כמה פיקסלים השוליים בצד הטקסט נמוגים לצבע התיבה
   function photoStyle(p) {
     var s = '';
@@ -919,8 +920,9 @@
       var f = d.fan, cover = f.heroImg || f.cover || (KNOWN[f.biz] || {}).cover || '', story = f.hasStory;
       var chips = String(f.chips || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       var bizId = f.bizId || (KNOWN[f.biz] || {}).id || '';
+      var links = (f.bizLinks || []).filter(function (l) { return l && l.id && l.name; });
       var hasLike = !!(likeKey(d) || ctx.preview), first = firstName(d);
-      return '<div class="wk-hero' + (f.heroImg ? ' fan-photo' : '') + (hasLike ? ' has-like' : '') + '"' + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')"' : '') + '>' + closeBtn(kind, ctx) +
+      return '<div class="wk-hero' + (f.heroImg ? ' fan-photo' : '') + (hasLike ? ' has-like' : '') + '"' + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.heroImg && f.heroPos ? ';background-position:' + esc(f.heroPos) : '') + '"' : '') + '>' + closeBtn(kind, ctx) + // §865 heroPos (רמי, 16.12: "את התמונה הפנימית קצת תעלה")
         (hasLike ? '<div class="wk-hero-like">' + likeBtn('wk-heart', ctx, 'לפרגן ל' + first) + '<div class="wk-like-count" data-wk-like-count>' + likeHeroInner() + '</div></div>' : '') +
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span>' + (f.cadence ? '<span class="wk-cad">' + esc(tok(f.cadence, t)) + '</span>' : '') + '</div><div class="t">' + esc(f.biz || 'בחרו עסק') + '</div>' +
         // §776 (רמי, 16.11: "את התגיות… תשים מתחת ל'מאמא שושה' בתמונה הפנימית")
@@ -929,6 +931,8 @@
         (f.owner ? '<div class="wk-owner"><div class="wk-avatar">' + esc(f.owner.charAt(0)) + '</div><div><div class="wk-owner-name">' + esc(f.owner) + '</div>' +
           '<div class="wk-owner-role">בעל העסק' + (f.showFan && f.fanTag ? ' <span class="wk-fan">✓ ' + esc(f.fanTag) + '</span>' : '') + (f.showFan && f.fanTag2 ? ' <span class="wk-fan">' + esc(f.fanTag2) + '</span>' : '') + '</div></div></div>' : '') +
         (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d)) + '</div></div>' : '') +
+        // §865 (רמי, 16.12: "את לכרטיס העסק נשים למעלה... יש לו 2 עסקים, שים לשניהם ושיפרגנו") - bizLinks: [{id, name}] = כפתורים למעלה במקום הכפתור שבסוף
+        (links.length ? '<div class="wk-bizlinks">' + (f.bizLinksLine ? '<p>' + esc(f.bizLinksLine) + '</p>' : '') + '<div class="row">' + links.map(function (l, i) { return '<button type="button" class="' + (i ? 'alt' : '') + '"' + act(ctx, "WK.biz('" + esc(l.id) + "')") + '><small>לכרטיס העסק</small>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="wk-lead">' + (f.title ? '<b>' + esc(f.title) + '</b>' : '') + fill(f.text, 'טקסט על האוהד ועל העסק') + '</div>' +
         (story && f.sections && f.sections.length ? (f.quote ? '<div class="wk-quote">"' + esc(f.quote) + '"</div>' : '') +
           f.sections.filter(function (x) { return x.h || x.p || x.big || x.sep; }).map(function (x) {
@@ -945,7 +949,7 @@
           '<div class="wk-sec"><h3>למה Yellow Zone</h3><p>' + fill(f.why, 'במילים שלו: למה חשוב שאוהדים יקנו מאוהדים') + '</p></div>' : '') +
         // §776 (רמי, 15.11: "את המד תשים הכי למטה מתחת לכרטיס העסק") - הכפתור בזרימה (לא צף) ואחריו המד
         igRowHtml(f.instagram, ctx, 'fan') +
-        '<div class="wk-bar-btn wk-flow"><button type="button"' + (bizId ? act(ctx, "WK.biz('" + bizId + "')") : '') + '>לכרטיס העסק וההטבה</button></div>' +
+        (links.length ? '' : '<div class="wk-bar-btn wk-flow"><button type="button"' + (bizId ? act(ctx, "WK.biz('" + bizId + "')") : '') + '>לכרטיס העסק וההטבה</button></div>') +
         cycHtml(t, true).slice(0, -6) + (f.cadenceNote ? '<p class="wk-cyc-note">' + (f.explainTitle ? '<b>' + esc(f.explainTitle) + '</b> ' : '') + esc(tok(f.cadenceNote, t)) + '</p>' : '') + '</div>' +
         '</div>';
     }
@@ -1280,10 +1284,12 @@
     '.wk-sep-sub{margin:6px 0 0;text-align:center;font-size:13px;opacity:.85}',
     '.wk-sep-imgs{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '.wk-sep-imgs::-webkit-scrollbar{display:none}',
-    '.wk-sep-imgs figure{margin:0;flex:0 0 132px}',
-    '.wk-sep-imgs img{display:block;width:132px;height:96px;object-fit:cover;border-radius:10px}',
+    '.wk-sep-imgs figure{margin:0;flex:0 0 176px;position:relative}',
+    '.wk-sep-imgs img{display:block;width:176px;height:132px;object-fit:cover;border-radius:10px}',
     '.wk-sep-imgs figcaption{font-size:11.5px;font-weight:700;margin-top:4px;opacity:.9}',
     '.wk-sep-imgs figure[onclick]{cursor:zoom-in}',
+    // §865 (רמי, 15.12: "להגדיל קצת את התמונות... לא ניתן ללחוץ להגדיל") - תמונות גדולות יותר + סמל הגדלה על כל תמונה, שיהיה ברור שאפשר ללחוץ
+    '.wk-sep-imgs figure[onclick]::after{content:"";position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:rgba(5,16,40,.62) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7%27/%3E%3C/svg%3E") center/14px no-repeat;pointer-events:none}',
     '.wk-ig-follow{flex:none;background:#FFD400;color:#0A2A66;font-size:14px;font-weight:800;padding:7px 16px;border-radius:999px}',
     '.wk-lb{position:fixed;inset:0;z-index:30000;background:#051028;display:flex;flex-direction:column;justify-content:center}',
     '.wk-lb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
@@ -1391,6 +1397,9 @@
     '.wk-bar-btn{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,#fff 70%,rgba(255,255,255,0));z-index:3}',
     '.wk-inline .wk-bar-btn{position:sticky}',
     '.wk-bar-btn.wk-flow{position:static;padding:0;background:none}',
+    '.wk-bizlinks{margin:2px 0 14px}.wk-bizlinks p{margin:0 0 8px;font-size:14.5px;font-weight:700;color:#0A2A66}',
+    '.wk-bizlinks .row{display:flex;gap:8px}.wk-bizlinks button{flex:1 1 0;min-width:0;border:0;border-radius:13px;padding:9px 8px;background:#FFD400;color:#0A2A66;font:800 15.5px Rubik,sans-serif;line-height:1.25;cursor:pointer}',
+    '.wk-bizlinks button.alt{background:#0A2A66;color:#FFD400}.wk-bizlinks small{display:block;font-size:12px;font-weight:600;opacity:.85}',
     '.wk-in.wk-in-fan{padding-bottom:calc(28px + env(safe-area-inset-bottom))}',
     '.wk-bar-btn button{width:100%;max-width:640px;display:block;margin:0 auto;height:50px;border:0;border-radius:13px;background:#FFD400;color:#0A2A66;font:800 16px Rubik,sans-serif}'
   ].join('\n');
