@@ -920,7 +920,7 @@
       var chips = String(f.chips || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       var bizId = f.bizId || (KNOWN[f.biz] || {}).id || '';
       var hasLike = !!(likeKey(d) || ctx.preview), first = firstName(d);
-      return '<div class="wk-hero' + (f.heroImg ? ' fan-photo' : '') + (hasLike ? ' has-like' : '') + '"' + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')"' : '') + '>' + closeBtn(kind, ctx) +
+      return '<div class="wk-hero' + (f.heroImg ? ' fan-photo' : '') + (hasLike ? ' has-like' : '') + '"' + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.heroImg && f.heroPos ? ';background-position:' + esc(f.heroPos) : '') + '"' : '') + '>' + closeBtn(kind, ctx) + // §865 heroPos (רמי, 16.12: "את התמונה הפנימית קצת תעלה")
         (hasLike ? '<div class="wk-hero-like">' + likeBtn('wk-heart', ctx, 'לפרגן ל' + first) + '<div class="wk-like-count" data-wk-like-count>' + likeHeroInner() + '</div></div>' : '') +
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span>' + (f.cadence ? '<span class="wk-cad">' + esc(tok(f.cadence, t)) + '</span>' : '') + '</div><div class="t">' + esc(f.biz || 'בחרו עסק') + '</div>' +
         // §776 (רמי, 16.11: "את התגיות… תשים מתחת ל'מאמא שושה' בתמונה הפנימית")
