@@ -320,8 +320,9 @@
       display:inline-flex; align-items:center; justify-content:center; padding:0 5px; }
     .yz-tab .yz-count[hidden] { display:none; }
     #msgsPanel { max-width:640px; }
+    #dealsPanel { max-width:640px; margin:0 auto; }   /* §867 */
     #updatesPanel { max-width:640px; }
-    #msgsPanel[hidden], #updatesPanel[hidden], #bizPanel[hidden], .profile-split[hidden] { display:none !important; }
+    #msgsPanel[hidden], #dealsPanel[hidden], #updatesPanel[hidden], #bizPanel[hidden], .profile-split[hidden] { display:none !important; }
     /* §505 — בלשונית "העסק שלי" הדשבורד ממלא את המסך וגולל בתוכו; הפוטר של הדף היה יוצר גלילה כפולה. */
     #bizPanel { max-width:900px; }
     #bizFrame[hidden], #bizPanelMsg[hidden] { display:none !important; }
@@ -596,6 +597,8 @@
   <button type="button" class="yz-tab" id="tabBiz" role="tab" onclick="yzProfileTab('biz')" hidden>העסק שלי</button>
   <!-- §523 — "הודעות" אחת (my-messages.js): כל מה שנשלח אליו + השיחות עם הצוות, עם תוויות וסינון.
        במקום "עדכונים" (§503) + "הודעות" (§501). ?tab=updates הישן מוביל לכאן. -->
+  <!-- §867 — "העסקאות שלי" (fan-deals.js): מוסתרת עד שהוורקר אומר שהמתג פתוח לאוהד הזה -->
+  <button type="button" class="yz-tab" id="tabDeals" role="tab" onclick="yzProfileTab('deals')" hidden>העסקאות שלי <span class="yz-count" id="dealsCount" hidden></span></button>
   <button type="button" class="yz-tab" id="tabMsgs" role="tab" onclick="yzProfileTab('msgs')">הודעות <span class="yz-count" id="msgsCount" hidden></span></button>
   <button type="button" class="yz-tab on" id="tabDetails" role="tab" onclick="yzProfileTab('details')">הפרטים שלי</button>
 </div>
@@ -605,6 +608,7 @@
   <div id="bizPanelMsg" class="card-section" style="text-align:center;color:var(--text-sm);font-size:13.5px;line-height:1.6">טוען…</div>
   <iframe id="bizFrame" title="העסק שלי" hidden style="width:100%;border:0;border-radius:16px;background:var(--bg);display:block"></iframe>
 </div>
+<div id="dealsPanel" hidden><div id="dealsRoot"></div></div>
 <div id="msgsPanel" hidden><div id="convRoot"><div class="card-section" style="text-align:center;color:var(--text-sm);font-size:13px">טוען…</div></div></div>
 <div class="profile-split">
 <div class="profile-side-panel">
@@ -914,11 +918,14 @@
   // מבצע המודול כשהוא מוכן (window.__yzConvIntent).
   window.yzProfileTab = function (t) {
     if (t === 'biz' && document.getElementById('tabBiz').hidden) t = 'details';
-    if (t === 'updates') t = 'msgs';   // §523 — "עדכונים" אוחדה לתוך "הודעות" (קישורים ישנים, הפעמון)
-    if (['msgs', 'biz'].indexOf(t) < 0) t = 'details';
+    if (t === 'updates') t = 'msgs';
+    if (t === 'deals' && document.getElementById('tabDeals').hidden) { window.__yzWantDeals = true; t = window.__yzTab || 'details'; }   // §867 - הלשונית תופיע אחרי בדיקת המתג   // §523 — "עדכונים" אוחדה לתוך "הודעות" (קישורים ישנים, הפעמון)
+    if (['msgs', 'biz', 'deals'].indexOf(t) < 0) t = 'details';
     window.__yzTab = t;
     document.getElementById('tabBiz').classList.toggle('on', t === 'biz');
     document.getElementById('tabMsgs').classList.toggle('on', t === 'msgs');
+    document.getElementById('tabDeals').classList.toggle('on', t === 'deals');
+    document.getElementById('dealsPanel').hidden = t !== 'deals';
     document.getElementById('tabDetails').classList.toggle('on', t === 'details');
     document.getElementById('bizPanel').hidden = t !== 'biz';
     document.getElementById('msgsPanel').hidden = t !== 'msgs';
@@ -948,6 +955,7 @@
       } catch (e) {}
       var plain = !p.get('bizToken') && !p.get('previewMemberId');
       if (owner && plain) document.getElementById('tabBiz').hidden = false;
+      if (p.get('tab') === 'deals') window.__yzWantDeals = true;   // §867
       if (p.get('tab') === 'msgs' || p.get('tab') === 'updates' || p.get('conv') || p.get('new') === '1' || p.get('item')) window.yzProfileTab('msgs');
       else if (p.get('tab') === 'details') window.yzProfileTab('details');
       else if (p.get('tab') === 'biz' && owner) window.yzProfileTab('biz');   // §672 - מכרטיס "צריך לתקן" בדף הבית
@@ -1586,6 +1594,24 @@ async function saveMemberField(updates) {
       yzLogin = { code, via };
       document.getElementById('loginCodeRow').hidden = false;
     }).catch(e => console.warn('login code read failed:', e && e.message));
+  }
+
+  // ── §867 — "העסקאות שלי": רק לחבר עצמו (לא בתצוגת מנהל ולא מהדשבורד של העסק), ורק כשהמתג פתוח לו ──
+  if (!bizToken && !previewMemberId && auth.currentUser && auth.currentUser.uid === memberId) {
+    (async () => {
+      try {
+        const api = async (body) => {
+          const idToken = await auth.currentUser.getIdToken();
+          return (await hbApiFetch('/deals-fan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json();
+        };
+        const c = await api({ action: 'cfg' });
+        if (!c || !c.on) return;
+        const { mountDeals } = await import('./fan-deals.js?v=867');
+        document.getElementById('tabDeals').hidden = false;
+        mountDeals({ root: document.getElementById('dealsRoot'), api, onCount: (n) => { const el = document.getElementById('dealsCount'); el.hidden = !n; el.textContent = n; } });
+        if (window.__yzWantDeals) window.yzProfileTab('deals');
+      } catch (e) { console.error('deals mount failed:', e); }
+    })();
   }
 
   // ── §501 — "הודעות": השיחות עם הצוות ───────────────────────────────────────────────────
