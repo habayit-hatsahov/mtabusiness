@@ -375,7 +375,7 @@ function benSales(b) {
 // שורה לכל חנות מחוברת: מפתח (WooCommerce/Shopify), אפליקציה (Wix), ותיק בוורקר (Glory), או מייל (couponMails).
 // "מאז ומעולם" - לא לפי התקופה. נטען פעם אחת לטעינה (↻ רענון - מחדש), כי מפתח ואפליקציה נבדקים חי מול האתר.
 const RED = { loading: false, data: null, err: '' };
-const CONN_L = { key: 'מפתח קריאה', app: 'אפליקציה', mail: 'מייל' };
+const CONN_L = { key: 'מפתח קריאה', app: 'אפליקציה', mail: 'מייל', store: 'קוד בחנות' };   // §866 store
 const PLAT_L = { woocommerce: 'WooCommerce', shopify: 'Shopify', wix: 'Wix', wixstore: 'Wix', magento: 'Magento' };
 function redLoad() {
   if (!U.C.api || RED.data || RED.loading || RED.err) return;
@@ -389,7 +389,7 @@ function redLoad() {
 // למעלה: כל מימוש בשורה (תאריך · חנות · סכום) - מחנויות במייל ומחנות עם דוח הזמנות (Glory). למטה: סיכום לכל חנות.
 function couponHtml() {
   redLoad();
-  const h2 = '<h2>מימוש קוד קופון</h2><p class="yzu-def">רכישות בקוד הקופון של Yellow Zone בחנויות האונליין המחוברות. מאז ומעולם - בלי קשר לתקופה שנבחרה למעלה.</p>';
+  const h2 = '<h2>מימוש קוד קופון</h2><p class="yzu-def">רכישות בקוד הקופון של Yellow Zone בחנויות האונליין המחוברות, ומימושים בקוד בחנות (§866). מאז ומעולם - בלי קשר לתקופה שנבחרה למעלה.</p>';
   if (RED.err) return h2 + `<div class="yzu-how">⚠️ לא נטען: ${U.esc(RED.err)}</div>`;
   if (!RED.data) return h2 + '<p class="yzu-note">בודק מול האתרים של העסקים…</p>';
   const rows = RED.data.rows || [];
@@ -417,6 +417,7 @@ function couponHtml() {
   const opener = x => x.opener ? `<div class="yzu-note" style="margin-top:2px">פתח את ההטבה ${ago(x.opener.mins)}: <b>${U.esc(x.opener.name)}</b>${x.opener.others ? ` (ועוד ${x.opener.others})` : ''}${btn('✓ זה הוא', `yzeBuyer('${U.esc(x.key)}','${U.esc(x.opener.id)}')`, 1)}</div>` : '';
   const who = x => {
     if (!x.key) return x.customer ? U.esc(x.customer) : '<span class="yzu-note">-</span>';
+    if (x.fixed) return x.buyer ? fanLink(x.buyer) : (x.customer ? U.esc(x.customer) : '<span class="yzu-note">-</span>');   // §866 - קוד בחנות: האוהד ידוע, בלי שיוך
     const nm = x.customer ? U.esc(x.customer) : '<span class="yzu-note">בלי שם</span>';
     let h;
     if (x.buyer) h = fanLink(x.buyer) + (x.customer && x.customer !== x.buyer.name ? ` <span class="yzu-note">(בהזמנה: ${U.esc(x.customer)})</span>` : '') + btn('החלפה', `yzeSet('pick','${U.esc(x.key)}')`);

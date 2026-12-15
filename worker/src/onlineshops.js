@@ -670,6 +670,15 @@ export async function handleOnlineShops(body, env) {
       await Promise.all(Object.keys(names).map(async id => { const md = await firestoreGetDoc(env, at, 'members/' + id).catch(() => null); names[id] = md ? ((md.fields.firstName || '') + ' ' + (md.fields.lastName || '')).trim() : ''; }));
       for (const r of todo) { delete r._opens; for (const x of r.list || []) if (x.opener) x.opener.name = names[x.opener.id] || 'אוהד'; }
     }
+    // §866 - רמי (15.12): "תוסיף את מה שהיה עד עכשיו כבר למרכז ניהול לרשימת עסקאות". מימושים בקוד בחנות (§816, storeRedemptions)
+    // נכנסים לאותה רשימה. האוהד ידוע (הוא ביקש את הקוד) - אין שיוך ואין החלפה. אין סכום (§816יז).
+    const reds = await firestoreListDocs(env, at, 'storeRedemptions', 5000).catch(() => []);
+    const byBiz = {};
+    for (const x of reds) { const f = x.fields || {}; if (f.bizId) (byBiz[f.bizId] = byBiz[f.bizId] || []).push({ key: 'sr:' + x.id, at: f.at || '', amount: null, code: 'קוד בחנות' + (f.branch ? ' · ' + f.branch : ''), fixed: true, buyer: f.memberId ? { id: f.memberId, name: f.name || 'אוהד' } : null, customer: f.memberId ? '' : (f.name || '') }); }
+    for (const [id, list] of Object.entries(byBiz)) {
+      const b = bizF[id] || {};
+      rows.push({ id: 'store:' + id, name: b.name || 'עסק', platform: '', code: '', conn: 'store', orders: list.length, revenue: null, amountErr: 'בלי סכום בחנות', last: list.map(x => x.at).filter(Boolean).sort().pop() || null, err: '', list });
+    }
     return { ok: true, rows, unmatched: mails.filter(x => !x.fields.bizId).length };
   }
   // §812 - שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
