@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mugs ב-Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .note{max-width:430px;margin:0 auto;padding:12px 16px;font-size:12.5px;line-height:1.6;color:#3A4C7A;background:#FFF8CC;border-bottom:1px solid #F0E08A;box-sizing:border-box}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:18px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+  .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:16px;text-align:center;box-sizing:border-box}.hd img{height:30px}.hd p{margin:8px 0 0;font-size:14px;font-weight:700}
+  #inl{margin-top:14px;border-top:1px solid #EEE}#inl .wk-close{display:none}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
+</style>
+</head>
+<body>
+<div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה ההטבה של Mugs תיראה באפליקציה<br>16.12-31.12 · דמו</p></div>
+<div class="note">בדמו: השור הוא ממלא מקום עד העיצובים · הקוד XXXX - עד שחן תשלח את הקוד החדש · הכוסות - תמונת מצב מהאתר שלה; בלשונית "עיצובי מכבי" ייכנסו העיצובים.</div>
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p class="sub">בדף הבית - התיבה בקרוסלה. לחיצה עליה פותחת את העמוד המלא:</p>
+  <div class="wk-sheet wk-inline" id="inl"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="mugs-products-demo.js?v=1"></script>
+<script src="weekly-render.js?v=834"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2026-12-16T12:00';
+  window.WK_DEMO_MEMBER = true;
+  window.openBiz = function () { toast('באפליקציה - כאן נפתח כרטיס העסק של Mugs'); };
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+
+  var LOGO = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F054a4fcd-3ef8-4f40-91b4-d2f3afcfeb10%2Flogo_5a6dac03-ce1a-4be9-a1b9-2cfc6d4a919b?alt=media&token=10a54348-698c-401f-9af5-4c4c4a642926';
+  var BEN = {
+    start: '2026-12-16', end: '2026-12-31',
+    badge: 'הטבה בלעדית', tag2: '',
+    slideTitle: '2 ב-75 ₪',
+    slideHint: 'Mugs · כוסות בעיצוב אישי',
+    titleBottom: true, slidePrice: 'כוס אחת ב-40 ₪\nמכבי או כל עיצוב', sizeExtra: '', more: 'לפרטים',
+    prices: [], options: [], after: '', img: '', heroImg: '', bg: '',
+    photo: 'images/weekly/bull-yz.jpg', photoBg: '#F5DE4A',
+    photoH: 300, photoTop: -10, photoLeft: -24, photoFadeBottom: 0,
+    slidePhoto: { photoH: 250, photoTop: 12, photoLeft: -34, photoFadeBottom: 0 },
+    heroWide: 'images/weekly/bull-yz2.jpg',
+    title: '2 כוסות ב-75 ₪',
+    titleTag: 'או כוס אחת ב-40 ₪',
+    hint: 'Mugs · כוסות בעיצוב אישי',
+    hintBig: true,
+    intro: 'Mugs - ספלים מצחיקים והדפסות בהתאמה אישית. כוס מכבי, כוס מתנה עם תמונה, או כל עיצוב שבא לכם. לחברי Yellow Zone, לשבועיים בלבד:',
+    gifts: [
+      { big: '40 ₪', line: 'כוס אחת', sub: 'במקום 48 ₪' },
+      { big: '75 ₪', line: '2 כוסות', sub: '37.5 ₪ לכוס' }
+    ],
+    shop: {
+      title: 'בוחרים כוס', url: 'https://www.chenhayek.com/mugs', max: 16, unit: 'כוסות', siteName: 'באתר Mugs',
+      footTitle: 'כל כוס - 40 ₪, ו-2 כוסות - 75 ₪',
+      foot: 'המחיר המחוק הוא המחיר הרגיל באתר. 48 ₪ = המחיר עם ה-10% הקבועים שלכם.'
+    },
+    cycNote: 'ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.',
+    whereHead: 'איפה מממשים?',
+    whereTitle: 'באתר',
+    whereSub: 'משלוח, או איסוף עצמי מאור יהודה',
+    biz: [{ id: 'cc8q9fdVBztExczNgUXD', name: 'Mugs', area: 'חנות אונליין · איסוף מאור יהודה', logo: LOGO }],
+    coupon: {
+      code: 'XXXX', url: 'https://www.chenhayek.com/mugs', siteLabel: 'לאתר', btn: 'לקבלת קוד הקופון',
+      note: 'מזינים את הקוד בקופה באתר - כוס ב-40 ₪, 2 כוסות ב-75 ₪.',
+      guestLine: 'הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.'
+    },
+    howTitle: 'איך זה עובד',
+    how: '• בוחרים כוס באתר - עיצוב מכבי, כוס מתנה או עיצוב אישי\n• לוחצים "לקבלת קוד הקופון" ומזינים אותו בקופה\n• כוס אחת - 40 ₪, 2 כוסות - 75 ₪, בלי הגבלה\n• משלוח, או איסוף עצמי מאור יהודה\n• בתוקף עד {end}',
+    bizNoun: 'עסקים'
+  };
+  function render() { var d = WK.merge({ ben: BEN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('ben', d, WK.ctxFor(d));
+    var fx = document.getElementById('wkSheet-ben'); if (fx) fx.remove(); }
+  var open0 = WK.open; WK.open = function (k) { if (k === 'ben') document.getElementById('inl').scrollIntoView({ behavior: 'smooth' }); else open0(k); };
+  render();
+})();
+</script>
+</body>
+</html>
