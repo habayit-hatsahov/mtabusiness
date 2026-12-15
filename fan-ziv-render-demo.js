@@ -919,6 +919,7 @@
       var f = d.fan, cover = f.heroImg || f.cover || (KNOWN[f.biz] || {}).cover || '', story = f.hasStory;
       var chips = String(f.chips || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       var bizId = f.bizId || (KNOWN[f.biz] || {}).id || '';
+      var links = (f.bizLinks || []).filter(function (l) { return l && l.id && l.name; });
       var hasLike = !!(likeKey(d) || ctx.preview), first = firstName(d);
       return '<div class="wk-hero' + (f.heroImg ? ' fan-photo' : '') + (hasLike ? ' has-like' : '') + '"' + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.heroImg && f.heroPos ? ';background-position:' + esc(f.heroPos) : '') + '"' : '') + '>' + closeBtn(kind, ctx) + // §865 heroPos (רמי, 16.12: "את התמונה הפנימית קצת תעלה")
         (hasLike ? '<div class="wk-hero-like">' + likeBtn('wk-heart', ctx, 'לפרגן ל' + first) + '<div class="wk-like-count" data-wk-like-count>' + likeHeroInner() + '</div></div>' : '') +
@@ -929,6 +930,8 @@
         (f.owner ? '<div class="wk-owner"><div class="wk-avatar">' + esc(f.owner.charAt(0)) + '</div><div><div class="wk-owner-name">' + esc(f.owner) + '</div>' +
           '<div class="wk-owner-role">בעל העסק' + (f.showFan && f.fanTag ? ' <span class="wk-fan">✓ ' + esc(f.fanTag) + '</span>' : '') + (f.showFan && f.fanTag2 ? ' <span class="wk-fan">' + esc(f.fanTag2) + '</span>' : '') + '</div></div></div>' : '') +
         (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d)) + '</div></div>' : '') +
+        // §865 (רמי, 16.12: "את לכרטיס העסק נשים למעלה... יש לו 2 עסקים, שים לשניהם ושיפרגנו") - bizLinks: [{id, name}] = כפתורים למעלה במקום הכפתור שבסוף
+        (links.length ? '<div class="wk-bizlinks">' + (f.bizLinksLine ? '<p>' + esc(f.bizLinksLine) + '</p>' : '') + '<div class="row">' + links.map(function (l, i) { return '<button type="button" class="' + (i ? 'alt' : '') + '"' + act(ctx, "WK.biz('" + esc(l.id) + "')") + '><small>לכרטיס העסק</small>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="wk-lead">' + (f.title ? '<b>' + esc(f.title) + '</b>' : '') + fill(f.text, 'טקסט על האוהד ועל העסק') + '</div>' +
         (story && f.sections && f.sections.length ? (f.quote ? '<div class="wk-quote">"' + esc(f.quote) + '"</div>' : '') +
           f.sections.filter(function (x) { return x.h || x.p || x.big || x.sep; }).map(function (x) {
@@ -945,7 +948,7 @@
           '<div class="wk-sec"><h3>למה Yellow Zone</h3><p>' + fill(f.why, 'במילים שלו: למה חשוב שאוהדים יקנו מאוהדים') + '</p></div>' : '') +
         // §776 (רמי, 15.11: "את המד תשים הכי למטה מתחת לכרטיס העסק") - הכפתור בזרימה (לא צף) ואחריו המד
         igRowHtml(f.instagram, ctx, 'fan') +
-        '<div class="wk-bar-btn wk-flow"><button type="button"' + (bizId ? act(ctx, "WK.biz('" + bizId + "')") : '') + '>לכרטיס העסק וההטבה</button></div>' +
+        (links.length ? '' : '<div class="wk-bar-btn wk-flow"><button type="button"' + (bizId ? act(ctx, "WK.biz('" + bizId + "')") : '') + '>לכרטיס העסק וההטבה</button></div>') +
         cycHtml(t, true).slice(0, -6) + (f.cadenceNote ? '<p class="wk-cyc-note">' + (f.explainTitle ? '<b>' + esc(f.explainTitle) + '</b> ' : '') + esc(tok(f.cadenceNote, t)) + '</p>' : '') + '</div>' +
         '</div>';
     }
@@ -1393,6 +1396,9 @@
     '.wk-bar-btn{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,#fff 70%,rgba(255,255,255,0));z-index:3}',
     '.wk-inline .wk-bar-btn{position:sticky}',
     '.wk-bar-btn.wk-flow{position:static;padding:0;background:none}',
+    '.wk-bizlinks{margin:2px 0 14px}.wk-bizlinks p{margin:0 0 8px;font-size:14.5px;font-weight:700;color:#0A2A66}',
+    '.wk-bizlinks .row{display:flex;gap:8px}.wk-bizlinks button{flex:1 1 0;min-width:0;border:0;border-radius:13px;padding:9px 8px;background:#FFD400;color:#0A2A66;font:800 15.5px Rubik,sans-serif;line-height:1.25;cursor:pointer}',
+    '.wk-bizlinks button.alt{background:#0A2A66;color:#FFD400}.wk-bizlinks small{display:block;font-size:12px;font-weight:600;opacity:.85}',
     '.wk-in.wk-in-fan{padding-bottom:calc(28px + env(safe-area-inset-bottom))}',
     '.wk-bar-btn button{width:100%;max-width:640px;display:block;margin:0 auto;height:50px;border:0;border-radius:13px;background:#FFD400;color:#0A2A66;font:800 16px Rubik,sans-serif}'
   ].join('\n');
