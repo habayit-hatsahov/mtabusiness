@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>DJ Sawyer ב-Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:18px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+  .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:16px;text-align:center}.hd img{height:30px}.hd p{margin:8px 0 0;font-size:14px;font-weight:700}
+  #inl{margin-top:14px;border-top:1px solid #EEE}#inl .wk-close{display:none}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
+</style>
+</head>
+<body>
+<div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה "האוהד שמאחורי העסק" של DJ Sawyer ייראה באפליקציה<br>16.12-31.12 · דמו</p></div>
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p class="sub">בדף הבית - התיבה בקרוסלה. לחיצה עליה פותחת את הסיפור המלא:</p>
+  <div class="wk-sheet wk-inline" id="inl"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="fan-ziv-render-demo.js?v=865"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2026-12-16T12:00';
+  window.WK_DEMO_MEMBER = true;
+  window.openBiz = function () { toast('באפליקציה - כאן נפתח כרטיס העסק של DJ Sawyer'); };
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+
+  var FAN = {
+    "soon": {
+      "tag": "בקרוב",
+      "kicker": "האוהד שמאחורי העסק",
+      "title": "מהיציע - אל העסק",
+      "line": "הסיפור של האוהדים שמאחורי העסקים"
+    },
+    "start": "2026-12-16",
+    "end": "2026-12-31",
+    "biz": "DJ Sawyer",
+    "likeName": "DJ Sawyer",
+    "bizId": "BSam4To3xfqtFqBm1cno",
+    "instagram": "https://www.instagram.com/djsawyerziv",
+    "cover": "images/weekly/fan-ziv-slide.jpg",
+    "coverPos": "center center",
+    "heroImg": "images/weekly/fan-ziv-hero.jpg?v=2",
+    "owner": "זיו כהן",
+    "fanTag": "שער 11, הכי קרוב לדשא · בפאנל של פודקאסט האנליסטים",
+    "fanTag2": "",
+    "slideTag": "שער 11",
+    "showFan": true,
+    "cadence": "2 בחודש · הבא ב-{next}",
+    "explainTitle": "2 אוהדים עם עסק בכל חודש",
+    "title": "משער 11 - לרחבת הריקודים",
+    "slideLine": "דיג׳יי ומפיק אירועים - חתונות ואירועי חברה",
+    "text": "זיו כהן, אוהד מכבי מגיל קטן מאוד, חבר בפאנל של פודקאסט האנליסטים ומי שעוזר לנו להפיץ את Yellow Zone, הוא DJ Sawyer - דיג׳יי ומפיק אירועים עם 25 שנות ניסיון בחתונות, באירועי חברה ובפסטיבלים, בכל הארץ. ואם אתם במודיעין - הוא גם מאחורי ג׳ויה, מסעדת השף האיטלקית שגם היא ב-Yellow Zone.",
+    "chips": "דיג׳יי ומפיק אירועים, כל הארץ",
+    "hasStory": true,
+    "quote": "מה מכבי בשבילי?\nאם אתה לא חלק מזה, אתה לעולם לא תבין...",
+    "sections": [
+      {
+        "hl": true,
+        "h": "לחברי Yellow Zone",
+        "big": "10% הנחה + מתנה בלעדית",
+        "p": "• 10% הנחה לכל אוהד צהוב\n• מתנה בלעדית לכל מי שסוגר אירוע"
+      },
+      {
+        "h": "ביציע",
+        "p": "מגיל קטן מאוד ניסו לשדך לי פריטים ירוקים, ואפילו לקחו את אחי למשחקים של הפועל. אבל אני רציתי את נמני, זוהר וברומר - ומאז רק מכבי.\nכל החיים אני בשער 11, הכי קרוב לדשא שאפשר, ומדי פעם אני חוזר לשם עם הבן שלי."
+      },
+      {
+        "h": "מהיציע - למיקרופון",
+        "p": "היום רואים אותי ביציע העיתונאים: אני חלק מהפאנל של פודקאסט האנליסטים, ושם אנחנו עושים את העבודה שלנו ומקליטים לכם את הפודקאסט."
+      },
+      {
+        "sep": "ומהיציע - אל DJ Sawyer",
+        "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FBSam4To3xfqtFqBm1cno%2Flogo_1791410244283.webp?alt=media&token=43b12899-e5f1-4866-a4f8-c0810c48d17b",
+        "sub": "דיג׳יי ומפיק אירועים · חתונות ואירועי חברה · כל הארץ",
+        "imgs": [
+          {
+            "src": "images/weekly/fan-ziv-porto.jpg",
+            "cap": "פורטו - מכבי, 2015"
+          },
+          {
+            "src": "images/weekly/fan-ziv-flares.jpg",
+            "cap": "ביציע, בין האבוקות"
+          },
+          {
+            "src": "images/weekly/fan-ziv-press.jpg",
+            "cap": "ביציע העיתונאים - לפני ההקלטה"
+          },
+          {
+            "src": "images/weekly/fan-ziv-palm.jpg",
+            "cap": "DJ Sawyer"
+          },
+          {
+            "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FBSam4To3xfqtFqBm1cno%2Fgallery_1787909812668_0?alt=media",
+            "cap": "על הבמה"
+          },
+          {
+            "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FBSam4To3xfqtFqBm1cno%2Fgallery_1787909812668_1?alt=media",
+            "cap": "מקפיץ את הרחבה"
+          },
+          {
+            "src": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FBSam4To3xfqtFqBm1cno%2Fgallery_1787909812668_4?alt=media",
+            "cap": "הריקוד הראשון"
+          }
+        ]
+      },
+      {
+        "h": "הרגעים שלא יישכחו",
+        "p": "וואו, המון. גמר הגביע 6-2. כל כך הרבה דרבים - וה-2-0 המהיר, שבגלל כל האבוקות גילינו על השער השני רק כמה דקות אחרי. ה-4-3 המטורף. והאליפות עם רובי בסמי, כשהפועל יורדת ליגה.\nובנימה אישית: ה-3-0 על חיפה שהביא את האליפות - פטאצי, דוידה ועידו שחר - כשעקפנו את באר שבע מחזור אחד לסיום. משחק שפרשנתי בשידור חי ב-102FM לצד יוסי אסלן המכביסט. תמיד מרגש לחגוג נגד חיפה, היריבה המרה משנות ה-90."
+      },
+      {
+        "h": "מהרדיו הבית ספרי - לבמה",
+        "p": "מגיל קטן הייתי מחובר למוזיקה, והאחים הגדולים הרחיבו לי את הטעם. כבר בבית הספר פתחנו רדיו בית ספרי, ומשם זה הפך למקצוע: מסיבות לכל החבר׳ה, ועם השנים כל סוגי האירועים - חתונות, אירועי חברה, פסטיבלים וחו״ל.\nהכי מרגש בשבילי? להקפיץ אינספור זוגות ביום המשמח שלהם, ולדאוג שהאירוע יהיה מקורי ומותאם להם ולקהל שלהם. אנרגיות שאי אפשר לתאר!"
+      },
+      {
+        "h": "מהיציע - לרחבה",
+        "p": "תמיד יש קשר. תמיד מגיעים לקוחות וקהל מהיציע - ואז זה מרגש כפליים."
+      },
+      {
+        "h": "מה מחכה לכם",
+        "p": "נכנסים אצלנו ישר למשפחה. דואגים לכל דבר כדי שתרגישו בבית, ומלווים אתכם בתחום שיש בו המון התפזרות - יודעים למקד, כדי שיהיה לכם האירוע הכי מוצלח ומדויק, מניסיון של 25 שנה."
+      },
+      {
+        "h": "למה Yellow Zone",
+        "p": "תחושת השייכות, העזרה ההדדית, והמיזם האדיר הזה שמחבר את כולנו."
+      }
+    ],
+    "stand": "",
+    "how": "",
+    "why": "",
+    "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק - אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}."
+  };
+  function render() { var d = WK.merge({ fan: FAN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('fan', d, WK.ctxFor(d));
+    var fx = document.getElementById('wkSheet-fan'); if (fx) fx.remove(); }
+  var open0 = WK.open; WK.open = function (k) { if (k === 'fan') document.getElementById('inl').scrollIntoView({ behavior: 'smooth' }); else open0(k); };
+  render();
+  WK.setLike(WK.likeKey(), 0, false);
+})();
+</script>
+</body>
+</html>
