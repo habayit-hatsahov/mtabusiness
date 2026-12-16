@@ -32,19 +32,19 @@
 
   /* ══ הבאנר ══ */
   .pb-wrap { padding: 8px 16px 4px; }
-  .pb { position: relative; display: flex; align-items: center; min-height: 150px; border-radius: 20px; overflow: hidden; text-decoration: none; color: #fff;
-        background: linear-gradient(to left, #15418F 0%, #0A2A66 100%); box-shadow: 0 8px 22px rgba(10,42,102,.22); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+  .pb { position: relative; display: flex; align-items: center; min-height: 150px; border-radius: 20px; overflow: hidden; text-decoration: none; color: var(--ink);
+        background: #FCC81C; box-shadow: 0 8px 22px rgba(10,42,102,.16); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .15s; }
   .pb:active { transform: scale(.98); }
-  .pb-tx { position: relative; z-index: 2; flex: 1; min-width: 0; padding: 18px 16px 18px 18px; }
-  .pb-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--acc); color: var(--ink); font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 4px 11px 4px 10px; }
+  .pb-tx { position: relative; z-index: 2; flex: 1; min-width: 0; padding: 18px 18px 18px 12px; }
+  .pb-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--acc); font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 4px 11px 4px 10px; }
   .pb h3 { margin: 9px 0 0; font-size: 19px; white-space: nowrap; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
-  .pb p { margin: 5px 0 0; font-size: 13px; line-height: 1.42; color: #D6E2FA; }
+  .pb p { margin: 5px 0 0; font-size: 13px; line-height: 1.42; color: #1E3A72; font-weight: 500; }
   .pb p b { color: var(--acc); font-weight: 700; }
   .pb-art { position: relative; z-index: 1; flex: none; width: 132px; height: auto; min-height: 150px; align-self: stretch; }
   /* תמונת השור – הראש והצעיף, נמוג לכחול בצד הטקסט */
   .pb-art { overflow: hidden; }
   .pb-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 18%; }
-  .pb-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, #15418F 0%, rgba(21,65,143,0) 40%); }
+  .pb-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to left, #FCC81C 0%, rgba(252,200,28,0) 30%); }
 
   /* הרצועה הקיימת (לשם השוואה) */
   .pod-row { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
@@ -83,12 +83,12 @@
 
   <div class="pb-wrap">
     <a class="pb" id="pb" role="link" aria-label="הפודקאסטים של מכבי – כניסה לאזור הפודקאסטים">
-      <div class="pb-art"><img src="images/podcasts/bull-studio.webp" alt=""></div>
       <div class="pb-tx">
         <span class="pb-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2Z"/><path d="M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2Z"/></svg>פודקאסטים</span>
         <h3>הפודקאסטים של מכבי</h3>
         <p>שמרו לעצמכם את הפודקאסטים שאתם אוהבים וקבלו התראה כשעולה פרק חדש</p>
       </div>
+      <div class="pb-art"><img src="images/podcasts/bull-studio.webp" alt=""></div>
     </a>
   </div>
 
