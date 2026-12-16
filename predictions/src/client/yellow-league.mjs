@@ -322,7 +322,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   };
 
   /* ───── הצטרפות: כינוי, גיל 13+ (13-17 עם אישור הורה, §858), תקנון ───── */
-  const jf = { nick: null, ok: false, birth: '', parent: true };
+  const jf = { nick: null, ok: false, birth: '', parent: false }; // §875: אישור הורה לא מסומן מראש
   const ageOf = (b) => { const [y, mo, d] = String(b || '').split('-').map(Number); if (!d) return null; const n = new Date(t0()); return n.getFullYear() - y - ((n.getMonth() + 1) * 100 + n.getDate() < mo * 100 + d ? 1 : 0); };
   const isoOf = (s) => { const g = s.replace(/\D/g, ''), [d, mo, y] = [+g.slice(0, 2), +g.slice(2, 4), +g.slice(4, 8)], x = new Date(y, mo - 1, d); return g.length === 8 && x.getFullYear() === y && x.getMonth() === mo - 1 && x.getDate() === d && y > 1900 && x <= new Date(t0()) ? `${g.slice(4, 8)}-${g.slice(2, 4)}-${g.slice(0, 2)}` : ''; };
   const birth = () => member.birthDate || isoOf(jf.birth), age = () => ageOf(birth());
