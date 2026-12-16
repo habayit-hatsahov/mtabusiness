@@ -18,6 +18,9 @@ await yes('קטע', fan(A, 'a', { clips: arrayUnion({ k: '1', ep: 'e1', from: 1,
 await yes('הסרת קטע', fan(A, 'a', { clips: arrayRemove({ k: '1', ep: 'e1', from: 1, to: 9 }) }));
 await no('אחר קורא את הבחירות שלי', getDoc(doc(db('b'), 'podcastFans/a')));
 await no('אחר כותב בשמי', fan(db('b'), 'a', { follow: ['x'] }));
+await yes('§883 בחירה: לא בין 23:00 ל-08:00', fan(A, 'a', { quiet: true }));
+await yes('§883 חזרה: בכל שעה', fan(A, 'a', { quiet: false }));
+await no('§883 quiet לא בוליאני', fan(A, 'a', { quiet: 'yes' }));
 await no('לסמן את עצמי לבדיקה', fan(A, 'a', { tester: true }));
 await yes('מי שסומן ממשיך לשמור', fan(db('b'), 'b', { follow: arrayUnion('kol') }));
 await no('לבטל לעצמי את הסימון', fan(db('b'), 'b', { tester: false }));

@@ -77,6 +77,15 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; }
 
 /* דף פודקאסט */
 .sh { background: var(--surface); padding: 20px 16px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .sh > img { width: 124px; height: 124px; border-radius: 16px; }
+/* §883 מתי לשלוח התראה - לכל הפודקאסטים שהאוהד עוקב אחריהם (podcastFans.quiet) */
+.when { background: var(--surface); border-top: 1px solid var(--line); padding: 16px; } .when + .ds { padding-top: 14px; border-top: 1px solid var(--line); }
+.when h2 { font-size: 15.5px; margin-bottom: 10px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 8px; background: var(--surface); }
+.opt[aria-checked=true] { border-color: var(--ink); background: #FFFBE0; }
+.rd { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink-3); flex: none; margin-top: 1px; display: grid; place-items: center; }
+.opt[aria-checked=true] .rd { border-color: var(--ink); } .opt[aria-checked=true] .rd::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.opt b { display: block; font-size: 15px; } .opt span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.when .wn { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
 .sh .fol { margin-top: 12px; } .ds { background: var(--surface); padding: 0 16px 18px; font-size: 14.5px; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
 .ds a, .fnote a { color: var(--ink); font-weight: 700; }
 
@@ -251,7 +260,7 @@ function list() {
     ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט, והכול מחכה כאן.'))
     : eps.length ? eps.slice(0, nShow).map(e => epRow(e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
-  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>לוחצים "למעקב ועדכונים", ונשלח לכם התראה לטלפון על כל פרק חדש שעולה. שימו לב: פרקים עולים לפעמים מאוחר בלילה, אחרי משחקים, וההתראה נשלחת ברגע שהפרק עולה – בכל שעה.</p></div>
+  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>לוחצים "למעקב ועדכונים", ונשלח לכם התראה לטלפון על כל פרק חדש שעולה. שימו לב: פרקים עולים לפעמים מאוחר בלילה, אחרי משחקים, וההתראה נשלחת ברגע שהפרק עולה – בכל שעה. אפשר לבחור לא לקבל בין 23:00 ל-08:00.</p></div>
   <div class="grid">${P.map(p => `<div class="show cvw">${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
   <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>
   <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${T('saved', 'השמורים שלי' + (n ? ` (${n})` : ''))}</div>
@@ -275,9 +284,12 @@ function msg(missing) {
   const box = `<div class="empty" style="padding-top:70px"><b>${T[0]}</b>${T[1]}${!missing && note === 'err' ? '<button class="wide dk" data-a="retry" style="margin-top:18px">ניסיון נוסף</button>' : ''}</div>`;
   return view.v === 'land' ? `<div class="land"><div class="lh"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></div>${box}${note === 'load' ? '' : cta()}</div>` : header() + box;
 }
+const whenBox = () => { const q = fan.quiet === true, o = (v, b, t) => `<button class="opt" role="radio" aria-checked="${q === v}" data-a="quiet" data-q="${v ? 1 : 0}"><i class="rd"></i><div><b>${b}</b><span>${t}</span></div></button>`;
+  return `<div class="when" role="radiogroup" aria-labelledby="whenH"><h2 id="whenH">מתי לשלוח לכם התראה?</h2>${o(false, 'בכל שעה', 'ברגע שהפרק עולה, גם אם זה מאוחר אחרי משחק')}${o(true, 'לא בין 23:00 ל-08:00', 'פרק שעולה בשעות האלה יגיע אליכם ב-08:00 בבוקר')}<div class="wn">ההגדרה חלה על כל הפודקאסטים שאתם עוקבים אחריהם. אפשר לשנות מתי שרוצים.</div></div>`; };
 function show(id) {
   const p = P.find(x => x.id === id); if (!p) return list();
-  return header() + `<div class="sh"><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}<div class="fx">${F('follow').includes(p.id) ? 'תקבלו התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.' : 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.'}</div></div></div>
+  return header() + `<div class="sh"><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}<div class="fx">${F('follow').includes(p.id) ? (fan.quiet === true ? 'תקבלו התראה על כל פרק חדש, חוץ מבין 23:00 ל-08:00. פרק שעולה אז יגיע ב-08:00.' : 'תקבלו התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.') : 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.'}</div></div></div>
+${F('follow').includes(p.id) ? whenBox() : ''}
   <div class="ds">${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</div>
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div><div class="eps">${p.eps.slice(0, nShow).map(e => epRow({ ...e, p })).join('')}${more(p.eps)}</div></div>`;
 }
@@ -507,11 +519,16 @@ document.addEventListener('click', async ev => {
   else if (a === 'wa') { shared(); window.open('https://wa.me/?text=' + encodeURIComponent(sh.text + '\n' + sh.url), '_blank', 'noopener'); }
   else if (a === 'copy') { try { await navigator.clipboard.writeText(sh.url); shared(); toast('הקישור הועתק'); } catch { toast('ההעתקה לא הצליחה. נסו שוב.'); } }
   else if (a === 'more') navigator.share(sh).then(shared, () => {});
+  else if (a === 'quiet') {   // §883
+    const v = b.dataset.q === '1'; if ((fan.quiet === true) === v) return;
+    fan.quiet = v; keepFan(); write('quiet', v); draw();   // בלי act: רשימת הפעולות סגורה בחוקים, והבחירה עצמה נראית ב-podcastFans
+    toast(v ? 'נשמר: בין 23:00 ל-08:00 לא נשלח לכם. פרק שעולה אז יגיע ב-08:00.' : 'נשמר: ההתראה תגיע ברגע שהפרק עולה, בכל שעה.');
+  }
   else if (a === 'fol') {
     const on = flip('follow', id), m = P.find(x => x.id === id).name; act(on ? 'follow' : 'unfollow', '', id); draw();
     if (!on) return toast(`${m}: המעקב הופסק, לא יישלחו התראות`);
     const r = await askPush();
-    toast(r === 'ok' ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה שהוא עולה – גם מאוחר אחרי משחקים` : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
+    toast(r === 'ok' ? (fan.quiet === true ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, חוץ מבין 23:00 ל-08:00` : `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה. אפשר לבחור למטה לא לקבל בין 23:00 ל-08:00`) : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
   }
 });
 function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); setSleep(false); }, 18e5); $('fSl').classList.toggle('dk', on); $('fSl').textContent = on ? 'נעצר בעוד 30 דק\'' : 'טיימר שינה'; }

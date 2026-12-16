@@ -44,9 +44,11 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal(sendAtFor(NOON, true), NOON);
   assert.equal(sendAtFor(IL('2026-12-14T23:30:00'), true), IL('2026-12-15T08:00:00'));
   assert.equal(sendAtFor(IL('2026-12-14T07:59:30'), true), IL('2026-12-14T08:00:00'));
-  assert.equal(sendAtFor(IL('2026-12-14T22:00:00'), true), IL('2026-12-15T08:00:00'));
+  assert.equal(sendAtFor(IL('2026-12-14T22:00:00'), true), IL('2026-12-14T22:00:00'));
+  assert.equal(sendAtFor(IL('2026-12-14T22:59:00'), true), IL('2026-12-14T22:59:00'));
+  assert.equal(sendAtFor(IL('2026-12-14T23:00:00'), true), IL('2026-12-15T08:00:00'));
   assert.equal(sendAtFor(IL('2026-12-14T23:30:00'), false), IL('2026-12-14T23:30:00'));
-  ok('פרק שעולה 22:00-08:00 נדחה ל-08:00, ורק כשהאפשרות דלוקה');
+  ok('פרק שעולה 23:00-08:00 נדחה ל-08:00 (22:59 לא), ורק כשהאפשרות דלוקה');
 }
 {
   const { s, d, docs } = mk(NOON); const [A, K] = [SEED[0][2], SEED[1][2]];
@@ -119,5 +121,32 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal((await handlePodLog({ ...L, act: 'land' }, env, d)).ok, true);
   for (const bad of [{ ...L, sec: 1e9, max: 1 }, { ...L, ep: 'a/b', act: 'land' }, { ...L, act: 'zzz' }, null]) assert.equal((await handlePodLog(bad, env, d)).error, 'invalid_request');
   ok('מדידה של אורח: נשמר תקין, דחייה של ערכים חריגים');
+}
+{ // §883 האוהד בוחר "לא בין 23:00 ל-08:00", והניהול לא מעכב
+  const { s, d, docs } = mk(NOON); const A = SEED[0][2];
+  SEED.forEach(([id, , u]) => { s.feeds[u] = feed([item(id + '-old-1', 'ישן ' + id, NOON - 36e5)]); });
+  await refreshPodcasts(env, 't', d);
+  const save = (quiet) => handleAdminPodcasts({ idToken: 'adm', op: 'save', mode: 'on', pushTitle: 'פרק חדש של {podcast}', pushBody: '{episode}', quiet, shows: SEED.map(([id]) => ({ id, visible: true, push: true })) }, env, d);
+  await save(false);
+  docs.set('podcastFans/any', { follow: ['analysts'] }); docs.set('podcastFans/qt', { follow: ['analysts'], quiet: true });
+  for (const u of ['any', 'qt']) docs.set('members/' + u, { status: 'approved', nativePushTokens: { a: { token: u } } });
+  const run = async (at, g) => { s.now = at; s.feeds[A] = feed([item(g, 'פרק ' + g, at - 6e4)]); await refreshPodcasts(env, 't', d); await sendPodcastPushes(env, 't', d); };
+
+  await run(IL('2026-12-14T23:40:00'), 'late-0001');
+  assert.deepEqual(s.sent.map((x) => x.to), ['any']);
+  assert.equal(docs.get('podcastPushes/analysts_late-0001_am').status, 'queued');
+  s.now = IL('2026-12-15T07:59:00'); await sendPodcastPushes(env, 't', d); assert.deepEqual(s.sent.map((x) => x.to), ['any']);
+  s.now = IL('2026-12-15T08:01:00'); await sendPodcastPushes(env, 't', d); assert.deepEqual(s.sent.map((x) => x.to), ['any', 'qt']);
+  await sendPodcastPushes(env, 't', d); assert.equal(s.sent.length, 2);
+  ok('פרק ב-23:40: מי שלא ביקש שקט מקבל מיד, מי שביקש - ב-08:00, כל אחד פעם אחת');
+
+  s.sent.length = 0; await run(IL('2026-12-15T22:30:00'), 'eve-00001');
+  assert.deepEqual(s.sent.map((x) => x.to).sort(), ['any', 'qt']); assert.equal(docs.has('podcastPushes/analysts_eve-00001_am'), false);
+  ok('פרק ב-22:30: שניהם מקבלים מיד, אין שליחה שנייה');
+
+  s.sent.length = 0; await save(true); await run(IL('2026-12-16T01:15:00'), 'adm-00001');
+  assert.equal(s.sent.length, 0); assert.equal(docs.has('podcastPushes/analysts_adm-00001_am'), false);
+  s.now = IL('2026-12-16T08:00:30'); await sendPodcastPushes(env, 't', d); assert.deepEqual(s.sent.map((x) => x.to).sort(), ['any', 'qt']);
+  ok('הניהול מעכב: פרק ב-01:15 נשלח לכולם ב-08:00, פעם אחת');
 }
 console.log(`\n${n} בדיקות עברו`);

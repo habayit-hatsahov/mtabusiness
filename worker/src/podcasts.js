@@ -79,8 +79,10 @@ async function fetchFeed(d, url, st) {
 // ── שעון ישראל ───────────────────────────────────────────────────────────────────────────────
 const ilHour = (t) => +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t));
 export const ilDay = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+// §883 השעות השקטות: 23:00-08:00 שעון ישראל. quiet בניהול = עיכוב לכולם; podcastFans.quiet = רק לאוהד שבחר
+export const isQuietHour = (t) => { const h = ilHour(t); return h >= 23 || h < 8; };
 export function sendAtFor(now, quiet) {
-  const night = (t) => { const h = ilHour(t); return h >= 22 || h < 8; };
+  const night = isQuietHour;
   if (!quiet || !night(now)) return now;
   let t = Math.ceil(now / 6e4) * 6e4;
   while (night(t)) t += 6e4;
@@ -120,7 +122,11 @@ export async function refreshPodcasts(env, t, d = DF, { force } = {}) {
       // קודם ההתראה ורק אז "ראינו": נפילה באמצע חוזרת על עצמה בריצה הבאה, והמזהה מונע כפילות
       if (fresh.length && s.fields.visible === true && s.fields.push !== false && set.mode !== 'off') {
         const e = fresh[0];   // הועלו כמה יחד - התראה אחת, על החדש ביותר
-        if (await d.createId(env, t, 'podcastPushes', `${s.id}_${e.id}`, { show: s.id, showName: s.fields.name, ep: e.id, title: e.t, status: 'queued', mode: set.mode, sendAt: new Date(sendAtFor(now, set.quiet !== false)), createdAt: new Date(now), sent: 0, failed: 0, noDevice: 0, cursor: '' })) out.queued++;
+        const base = { show: s.id, showName: s.fields.name, ep: e.id, title: e.t, status: 'queued', mode: set.mode, createdAt: new Date(now), sent: 0, failed: 0, noDevice: 0, cursor: '' };
+        // §883 הניהול לא מעכב ועכשיו 23:00-08:00: עכשיו לכל מי שלא ביקש שקט, ו-08:00 רק למי שביקש
+        const split = set.quiet === false && isQuietHour(now);
+        if (await d.createId(env, t, 'podcastPushes', `${s.id}_${e.id}`, { ...base, sendAt: new Date(sendAtFor(now, set.quiet !== false)), ...(split ? { skipQuiet: true } : {}) })) out.queued++;
+        if (split && await d.createId(env, t, 'podcastPushes', `${s.id}_${e.id}_am`, { ...base, sendAt: new Date(sendAtFor(now, true)), onlyQuiet: true })) out.queued++;
       }
       await d.patch(env, t, 'podcastState/' + s.id, { etag: f.etag, lastMod: f.lastMod, known: [...new Set([...f.eps.map((e) => e.id), ...known])].slice(0, 1500), changedAt: new Date(now) });
       out.changed++;
@@ -149,7 +155,7 @@ export async function sendPodcastPushes(env, t, d = DF) {
     const payload = { title: fill(set.pushTitle).slice(0, 100), body: fill(set.pushBody).slice(0, 200), data: { link } };
     while (budget > 0 && !done) {
       budget--;
-      const q = { from: [{ collectionId: 'podcastFans' }], where: { fieldFilter: { field: { fieldPath: 'follow' }, op: 'ARRAY_CONTAINS', value: fsValue(f.show) } }, orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], select: { fields: [{ fieldPath: 'tester' }] }, limit: PAGE };
+      const q = { from: [{ collectionId: 'podcastFans' }], where: { fieldFilter: { field: { fieldPath: 'follow' }, op: 'ARRAY_CONTAINS', value: fsValue(f.show) } }, orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], select: { fields: [{ fieldPath: 'tester' }, { fieldPath: 'quiet' }] }, limit: PAGE };
       if (cursor) q.startAt = { values: [{ referenceValue: `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/podcastFans/${cursor}` }], before: false };
       const fans = await d.structured(env, t, q);
       done = fans.length < PAGE;
@@ -161,6 +167,7 @@ export async function sendPodcastPushes(env, t, d = DF) {
           const m = mem.get('members/' + fan.id);
           if (!m) { await d.del(env, t, 'podcastFans/' + fan.id).catch(() => {}); return; }   // החשבון נמחק
           if (m.status !== 'approved' || (set.mode === 'team' && !(fan.fields.tester === true || m.isAdmin === true))) return;
+          if ((f.skipQuiet === true && fan.fields.quiet === true) || (f.onlyQuiet === true && fan.fields.quiet !== true)) return;   // §883
           const tokens = m.nativePushTokens || {};
           if (!Object.keys(tokens).length) { noDevice++; return; }
           try {

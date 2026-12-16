@@ -906,7 +906,8 @@ service cloud.firestore {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
       allow delete: if false;
       allow create, update: if isSignedInMember() && request.auth.uid == uid &&
-        request.resource.data.keys().hasOnly(['follow', 'likeShows', 'likeEps', 'saved', 'clips', 'tester', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['follow', 'likeShows', 'likeEps', 'saved', 'clips', 'tester', 'quiet', 'updatedAt']) &&
+        (!('quiet' in request.resource.data) || request.resource.data.quiet is bool) &&   // §883 "לא בין 23:00 ל-08:00"
         podList('follow', 60) && podList('likeShows', 60) && podList('likeEps', 3000) && podList('saved', 1000) && podList('clips', 300) &&
         request.resource.data.get('tester', false) == (resource == null ? false : resource.data.get('tester', false)) &&
         request.resource.data.updatedAt == request.time;
