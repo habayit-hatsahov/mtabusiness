@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>מסגרת לקרוסלה - דמו</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- §869 דמו (רמי, 16.12: "שהקרוסלה עם ההטבה הבלעדית והכר את האוהד יקבלו יותר חשיפה, אולי מסגרת?") -
+     3 אפשרויות מסגרת סביב #wkRoot בדף הבית. הקרוסלה עצמה = weekly-render.js החי + תמונת מצב של המסמך. -->
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:14px 16px;text-align:center;box-sizing:border-box}
+  .hd img{height:28px}.hd p{margin:6px 0 0;font-size:14px;font-weight:700}
+  .opts{max-width:430px;margin:0 auto;display:flex;gap:6px;padding:10px 12px;background:#FFF8CC;border-bottom:1px solid #F0E08A;box-sizing:border-box;position:sticky;top:0;z-index:50}
+  .opts button{flex:1;font:inherit;font-size:14px;font-weight:800;padding:9px 6px;border-radius:12px;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;cursor:pointer}
+  .opts button.on{background:#0A2A66;color:#FFD400}
+  .optnote{max-width:430px;margin:0 auto;padding:8px 16px;font-size:12.5px;line-height:1.55;color:#3A4C7A;background:#FFFBE6;box-sizing:border-box}
+  .page{max-width:430px;margin:0 auto;background:#F6F6F2;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding-bottom:40px}
+  /* סקיצה של מה שמעל ומתחת לקרוסלה בדף הבית */
+  .cats{background:#fff;padding:6px 0 18px}
+  .cats-scroll{display:flex;gap:5px;overflow-x:auto;padding:6px 16px 4px;scrollbar-width:none}
+  .cats-scroll::-webkit-scrollbar{display:none}
+  .cat-item{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;width:78px}
+  .cat-circle{width:68px;height:68px;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:13px;box-sizing:border-box}
+  .cat-circle img{width:100%;height:100%;object-fit:contain}
+  .cat-label{font-size:12.5px;font-weight:600;color:#3A4C7A;text-align:center;line-height:1.25}
+  .feed-h{margin:22px 16px 10px;font-size:20px;font-weight:800}
+  .feed{display:flex;gap:10px;overflow:hidden;padding:0 16px}
+  .fcard{flex:0 0 238px;height:150px;border-radius:16px;background:#fff;box-shadow:0 1px 4px rgba(10,42,102,.08)}
+  .fcard::before{content:"";display:block;height:96px;border-radius:16px 16px 0 0;background:#DDE3EE}
+
+  /* ── המסגרת ── */
+  .fr-h{display:none}
+  .fr .fr-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 2px}
+  .fr-h .t{font-size:21px;font-weight:900;line-height:1.2}
+  .fr-h .s{font-size:12.5px;font-weight:600;margin-top:3px;opacity:.85}
+  .fr-h .z{width:46px;height:46px;flex-shrink:0}
+  .fr .wk{padding-top:10px}
+  .fr .wk-track{padding:2px 14px 4px;scroll-padding:0 14px}
+
+  /* א - צהוב בהיר (כמו "אל תפספסו" של וולט, בצבעים שלנו) */
+  .fr.a{margin:16px 10px 4px;border-radius:26px;background:#FFF1B8;padding-bottom:6px}
+  .fr.a .fr-h .t{color:#0A2A66}.fr.a .fr-h .s{color:#3A4C7A}
+  .fr.a .wk-dots i{background:#E9D78A}.fr.a .wk-dots i.on{background:#0A2A66}
+
+  /* ב - כחול כהה, כותרת צהובה */
+  .fr.b{margin:16px 10px 4px;border-radius:26px;background:#0A2A66;padding-bottom:6px}
+  .fr.b .fr-h .t{color:#FFD400}.fr.b .fr-h .s{color:#fff}
+  .fr.b .wk-slide{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+  .fr.b .wk-dots i{background:rgba(255,255,255,.3)}.fr.b .wk-dots i.on{background:#FFD400}
+
+  /* ג - לבן עם קו צהוב ותווית כחולה על המסגרת */
+  .fr.c{margin:26px 10px 4px;border-radius:26px;background:#fff;border:2.5px solid #FFD400;padding-bottom:6px;position:relative}
+  .fr.c .fr-h{padding-top:20px}
+  .fr.c .fr-h .t{color:#0A2A66}.fr.c .fr-h .s{color:#3A4C7A}
+  .fr.c .pill{position:absolute;top:-14px;right:18px;background:#0A2A66;color:#FFD400;font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:999px}
+  .fr .pill{display:none}.fr.c .pill{display:block}.fr.c .ev{display:none}
+</style>
+</head>
+<body>
+<div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>מסגרת לקרוסלה בדף הבית · דמו</p></div>
+<div class="opts">
+  <button type="button" data-o="a" class="on">א - צהוב</button>
+  <button type="button" data-o="b">ב - כחול</button>
+  <button type="button" data-o="c">ג - קו צהוב</button>
+  <button type="button" data-o="">בלי (היום)</button>
+</div>
+<div class="optnote" id="optnote"></div>
+
+<div class="page">
+  <div class="cats"><div class="cats-scroll" id="catPills"></div></div>
+  <div class="fr a" id="frame">
+    <span class="pill">חדש כל שבועיים</span>
+    <div class="fr-h">
+      <div><div class="t">רק ב-Yellow Zone</div><div class="s">הטבה בלעדית והאוהד שמאחורי העסק<span class="ev"> - כל שבועיים</span></div></div>
+      <img class="z" src="images/categories/zmark-full.png" alt="">
+    </div>
+    <div id="wkRoot"></div>
+  </div>
+  <div class="feed-h">עסקים מומלצים</div>
+  <div class="feed"><div class="fcard"></div><div class="fcard"></div></div>
+</div>
+
+<script src="categories.js?v=853"></script>
+<script src="carousel-frame-data.js?v=1"></script>
+<script src="weekly-render.js?v=869"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2026-12-16T12:00';
+  try {
+    document.getElementById('catPills').innerHTML = '<div class="cat-item"><div class="cat-circle" style="background:#fff;border:1.5px solid #0A2A66"><img src="images/categories/zmark-full.png" alt=""></div><div class="cat-label">הכל</div></div>' +
+      window.CATEGORIES.map(function (c) {
+        var navy = c.circleBg === 'navy';
+        return '<div class="cat-item"><div class="cat-circle" style="background:' + (navy ? '#0A2A66' : '#FFD400') + '"><img src="images/categories/' + window.catIconFile(c, navy ? 'yellow' : 'navy') + '" alt=""></div><div class="cat-label">' + c.label + '</div></div>';
+      }).join('');
+  } catch (e) {}
+  WK.mount(document.getElementById('wkRoot'), WK.merge(window.DEMO_CAR));
+  var NOTES = {
+    a: 'א: רקע צהוב בהיר מעוגל, כותרת כחולה וסמל ה-Z בפינה - כמו "אל תפספסו" בוולט, בצבעים שלנו.',
+    b: 'ב: רקע כחול כהה וכותרת צהובה - הכי בולט בדף. לשני הכרטיסים מסביב קו לבן דק כדי שהכחול של האוהד לא ייבלע.',
+    c: 'ג: רקע לבן עם קו צהוב עבה ותווית "חדש כל שבועיים" על המסגרת - הכי עדין.',
+    '': 'ככה זה נראה היום - בלי מסגרת ובלי כותרת.'
+  };
+  var fr = document.getElementById('frame'), note = document.getElementById('optnote');
+  function set(o) {
+    fr.className = o ? 'fr ' + o : '';
+    note.textContent = NOTES[o];
+    [].forEach.call(document.querySelectorAll('.opts button'), function (b) { b.classList.toggle('on', b.getAttribute('data-o') === o); });
+  }
+  [].forEach.call(document.querySelectorAll('.opts button'), function (b) { b.onclick = function () { set(b.getAttribute('data-o')); }; });
+  set((location.hash || '#a').slice(1) in NOTES ? (location.hash || '#a').slice(1) : 'a');
+})();
+</script>
+</body>
+</html>
