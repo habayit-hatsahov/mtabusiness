@@ -251,7 +251,7 @@ function list() {
     ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט, והכול מחכה כאן.'))
     : eps.length ? eps.slice(0, nShow).map(e => epRow(e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
-  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>לוחצים "למעקב ועדכונים", ונשלח לכם התראה לטלפון על כל פרק חדש שעולה.</p></div>
+  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>לוחצים "למעקב ועדכונים", ונשלח לכם התראה לטלפון על כל פרק חדש שעולה. שימו לב: פרקים עולים לפעמים מאוחר בלילה, אחרי משחקים, וההתראה נשלחת ברגע שהפרק עולה – בכל שעה.</p></div>
   <div class="grid">${P.map(p => `<div class="show cvw">${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
   <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>
   <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${T('saved', 'השמורים שלי' + (n ? ` (${n})` : ''))}</div>
@@ -277,7 +277,7 @@ function msg(missing) {
 }
 function show(id) {
   const p = P.find(x => x.id === id); if (!p) return list();
-  return header() + `<div class="sh"><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}<div class="fx">${F('follow').includes(p.id) ? 'תקבלו התראה לטלפון על כל פרק חדש.' : 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש.'}</div></div></div>
+  return header() + `<div class="sh"><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}<div class="fx">${F('follow').includes(p.id) ? 'תקבלו התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.' : 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש, ברגע שהוא עולה – גם מאוחר בלילה אחרי משחק.'}</div></div></div>
   <div class="ds">${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</div>
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div><div class="eps">${p.eps.slice(0, nShow).map(e => epRow({ ...e, p })).join('')}${more(p.eps)}</div></div>`;
 }
@@ -511,7 +511,7 @@ document.addEventListener('click', async ev => {
     const on = flip('follow', id), m = P.find(x => x.id === id).name; act(on ? 'follow' : 'unfollow', '', id); draw();
     if (!on) return toast(`${m}: המעקב הופסק, לא יישלחו התראות`);
     const r = await askPush();
-    toast(r === 'ok' ? `מעכשיו תקבלו התראה לטלפון על כל פרק חדש של ${m}` : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
+    toast(r === 'ok' ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה שהוא עולה – גם מאוחר אחרי משחקים` : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
   }
 });
 function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); setSleep(false); }, 18e5); $('fSl').classList.toggle('dk', on); $('fSl').textContent = on ? 'נעצר בעוד 30 דק\'' : 'טיימר שינה'; }
