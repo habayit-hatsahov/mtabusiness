@@ -75,6 +75,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .prz b{display:block;font-size:16px;font-weight:900}
 .prz span{font-size:13px;color:var(--ink2)}
 .prz small{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
+.prz .pz2{display:block;font-style:normal;font-size:12px;color:var(--ink);margin-top:6px;padding-top:6px;border-top:1px solid rgba(14,42,94,.15)}
 .lks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .lks button{flex:1 1 40%;background:var(--bg);border-radius:12px;min-height:44px;font-size:14px;font-weight:700}
 .ylcd{display:flex;gap:6px;justify-content:center;direction:ltr;margin:4px 0 2px;position:relative;z-index:1}

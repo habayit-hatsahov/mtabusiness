@@ -22,6 +22,8 @@ const env = await initializeTestEnvironment({ projectId: 'demo-yellowzone', fire
 const store = createStore({ projectId: 'demo-yellowzone', token: 'owner', base: `http://${EMU}/v1` });
 const D = { store, wave: 3, sendPush: async () => ({ sent: 0 }), alertAdmins: async () => {}, limited: () => false, imgKey: 'dev-img-key',
   uidFromIdToken: async (t) => { if (!t) throw new Error('x'); return t; }, verifyAdmin: async (t) => { if (t !== 'ADMIN') throw new Error('not_admin'); return t; } };
+// §874: settings/quiz.seasonPrize - אותו נוסח שנכתב בייצור (ר' PROJECT_CONTEXT)
+const SEASON_PRIZE = { title: 'פרס אלוף העונה', text: 'כרטיס למשחק חוץ מול מכבי חיפה או לדרבי', note: 'למקום הראשון בטבלת העונה · איזה משחק ומתי - לפי החלטתנו, בעונה הבאה' };
 const T = (ms) => new Date(ms).toISOString();
 const must = (r, what) => { if (r.status !== 200) throw new Error(`${what}: ${JSON.stringify(r.body)}`); return r.body; };
 const padm = async (b, now) => must(await handlePredictions('/pred/admin', { idToken: 'ADMIN', ...b }, D, T(now)), 'pred ' + b.action);
@@ -82,7 +84,7 @@ async function seed(o) {
     { path: `predTesters/${ME}`, data: { by: 'manual', at: T(now) } },
     { path: 'settings/predictions', data: { enabled: o.predoff ? false : true, testersOnly: true, seasonId: 'S27' } },
   ];
-  w.push({ path: 'settings/quiz', data: { enabled: true, testersOnly: true, seasonId: 'Q27' } });
+  w.push({ path: 'settings/quiz', data: { enabled: true, testersOnly: true, seasonId: 'Q27', ...(o.sprize === '0' ? {} : { seasonPrize: SEASON_PRIZE }) } });
   if (o.notester) w.splice(2, 1);
   for (const [u, n] of Object.entries(FANS)) w.push({ path: `members/${u}`, data: { status: 'approved', firstName: n, birthDate: '1988-05-05' } }, { path: `predTesters/${u}`, data: { by: 'manual' } }, { path: `gameProfiles/${u}`, data: { nickname: n, pushOptIn: false, joinedAt: T(now - 10 * 864e5) } });
   await store.commitAll(w);
