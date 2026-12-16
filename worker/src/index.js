@@ -31,6 +31,7 @@ import { handleDemoSession } from './demo.js';
 import { syncBizPublic, handlePublicBizList } from './bizpublic.js';
 import { deleteMemberLikes, runLikesNightly } from './likesv2.js';   // §854
 import { handlePred, runPredCron, purgePredPlayer, sweepPredDeleted } from './predictions.js';   // §857 - ליגת הניחושים
+import { handleQuizRoute, runQuizCron, purgeQuizMember } from './quiz.js';   // §873 - Yellow League, ליגת הידע (שלב 1, settings/quiz)
 import { handleLinkBizOwner, handleBizShortTitle } from './bizowner.js';
 import { handleEvent } from './events.js';
 import { handleBizRegFailed } from './bizregfail.js';
@@ -255,6 +256,11 @@ export default {
         const r = await handlePred(url.pathname, request, env, memQuota, ctx);
         return json(r.body, env, request, r.status);
       }
+      // §873 - ליגת הידע: /quiz/league (האוהד) ו-/quiz/admin (מנהל). בלי settings/quiz הכול סגור.
+      if (request.method === 'POST' && (url.pathname === '/quiz/league' || url.pathname === '/quiz/admin')) {
+        const r = await handleQuizRoute(url.pathname, request, env, memQuota);
+        return json(r.body, env, request, r.status);
+      }
       // §460ח — ביטול הרשאת Apple אחרי מחיקה ע"י מנהל. מאומת כמנהל.
       if (request.method === 'POST' && url.pathname === '/admin-apple-revoke') {
         return json(await handleAdminAppleRevoke(await request.json(), env), env, request);
@@ -416,7 +422,11 @@ export default {
       // §857 - ליגת הניחושים: נעילה, פרסום, פתיחת המשחק הבא והודעות. כבוי = קריאה אחת ויציאה. כשל כאן לא נוגע בשאר.
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runPredCron(env, t))
         .then((r) => { if (r.did?.length || r.errors?.length) console.log('predictions', JSON.stringify(r)); })
-        .catch((e) => console.error('predictions failed', String(e))));
+        .catch((e) => console.error('predictions failed', String(e)))
+        // §873 - ליגת הידע אחרי הניחושים באותה ריצה (פרסום משותף). כשל בניחושים לא עוצר אותה, וכשל בה לא נוגע בשאר
+        .then(() => getGoogleAccessToken(env)).then((t) => runQuizCron(env, t))
+        .then((r) => { if (r.did?.length || r.errors?.length) console.log('quiz', JSON.stringify(r)); })
+        .catch((e) => console.error('quiz failed', String(e))));
       // §816י - פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
       if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
         ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))
@@ -1504,6 +1514,8 @@ async function handleDeleteAccount({ idToken, reason }, request, env) {
 
   // §857 - ליגת הניחושים: ניחושים, ניקוד וחברות בליגות. כשל לא מפיל את המחיקה - הריצה הלילית משלימה (sweepPredDeleted).
   try { await purgePredPlayer(env, accessToken, uid); } catch (e) { console.error('delete-account: predictions cleanup failed (nightly will retry):', String(e)); }
+  // §873 - ליגת הידע: הצטרפות, ניסיונות ותוצאות. כשל כאן לא מפיל את המחיקה.
+  try { await purgeQuizMember(env, accessToken, uid); } catch (e) { console.error('delete-account: quiz cleanup failed:', String(e)); }
   // §860 - הפודקאסטים: בחירות, האזנות ופעולות של החשבון. כשל כאן לא מפיל את המחיקה.
   try { await deleteMemberPodcasts(env, accessToken, uid); } catch (e) { console.error('delete-account: podcasts cleanup failed:', String(e)); }
 
