@@ -554,7 +554,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     pick1: (i) => {
       const k = qs(S.open)[qi], v = k === 'bonusQ' ? S.open.bonusQ.options[i] : 'YN'[i], on = ans[k] === v;
       if (on) delete ans[k]; else ans[k] = v;
-      change(); draw(); if (!on) autoNext(k);
+      change(); draw(); if (!on && k !== 'bonusQ') autoNext(k); // §884: שאלת הבונוס (האחרונה) מחכה ל"הבא" - לא קופצים לסיכום
     },
     pl: (...p) => {
       const n = p.join(':'), k = qs(S.open)[qi], q = $('#ps').value, y = $('#pl').scrollTop;

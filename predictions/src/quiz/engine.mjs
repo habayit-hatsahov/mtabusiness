@@ -4,7 +4,7 @@
 //   §879 (רמי 16.12): אין יותר תקרה של 120 שניות לכל החידון. יציאה מהאפליקציה לא עוצרת את השאלה הפתוחה, אבל השאלה הבאה מחכה ללחיצה
 //   נעילה ב-00:00 (ישראל) ביום המשחק · שאלה פסולה = 2 לכל מי שלחץ "התחל" (החלטה 7) · הקלדה לפי חלופות (החלטה 8)
 
-export const TIMES = Object.freeze({ mc: 10, year: 10, score: 10, typed: 15, hints: 15, image: 15, order: 20 }); // שניות (החלטה 6: תמונה 15)
+export const TIMES = Object.freeze({ mc: 13, year: 13, score: 13, typed: 18, hints: 18, image: 18, order: 25 }); // שניות (§884 רמי 17.12: "יותר שניות קצת" - היה 10/15/20)
 // AWAY_MS: חזרה יותר מ-3 שניות אחרי שהזמן של השאלה עבר = האוהד לא היה מול המסך. השאלה הבאה מחכה ללחיצה (wait) ולא נחשפת לבד
 export const GRACE_MS = 1000, AWAY_MS = 3000, PTS = 2, COUNT = 5, MAX_PTS = PTS * COUNT;
 export const QSTATUS = Object.freeze({

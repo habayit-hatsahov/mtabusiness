@@ -386,7 +386,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const M = model();
     if (M.q.state !== 'todo') return openQ('home', {}, true);
     qset(`<div class="qhero"><h2 style="margin-top:0">מוכנים?</h2><p>החידון מול ${esc(M.m.opponent)}. ${quizClose(M.q.lockAt)}.</p></div>
-      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b>, 2 נקודות לכל תשובה נכונה. בלי ניקוד חלקי.</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> (10 עד 20 שניות).</span></li><li><i>1</i><span><b>ניסיון אחד.</b> אין חזרה לשאלה שעברה.</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון של השאלה הפתוחה.</b> גם שיחה נכנסת או מעבר לאפליקציה אחרת. השאלה הבאה מחכה לך.</span></li><li><i>✓</i><span>בוחרים, ואז <b>מאשרים</b>. נגמר הזמן? נספרת הבחירה האחרונה שנקלטה.</span></li><li><i>⚑</i><span>התשובות והניקוד - <b>רק אחרי המשחק</b>, יחד עם תוצאות הניחושים.</span></li></ul></div>
+      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b>, 2 נקודות לכל תשובה נכונה. בלי ניקוד חלקי.</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> (13 עד 25 שניות).</span></li><li><i>1</i><span><b>ניסיון אחד.</b> אין חזרה לשאלה שעברה.</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון של השאלה הפתוחה.</b> גם שיחה נכנסת או מעבר לאפליקציה אחרת. השאלה הבאה מחכה לך.</span></li><li><i>✓</i><span>בוחרים, ואז <b>מאשרים</b>. נגמר הזמן? נספרת הבחירה האחרונה שנקלטה.</span></li><li><i>⚑</i><span>התשובות והניקוד - <b>רק אחרי המשחק</b>, יחד עם תוצאות הניחושים.</span></li></ul></div>
       <button class="btn" data-a="q:start" style="margin-top:14px">יאללה, מתחילים</button><p class="note">אסור לחפש תשובות או להיעזר באחרים. כך כולם מתחרים באותם תנאים.</p>`);
   };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
