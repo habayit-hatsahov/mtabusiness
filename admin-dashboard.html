@@ -24802,7 +24802,7 @@ function renderMainInnerRest(wrap) {
     if (!document.getElementById('yzpRoot')) wrap.innerHTML = dcHubTabsHtml() + '<div id="yzpRoot"></div>';
     if (window.YZP) { window.YZP.mount(document.getElementById('yzpRoot')); return; }
     document.getElementById('yzpRoot').innerHTML = '<div class="placeholder-note">טוען…</div>';
-    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=872').then((m) => {
+    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=878').then((m) => {
       m.init({ db, fs: { collection, getDocs, query, where, orderBy, limit, doc, getDoc }, fans: () => MOCK_FANS,
         api: async (path, body) => { const idToken = await auth.currentUser.getIdToken(); return (await hbApiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json(); } });
       window.YZP = m; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = ''; renderMain();
