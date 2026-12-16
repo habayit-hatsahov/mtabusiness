@@ -21,7 +21,7 @@
 </head>
 <body>
 <div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה ההטבה של Mugs תיראה באפליקציה<br>16.12-31.12 · דמו</p></div>
-<div class="note">בדמו: השור הוא ממלא מקום עד העיצובים · הקוד XXXX - עד שחן תשלח את הקוד החדש · הכוסות - תמונת מצב מהאתר שלה; בלשונית "עיצובי מכבי" ייכנסו העיצובים.</div>
+<div class="note">בדמו: 6 עיצובי מכבי מהאתר של חן (עלו היום) + שני הקודים. השור בתיבה בחוץ - ממלא מקום עד שתבחר תמונה.</div>
 <div class="wrap">
   <h2>הטבות ועדכונים</h2>
   <div id="wkRoot"></div>
@@ -30,8 +30,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mugs-products-demo.js?v=1"></script>
-<script src="weekly-render.js?v=834"></script>
+<script src="mugs-products-demo.js?v=2"></script>
+<script src="mugs-render-demo.js?v=1"></script>
 <script>
 (function () {
   window.WK_DEMO_NOW = '2026-12-16T12:00';
@@ -50,7 +50,7 @@
     photo: 'images/weekly/bull-yz.jpg', photoBg: '#F5DE4A',
     photoH: 300, photoTop: -10, photoLeft: -24, photoFadeBottom: 0,
     slidePhoto: { photoH: 250, photoTop: 12, photoLeft: -34, photoFadeBottom: 0 },
-    heroWide: 'images/weekly/bull-yz2.jpg',
+    heroWide: 'https://static.wixstatic.com/media/988d89_520275488d114827b14702044436c46f~mv2.png/v1/fit/w_1000,h_1000,q_90/file.jpg', heroWideRatio: '4/5',
     title: '2 כוסות ב-75 ₪',
     titleTag: 'או כוס אחת ב-40 ₪',
     hint: 'Mugs · כוסות בעיצוב אישי',
@@ -71,12 +71,13 @@
     whereSub: 'משלוח, או איסוף עצמי מאור יהודה',
     biz: [{ id: 'cc8q9fdVBztExczNgUXD', name: 'Mugs', area: 'חנות אונליין · איסוף מאור יהודה', logo: LOGO }],
     coupon: {
-      code: 'XXXX', url: 'https://www.chenhayek.com/mugs', siteLabel: 'לאתר', btn: 'לקבלת קוד הקופון',
-      note: 'מזינים את הקוד בקופה באתר - כוס ב-40 ₪, 2 כוסות ב-75 ₪.',
+      codes: [{ label: 'כוס אחת', sub: '40 ₪', code: 'MUG40' }, { label: '2 כוסות', sub: '75 ₪', code: '2MUGS75' }],
+      url: 'https://www.chenhayek.com/mugs', siteLabel: 'לאתר', btn: 'לקבלת קודי הקופון',
+      note: 'מזינים בקופה באתר את הקוד שמתאים לכמות.',
       guestLine: 'הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.'
     },
     howTitle: 'איך זה עובד',
-    how: '• בוחרים כוס באתר - עיצוב מכבי, כוס מתנה או עיצוב אישי\n• לוחצים "לקבלת קוד הקופון" ומזינים אותו בקופה\n• כוס אחת - 40 ₪, 2 כוסות - 75 ₪, בלי הגבלה\n• משלוח, או איסוף עצמי מאור יהודה\n• בתוקף עד {end}',
+    how: '• בוחרים כוס באתר - עיצוב מכבי, כוס מתנה או עיצוב אישי\n• לוחצים "לקבלת קודי הקופון": כוס אחת - קוד אחד, 2 כוסות - קוד אחר\n• מזינים בקופה את הקוד שמתאים · בלי הגבלה\n• משלוח, או איסוף עצמי מאור יהודה\n• בתוקף עד {end}',
     bizNoun: 'עסקים'
   };
   function render() { var d = WK.merge({ ben: BEN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('ben', d, WK.ctxFor(d));
