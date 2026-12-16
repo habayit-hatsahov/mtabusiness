@@ -95,7 +95,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (await pred.ready) { pred.destroy(); pred = null; } // הניחושים לא נטענו: ליגת הידע לבד
   }
   card.hidden = false;
-  yl = mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=876' });
+  yl = mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=876', hosts });
   const err = await yl.ready;
   if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
   window._yzPredWait?.done();

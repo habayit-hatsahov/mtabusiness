@@ -14,6 +14,7 @@
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
 import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
+import { putQuizImage, imageRefsOf } from './images.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
 import { loadBlocked, safeName } from '../server/names.mjs';
 
@@ -240,6 +241,7 @@ async function upsert(store, by, { matchId, questions, opensAt }, now) {
   if (!pm) bad('no_match', 'אין משחק כזה בליגת הניחושים');
   const settings = await loadQuizSettings(store);
   if (!settings?.seasonId) bad('closed', 'אין עונה פעילה לליגת הידע (settings/quiz)');
+  await requireImages(store, qs);
   return store.tx(async (tx) => {
     const cur = (await tx.get(`quizzes/${mid}`))?.data;
     if (cur && ![QSTATUS.DRAFT, QSTATUS.APPROVED].includes(cur.status)) bad('frozen', 'החידון כבר נפתח - השאלות קפואות');
@@ -250,6 +252,10 @@ async function upsert(store, by, { matchId, questions, opensAt }, now) {
     const w = audit(mid, cur ? 'edit' : 'create', by, now, { types: qs.map((q) => q.type) }); tx.set(w.path, w.data);
     return { matchId: mid, status: QSTATUS.DRAFT, lockAt };
   });
+}
+/** §874: כל תמונה שהשאלות מפנות אליה כבר ב-quizImages (נבדק גם בפתיחה) */
+async function requireImages(store, qs, get = (p) => store.get(p)) {
+  for (const id of imageRefsOf(qs)) if (!(await get(`quizImages/${id}`))) bad('bad_quiz', `חסרה תמונה qimg:${id} - להעלות קודם`);
 }
 async function approve(store, by, { matchId }, now) {
   const mid = okId(matchId);
@@ -304,7 +310,8 @@ async function contest(store, by, { contest: raw }, now) {
   const r = await withLease(store, now, () => recomputeContests(store, settings.seasonId, now));
   return { contest: c, tables: r.busy ? 'busy' : r.tables };
 }
-export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest };
+const image = (store, by, { data }, now) => putQuizImage(store, by, data, now);
+export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest, image };
 export async function quizAdminAction(store, by, body, now) {
   const fn = Object.hasOwn(ADMIN_ACTIONS, body.action) ? ADMIN_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, by, body, now);
@@ -498,6 +505,7 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
       if (cur?.status !== QSTATUS.APPROVED) return { skipped: true };
       const qs = JSON.parse((await tx.get(`quizSecrets/${q.matchId}`)).data.questions);
       validateQuestions(qs);
+      await requireImages(store, qs, (p) => tx.get(p));
       tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.OPEN, openedAt: now, frozenHash: questionsHash(qs) }, { merge: true });
       return { opened: true };
     }));

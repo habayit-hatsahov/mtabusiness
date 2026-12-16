@@ -30,9 +30,13 @@ const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d=
 const QT = { home: 'ליגת הידע', join: 'הצטרפות לליגת הידע', ready: 'לפני החידון', q: 'ליגת הידע', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'הטבלאות', mine: 'החידונים שלי', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now() }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [] }) {
   const qc = createQuizClient(F, db, uid, { api, now });
   const ms = qc.ms, sid = settings.seasonId;
+  // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
+  const qimgPath = (src, mid) => { const m = /^qimg:([0-9a-f]{16})$/.exec(src || ''); return m ? `/quiz/img?m=${encodeURIComponent(mid)}&i=${m[1]}` : src || ''; };
+  const qimgTag = (src, mid, cls = '', lazy = false) => { const p = qimgPath(src, mid), rel = p.startsWith('/'); return `<img${cls ? ` class="${cls}"` : ''} src="${esc(rel ? (hosts[0] || '') + p : p)}"${rel ? ` data-qp="${esc(p)}" data-qh="0"` : ''} alt=""${lazy ? ' loading="lazy"' : ''}>`; };
+  const onImgErr = (e) => { const im = e.target; if (im?.tagName !== 'IMG' || !im.dataset.qp) return; const k = +im.dataset.qh + 1; if (k < hosts.length) { im.dataset.qh = k; im.src = hosts[k] + im.dataset.qp; } };
   const img = (n) => `${assets}${n}`, BULL = (k) => img(`bull-${k}.webp`);
   const ICO = { ball: `<img src="${img('ball-yellow.webp')}" alt="">`, wreath: `<img src="${img('wreath-navy.webp')}" alt="">` };
   const S = { ready: false, profile: null, nick: null, quizzes: [], contests: [], me: null, att: {}, res: {}, pm: {}, off: false };
@@ -137,6 +141,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
 
   /* ───── קטעים משותפים ───── */
   const prizeContest = () => S.contests.find((c) => c.prize && c.to >= dayKey(t0())) || null;
+  // §874 (רמי 16.12): פרס קבוע לאלוף העונה - ליד טבלת העונה בלבד, בלי התחייבות למשחק מסוים (תקנון סעיף 6)
+  const SEASON_PRZ = `<div class="prz">${CUP}<div><b>פרס אלוף העונה</b><span>כרטיס למשחק חוץ מול מכבי חיפה או לדרבי</span><small>למקום הראשון בטבלת העונה · איזה משחק ומתי - לפי החלטתנו, בעונה הבאה</small></div></div>`;
   const przHtml = () => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>תחרות עם פרסים</b><span>${esc(c.name)} · ${esc(c.prize)}</span><small>${dates(c)} · התנאים מתפרסמים לפני שהתחרות מתחילה</small></div></div>` : ''; };
   const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
   const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · ${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}`;
@@ -147,7 +153,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const row = (ico, b, s) => `<div class="prow"><div class="pico">${ico}</div><div class="ptxt"><b>${b}</b><span>${s}</span></div></div>`;
 
   /* ───── הכרטיס במסך הבית ───── */
-  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}${YL_CSS}</style><div class="w">${html}</div>`; parent.append(h); return { h, r, $: (s) => r.querySelector(s) }; };
+  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}${YL_CSS}</style><div class="w">${html}</div>`; r.addEventListener('error', onImgErr, true); parent.append(h); return { h, r, $: (s) => r.querySelector(s) }; };
   const C = mk(card, '<div class="ylwrap" id="card"></div>');
   function predRow(M, first) {
     const p = M.p, m = M.m;
@@ -414,7 +420,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const opts = (q.options || []).map((o) => `<button class="opt ${v === o.id ? 'on' : ''}" aria-pressed="${v === o.id}" data-a="v:${o.id}">${esc(o.t)}</button>`).join('');
     let body = '';
     if (q.type === 'mc') body = `<div class="big4">${opts}</div>`;
-    if (q.type === 'image') body = `<button class="qimg" data-a="zoom" aria-label="הגדלת התמונה"><img src="${esc(q.image)}" alt=""></button><div class="big4">${opts}</div>`;
+    if (q.type === 'image') body = `<button class="qimg" data-a="zoom" aria-label="הגדלת התמונה">${qimgTag(q.image, Qs.mid)}</button><div class="big4">${opts}</div>`;
     if (q.type === 'year') body = `<div class="yr"><input id="qin" type="text" inputmode="numeric" maxlength="4" dir="ltr" placeholder="שנה" value="${v ?? ''}" autocomplete="off" aria-label="שנה"></div><p class="qhint">שנה בין ${q.range[0]} ל-${q.range[1]}</p>`;
     if (q.type === 'typed' || q.type === 'hints') body = `${(q.clues || []).map((c) => `<div class="clue">${esc(c)}</div>`).join('')}<input class="tin" id="qin" type="text" placeholder="מקלידים שם" value="${esc(v ?? '')}" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="התשובה"><p class="note">בלי השלמה אוטומטית. מספיק שם משפחה, אם הוא חד-משמעי.</p>`;
     if (q.type === 'score') {
@@ -517,7 +523,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const list = rows.map((x) => {
       const q = rev.find((y) => y.id === x.id); if (!q) return '';
       const vd = x.voided || q.voided, mine = fmtAnswer(q, x.given);
-      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '0'}</span><div>${esc(q.text)}${vd ? '<br><small style="font-weight:600;color:var(--ink2)">השאלה נפסלה</small>' : ''}</div>${r ? `<em>${x.pts}</em>` : ''}</summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}${r ? `ענית: <b>${mine ?? 'לא ענית'}</b><br>` : ''}התשובה הנכונה: <b>${rightAnswer(q)}</b>${q.type === 'image' && (q.revealImage || q.image) ? `<img class="rimg" src="${esc(q.revealImage || q.image)}" alt="" loading="lazy">` : ''}${q.explain ? `<br>${esc(q.explain)}` : ''}${pct[x.id] != null && !vd ? `<br>${pct[x.id]}% ענו נכון` : ''}${x.ok && x.ms != null ? ` · ענית ב-${(x.ms / 1000).toFixed(1)} שניות` : ''}</div></details>`;
+      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '0'}</span><div>${esc(q.text)}${vd ? '<br><small style="font-weight:600;color:var(--ink2)">השאלה נפסלה</small>' : ''}</div>${r ? `<em>${x.pts}</em>` : ''}</summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}${r ? `ענית: <b>${mine ?? 'לא ענית'}</b><br>` : ''}התשובה הנכונה: <b>${rightAnswer(q)}</b>${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${q.explain ? `<br>${esc(q.explain)}` : ''}${pct[x.id] != null && !vd ? `<br>${pct[x.id]}% ענו נכון` : ''}${x.ok && x.ms != null ? ` · ענית ב-${(x.ms / 1000).toFixed(1)} שניות` : ''}</div></details>`;
     }).join('');
     if (!r) return qset(`<div class="card">${row(SVG.cal, 'לא השתתפת בחידון הזה', 'אלה היו השאלות והתשובות. נתראה בחידון הבא.')}</div><div class="card"><div class="h2">השאלות והתשובות</div>${list}</div><button class="btn ghost" data-a="q:table" style="margin-top:12px">לטבלאות</button>`);
     const high = r.points >= 8, up = me?.change > 0 || (cr?.avg != null && r.points > cr.avg);
@@ -551,7 +557,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       body = `${tableHtml(tb?.top, me?.month === ym && { pos: me.monthPos, shared: me.monthShared, total: me.monthTotal }, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
     } else if (t === 'season') {
       const tb = await qc.seasonTable(sid);
-      body = tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.');
+      body = SEASON_PRZ + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.');
     } else {
       const list = S.contests;
       if (!list.length) body = '<div class="card"><p class="empty">כרגע אין תחרות. כשתיפתח תחרות, התאריכים והתנאים יתפרסמו כאן מראש.</p></div>';
@@ -636,7 +642,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:dojoin': () => doJoin(),
     'q:confirm': () => { if (Qs && sendable(Qs.q, Qs.val)) return advance(true); },
     sheet: (k) => sheet(k),
-    zoom: () => { const z = document.createElement('div'); z.className = 'ov on'; z.style.cssText = 'z-index:5400;display:grid;place-items:center;padding:20px;opacity:1'; z.innerHTML = `<div class="zoomimg"><img src="${esc(Qs?.q.image || '')}" alt=""></div>`; QV.r.querySelector('.w').append(z); z.addEventListener('click', () => z.remove()); },
+    zoom: () => { const z = document.createElement('div'); z.className = 'ov on'; z.style.cssText = 'z-index:5400;display:grid;place-items:center;padding:20px;opacity:1'; z.innerHTML = `<div class="zoomimg">${qimgTag(Qs?.q.image, Qs?.mid)}</div>`; QV.r.querySelector('.w').append(z); z.addEventListener('click', () => z.remove()); },
     v: (id) => { // בלי לצייר מחדש: התמונה לא נטענת שוב
       if (!Qs || Qs.busy) return; Qs.val = Number(id);
       QV.r.querySelectorAll('.opt[data-a^="v:"]').forEach((b) => { const on = b.dataset.a === `v:${Qs.val}`; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
