@@ -138,7 +138,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ord button i{flex:none;width:34px;height:34px;border-radius:50%;border:2px dashed var(--ink3);display:grid;place-items:center;font-style:normal;font-weight:900}
 .ord button.on{border-color:var(--y);background:var(--tint)}
 .ord button.on i{border:0;background:var(--y)}
-.conf2{margin-top:16px}
+.conf2{margin-top:16px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 6px 18px rgba(14,42,94,.18)}
 .netbad{background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;text-align:center}
 .qend{text-align:center}
 .qend h2{font-size:28px;font-weight:900;margin:8px 0 4px}
@@ -186,6 +186,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ctl em{display:inline-block;font-style:normal;background:var(--y);border-radius:99px;padding:1px 9px;font-size:12.5px;font-weight:800;margin-top:4px}
 .ctl.on{border:3px solid var(--y)}
 .tabs2.four button{font-size:14px;padding:0 4px}
+.qa .qd .rimg{display:block;width:100%;max-width:280px;height:auto;margin:8px 0 4px;border-radius:12px;border:2px solid var(--line)}
 .qa .qd .vdn{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
 .lbl{font-size:13px;color:var(--ink3)}
 .stp button[aria-disabled]{opacity:.35}

@@ -133,9 +133,12 @@ export function validateQuestions(qs) {
     if (!Object.hasOwn(TIMES, q.type)) bad('bad_quiz', at + 'סוג לא מוכר');
     if (!str(q.text, 300)) bad('bad_quiz', at + 'חסר נוסח');
     if (q.explain != null && !str(q.explain, 600)) bad('bad_quiz', at + 'הסבר ארוך מדי');
+    if (q.revealImage != null && q.type !== 'image') bad('bad_quiz', at + 'תמונת חשיפה רק בשאלת תמונה');
     switch (q.type) {
       case 'image':
         if (typeof q.image !== 'string' || !/^https:\/\/[^\s"'<>]{8,500}$/.test(q.image)) bad('bad_quiz', at + 'חסרה כתובת תמונה (https)');
+        // §874: תמונת החשיפה (התשובה בתמונה) - רק בתוצאות, אחרי הפרסום (quizReveal). אף פעם לא ב-publicQuestion
+        if (q.revealImage != null && (typeof q.revealImage !== 'string' || !/^https:\/\/[^\s"'<>]{8,500}$/.test(q.revealImage))) bad('bad_quiz', at + 'כתובת תמונת החשיפה לא תקינה (https)');
       // falls through
       case 'mc':
         if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6 || !q.options.every((o) => str(o, 80))) bad('bad_quiz', at + 'צריך 2 עד 6 תשובות');

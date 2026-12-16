@@ -9,7 +9,7 @@ import { dirname, join, normalize, extname } from 'node:path';
 import { createStore, handlePredictions, runPredictions } from '../../../predictions/src/server/index.mjs';
 import { handleQuiz, runQuiz } from '../../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../../predictions/src/quiz/server.mjs';
-import { ilAt, ilDate } from '../../../predictions/src/quiz/engine.mjs';
+import { ilAt, ilDate, questionsHash } from '../../../predictions/src/quiz/engine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -30,6 +30,18 @@ const cron = async (now) => { const p = await runPredictions(store, D, T(now)); 
 
 /* ───── שאלות לבדיקה: שני חידונים = כל 7 הסוגים ───── */
 const IMG = 'https://yellowzone.co.il/predictions/bull-welcome.webp';
+// set=haifa: החידון האמיתי למשחק מול חיפה (21.12). נקרא בזמן ריצה מ-_private של הריפו הראשי - לא מועתק לקוד המוגש.
+// התמונות מוגשות רק מכאן (/dev/qimg). המנוע דורש https, אז מייבאים עם כתובת דמה, ואחרי הפתיחה מחליפים ב-quizSecrets ומחשבים מחדש את טביעת האצבע (רק בבדיקה)
+const MAIN = process.env.YL_MAIN || join(dirname(pkg), '..'), HAIFA = join(MAIN, '_private', 'predictions', 'quiz-bank', 'haifa-2112'), FAKE = 'https://dev.invalid/';
+const haifa = () => JSON.parse(readFileSync(join(HAIFA, 'engine-import.json'), 'utf8')).questions.map((q) => q.type === 'image' ? { ...q, image: FAKE + 'q04.webp', revealImage: FAKE + 'q04-reveal.webp' } : q);
+async function upsertQs(mid, qs, t) { await qadm({ action: 'upsert', matchId: mid, questions: qs }, t); }
+async function localImgs(mid) {
+  const d = (await store.get('quizSecrets/' + mid)).data;
+  if (!d.questions.includes(FAKE)) return;
+  const qj = d.questions.split(FAKE).join(`http://127.0.0.1:${PORT}/dev/qimg/`), q = (await store.get('quizzes/' + mid)).data;
+  await store.commit([{ path: 'quizSecrets/' + mid, data: { questions: qj }, merge: true }, ...(q.frozenHash ? [{ path: 'quizzes/' + mid, data: { frozenHash: questionsHash(JSON.parse(qj)) }, merge: true }] : [])]);
+  _clearCache();
+}
 const Q_A = [
   { id: 'a1', type: 'mc', text: 'באיזו שנה נוסדה מכבי תל אביב?', options: ['1906', '1923', '1932', '1948'], answer: 0, explain: 'המועדון נוסד ב-1906.' },
   { id: 'a2', type: 'image', text: 'מה מופיע בתמונה?', image: IMG, options: ['שור', 'אריה', 'נשר', 'זאב'], answer: 0, explain: 'השור של Yellow Zone.' },
@@ -86,7 +98,7 @@ async function seed(o) {
     if (o.p) await store.commit([{ path: `gameProfiles/${ME}`, data: { nickname: 'אבי ל.', pushOptIn: true, joinedAt: T(t) } }]);
     if (o.q) await quser(ME, { action: 'join', nickname: 'אבי ל.', terms: 'quiz-v1' }, t);
   };
-  const qs = o.set === 'b' ? Q_B : Q_A;
+  const qs = o.set === 'haifa' ? haifa() : o.set === 'b' ? Q_B : Q_A;
   const contest = async (t) => { if (o.prize !== '0') await qadm({ action: 'contest', contest: { id: 'first', name: 'החודש הראשון', from: dayOf(-5), to: dayOf(25), prize: '100 ₪ בחנות של מכבי' } }, t); };
   const sc = o.s || 'open';
 
@@ -95,8 +107,8 @@ async function seed(o) {
     const kick = atIL(dayOf(2), 19, 30), t = now - 60e3;
     await padm({ action: 'create', match: { id: 'M1', opponent: 'מכבי חיפה', competition: 'ליגת העל', home: true, kickoff: T(kick), squad: SQ, ready: true } }, t - 864e5);
     if (sc !== 'early') await padm({ action: 'transition', matchId: 'M1', to: 'open' }, t - 864e5);
-    await qadm({ action: 'upsert', matchId: 'M1', questions: qs }, t - 864e5);
-    if (sc !== 'soon') { await qadm({ action: 'approve', matchId: 'M1' }, t - 864e5); await cron(t - 864e5 + 1000); }
+    await upsertQs('M1', qs, t - 864e5);
+    if (sc !== 'soon') { await qadm({ action: 'approve', matchId: 'M1' }, t - 864e5); await cron(t - 864e5 + 1000); await localImgs('M1'); }
     else await qadm({ action: 'approve', matchId: 'M1', }, t - 864e5).then(() => store.commit([{ path: 'quizzes/M1', data: { opensAt: T(now + 6 * 36e5) }, merge: true }]));
     await joinFans(t); await joinMe(t); await contest(t);
     if (o.p && o.pp) await store.commit([{ path: `predictions/M1_${ME}`, data: { uid: ME, matchId: 'M1', ...(o.pp === 'full' ? FULL : PART), updatedAt: T(t) } }]);
@@ -114,7 +126,7 @@ async function seed(o) {
     const kick = now - 5 * 36e5, t0 = kick - 3 * 864e5;
     await padm({ action: 'create', match: { id: 'M0', opponent: 'הפועל באר שבע', competition: 'ליגת העל', home: false, stadium: 'טרנר', kickoff: T(kick), squad: SQ, ready: true } }, t0);
     await padm({ action: 'transition', matchId: 'M0', to: 'open' }, t0);
-    await qadm({ action: 'upsert', matchId: 'M0', questions: qs }, t0); await qadm({ action: 'approve', matchId: 'M0' }, t0); await cron(t0 + 1000);
+    await upsertQs('M0', qs, t0); await qadm({ action: 'approve', matchId: 'M0' }, t0); await cron(t0 + 1000); await localImgs('M0');
     await joinFans(t0 + 2000); await joinMe(t0 + 2000); await contest(t0 + 3000);
     const answers = { F2: [true, true, true, true, true], F3: [true, false, true, true, null], F4: [false, false, true, null, null], F5: [true, true, true, true, false], F6: [true, true, false, false, false] };
     let t = t0 + 36e5;
@@ -150,6 +162,7 @@ http.createServer(async (req, res) => {
     if (u.pathname === '/dev/net') { netDown = u.searchParams.get('down') === '1'; return send(res, 200, { netDown }); }
     if (u.pathname === '/dev/cron') return send(res, 200, await cron(Date.now()));
     if (u.pathname === '/dev/doc') return send(res, 200, (await store.get(u.searchParams.get('p')))?.data || null);
+    if (u.pathname.startsWith('/dev/qimg/')) { const f = u.pathname.slice(10); if (!/^[A-Za-z0-9_-]+\.webp$/.test(f) || !existsSync(join(HAIFA, 'assets', f))) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-store' }); return res.end(readFileSync(join(HAIFA, 'assets', f))); }
     if (u.pathname === '/dev/emu') return send(res, 200, { host: EMU });
     const p = normalize(join(ROOT, decodeURIComponent(u.pathname)));
     if (!p.startsWith(ROOT) || !existsSync(p) || statSync(p).isDirectory()) { res.writeHead(404); return res.end('not found'); }
