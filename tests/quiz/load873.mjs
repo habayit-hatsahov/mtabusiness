@@ -25,7 +25,7 @@ const VAL = { mc: () => Math.floor(rnd() * 4), year: () => 1900 + Math.floor(rnd
 const KICK = Date.parse('2027-02-10T18:00:00Z');
 const uids = Array.from({ length: N }, (_, i) => 'L' + String(i).padStart(5, '0'));
 const w = [{ path: 'settings/quiz', data: { enabled: true, testersOnly: false, seasonId: 'load' } }, { path: 'predMatches/LM', data: { id: 'LM', opponent: 'יריבה', kickoff: T(KICK), lockAt: T(KICK), status: 'open' } }];
-for (const u of uids) w.push({ path: `members/${u}`, data: { status: 'approved' } }, { path: `quizProfiles/${u}`, data: { uid: u, nickname: 'אוהד ' + u.slice(-3), joinedAt: T(KICK - 9e8), terms: 'quiz-v1' } });
+for (const u of uids) w.push({ path: `members/${u}`, data: { status: 'approved', birthDate: '1990-01-01' } }, { path: `quizProfiles/${u}`, data: { uid: u, nickname: 'אוהד ' + u.slice(-3), joinedAt: T(KICK - 9e8), terms: 'quiz-v1' } });
 await store.commitAll(w);
 const t0 = KICK - 5 * 86400000;
 await handleQuiz('/quiz/admin', { idToken: 'A', action: 'upsert', matchId: 'LM', questions: Q }, D, T(t0));

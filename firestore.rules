@@ -1587,6 +1587,13 @@ service cloud.firestore {
     match /quizStandings/{id} {
       allow read: if (quizRunning() && quizPublished(resource.data.matchId)) || isAdmin();
     }
+    // תחרויות שהמנהל מגדיר מראש (שם, תאריכים, פרס): גלויות לכל מחובר. הטבלה של תחרות - רק אחרי שהמחזור האחרון שבה פורסם
+    match /quizContests/{contestId} {
+      allow read: if request.auth != null;
+    }
+    match /quizContestTables/{contestId} {
+      allow read: if (quizRunning() && quizPublished(resource.data.matchId)) || isAdmin();
+    }
     // ▲ ליגת הידע - עד כאן
   }
 }

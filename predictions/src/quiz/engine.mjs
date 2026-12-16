@@ -33,8 +33,28 @@ const nextDay = (day) => { const [y, m, d] = day.split('-').map(Number); return 
 export const quizLockAt = (kickoff) => new Date(ilAt(ilDate(Date.parse(kickoff)), 0)).toISOString();
 /** החלטה 3: אין פרסום משותף עד 10:00 למחרת יום המשחק (המקורי) - הידע מתפרסם לבד */
 export const fallbackAt = (lockAt) => new Date(ilAt(nextDay(ilDate(Date.parse(lockAt))), 10)).toISOString();
-/** החודש של המחזור, לפי יום הנעילה בישראל */
-export const monthOf = (lockAt) => ilDate(Date.parse(lockAt)).slice(0, 7);
+/** היום של המחזור בישראל (יום הנעילה) - לפיו חידון נספר בתחרות */
+export const dayOf = (lockAt) => ilDate(Date.parse(lockAt));
+/** גיל (§858, כמו בחוקים של ליגת הניחושים): birthDate = 'YYYY-MM-DD', שעון ישראל בקירוב UTC+3 */
+export const bornBy = (v, years, now) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && +v.replace(/-/g, '') + years * 10000 <= +new Date(Date.parse(now) + 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
+/** מגיל 13. 13-17 רק עם אישור הורה - מההרשמה (members.parentOk) או בהצטרפות (quizProfiles.parentOk) */
+export function ageProblem(member, profileParentOk, now) {
+  if (!bornBy(member?.birthDate, 13, now)) return member?.birthDate ? 'under13' : 'no_birthdate';
+  if (!bornBy(member.birthDate, 18, now) && member.parentOk !== true && profileParentOk !== true) return 'parent';
+  return null;
+}
+/** תחרות שהמנהל מגדיר מראש (רמי 16.12): בלי טבלה חודשית אוטומטית. from/to = ימים בישראל, כולל */
+export function validateContest(c) {
+  const day = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z'));
+  if (!c || typeof c !== 'object') bad('bad_contest', 'תחרות לא תקינה');
+  if (typeof c.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(c.id)) bad('bad_contest', 'מזהה תחרות לא תקין');
+  if (typeof c.name !== 'string' || !c.name.trim() || c.name.length > 80) bad('bad_contest', 'חסר שם לתחרות');
+  if (!day(c.from) || !day(c.to) || c.from > c.to) bad('bad_contest', 'תאריכי התחרות לא תקינים');
+  if (c.prize != null && (typeof c.prize !== 'string' || c.prize.length > 300)) bad('bad_contest', 'תיאור הפרס ארוך מדי');
+  return { id: c.id, name: c.name.trim(), from: c.from, to: c.to, prize: c.prize ? c.prize.trim() || null : null };
+}
+export const inContest = (c, lockAt) => { const d = dayOf(lockAt); return d >= c.from && d <= c.to; };
 /** החלטה 5: חידון שלא אושר עד 24 שעות לפני הנעילה - מדלגים */
 export const approveBy = (lockAt) => Date.parse(lockAt) - 24 * H;
 

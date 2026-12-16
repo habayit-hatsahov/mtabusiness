@@ -7,11 +7,12 @@
 //   quizAttempts/{matchId}_{uid}  הניסיון. נכתב רק בוורקר (אין כלל). Firestore = מקור האמת היחיד, כל שינוי תקף נכתב
 //   quizProfiles/{uid}         הצטרפות לליגת הידע (נפרדת מהניחושים)
 //   quizTotals/{matchId}_{n}   ניקוד מרוכז לכל המשתתפים במחזור (פרטי) - ממנו כל הטבלאות נסכמות מחדש
-//   quizResults/{matchId}_{uid}, quizCrowd/{matchId}, quizReveal/{matchId}, quizStandings/{seasonId}[_{YYYY-MM}], quizMe/{seasonId}_{uid}
+//   quizResults/{matchId}_{uid}, quizCrowd/{matchId}, quizReveal/{matchId}, quizStandings/{seasonId}, quizMe/{seasonId}_{uid}, quizContestTables/{contestId}
+//   quizContests/{contestId}   תחרות שהמנהל מגדיר מראש: שם, from/to (ימים בישראל), פרס אופציונלי. אין טבלה חודשית אוטומטית (רמי 16.12)
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, monthOf, approveBy, orderFor, questionsHash,
+import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
 import { loadBlocked, safeName } from '../server/names.mjs';
@@ -45,7 +46,7 @@ export const _clearCache = () => SECRET_CACHE.clear();
 
 /* ───── מי רשאי ───── */
 export async function loadQuizSettings(store) { return (await store.get('settings/quiz'))?.data || null; }
-async function requirePlayer(store, uid, { joined = true } = {}) {
+async function requirePlayer(store, uid, { joined = true, now = new Date().toISOString() } = {}) {
   const docs = await store.getMany([`members/${uid}`, `quizProfiles/${uid}`, 'settings/quiz', `predTesters/${uid}`]);
   const s = docs.get('settings/quiz')?.data;
   if (!s || s.enabled !== true) bad('closed', 'ליגת הידע סגורה כרגע');
@@ -55,21 +56,31 @@ async function requirePlayer(store, uid, { joined = true } = {}) {
   const profile = docs.get(`quizProfiles/${uid}`)?.data || null;
   if (joined && !profile) bad('not_joined', 'קודם מצטרפים לליגת הידע');
   if (profile?.disqualified) bad('disqualified', 'החשבון לא משתתף בליגה');
-  return { settings: s, profile };
+  if (profile) ageCheck(m, profile.parentOk, now); // גם אחרי ההצטרפות: תאריך שתוקן לגיל מתחת ל-13 עוצר
+  return { settings: s, profile, member: m };
+}
+// §858: אותו מנגנון ואותם שדות של ליגת הניחושים (members.birthDate, members.parentOk / parentOk בפרופיל)
+function ageCheck(member, parentOk, now) {
+  const p = ageProblem(member, parentOk, now);
+  if (p === 'no_birthdate') bad('no_birthdate', 'צריך תאריך לידה בפרטים האישיים כדי להצטרף');
+  if (p === 'under13') bad('under13', 'הליגה היא מגיל 13. אפשר לשחק יחד עם הורה, דרך החשבון שלו');
+  if (p === 'parent') bad('parent', 'מגיל 13 עד 17 צריך אישור של הורה כדי להשתתף');
 }
 
 /* ───── הצטרפות ───── */
-async function join(store, uid, { nickname, terms }, now) {
-  const { profile } = await requirePlayer(store, uid, { joined: false });
+async function join(store, uid, { nickname, terms, parentOk }, now) {
+  const { profile, member } = await requirePlayer(store, uid, { joined: false, now });
   if (profile) return { joined: true, already: true };
   if (terms !== QUIZ_TERMS) bad('terms', 'צריך לאשר את התקנון');
+  ageCheck(member, parentOk === true, now);
+  const minorOk = parentOk === true && ageProblem(member, false, now) === 'parent';
   const game = (await store.get(`gameProfiles/${uid}`))?.data;
   const name = typeof nickname === 'string' && nickname.trim() ? nickname.trim() : game?.nickname;
   if (!name) bad('bad_name', 'צריך כינוי');
   const p = nicknameProblem(name);
   if (p) bad('bad_name', p);
   if (safeName(name, await loadBlocked(store)) !== name) bad('bad_name', 'השם הזה לא זמין');
-  await store.createOnce(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS });
+  await store.createOnce(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...(minorOk ? { parentOk: true } : {}) });
   return { joined: true };
 }
 
@@ -77,7 +88,7 @@ async function join(store, uid, { nickname, terms }, now) {
 const QUIZ_PUBLIC = ['matchId', 'seasonId', 'opponent', 'kickoff', 'lockAt', 'status', 'count', 'openedAt', 'publishedAt', 'movedTo', 'publishMode'];
 const pickQuiz = (q) => Object.fromEntries(QUIZ_PUBLIC.filter((k) => q[k] !== undefined).map((k) => [k, q[k]]));
 async function state(store, uid, { matchId }, now) {
-  const { settings, profile } = await requirePlayer(store, uid, { joined: false });
+  const { settings, profile } = await requirePlayer(store, uid, { joined: false, now });
   let qz;
   if (matchId) qz = (await store.get(`quizzes/${okId(matchId)}`))?.data;
   else {
@@ -138,7 +149,7 @@ function view(a, qz, qs, uid, now) {
 }
 async function withAttempt(store, uid, matchId, now, fn) {
   const mid = okId(matchId), t = Date.parse(now);
-  await requirePlayer(store, uid);
+  await requirePlayer(store, uid, { now });
   return store.tx(async (tx) => {
     const qz = (await tx.get(`quizzes/${mid}`))?.data;
     if (!qz || ![QSTATUS.OPEN, QSTATUS.LOCKED, QSTATUS.PUBLISHED].includes(qz.status)) bad('closed', 'החידון סגור');
@@ -283,7 +294,17 @@ async function adminGet(store, by, { matchId }) {
   const [q, s] = [await store.get(`quizzes/${mid}`), await store.get(`quizSecrets/${mid}`)];
   return { quiz: q?.data || null, questions: s ? JSON.parse(s.data.questions) : null };
 }
-export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow };
+/** יצירה / עריכה של תחרות. הטבלה שלה מחושבת מחדש מיד (גם כשהתאריכים זזו) */
+async function contest(store, by, { contest: raw }, now) {
+  const c = validateContest(raw), settings = await loadQuizSettings(store);
+  if (!settings?.seasonId) bad('closed', 'אין עונה פעילה לליגת הידע (settings/quiz)');
+  const cur = (await store.get(`quizContests/${c.id}`))?.data;
+  if (cur && cur.seasonId !== settings.seasonId) bad('bad_contest', 'התחרות שייכת לעונה אחרת');
+  await store.commit([{ path: `quizContests/${c.id}`, data: { ...c, seasonId: settings.seasonId, createdAt: cur?.createdAt || now, updatedAt: now, by } }, audit(c.id, cur ? 'contest_edit' : 'contest_create', by, now, c)]);
+  const r = await withLease(store, now, () => recomputeContests(store, settings.seasonId, now));
+  return { contest: c, tables: r.busy ? 'busy' : r.tables };
+}
+export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest };
 export async function quizAdminAction(store, by, body, now) {
   const fn = Object.hasOwn(ADMIN_ACTIONS, body.action) ? ADMIN_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, by, body, now);
@@ -331,12 +352,9 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     const round = rankRows(Object.entries(per).map(([uid, r]) => ({ uid, total: r.points, perfects: r.perfect ? 1 : 0, time: r.time })));
     const mine = Object.fromEntries(Object.entries(per).map(([u, r]) => [u, [r.points, r.perfect ? 1 : 0, r.time, r.correct]]));
     const allTotals = { ...totals, [matchId]: mine };
-    const month = monthOf(qz.lockAt);
-    const monthIds = [...published.filter((q) => monthOf(q.lockAt) === month).map((q) => q.matchId), matchId];
     const allIds = [...published.map((q) => q.matchId), matchId];
     const season = rankRows(sumTotals(allTotals, allIds, keep));
     const before = new Map(rankRows(sumTotals(allTotals, allIds.filter((x) => x !== matchId), keep)).map((r) => [r.uid, r.pos]));
-    const monthRank = new Map(rankRows(sumTotals(allTotals, monthIds, keep)).map((r) => [r.uid, r]));
     const roundBy = new Map(round.map((r) => [r.uid, r]));
     const avg = round.length ? Math.round((round.reduce((s, r) => s + r.total, 0) / round.length) * 10) / 10 : null;
     const run = (qz.calcRun || 0) + 1;
@@ -349,16 +367,17 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     // משתתף שנפסל אחרי פרסום קודם - השורה שלו יורדת
     for (const d of await store.queryAll('quizResults', [['matchId', 'EQUAL', matchId]])) if (!per[d.data.uid]) w.push({ path: d.path, delete: true });
     const uids = Object.keys(mine).sort();
-    for (let i = 0; i === 0 || i * CHUNK < uids.length; i++) w.push({ path: `quizTotals/${matchId}_${i}`, data: { matchId, seasonId: qz.seasonId, month, s: JSON.stringify(Object.fromEntries(uids.slice(i * CHUNK, (i + 1) * CHUNK).map((u) => [u, mine[u]]))) } });
+    for (let i = 0; i === 0 || i * CHUNK < uids.length; i++) w.push({ path: `quizTotals/${matchId}_${i}`, data: { matchId, seasonId: qz.seasonId, s: JSON.stringify(Object.fromEntries(uids.slice(i * CHUNK, (i + 1) * CHUNK).map((u) => [u, mine[u]]))) } });
     for (let i = Math.max(1, Math.ceil(uids.length / CHUNK)); i < (qz.totalsChunks || 0); i++) w.push({ path: `quizTotals/${matchId}_${i}`, delete: true });
     w.push({ path: `quizCrowd/${matchId}`, data: { matchId, pct: JSON.stringify(crowdOf(qs, per, voided)), avg, n: round.length, calcRun: run } });
     const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
     w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season), calcRun: run } });
-    w.push({ path: `quizStandings/${qz.seasonId}_${month}`, data: { seasonId: qz.seasonId, month, matchId, n: monthRank.size, top: top([...monthRank.values()].sort((a, b) => a.pos - b.pos)), calcRun: run } });
+    const cw = contestWrites(await loadContests(store, qz.seasonId), [...published, { ...qz, status: QSTATUS.PUBLISHED }], allTotals, keep, prof, now);
+    w.push(...cw.writes);
     for (const r of season) {
-      const res = per[r.uid], mr = monthRank.get(r.uid), b = before.get(r.uid);
+      const res = per[r.uid], b = before.get(r.uid);
       w.push({ path: `quizMe/${qz.seasonId}_${r.uid}`, data: { uid: r.uid, seasonId: qz.seasonId, matchId, pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played,
-        change: b != null ? b - r.pos : null, month, monthPos: mr?.pos ?? null, monthTotal: mr?.total ?? 0, last: res ? { matchId, points: res.points, correct: res.correct } : null, calcRun: run } });
+        change: b != null ? b - r.pos : null, contests: cw.mine[r.uid] || [], last: res ? { matchId, points: res.points, correct: res.correct } : null, calcRun: run } });
     }
     await store.commitAll(w);
     // הסוף: התשובות + הסטטוס, באותה כתיבה. או ששניהם קרו או שאף אחד
@@ -370,6 +389,38 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     ]);
     return { published: true, run, players: round.length, mode };
   });
+}
+/* ───── תחרויות: כל אחת טבלה משלה, נסכמת מאפס מ-quizTotals, באותו סדר שוויון. אפשר כמה במקביל ובחפיפה ───── */
+async function loadContests(store, seasonId) { return (await store.queryAll('quizContests', [['seasonId', 'EQUAL', seasonId]])).map((d) => d.data); }
+function contestWrites(contests, published, totals, keep, prof, now) {
+  const writes = [], mine = {}, tables = {};
+  for (const c of contests) {
+    const qs = published.filter((q) => inContest(c, q.lockAt)).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt));
+    const rows = rankRows(sumTotals(totals, qs.map((q) => q.matchId), keep));
+    for (const r of rows) (mine[r.uid] ||= []).push({ id: c.id, pos: r.pos, shared: r.shared, total: r.total });
+    tables[c.id] = { quizzes: qs.length, players: rows.length };
+    // matchId = המחזור האחרון שנספר בה (החוקים מראים את הטבלה רק כשהוא פורסם). בלי מחזורים - null, ולכן מוסתרת
+    writes.push({ path: `quizContestTables/${c.id}`, data: { contestId: c.id, seasonId: c.seasonId, name: c.name, from: c.from, to: c.to, prize: c.prize ?? null,
+      matchId: qs.length ? qs[qs.length - 1].matchId : null, matchIds: qs.map((q) => q.matchId), n: rows.length,
+      top: rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played })), calcAt: now } });
+  }
+  return { writes, mine, tables };
+}
+async function loadSeasonState(store, seasonId) {
+  const published = (await store.query('quizzes', [['seasonId', 'EQUAL', seasonId], ['status', 'EQUAL', QSTATUS.PUBLISHED]], { limit: 300 })).map((d) => d.data);
+  const totals = await loadTotals(store, published.map((q) => q.matchId));
+  const everyone = new Set(Object.values(totals).flatMap((t) => Object.keys(t)));
+  const [profDocs, blocked] = [await store.getMany([...everyone].map((u) => `quizProfiles/${u}`)), await loadBlocked(store)];
+  const prof = {}; for (const d of profDocs.values()) if (!d.data.disqualified) prof[d.id] = safeName(d.data.nickname, blocked);
+  return { published, totals, prof, keep: (u) => Object.hasOwn(prof, u) };
+}
+/** אחרי יצירה / עריכה של תחרות: הטבלאות של כל התחרויות + השורה של כל אוהד ב-quizMe */
+async function recomputeContests(store, seasonId, now) {
+  const { published, totals, prof, keep } = await loadSeasonState(store, seasonId);
+  const cw = contestWrites(await loadContests(store, seasonId), published, totals, keep, prof, now);
+  const me = await store.queryAll('quizMe', [['seasonId', 'EQUAL', seasonId]]);
+  await store.commitAll([...cw.writes, ...me.map((d) => ({ path: d.path, data: { contests: cw.mine[d.data.uid] || [] }, merge: true }))]);
+  return { tables: cw.tables };
 }
 async function runRecalcJob(store, matchId, now) {
   const r = await publishQuiz(store, matchId, { now, mode: 'recalc', by: 'recalc' });
