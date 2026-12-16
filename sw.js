@@ -641,7 +641,7 @@
 // §867 - v773 (כרטיס העסק במצב עסקאות: deals-card.js?v=867 - קוד לקנייה בקופה, פנייה = בקשה, "איך זה נגמר?"; home.html; fan-deals.js compact)
 // §865 - v774 (האוהד שמאחורי העסק - זיו כהן / DJ Sawyer, 16.12-31.12: weekly-render.js?v=865 - פס התמונות גדול יותר עם סמל הגדלה, heroPos, bizLinks לשני עסקים, סיפור באוויר בלי הטבה = ראשון בקרוסלה)
 // §868 - v775 (ההטבה הבלעדית 16.12-31.12 - Mugs: weekly-render.js?v=868 - כמה קודים בהטבה אחת (coupon.codes מ-extraCodes), siteName/siteText/moreSites, titleSub, introHead במרקר, slideAbove, photoSideFade, shop.products קבוע במסמך; home.html, admin-carousel.html)
-const CACHE_NAME = 'yz-shell-v778';   // §870 ליגת הניחושים: מספרי התוצאה באותו גובה, בלי זום בלחיצה כפולה (fan.js?v=870)
+const CACHE_NAME = 'yz-shell-v779';   // §871 שלב 0 של יילו ליג: ניקוד ליגת הניחושים בסקאלה של 10 ובלי פרסים (fan.js/home.js/terms v871)
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

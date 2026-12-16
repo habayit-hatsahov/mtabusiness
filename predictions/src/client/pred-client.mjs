@@ -65,17 +65,19 @@ export function answeredCount(d) {
 }
 
 /* ───────── טקסטים לאוהד ───────── */
+// הניקוד נשמר ×10 (83 = 8.3 נקודות) - §871
+const P10 = (n) => String(Math.round(n) / 10);
 const Q_TITLE = { dir: 'מי ינצח', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'תוצאת מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס' };
 export function explainScore(score, { fmtDate } = {}) {
   const lines = score.rows.filter((r) => !r.voided).map((r) => {
     let why = !r.answered ? 'לא ענית' : r.full ? 'צדקת' : r.got ? 'צדקת בחלק' : 'לא הפעם';
-    if (r.bonus) why += `. רק ${r.sharePct}% צדקו כמוך, אז קיבלת עוד ${r.bonus} ${r.bonus === 1 ? 'נקודת' : 'נקודות'} בונוס.`;
+    if (r.bonus) why += `. רק ${r.sharePct}% צדקו כמוך, אז קיבלת עוד ${r.bonus === 10 ? 'נקודת בונוס אחת' : P10(r.bonus) + ' נקודות בונוס'}.`;
     return { q: r.q, title: Q_TITLE[r.q] || r.q, got: r.got, bonus: r.bonus, max: r.max, text: why };
   });
   const voided = score.rows.filter((r) => r.voided).map((r) => Q_TITLE[r.q] || r.q);
   const notes = [];
   if (voided.length) notes.push(`${voided.join(', ')} ${voided.length > 1 ? 'בוטלו' : 'בוטלה'} לכולם ולא נספרים.`);
-  if (score.updated) notes.push(`הניקוד עודכן${fmtDate ? ' ב-' + fmtDate(score.updated.at) : ''} בעקבות תיקון רשמי (היה ${score.updated.from}).`);
+  if (score.updated) notes.push(`הניקוד עודכן${fmtDate ? ' ב-' + fmtDate(score.updated.at) : ''} בעקבות תיקון רשמי (היה ${P10(score.updated.from)}).`);
   return { lines, notes, base: score.base, bonus: score.bonus, total: score.total };
 }
 export const LOCKED_OFFLINE_MSG = 'השינוי האחרון לא נשמר, כי הניחושים כבר ננעלו';

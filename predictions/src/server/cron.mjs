@@ -17,7 +17,8 @@ async function pool(items, n, fn) {
 }
 const ilTime = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d));
 const ilDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(d));
-const points = (n) => (n === 1 ? 'נקודה אחת' : `${n} נק'`);
+// הניקוד נשמר ×10 (83 = 8.3 נקודות) - §871
+const points = (n) => (n === 10 ? 'נקודה אחת' : `${Math.round(n) / 10} נק'`);
 
 /* ───────── טקסטים ───────── */
 // opponent = שם התצוגה של היריבה, כבר במסמך המשחק

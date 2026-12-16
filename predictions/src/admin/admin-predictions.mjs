@@ -3,6 +3,8 @@
 // deps: api(body) → גוף התשובה (זורק Error עם הודעה בעברית), searchMembers(q) → [{uid, name, phone}]
 import { validateResult, isMinute, QUESTION_ORDER } from '../engine/scoring.mjs';
 import { createData, DATA_CSS } from './admin-pred-data.mjs';
+// הניקוד נשמר ×10 (83 = 8.3) - מוצג כאן כמו אצל האוהד
+const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 import { TEAMS, HOME_STADIUM, COMPS } from '../server/season-data.mjs';
 
 const H = 3600000, TZ = 'Asia/Jerusalem', OTHER = '__other';
@@ -16,7 +18,7 @@ const FIXED = [
   ['נעילה', 'בשריקת הפתיחה, לפי שעון השרת'], ['פרסום תוצאה', '30 דקות אחרי ההזנה, או "פרסום מיד"'],
   ['תזכורת לאוהדים', 'פוש יום לפני הנעילה, רק למי שלא השלים. נפתח פחות מיום לפני - 3 שעות לפני'],
   ['אליך', 'התראה אם אין תוצאה שעתיים אחרי השריקה'], ['ניקוד', '8 שאלות, עד 100 נק\'. שאלת בונוס - עוד 10. ניחוש נדיר מזכה רק מ-30 עונים'],
-  ['ליגות חברים', 'עד 50 חברים, עד 10 ליגות לאוהד. מי שהוסר לא חוזר עם אותו קוד'], ['שוויון בפרס', 'תוצאות מדויקות, אז נקודות בסיס, אז מי שהצטרף ראשון'],
+  ['ליגות חברים', 'עד 50 חברים, עד 10 ליגות לאוהד. מי שהוסר לא חוזר עם אותו קוד'], ['שוויון בטבלה', 'תוצאות מדויקות, אז נקודות בסיס, אז מקום משותף. אין פרסים בליגת הניחושים'],
 ];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,9 +165,9 @@ export function mount(root, { api, searchMembers }) {
     if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הליגה כבויה, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
     if (st === 'published') {
       const s = D.stats;
-      h += `<div class="pz-card"><div class="pz-h"><span>פורסם</span>${m.scoringRun > 1 ? '<span class="pz-pill t">עודכן</span>' : ''}</div><div class="pz-k"><div><b>${s.players}</b><span>ניחשו</span></div><div><b>${s.avg}</b><span>ממוצע נקודות</span></div><div><b>${s.max}</b><span>הכי גבוה</span></div></div>${summary(D.result)}</div>`;
+      h += `<div class="pz-card"><div class="pz-h"><span>פורסם</span>${m.scoringRun > 1 ? '<span class="pz-pill t">עודכן</span>' : ''}</div><div class="pz-k"><div><b>${s.players}</b><span>ניחשו</span></div><div><b>${P(s.avg)}</b><span>ממוצע נקודות</span></div><div><b>${P(s.max)}</b><span>הכי גבוה</span></div></div>${summary(D.result)}</div>`;
       if (D.changed?.count) h += `<div class="pz-card"><div class="pz-h">העדכון שינה ניקוד ל-${D.changed.count} <small>בלי פוש</small></div>${D.changed.rows.slice(0, 8).map((r) => `<div class="pz-r"><span>${esc(r.name)}</span><span>היה ${r.from}, עכשיו <b>${r.to}</b></span></div>`).join('')}</div>`;
-      h += `<div class="pz-card"><div class="pz-h">המובילים במשחק</div>${D.top.slice(0, 5).map((r) => `<div class="pz-r"><span>${r.pos}. ${esc(r.nickname)}</span><b>${r.total}</b></div>`).join('') || '<div class="pz-note">אף אחד לא ניחש את המשחק הזה.</div>'}</div>`;
+      h += `<div class="pz-card"><div class="pz-h">המובילים במשחק</div>${D.top.slice(0, 5).map((r) => `<div class="pz-r"><span>${r.pos}. ${esc(r.nickname)}</span><b>${P(r.total)}</b></div>`).join('') || '<div class="pz-note">אף אחד לא ניחש את המשחק הזה.</div>'}</div>`;
       const c = Object.entries(D.crowd?.correctPct || {});
       if (c.length) h += `<div class="pz-card"><div class="pz-h">כמה צדקו בכל שאלה</div>${c.map(([q, p]) => bar(Q[q] || esc(q), p)).join('')}</div>`;
       h += `<div class="pz-card"><div class="pz-h">שינוי אחרי הפרסום</div>${btn('result', 'תיקון רשמי של התוצאה')}<div class="pz-two">${btn('askQ', 'ביטול שאלה')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>`;
@@ -202,7 +204,7 @@ export function mount(root, { api, searchMembers }) {
   function vEdit() {
     const f = F, seg = (k, v, t, on) => `<button data-a="f" data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${t}</button>`;
     const ask = `<div class="pz-f" style="margin-top:12px"><label for="pzQ">השאלה</label><input id="pzQ" type="text" data-f="text" maxlength="80" placeholder="למשל: יהיה פנדל במשחק?" value="${esc(f.text)}"></div><div class="pz-f"><div class="pz-l">איך עונים</div><div class="pz-seg">${seg('kind', 'opts', 'בוחרים תשובה', f.kind === 'opts')}${seg('kind', 'minute', 'כותבים דקה', f.kind === 'minute')}</div></div>${f.kind === 'minute' ? '<div class="pz-note">דקה בין 1 ל-90. פגיעה בול: 10 נקודות. עד 5 דקות הפרש: 5 נקודות.</div>' : `<div class="pz-f"><label for="pzO">תשובות, מופרדות בפסיק</label><input id="pzO" type="text" data-f="opts" value="${esc(f.opts)}"></div>`}`, err = f.err ? `<div class="pz-iss" role="alert">${esc(f.err)}</div>` : '';
-    if (f.only) return top('הוספת שאלת בונוס') + `<div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד 10 נק'</small></div>${ask}</div><div class="pz-card pz-note">המשחק כבר פתוח. מי שניחש לא מאבד כלום, ויראה שנוספה לו שאלה. אחרי השמירה אי אפשר לשנות אותה.</div>${err}${btn('saveMatch', 'הוספת השאלה', 'main')}`;
+    if (f.only) return top('הוספת שאלת בונוס') + `<div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד נקודה</small></div>${ask}</div><div class="pz-card pz-note">המשחק כבר פתוח. מי שניחש לא מאבד כלום, ויראה שנוספה לו שאלה. אחרי השמירה אי אפשר לשנות אותה.</div>${err}${btn('saveMatch', 'הוספת השאלה', 'main')}`;
     return top(f.id ? 'עריכת משחק' : 'משחק חדש') + `<div class="pz-card">
       <div class="pz-f"><label for="pzOpp">יריבה</label><select id="pzOpp" data-f="team"><option value="" ${!f.opponent && !f.other ? 'selected' : ''} disabled>בחירה</option>${TEAMS.map((t) => `<option value="${esc(t.name)}" ${!f.other && t.name === f.opponent ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="${OTHER}" ${f.other ? 'selected' : ''}>יריבה אחרת (גביע / אירופה)</option></select>
       ${f.other ? `<input type="text" data-f="opponent" aria-label="שם היריבה" placeholder="שם היריבה" maxlength="40" style="margin-top:8px" value="${esc(f.opponent)}">` : ''}</div>
@@ -210,7 +212,7 @@ export function mount(root, { api, searchMembers }) {
       <div class="pz-f"><label for="pzWhen">שריקת הפתיחה, שעון ישראל. הניחושים ננעלים בדיוק בה</label><input id="pzWhen" type="datetime-local" data-f="when" value="${f.when}"></div>
       <div class="pz-f" style="margin:0"><div class="pz-l">איפה</div><div class="pz-seg">${seg('home', 1, 'בית', f.home)}${seg('home', '', 'חוץ', !f.home)}</div>
       ${f.home ? `<div class="pz-note" style="margin-top:6px">${HOME_STADIUM}</div>` : `<label class="pz-l" for="pzStad" style="margin-top:10px">איצטדיון</label><input id="pzStad" type="text" data-f="stadium" maxlength="40" value="${esc(f.stadium)}">`}</div></div>
-      <div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד 10 נק'</small></div><div class="pz-seg">${seg('bq', '', 'בלי', !f.bq)}${seg('bq', 1, 'עם שאלה', f.bq)}</div>
+      <div class="pz-card"><div class="pz-h">שאלת בונוס <small>עוד נקודה</small></div><div class="pz-seg">${seg('bq', '', 'בלי', !f.bq)}${seg('bq', 1, 'עם שאלה', f.bq)}</div>
       ${f.bq ? ask + '<div class="pz-note" style="margin-top:8px">אחרי הפתיחה אי אפשר לשנות את השאלה.</div>' : ''}</div>
       <div class="pz-card pz-note">הסגל (${O.squad.length} שחקנים) נלקח מלשונית "סגל" ברגע השמירה. 8 השאלות הקבועות נוצרות לבד.</div>
       ${err}${btn('saveMatch', f.id ? 'שמירה' : 'יצירת המשחק', 'main')}`;
@@ -297,14 +299,14 @@ export function mount(root, { api, searchMembers }) {
     f.q[kind] = ''; draw();
   }
 
-  /* ── טבלה ופרסים ── */
+  /* ── טבלה (בלי פרסים - YELLOW LEAGUE, §871) ── */
   function vTable() {
-    const ps = O.settings.periods || [], p = ps.find((x) => x.id === period), first = D.rows[0], lead = D.rows.find((r) => r.minor !== true) || first;
+    const ps = O.settings.periods || [], p = ps.find((x) => x.id === period), first = D.rows[0], lead = first;
     const tabs = `<div class="pz-seg" style="margin-bottom:12px"><button data-a="period" data-v="" class="${period ? '' : 'on'}">כל העונה</button>${ps.map((x) => `<button data-a="period" data-v="${esc(x.id)}" class="${x.id === period ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>`;
     if (!lead) return tabs + '<div class="pz-card pz-note">עוד אין ניקוד. הטבלה מתמלאת אחרי שהמשחק הראשון מתפרסם.</div>';
     const final = p && D.closed;
-    return tabs + `<div class="pz-card"><div class="pz-h">${final ? 'הזוכה' : 'מוביל לפרס כרגע'} <small>משחקים: ${D.matches} · משתתפים: ${D.count}</small></div><div style="font-size:19px;font-weight:800">${esc(lead.name)}</div><div class="pz-note">בטבלה: ${esc(lead.nickname)} · ${lead.total} נק' · תוצאות מדויקות: ${lead.exact}${lead.minor ? '<br>צעיר מגיל 18, ולכן לא זכאי לפרס.' : lead.minor === null ? '<br>אין לו תאריך לידה אצלנו. לבדוק בתעודה שהוא בן 18 ומעלה.' : ''}${lead !== first ? `<br>${esc(first.name)} במקום גבוה יותר, אבל צעיר מגיל 18. הפרס עובר לבא אחריו.` : ''}${D.tie ? '<br>יש שוויון מלא במקום הראשון, והוכרע לפי מי שהצטרף ראשון.' : ''}${p && !final ? `<br>${D.open ? `משחקים בתקופה שעוד לא פורסמו: ${D.open}.` : `נספרים משחקים עד ${dayOf(Date.parse(p.to) - 1)} כולל.`}` : ''}</div></div>
-      <div class="pz-card"><div class="pz-h">30 הראשונים <small>השם האמיתי גלוי רק כאן</small></div>${D.rows.map((r) => `<div class="pz-r"><span><b>${r.pos}.</b> ${esc(r.name)}<br><span class="pz-note">${esc(r.nickname)} · משחקים: ${r.played} · מדויקות: ${r.exact}${r.minor ? ' · צעיר מ-18, בלי פרס' : ''}</span></span><span style="display:flex;gap:14px;align-items:center"><b>${r.total}</b><button class="lnk" data-a="dq" data-id="${esc(r.uid)}" data-n="${esc(r.name)}">פסילה</button>${r.nickname === 'אוהד' ? '' : `<button class="lnk" data-a="nameReset" data-uid="${esc(r.uid)}" data-n="${esc(r.nickname)}">איפוס שם</button>`}</span></div>`).join('')}</div>`;
+    return tabs + `<div class="pz-card"><div class="pz-h">${final ? 'במקום הראשון' : 'מוביל כרגע'} <small>משחקים: ${D.matches} · משתתפים: ${D.count}</small></div><div style="font-size:19px;font-weight:800">${esc(lead.name)}</div><div class="pz-note">בטבלה: ${esc(lead.nickname)} · ${P(lead.total)} נק' · תוצאות מדויקות: ${lead.exact}${p && !final ? `<br>${D.open ? `משחקים בתקופה שעוד לא פורסמו: ${D.open}.` : `נספרים משחקים עד ${dayOf(Date.parse(p.to) - 1)} כולל.`}` : ''}</div></div>
+      <div class="pz-card"><div class="pz-h">30 הראשונים <small>השם האמיתי גלוי רק כאן</small></div>${D.rows.map((r) => `<div class="pz-r"><span><b>${r.pos}.</b> ${esc(r.name)}<br><span class="pz-note">${esc(r.nickname)} · משחקים: ${r.played} · מדויקות: ${r.exact}</span></span><span style="display:flex;gap:14px;align-items:center"><b>${P(r.total)}</b><button class="lnk" data-a="dq" data-id="${esc(r.uid)}" data-n="${esc(r.name)}">פסילה</button>${r.nickname === 'אוהד' ? '' : `<button class="lnk" data-a="nameReset" data-uid="${esc(r.uid)}" data-n="${esc(r.nickname)}">איפוס שם</button>`}</span></div>`).join('')}</div>`;
   }
 
   /* ── סגל ── */

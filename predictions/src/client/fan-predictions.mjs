@@ -33,10 +33,11 @@ const dirOf = (m, o) => (m > o ? 'W' : m < o ? 'L' : 'D');
 const rankTxt = (r) => (r?.pos == null ? '-' : (r.shared ? '=' : '') + r.pos);
 const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
 const people = (n) => (n === 1 ? 'חבר אחד' : `${n} חברים`);
-const points = (n) => (n === 1 ? 'נקודה אחת' : `${n} נקודות`);
+const P = (n) => (n == null ? n : String(Math.round(n) / 10));
+const points = (n) => (n === 10 ? 'נקודה אחת' : `${P(n)} נקודות`);
 const TITLES = { join: 'ליגת הניחושים', signup: 'הצטרפות לליגה', league: 'בית הליגה', predict: 'הניחוש שלי', reveal: 'סיכום המשחק', table: 'הטבלה', code: 'הצטרפות לקבוצה', create: 'ליגה חדשה', group: 'ליגת חברים', manage: 'ניהול הליגה' };
 const ASK = { dir: 'מי ינצח?', exact: 'תוצאה מדויקת', scorers: 'מי יכבוש למכבי?', ht: 'מה יהיה במחצית?', cs: 'מכבי תסיים בלי לספוג?', ast: 'מי יבשל למכבי?', sub1: 'מי ייכנס ראשון מהספסל?', subsc: 'מחליף של מכבי יכבוש?' };
-const PTS = { dir: "עד 10 נק'", exact: "עד 25 נק'", scorers: "עד 25 נק'", ht: "עד 10 נק'", cs: "7 נק'", ast: "8 נק'", sub1: "8 נק'", subsc: "7 נק'", bonusQ: "10 נק' בונוס" };
+const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 נק'", ht: "עד 1 נק'", cs: "0.7 נק'", ast: "0.8 נק'", sub1: "0.8 נק'", subsc: "0.7 נק'", bonusQ: "1 נק' בונוס" };
 const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
 
 export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=' }) {
@@ -122,10 +123,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   /* ───── שאלות ───── */
   const qs = (m) => [...Object.keys(ASK), ...(m?.bonusQ ? ['bonusQ'] : [])].filter((k) => !(m?.voided || []).includes(k));
   const title = (k, m) => (k === 'bonusQ' ? `שאלת בונוס: ${m.bonusQ?.text || ''}` : ASK[k]);
-  // מכבי לא כובשת: פחות שאלות, אותן 100 נקודות (engine/scoring.mjs: הכול חוץ מ"ראשון מהספסל" נגזר מ-0:0)
+  // מכבי לא כובשת: פחות שאלות, אותן 10 נקודות (engine/scoring.mjs: הכול חוץ מ"ראשון מהספסל" נגזר מ-0:0)
   const zeroNote = () => (ans.m !== 0 ? '' : `<div class="card"><b>איך נספרות הנקודות בניחוש ${ans.m}:${ans.o}</b><p style="margin-top:6px;line-height:1.5">${ans.o === 0
-    ? 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 100 נקודות. התשובות שלא שאלנו עליהן נקבעו לפי התוצאה, והן נספרות כרגיל.<br><br>אם זו תהיה התוצאה, מקבלים 92 נקודות. עוד 8 למי שצדק גם בראשון מהספסל.<br><br>אם ייכנס שער, מפסידים את רוב הנקודות ביחד. כמעט הכול תלוי בתוצאה אחת.'
-    : 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 100 נקודות. כובש, מבשל ומחליף שכובש נקבעו לפי התוצאה, והם שווים יחד 40 נקודות.<br><br>אם מכבי לא תכבוש, מקבלים את כל ה-40.<br><br>אם מכבי תכבוש, מפסידים את רובן ביחד.'}</p></div>`);
+    ? 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. התשובות שלא שאלנו עליהן נקבעו לפי התוצאה, והן נספרות כרגיל.<br><br>אם זו תהיה התוצאה, מקבלים 9.2 נקודות. עוד 0.8 למי שצדק גם בראשון מהספסל.<br><br>אם ייכנס שער, מפסידים את רוב הנקודות ביחד. כמעט הכול תלוי בתוצאה אחת.'
+    : 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. כובש, מבשל ומחליף שכובש נקבעו לפי התוצאה, והם שווים יחד 4 נקודות.<br><br>אם מכבי לא תכבוש, מקבלים את כל ה-4.<br><br>אם מכבי תכבוש, מפסידים את רובן ביחד.'}</p></div>`);
   const isMin = (m) => m.bonusQ?.kind === 'minute';
   const short = (k, m) => title(k, m).replace('שאלת בונוס', 'בונוס');
   // שאלה שהתשובה שלה כבר נקבעה מהתוצאה המדויקת - לא שואלים
@@ -186,7 +187,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const more = full ? '' : duo('');
     if (p === 'result' && !full) {
       const r = S.lastRes?.result, up = S.me?.last?.matchId === l.id && S.me.change > 0;
-      return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${S.score.total}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div>${duo(`<button class="btn" data-a="reveal:${l.id}">לסיכום ›</button>`)}`));
+      return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${P(S.score.total)}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div>${duo(`<button class="btn" data-a="reveal:${l.id}">לסיכום ›</button>`)}`));
     }
     if (o) return arena(versus(o), full ? `${esc(o.competition)} · ${esc(place(o))}` : `${when(o)} · ${esc(place(o))}`, (full ? '<div class="cd" id="cd"></div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
     if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : duo(''))));
@@ -206,13 +207,13 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   /* ───── הצטרפות ───── */
   const period = () => { const p = S.settings?.periods?.[0]; return p && now() < ms(p.to) ? p : null; };
   /* הרצה לבודקים היא בלי פרסים: שום מסך לא מציג פרס עד שהליגה נפתחת לכולם */
-  const prizes = () => S.settings?.testersOnly === false;
+  const prizes = () => false; // YELLOW LEAGUE: אין פרסים בניחושים
   const R = {};
   R.join = () => {
     const m = S.open || S.next, item = (i, b, s) => `<div class="step"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></div>`;
     set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>ליגת<br>הניחושים<br>של הצהובים</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p></div><img src="${bull('welcome')}" alt=""></div>
-    <div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', '8 שאלות קצרות: תוצאה, כובשים, מבשל ועוד. אפשר לשנות עד שריקת הפתיחה.')}${item(2, 'צוברים נקודות', 'עד 100 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>
-    ${prizes() ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>` : '<div class="card"><div class="h2" style="margin-bottom:2px">הרצת בדיקה</div><p class="empty">בשלב הזה משחקים בלי פרסים. כשהליגה תיפתח לכולם, כולם יתחילו מאפס.</p></div>'}
+    <div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', '8 שאלות קצרות: תוצאה, כובשים, מבשל ועוד. אפשר לשנות עד שריקת הפתיחה.')}${item(2, 'צוברים נקודות', 'עד 10 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>
+    ${prizes() ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>` : ''}
     <div class="card"><div class="h2" style="margin-bottom:4px">חבר הזמין אותך?</div><p class="empty">אפשר להצטרף ישר לליגה שלו עם הקוד ששלח.</p><button class="btn ghost" data-a="go:code">יש לי קוד מחבר</button></div>
     <div class="stick">${member.approved === false ? `<button class="btn" disabled>אני רוצה להצטרף ›</button><small>${mem.get('invite') ? 'ההזמנה של החבר נשמרה. ' : ''}אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</small>` : `<button class="btn" data-a="go:signup">אני רוצה להצטרף ›</button>${m ? `<small>המשחק הקרוב: מכבי נגד ${esc(m.opponent)}, ${when(m)}</small>` : ''}`}</div></div>`);
   };
@@ -255,15 +256,15 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   function lgRow(l) {
     const rows = (l.snap?.members || []).filter((x) => l.memberUids.includes(x.uid)), mine = rows.find((x) => x.uid === uid), n = l.memberUids.length;
     const my = mine?.total || 0, top = Math.max(0, ...rows.filter((x) => x.uid !== uid).map((x) => x.total)), any = rows.some((x) => x.played);
-    const t = n === 1 ? 'רק אתה בינתיים · הזמן חברים' : `${people(n)} · ${!any ? 'מתחיל מהמשחק הבא' : my > top ? `מוביל ב-${my - top}` : my === top ? 'שווה לראשון' : `${points(top - my)} מהראשון`}`;
+    const t = n === 1 ? 'רק אתה בינתיים · הזמן חברים' : `${people(n)} · ${!any ? 'מתחיל מהמשחק הבא' : my > top ? `מוביל ב-${P(my - top)}` : my === top ? 'שווה לראשון' : `${points(top - my)} מהראשון`}`;
     return `<button class="lg" data-a="group:${l.id}"><i class="rk" style="font-style:normal">${mine && any && n > 1 ? rankTxt(mine) : '-'}</i><div><b>${esc(l.name)}</b><span>${t}</span></div>${any ? delta(mine?.change) : ''}</button>`;
   }
   const leaguesHtml = () => S.leagues.map(lgRow).join('') || '<p class="empty">עוד אין לך ליגת חברים. אפשר לפתוח אחת, או להצטרף לליגה של חבר.</p>';
   R.league = () => {
     const me = S.me, l = S.last, per = period(), mp = per && me?.periods?.[per.id], unseen = phase() === 'result';
     set(`${arenaNow(true)}
-    ${unseen ? `<div class="card">${row(ICO.check, 'הסיכום מוכן', `מול ${esc(l.opponent)} · ${S.score.total} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>המשחק מול ${esc(l.opponent)} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
-    <div class="card"><div class="h2">העונה שלי<button data-a="go:table">לטבלה המלאה</button></div>${!me?.pos ? `<p class="empty">עוד אין ניקוד. הנקודות והמקום הראשונים שלך יופיעו ${S.open ? `אחרי המשחק מול ${esc(S.open.opponent)}` : phase() === 'locked' ? `כשהתוצאה מול ${esc(l.opponent)} תאושר` : 'אחרי המשחק הראשון שתנחש'}.</p>` : `<div class="trio"><div><b>${rankTxt(me)}</b><span>מקום ${delta(me.change)}</span></div><div><b>${me.total}</b><span>נקודות בעונה</span></div><div><b>${me.last?.total ?? '-'}</b><span>במשחק האחרון</span></div></div>${S.score && !unseen ? `<button class="btn ghost" data-a="reveal:${l.id}">הסיכום מול ${esc(l.opponent)}</button>` : ''}`}</div>
+    ${unseen ? `<div class="card">${row(ICO.check, 'הסיכום מוכן', `מול ${esc(l.opponent)} · ${P(S.score.total)} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>המשחק מול ${esc(l.opponent)} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
+    <div class="card"><div class="h2">העונה שלי<button data-a="go:table">לטבלה המלאה</button></div>${!me?.pos ? `<p class="empty">עוד אין ניקוד. הנקודות והמקום הראשונים שלך יופיעו ${S.open ? `אחרי המשחק מול ${esc(S.open.opponent)}` : phase() === 'locked' ? `כשהתוצאה מול ${esc(l.opponent)} תאושר` : 'אחרי המשחק הראשון שתנחש'}.</p>` : `<div class="trio"><div><b>${rankTxt(me)}</b><span>מקום ${delta(me.change)}</span></div><div><b>${P(me.total)}</b><span>נקודות בעונה</span></div><div><b>${me.last ? P(me.last.total) : '-'}</b><span>במשחק האחרון</span></div></div>${S.score && !unseen ? `<button class="btn ghost" data-a="reveal:${l.id}">הסיכום מול ${esc(l.opponent)}</button>` : ''}`}</div>
     <div class="card"><div class="h2">הליגות שלי</div><div id="lgs">${S.leagues ? leaguesHtml() : '<p class="empty">טוען...</p>'}</div><div class="two"><button class="btn" data-a="go:code">הצטרפות לקבוצה</button><button class="btn ghost" data-a="go:create">+ ליגה חדשה</button></div></div>
     ${prizes() ? `<div class="card"><div class="h2">הפרסים<button data-a="sheet:prizes">פרטים</button></div><div class="prize">${CUP}<div><b>אלוף העונה</b><span>כרטיס למשחק חוץ בחיפה או לדרבי</span></div></div>${per ? `<div class="prize">${GIFT}<div><b>אלוף החודש הראשון</b><span>100 ₪ בחנות של מכבי${mp?.pos ? ` · אתה כרגע במקום ${mp.pos}` : ''}</span></div></div>` : ''}</div>` : ''}
     <div class="links"><button data-a="go:table">טבלה כללית</button><button data-a="sheet:rules">חוקים וניקוד</button><button data-a="sheet:me">השם וההתראות</button></div>`);
@@ -291,22 +292,22 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const k = L[qi];
     let h = `<div class="qbody">${one?.chain ? '<div class="auto" style="margin:0 0 12px">התוצאה השתנתה, אז צריך לענות שוב גם כאן.</div>' : ''}<div class="qt">${esc(title(k, m))}</div>`;
     if (k === 'dir') {
-      h += `<div class="qs">10 נקודות על כיוון נכון. מתעדכן לבד לפי התוצאה המדויקת.</div>${[['W', 'מכבי', MAC('')], ['D', 'תיקו', ''], ['L', m.opponent, '']].map(([v, l, j]) => `<button class="opt ${ans.dir === v ? 'on' : ''}" aria-pressed="${ans.dir === v}" data-a="dir:${v}">${j}${esc(l)}</button>`).join('')}`;
+      h += `<div class="qs">נקודה אחת על כיוון נכון. מתעדכן לבד לפי התוצאה המדויקת.</div>${[['W', 'מכבי', MAC('')], ['D', 'תיקו', ''], ['L', m.opponent, '']].map(([v, l, j]) => `<button class="opt ${ans.dir === v ? 'on' : ''}" aria-pressed="${ans.dir === v}" data-a="dir:${v}">${j}${esc(l)}</button>`).join('')}`;
     } else if (k === 'exact' || k === 'ht') {
       const a = k === 'ht' ? ans.ht || {} : ans, st = (s, l) => `<div class="stp"><button data-a="st:${s}+" aria-label="עוד שער ל${esc(l)}" ${a[s] >= 9 ? 'aria-disabled="true"' : ''}>+</button><button data-a="st:${s}-" aria-label="פחות שער ל${esc(l)}" ${!a[s] ? 'aria-disabled="true"' : ''}>−</button></div>`; // §870: כבוי ב-0/9
-      h += `<div class="qs">${k === 'ht' ? 'התוצאה בהפסקה. 10 נקודות על תוצאה מדויקת.' : '25 נקודות, בנוסף ל-10 של הכיוון. 90 דקות כולל תוספת.'}</div><div class="jers"><div class="jer"><div id="jm">${MAC(a.m ?? '-')}</div><div class="nm">מכבי</div>${st('m', 'מכבי')}</div><div class="colon">:</div><div class="jer"><div id="jo"><div class="tile">${a.o ?? '-'}</div></div><div class="nm">${esc(m.opponent)}</div>${st('o', m.opponent)}</div></div>`;
+      h += `<div class="qs">${k === 'ht' ? 'התוצאה בהפסקה. נקודה אחת על תוצאה מדויקת.' : '2.5 נקודות, בנוסף לנקודה של הכיוון. 90 דקות כולל תוספת.'}</div><div class="jers"><div class="jer"><div id="jm">${MAC(a.m ?? '-')}</div><div class="nm">מכבי</div>${st('m', 'מכבי')}</div><div class="colon">:</div><div class="jer"><div id="jo"><div class="tile">${a.o ?? '-'}</div></div><div class="nm">${esc(m.opponent)}</div>${st('o', m.opponent)}</div></div>`;
       if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))} · שער נקי: ${yn(ans.cs)}${ans.m ? '' : `<br>בלי שערים של מכבי אין כובש, מבשל או מחליף שכובש${ans.o ? '' : ', וגם המחצית 0:0'}. נדלג על השאלות האלה, והנקודות עליהן נשארות.`}</div>`;
       if (k === 'ht' && has('exact') && ((a.m ?? 0) > ans.m || (a.o ?? 0) > ans.o)) h += `<div class="auto">במחצית יש יותר שערים מבתוצאה הסופית שניחשת (${ans.m}:${ans.o}). כדאי לבדוק.</div>`;
     } else if (k === 'scorers') {
       if (!has('exact')) h += `<div class="qs">מספר הכובשים נקבע לפי מספר השערים של מכבי.</div><div class="auto">קודם צריך לנחש תוצאה מדויקת.</div><button class="btn ghost" data-a="edit:${L.indexOf('exact')}">לתוצאה המדויקת</button>`;
       else h += `<div class="qs">כובש לכל שער שניחשת. אפשר לבחור שחקן כמה פעמים. הסדר לא משנה.</div><div class="slots">${Array.from({ length: ans.m }, (_, i) => (ans.scorers[i] ? `<span class="slot f">${esc(who(ans.scorers[i]))}<button data-a="unpick:${i}" aria-label="להסיר את ${esc(who(ans.scorers[i]))}">×</button></span>` : `<span class="slot">שער ${i + 1}</span>`)).join('')}</div>${SEARCH}`;
     } else if (k === 'ast' || k === 'sub1') {
-      h += `<div class="qs">${k === 'ast' ? '8 נקודות אם השחקן שבחרת בישל לפחות שער אחד.' : '8 נקודות. חילוף כפול - שניהם נחשבים.'}</div>${SEARCH}`;
+      h += `<div class="qs">${k === 'ast' ? '0.8 נקודות אם השחקן שבחרת בישל לפחות שער אחד.' : '0.8 נקודות. חילוף כפול - שניהם נחשבים.'}</div>${SEARCH}`;
     } else if (k === 'bonusQ' && isMin(m)) {
-      h += `<div class="qs">כותבים דקה בין 1 ל-90. תוספת זמן נחשבת 45 או 90. פגיעה בול: 10 נקודות. עד 5 דקות הפרש: 5 נקודות.</div><div class="min"><input id="mn" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="דקה" aria-label="דקה, בין 1 ל-90" value="${esc(ans.bonusQ || '')}"></div><div class="err" id="err" style="text-align:center"></div>`;
+      h += `<div class="qs">כותבים דקה בין 1 ל-90. תוספת זמן נחשבת 45 או 90. פגיעה בול: נקודה אחת. עד 5 דקות הפרש: חצי נקודה.</div><div class="min"><input id="mn" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="דקה" aria-label="דקה, בין 1 ל-90" value="${esc(ans.bonusQ || '')}"></div><div class="err" id="err" style="text-align:center"></div>`;
     } else {
       const ops = k === 'bonusQ' ? m.bonusQ.options.map((v) => [v, v]) : [['Y', 'כן'], ['N', 'לא']], small = ops.length === 2 && ops.every((x) => x[1].length < 7);
-      h += `<div class="qs">${{ cs: 'שער עצמי של מכבי נחשב ספיגה.', subsc: 'שער עצמי של היריבה לא נחשב.', bonusQ: 'שאלה מיוחדת למשחק הזה, מעבר ל-100 הרגילות.' }[k]}</div><div class="${small ? 'yn' : ''}">${ops.map(([v, l], i) => `<button class="opt ${ans[k] === v ? 'on' : ''}" aria-pressed="${ans[k] === v}" data-a="pick1:${i}">${esc(l)}</button>`).join('')}</div>`;
+      h += `<div class="qs">${{ cs: 'שער עצמי של מכבי נחשב ספיגה.', subsc: 'שער עצמי של היריבה לא נחשב.', bonusQ: 'שאלה מיוחדת למשחק הזה, מעבר ל-10 הרגילות.' }[k]}</div><div class="${small ? 'yn' : ''}">${ops.map(([v, l], i) => `<button class="opt ${ans[k] === v ? 'on' : ''}" aria-pressed="${ans[k] === v}" data-a="pick1:${i}">${esc(l)}</button>`).join('')}</div>`;
     }
     const at = asked.indexOf(k), last = one ? !owedNext() : at === asked.length - 1;
     set(`${bar(one ? 'שינוי תשובה' : `שאלה ${at + 1} מתוך ${asked.length}`, PTS[k], at)}${h}</div><div class="nav">${one ? '' : `<button class="btn ghost" data-a="prevq" ${at ? '' : 'disabled'}>הקודמת</button>`}<button class="btn" data-a="nextq">${last ? 'לסיכום' : 'הבאה ›'}</button></div><div class="sv" id="sv"></div>`);
@@ -349,12 +350,12 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const rows = sc.rows.map((x, i) => {
         const fact = res ? ` · בפועל ${real(x.q, res, m)}` : '';
         const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
-        return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${x.got}${x.bonus ? ` +${x.bonus}` : ''} <small>/ ${x.max}</small></em>`}</div>`;
+        return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${P(x.got)}${x.bonus ? ` +${P(x.bonus)}` : ''} <small>/ ${P(x.max)}</small></em>`}</div>`;
       }).join('');
-      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : sc.total}</div><div class="lbl">בסיס ${sc.base} · בונוס נדירות ${sc.bonus}</div>${mine ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${cr.avg} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
-      ${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${sc.updated.from}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
+      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
+      ${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
       if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
-      if (anim) { countUp($('#bigN'), 0, sc.total, 900); if (ch) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
+      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
     }
     requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
   };
@@ -372,7 +373,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const sid = S.settings.seasonId, [s, doc] = await Promise.all([pc.season(sid), month ? pc.period(sid, per.id) : null]);
     if (!alive()) return;
     const T = month ? doc : s.standings, me = month ? s.me?.periods?.[per.id] : s.me; rep = [];
-    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span>${r.nickname === S.profile.nickname && r.pos === me?.pos ? `<bdi>${esc(r.nickname)}</bdi>` : nm(r.nickname, { name: r.nickname })}</span><b>${r.total}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${me?.total ?? 0}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`);
+    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span>${r.nickname === S.profile.nickname && r.pos === me?.pos ? `<bdi>${esc(r.nickname)}</bdi>` : nm(r.nickname, { name: r.nickname })}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${P(me?.total ?? 0)}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`);
   };
 
   /* ───── ליגות חברים ───── */
@@ -405,7 +406,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (t === 'season') {
       const by = Object.fromEntries((l.snap?.members || []).map((x) => [x.uid, x])), scored = l.memberUids.some((u) => by[u]?.played);
       const list = [...l.memberUids].sort((a, b) => (by[a]?.pos ?? 999) - (by[b]?.pos ?? 999));
-      body = list.map((u) => { const x = by[u]; return line(u, `<i class="rk ${scored && x?.pos <= 3 ? 'g' : ''}" style="font-style:normal">${scored ? rankTxt(x) : '-'}</i>`, scored && !x?.played ? 'עוד אין ניקוד בליגה הזאת' : '', `${scored ? delta(x?.change) : ''}<b>${x?.total ?? 0}</b>`); }).join('') + (scored ? '' : '<p class="note">הניקוד מתחיל מהמשחק הבא שננעל.</p>');
+      body = list.map((u) => { const x = by[u]; return line(u, `<i class="rk ${scored && x?.pos <= 3 ? 'g' : ''}" style="font-style:normal">${scored ? rankTxt(x) : '-'}</i>`, scored && !x?.played ? 'עוד אין ניקוד בליגה הזאת' : '', `${scored ? delta(x?.change) : ''}<b>${P(x?.total ?? 0)}</b>`); }).join('') + (scored ? '' : '<p class="note">הניקוד מתחיל מהמשחק הבא שננעל.</p>');
     } else if (t === 'next') {
       if (!m) body = empty('אין כרגע משחק פתוח לניחושים.');
       else {
@@ -416,7 +417,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       set(head + '<p class="load">טוען...</p>'); const sn = last && await pc.leagueSnap(id, last.id); if (!alive()) return;
       const rows = (sn?.members || []).filter((x) => l.memberUids.includes(x.uid)).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
       const what = (x) => (!x.filled ? 'לא השתתף' : esc([guess(x.pred, last), x.pred.scorers?.length ? 'כובשים: ' + names(x.pred.scorers) : ''].filter(Boolean).join(' · ')) || 'מילא חלק מהשאלות');
-      body = !rows.length ? empty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => line(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${x.total}</b>` : '')).join('')}`;
+      body = !rows.length ? empty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => line(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${P(x.total)}</b>` : '')).join('')}`;
     }
     set(head + body + foot);
   };
@@ -432,7 +433,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const H = (t) => `<div class="h2" style="font-size:20px">${t}</div>`, GOT = '<button class="btn ghost" data-a="terms">לתקנון המלא</button><button class="btn" data-a="close">הבנתי</button>';
   const SH = {
     prizes: () => `${H('הפרסים')}<div class="card"><b>אלוף העונה</b><p class="empty">כרטיס למשחק חוץ של מכבי בחיפה, או לדרבי.</p></div>${period() ? `<div class="card"><b>אלוף החודש הראשון</b><p class="empty">100 ₪ לקנייה בחנות של מכבי. נספרים המשחקים עד ${dm(ms(period().to) - 1)}.</p></div>` : ''}<p class="note">הזוכה הוא המקום הראשון בטבלה הכללית. בשוויון - קודם התוצאות המדויקות. הפרסים מגיל 18: אם המקום הראשון צעיר יותר, הפרס עובר לבא אחריו.</p>${GOT}`,
-    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${n}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>100</b></div></div><p class="empty" style="margin-top:10px">שאלת בונוס, כשיש: עוד 10. צדקת כשפחות מחצי צדקו? בונוס נדירות של 10% עד 50% מהשאלה. בלי חצאים - הכול מעוגל. 90 דקות כולל תוספת.</p>${GOT}`,
+    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${P(n)}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>10</b></div></div><p class="empty" style="margin-top:10px">שאלת בונוס, כשיש: עוד נקודה. צדקת כשפחות מחצי צדקו? בונוס נדירות של 10% עד 50% מהשאלה. הכול מעוגל לעשירית נקודה. 90 דקות כולל תוספת.</p>${GOT}`,
     me: () => `${H('השם וההתראות')}<div class="card"><div class="fld" style="margin-top:0"><label for="nick2">השם שלך בטבלאות</label><input type="text" id="nick2" value="${esc(S.profile.nickname)}" maxlength="20" autocomplete="off"><small>בליגות החברים מתעדכן מיד. בטבלה הכללית - אחרי המשחק הבא.</small></div></div><button class="tg" data-a="push" role="switch" aria-checked="${!!S.profile.pushOptIn}"><div><b>תזכורת לפני כל משחק</b><span>פוש אחד, יום לפני הנעילה, רק אם עוד לא ניחשת</span></div><i class="sw ${S.profile.pushOptIn ? 'on' : ''}"></i></button><p class="note">התוצאות מחכות במסך הליגה ובתיבת ההודעות. ליגת חברים לא שולחת התראות.</p><div class="err" id="serr"></div><button class="btn" data-a="saveme">לשמור</button>`,
     invite: (id) => inviteCard(group(id)),
     remove: (id, u) => `${H(`להסיר את ${esc(group(id).members[u].name)}?`)}<p class="empty">מי שהוסר לא יכול לחזור לליגה הזאת עם אותו קוד. הניקוד שלו בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="remove:${id}:${u}">להסיר מהליגה</button><button class="btn ghost" data-a="close">ביטול</button>`,
@@ -442,7 +443,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   };
   const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
   async function fillTerms() {
-    let h; try { const x = await fetch(termsUrl); if (!x.ok) throw new Error(x.status); h = (prizes() ? '' : '<p><b>הרצת בדיקה: בשלב הזה אין פרסים, וסעיפים 5 עד 7 לא חלים.</b></p>') + md(await x.text()); } catch { h = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; }
+    let h; try { const x = await fetch(termsUrl); if (!x.ok) throw new Error(x.status); h = '' + md(await x.text()); } catch { h = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; }
     const el = $('#terms'); if (el) el.innerHTML = h;
   }
   const RUN = Math.random().toString(36).slice(2), mark = () => ({ yzPred: stack.length, run: RUN });
@@ -495,7 +496,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   let tt; function toast(m, t = 2200) { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), t); }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function confetti() { if (calm) return; const c = document.createElement('div'); c.className = 'conf'; c.style.zIndex = 5015; c.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#FFD400', '#0A2A66', '#FFD400', '#1E4FB8', '#fff'][i % 5]};animation-delay:${Math.random() * 0.35}s"></i>`).join(''); $('.w').append(c); setTimeout(() => c.remove(), 2000); }
-  function countUp(el, a, b, t) { if (calm || document.hidden) { el.textContent = b; return; } const t0 = performance.now(); const f = (x) => { const p = Math.min(1, Math.max(0, (x - t0) / t)); el.textContent = Math.round(a + (b - a) * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { el.textContent = b; }, t + 400); } // גם אם הדפדפן עצר את האנימציה, המספר הסופי תמיד נכון
+  function countUp(el, a, b, t, dec) { if (calm || document.hidden) { el.textContent = dec ? P(b) : b; return; } const t0 = performance.now(); const f = (x) => { const p = Math.min(1, Math.max(0, (x - t0) / t)); el.textContent = dec ? P(a + (b - a) * (1 - (1 - p) ** 3)) : Math.round(a + (b - a) * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { el.textContent = dec ? P(b) : b; }, t + 400); } // גם אם הדפדפן עצר את האנימציה, המספר הסופי תמיד נכון
   function fail(msg, q = '#err') { const e = $(q); if (!e) { toast(msg, 3000); return; } e.textContent = msg; e.style.display = 'block'; }
   const NET = 'אין חיבור. אפשר לנסות שוב';
   const call = async (b) => { try { return await api(b); } catch (e) { throw e instanceof TypeError ? new Error(NET) : e; } };
