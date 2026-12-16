@@ -29,6 +29,7 @@ eq('נעילה 00:00 ישראל (קיץ)', E.quizLockAt('2027-04-10T17:00:00Z'),
 eq('משחק ב-00:30 - נעילה באותו לילה', E.quizLockAt('2026-12-21T22:30:00Z'), '2026-12-21T22:00:00.000Z');
 eq('גיבוי: 10:00 למחרת', E.fallbackAt('2026-12-20T22:00:00.000Z'), '2026-12-22T08:00:00.000Z');
 eq('יום המחזור לפי ישראל', E.dayOf('2026-12-31T22:00:00.000Z'), '2027-01-01');
+eq('חודש המחזור לפי ישראל (נעילה 00:00 ב-1.1 = ינואר)', E.monthOf('2026-12-31T22:00:00.000Z'), '2027-01');
 const NOW = '2026-12-18T10:00:00Z';
 ok('גיל: בן 13 היום בדיוק', E.bornBy('2013-12-18', 13, NOW) && !E.bornBy('2013-12-19', 13, NOW));
 ok('גיל: שעון ישראל (23:30 UTC = כבר מחר)', E.bornBy('2013-12-19', 13, '2026-12-18T23:30:00Z'));
@@ -201,7 +202,7 @@ ok('parentOk מבוגר לא נשמר בפרופיל', !(await doc('quizProfiles
 await store.commit([{ path: 'members/TEENOK', data: { birthDate: '2015-01-01' }, merge: true }]);
 eq('תאריך שתוקן לפחות מ-13 אחרי ההצטרפות: אי אפשר להתחיל', (await user('TEENOK', { action: 'start', matchId: 'M1' }, '2026-12-18T10:01Z')).body.error, 'under13');
 // תחרויות (רמי: בלי חודש אוטומטי). A = דצמבר עם פרס, C = נגמרת באמצע (רק M1). B (חופפת) תיווצר אחרי מחזור 2
-ok('מנהל יוצר תחרות עם פרס', (await admin({ action: 'contest', contest: { id: 'A', name: 'דצמבר', from: '2026-12-01', to: '2026-12-31', prize: '100 ₪ בחנות של מכבי' } }, '2026-12-18T10:02Z')).status === 200);
+ok('מנהל יוצר תחרות עם פרס', (await admin({ action: 'contest', contest: { id: 'A', name: 'החודש הראשון', from: '2026-12-01', to: '2026-12-31', prize: '100 ₪ בחנות של מכבי' } }, '2026-12-18T10:02Z')).status === 200);
 ok('מנהל יוצר תחרות קצרה', (await admin({ action: 'contest', contest: { id: 'C', name: 'קצרה', from: '2026-12-01', to: '2026-12-21' } }, '2026-12-18T10:02Z')).status === 200);
 ok('אוהד לא יוצר תחרות', (await handleQuiz('/quiz/admin', { idToken: 'U1', action: 'contest', contest: { id: 'Z', name: 'z', from: '2026-12-01', to: '2026-12-02' } }, D, T('2026-12-18T10:02Z'))).status === 401);
 ok('תחרות גלויה לקריאה לכל מחובר', (await F.getDoc(F.doc(fan('OUT'), 'quizContests/A'))).data().prize === '100 ₪ בחנות של מכבי');
@@ -327,6 +328,10 @@ ok('אחרי פרסום: אוהד קורא את התוצאה שלו', (await F.g
 const rev = await user('U1', { action: 'result', matchId: 'M1' }, '2026-12-21T21:06Z');
 ok('אחרי פרסום: התשובות, החלופות וההסברים נחשפים', rev.body.reveal?.length === 5 && rev.body.reveal.find((q) => q.type === 'typed')?.accept?.length > 0 && rev.body.reveal.find((q) => q.type === 'mc')?.explain === 'כי.', rev.body);
 const crowd1 = await F.getDoc(F.doc(fan('U3'), 'quizCrowd/M1'));
+const rt1 = await F.getDoc(F.doc(fan('U3'), 'quizRoundTables/M1'));
+ok('טבלת מחזור: גלויה לבודק אחרי הפרסום', rt1.exists());
+eq('טבלת מחזור: הסדר = המקום במחזור של כל אוהד', rt1.data().top.map((x) => [x.uid, x.pos]), Object.values(res1).sort((a, b) => a.roundPos - b.roundPos || (a.uid < b.uid ? -1 : 1)).map((x) => [x.uid, x.roundPos]));
+ok('טבלת מחזור: נקודות ← זמן ← מקום משותף', rt1.data().top[0].uid === 'U1' && rt1.data().top[1].uid === 'U8' && rt1.data().top.filter((x) => ['U4', 'U7'].includes(x.uid)).every((x) => x.shared && x.pos === res1.U4.roundPos));
 ok('אחרי פרסום: אחוז הנכונות לכל שאלה', crowd1.exists() && Object.keys(JSON.parse(crowd1.data().pct)).length === 5);
 
 section('ו. מחזור 2 (M2): דחייה לפני הפתיחה, דחייה אחרי הפתיחה, כשל בפרסום, גיבוי לבד');
@@ -357,6 +362,9 @@ ok('כשל בפרסום נרשם', cronFail.errors?.some((e) => e.step === 'publ
 ok('אחרי הכשל: הסטטוס נשאר "נעול"', (await doc('quizzes/M2')).status === 'locked');
 ok('אחרי הכשל: התוצאות שנכתבו קיימות אבל מוסתרות מהאוהד', !!(await doc('quizResults/M2_U2')) && await F.getDoc(F.doc(fan('U2'), 'quizResults/M2_U2')).then(() => false, (e) => e.code === 'permission-denied'));
 await denied('אחרי הכשל: התשובות לא נחשפו', F.getDoc(F.doc(fan('U2'), 'quizReveal/M2')));
+ok('אחרי הכשל: טבלת המחזור נכתבה', !!(await doc('quizRoundTables/M2')));
+await denied('אחרי הכשל: טבלת המחזור מוסתרת', F.getDoc(F.doc(fan('U2'), 'quizRoundTables/M2')));
+await denied('אחרי הכשל: הטבלה החודשית החדשה מוסתרת', F.getDoc(F.doc(fan('U2'), 'quizStandings/s1_2026-12')));
 await denied('אחרי הכשל: הטבלה החדשה מוסתרת', F.getDoc(F.doc(fan('U2'), 'quizStandings/s1')));
 await cron('2026-12-29T08:05Z');
 const p2 = await doc('quizzes/M2');
@@ -394,13 +402,24 @@ async function expected() {
   const day = { M1: '2026-12-21', M2: '2026-12-28', M3: '2027-01-03' };
   const sum = (filter) => { const acc = {}; for (const x of rows.filter(filter)) { const o = (acc[x.uid] ||= { uid: x.uid, total: 0, perfects: 0, time: 0, played: 0 }); o.total += x.points; o.perfects += x.perfect ? 1 : 0; o.time += x.time; o.played++; } return E.rankRows(Object.values(acc)); };
   const cs = Object.fromEntries((await store.queryAll('quizContests')).map((d) => [d.id, sum((x) => day[x.matchId] >= d.data.from && day[x.matchId] <= d.data.to)]));
-  return { season: sum(() => true), cs };
+  const mon = { M1: '2026-12', M2: '2026-12', M3: '2027-01' };
+  return { season: sum(() => true), cs, dec: sum((x) => mon[x.matchId] === '2026-12'), jan: sum((x) => mon[x.matchId] === '2027-01') };
 }
 const tbl = async (id) => (await doc('quizContestTables/' + id)).top.map((r) => [r.uid, r.total, r.pos]);
 const exT = (ex, id) => ex.cs[id].map((r) => [r.uid, r.total, r.pos]);
 let ex = await expected(), stS = await doc('quizStandings/s1');
 eq('טבלה עונתית = סכום 3 המחזורים', stS.top.map((r) => [r.uid, r.total, r.pos]), ex.season.map((r) => [r.uid, r.total, r.pos]));
-ok('אין יותר טבלה חודשית אוטומטית', !(await doc('quizStandings/s1_2026-12')) && !(await doc('quizStandings/s1_2027-01')));
+const mt = async (m) => (await doc('quizStandings/s1_' + m)).top.map((r) => [r.uid, r.total, r.pos]);
+eq('טבלה חודשית קבועה - דצמבר (M1+M2)', await mt('2026-12'), ex.dec.map((r) => [r.uid, r.total, r.pos]));
+eq('טבלה חודשית קבועה - ינואר (M3)', await mt('2027-01'), ex.jan.map((r) => [r.uid, r.total, r.pos]));
+eq('טבלה חודשית: המחזורים שנספרו', (await doc('quizStandings/s1_2026-12')).matchIds, ['M1', 'M2']);
+ok('טבלה חודשית בלי פרס', !('prize' in (await doc('quizStandings/s1_2026-12'))));
+ok('טבלה חודשית גלויה לבודק', (await F.getDoc(F.doc(fan('U5'), 'quizStandings/s1_2027-01'))).exists());
+const me1 = await doc('quizMe/s1_U1');
+ok('quizMe: חודש המחזור האחרון ומקום בו', me1.month === '2027-01' && me1.monthPos === ex.jan.find((r) => r.uid === 'U1').pos, me1);
+const tA = await F.getDoc(F.doc(fan('U1'), 'quizContestTables/A'));
+ok('תחרות "החודש הראשון" עם פרס: גלויה, עם השם והפרס', tA.data().name === 'החודש הראשון' && tA.data().prize === '100 ₪ בחנות של מכבי');
+eq('תחרות "החודש הראשון" = הטבלה החודשית של דצמבר', (await tbl('A')), await mt('2026-12'));
 eq('תחרות A (דצמבר): M1+M2', await tbl('A'), exT(ex, 'A'));
 eq('תחרות A: המחזורים שנספרו', (await doc('quizContestTables/A')).matchIds, ['M1', 'M2']);
 eq('תחרות C שנגמרה באמצע (עד 21.12): רק M1', (await doc('quizContestTables/C')).matchIds, ['M1']);
@@ -433,6 +452,9 @@ eq('אחרי פסילה: הטבלה העונתית = סכום מאפס (בלי �
 eq('פסילה בתוך תחרות: A עודכנה', await tbl('A'), exT(ex, 'A'));
 eq('פסילה בתוך תחרות: C עודכנה', await tbl('C'), exT(ex, 'C'));
 eq('פסילה מחוץ לתחרות: B לא השתנתה', await tbl('B'), exT(ex, 'B'));
+eq('פסילה: הטבלה החודשית של דצמבר עודכנה', await mt('2026-12'), ex.dec.map((r) => [r.uid, r.total, r.pos]));
+eq('פסילה: הטבלה החודשית של ינואר לא השתנתה', await mt('2027-01'), ex.jan.map((r) => [r.uid, r.total, r.pos]));
+ok('פסילה: טבלת המחזור M1 עודכנה (U6 = 2)', (await doc('quizRoundTables/M1')).top.find((x) => x.uid === 'U6').total === 2);
 ok('אחרי פסילה: U6 עלה בטבלת A', (await doc('quizContestTables/A')).top.find((x) => x.uid === 'U6').total === 2);
 ok('אחרי פסילה: הסכום העונתי גדל רק במה שהפסילה הוסיפה', before.reduce((s, [, t]) => s + t, 0) < stS.top.reduce((s, r) => s + r.total, 0));
 // חישוב מחדש שנופל באמצע - ה-cron משלים, ושוב בלי כפל

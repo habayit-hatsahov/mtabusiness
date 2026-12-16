@@ -35,6 +35,8 @@ export const quizLockAt = (kickoff) => new Date(ilAt(ilDate(Date.parse(kickoff))
 export const fallbackAt = (lockAt) => new Date(ilAt(nextDay(ilDate(Date.parse(lockAt))), 10)).toISOString();
 /** היום של המחזור בישראל (יום הנעילה) - לפיו חידון נספר בתחרות */
 export const dayOf = (lockAt) => ilDate(Date.parse(lockAt));
+/** החודש של המחזור (YYYY-MM) לפי יום הנעילה בישראל - לטבלה החודשית הקבועה (רמי 16.12: "תשאיר גם טבלה חודשית שיהיה תמיד"). בלי פרס אוטומטי */
+export const monthOf = (lockAt) => dayOf(lockAt).slice(0, 7);
 /** גיל (§858, כמו בחוקים של ליגת הניחושים): birthDate = 'YYYY-MM-DD', שעון ישראל בקירוב UTC+3 */
 export const bornBy = (v, years, now) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   && +v.replace(/-/g, '') + years * 10000 <= +new Date(Date.parse(now) + 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');

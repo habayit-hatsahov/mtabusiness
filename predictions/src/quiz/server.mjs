@@ -7,12 +7,12 @@
 //   quizAttempts/{matchId}_{uid}  הניסיון. נכתב רק בוורקר (אין כלל). Firestore = מקור האמת היחיד, כל שינוי תקף נכתב
 //   quizProfiles/{uid}         הצטרפות לליגת הידע (נפרדת מהניחושים)
 //   quizTotals/{matchId}_{n}   ניקוד מרוכז לכל המשתתפים במחזור (פרטי) - ממנו כל הטבלאות נסכמות מחדש
-//   quizResults/{matchId}_{uid}, quizCrowd/{matchId}, quizReveal/{matchId}, quizStandings/{seasonId}, quizMe/{seasonId}_{uid}, quizContestTables/{contestId}
-//   quizContests/{contestId}   תחרות שהמנהל מגדיר מראש: שם, from/to (ימים בישראל), פרס אופציונלי. אין טבלה חודשית אוטומטית (רמי 16.12)
+//   quizResults/{matchId}_{uid}, quizCrowd/{matchId}, quizReveal/{matchId}, quizRoundTables/{matchId}, quizStandings/{seasonId} + {seasonId}_{YYYY-MM}, quizMe/{seasonId}_{uid}, quizContestTables/{contestId}
+//   quizContests/{contestId}   תחרות שהמנהל מגדיר מראש: שם, from/to (ימים בישראל), פרס אופציונלי. הטבלה החודשית הקבועה - בלי פרס; פרס רק דרך תחרות (רמי 16.12)
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
+import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
 import { loadBlocked, safeName } from '../server/names.mjs';
@@ -371,13 +371,24 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     for (let i = Math.max(1, Math.ceil(uids.length / CHUNK)); i < (qz.totalsChunks || 0); i++) w.push({ path: `quizTotals/${matchId}_${i}`, delete: true });
     w.push({ path: `quizCrowd/${matchId}`, data: { matchId, pct: JSON.stringify(crowdOf(qs, per, voided)), avg, n: round.length, calcRun: run } });
     const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
+    // 4 סוגי טבלאות, כולן מאפס ובאותו סדר שוויון: מחזור, חודש קבוע, עונה, תחרויות
+    w.push({ path: `quizRoundTables/${matchId}`, data: { matchId, seasonId: qz.seasonId, n: round.length, top: round.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, time: r.time })), calcRun: run } });
     w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season), calcRun: run } });
+    const allQz = [...published, qz].sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt)), month = monthOf(qz.lockAt);
+    let monthRank = [];
+    for (const m of [...new Set(allQz.map((q) => monthOf(q.lockAt)))]) {
+      const inM = allQz.filter((q) => monthOf(q.lockAt) === m), rows = rankRows(sumTotals(allTotals, inM.map((q) => q.matchId), keep));
+      if (m === month) monthRank = rows;
+      // matchId = המחזור האחרון בחודש: החוקים מראים את הטבלה רק כשהוא פורסם
+      w.push({ path: `quizStandings/${qz.seasonId}_${m}`, data: { seasonId: qz.seasonId, month: m, matchId: inM[inM.length - 1].matchId, matchIds: inM.map((q) => q.matchId), n: rows.length, top: top(rows), calcRun: run } });
+    }
+    const monthBy = new Map(monthRank.map((r) => [r.uid, r]));
     const cw = contestWrites(await loadContests(store, qz.seasonId), [...published, { ...qz, status: QSTATUS.PUBLISHED }], allTotals, keep, prof, now);
     w.push(...cw.writes);
     for (const r of season) {
-      const res = per[r.uid], b = before.get(r.uid);
+      const res = per[r.uid], b = before.get(r.uid), mr = monthBy.get(r.uid);
       w.push({ path: `quizMe/${qz.seasonId}_${r.uid}`, data: { uid: r.uid, seasonId: qz.seasonId, matchId, pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played,
-        change: b != null ? b - r.pos : null, contests: cw.mine[r.uid] || [], last: res ? { matchId, points: res.points, correct: res.correct } : null, calcRun: run } });
+        change: b != null ? b - r.pos : null, month, monthPos: mr?.pos ?? null, monthShared: mr?.shared ?? false, monthTotal: mr?.total ?? 0, contests: cw.mine[r.uid] || [], last: res ? { matchId, points: res.points, correct: res.correct } : null, calcRun: run } });
     }
     await store.commitAll(w);
     // הסוף: התשובות + הסטטוס, באותה כתיבה. או ששניהם קרו או שאף אחד

@@ -1584,6 +1584,11 @@ service cloud.firestore {
     match /quizCrowd/{matchId} {
       allow read: if (quizRunning() && quizPublished(matchId)) || isAdmin();
     }
+    // טבלת מחזור: אותו חידון בלבד
+    match /quizRoundTables/{matchId} {
+      allow read: if (quizRunning() && quizPublished(matchId)) || isAdmin();
+    }
+    // עונתית ({seasonId}) וחודשית קבועה ({seasonId}_{YYYY-MM})
     match /quizStandings/{id} {
       allow read: if (quizRunning() && quizPublished(resource.data.matchId)) || isAdmin();
     }
