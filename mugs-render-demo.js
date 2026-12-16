@@ -605,6 +605,11 @@
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(c.siteName || 'כניסה לאתר') + '</div><div class="wk-row-sub"' + (c.siteText ? '' : ' dir="ltr"') + '>' + esc(c.siteText || host) + '</div>' + siteHint(b, ctx) + '</div>' + GO + '</a>'
       : x.name ? '<div class="wk-row"' + (inf.id ? act(ctx, "WK.biz('" + inf.id + "')") : '') + '>' + logo +
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(x.name) + '</div>' + (inf.area ? '<div class="wk-row-sub">' + esc(inf.area) + '</div>' : '') + '</div>' + GO + '</div>' : '';
+    // §868 (רמי, 16.12: "מתחת תן קישור לשאר הכוסות") - c.moreSites: עוד שורות קישור מתחת לשורת האתר, באותו עיצוב
+    if (c.url && (c.moreSites || []).length) row += c.moreSites.map(function (m) {
+      return '<a class="wk-row wk-row-site" href="' + esc(m.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'siteMore\')"') + '>' + logo +
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(m.name) + '</div>' + (m.text ? '<div class="wk-row-sub">' + esc(m.text) + '</div>' : '') + '</div>' + GO + '</a>';
+    }).join('');
     var igRow = igRowHtml(c.instagram, ctx, 'ben');
     return hero + '<div class="wk-in">' +
       '<div class="wk-timer"><div class="row"><span>' + leftHtml(t) + '</span><span>עד ' + t.end + '</span></div><div class="bar"><i style="width:' + t.pct.toFixed(1) + '%"></i></div></div>' +
