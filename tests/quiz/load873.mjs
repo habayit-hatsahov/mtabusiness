@@ -91,8 +91,8 @@ console.log(`\n── ל-${fmt(TARGET)} משתתפים בחידון:`);
 console.log(`  בקשות לוורקר: ${fmt(X.req)}  (מכסת החינם של Workers: 100,000 ביום. בתוכנית Paid: 10M בחודש כלולות)`);
 console.log(`  כתיבות Firestore: ${fmt(X.writes)}  (חינם: 20,000 ביום) · קריאות: ${fmt(X.reads)}  (חינם: 50,000 ביום)`);
 console.log(`  עלות Firestore לחידון מעבר לחינם: כ-₪${r1(costIls(X))} · ל-8 חידונים בחודש: כ-₪${r1(costIls(X) * 8)}`);
-console.log(`  Workers לחודש (8 חידונים): ${fmt(X.req * 8)} בקשות - בתוך ה-10M הכלולות ב-5$`);
-for (const n of [100, 1000, 10000]) { const y = at(n); console.log(`  ${fmt(n)} משתתפים: ${fmt(y.req)} בקשות · ${fmt(y.writes)} כתיבות · ${fmt(y.reads)} קריאות · כ-₪${r1(costIls(y))} לחידון`); }
+console.log(`  Workers לחודש (8 חידונים): ${fmt(X.req * 8)} בקשות - אנחנו ב-Workers Paid (25.10): בתוך ה-10M הכלולות ב-5$, ₪0 נוספים`);
+for (const n of [1000, 5000, 10000]) { const y = at(n), c = costIls(y); console.log(`  ${fmt(n)} משתתפים: ${fmt(y.req)} בקשות · ${fmt(y.writes)} כתיבות · ${fmt(y.reads)} קריאות · כ-₪${Math.round(c * 100) / 100} למשחק, כ-₪${r1(c * 8)} לחודש (8 משחקים)`); }
 console.log(`  cron כבוי/בלי עבודה כל 5 דקות: ${idle.reads * 288} קריאות ביום`);
 const okRun = qz.status === 'published' && qz.players === N && counters.errors === 0;
 console.log(okRun ? '\nסימולציה: עבר' : '\nסימולציה: נכשל');
