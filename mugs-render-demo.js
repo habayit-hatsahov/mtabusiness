@@ -598,10 +598,11 @@
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
     // §775 (רמי, 13.11) השורה של העסק = "כניסה לאתר" עם הכתובת - ישר לאתר (בלי כפתור כרטיס ובלי כפתור אתר כפול)
+    // §868 c.siteName / c.siteText - כותרת ושורה קריאה כשהקישור הוא לעמוד מוצר (כתובת מקודדת בעברית)
     var host = c.url ? String(c.url).replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') : '';
     var logo = inf.logo ? '<img class="wk-logo" src="' + esc(inf.logo) + '" alt="">' : x.name ? '<div class="wk-logo wk-logo-l">' + esc(x.name.charAt(0)) + '</div>' : '';
     var row = c.url ? '<a class="wk-row wk-row-site" href="' + esc(c.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'siteBtn\')"') + '>' + logo +
-        '<div class="wk-row-main"><div class="wk-row-name">כניסה לאתר</div><div class="wk-row-sub" dir="ltr">' + esc(host) + '</div>' + siteHint(b, ctx) + '</div>' + GO + '</a>'
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(c.siteName || 'כניסה לאתר') + '</div><div class="wk-row-sub"' + (c.siteText ? '' : ' dir="ltr"') + '>' + esc(c.siteText || host) + '</div>' + siteHint(b, ctx) + '</div>' + GO + '</a>'
       : x.name ? '<div class="wk-row"' + (inf.id ? act(ctx, "WK.biz('" + inf.id + "')") : '') + '>' + logo +
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(x.name) + '</div>' + (inf.area ? '<div class="wk-row-sub">' + esc(inf.area) + '</div>' : '') + '</div>' + GO + '</div>' : '';
     var igRow = igRowHtml(c.instagram, ctx, 'ben');
