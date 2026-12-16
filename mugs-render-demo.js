@@ -593,7 +593,7 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt=""' + (b.heroWideRatio ? ' style="aspect-ratio:' + esc(b.heroWideRatio) + '"' : '') + '>' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div>' + (b.kicker ? '<div class="wk-kick">' + esc(b.kicker) + '</div>' : '') + '<div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' +
+        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div>' + (b.kicker ? '<div class="wk-kick">' + esc(b.kicker) + '</div>' : '') + '<div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' + (b.titleSub ? '<div class="wk-tsub">' + esc(b.titleSub) + '</div>' : '') +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
@@ -613,6 +613,7 @@
     var igRow = igRowHtml(c.instagram, ctx, 'ben');
     return hero + '<div class="wk-in">' +
       '<div class="wk-timer"><div class="row"><span>' + leftHtml(t) + '</span><span>עד ' + t.end + '</span></div><div class="bar"><i style="width:' + t.pct.toFixed(1) + '%"></i></div></div>' +
+      (b.introHead ? '<h3 class="wk-ihead">' + esc(b.introHead) + '</h3>' : '') +   // §868 כותרת משנה מעל הפתיחה
       (b.intro ? '<p class="wk-p">' + esc(b.intro) + '</p>' : '') +
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
@@ -1305,6 +1306,8 @@
     '.wk-brand-line{font-size:15px;font-weight:800;line-height:1.2;margin-top:6px;color:inherit}',
     // §816יג heroWideRatio (רמי, 30.11: "בפנימי יש רווח למעלה וצהוב אחר") - יחס תמונת הראש לפי התמונה (למשל 16/9) במקום 3/2 הקבוע
     '.wk-blogo.big{margin:0;padding:7px 10px;border-radius:12px}',
+    '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
+    '.wk-ihead{margin:0 0 -12px;font-size:19px;font-weight:900;color:#0A2A66;line-height:1.3}',
     '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
     '.wk-pbot{position:relative;z-index:1;margin-inline-end:116px}.wk-pbot .wk-pline{margin:0!important;font-size:13px!important;font-weight:800;opacity:.85}.wk-s-ben .wk-pbot .t{margin:0 0 2px;font-size:24px;white-space:nowrap}',
