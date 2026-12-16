@@ -221,9 +221,9 @@ r = await user('U2', { action: 'start', matchId: 'M1' }, s0);
 const first = r.body.q;
 ok('התחלה: שאלה אחת בלבד, בלי תשובה', r.status === 200 && first && first.n === 1 && !('answer' in first) && Object.keys(r.body).every((k) => k !== 'questions'), r.body);
 eq('דדליין = זמן השאלה + שנייה', first.deadline, at(s0, E.TIMES[first.type] + 1));
-eq('סוף החידון = 120 שניות', r.body.endAt, at(s0, 120));
+ok('§879: אין תקרת 120 שניות לחידון (אין endAt)', !('endAt' in r.body) && !('endAt' in (await doc('quizAttempts/M1_U2'))), r.body);
 const again = await user('U2', { action: 'start', matchId: 'M1', startedAt: '2026-12-18T11:00:00Z' }, at(s0, 2));
-ok('"התחל" שוב לא מתחיל מחדש (אותה שאלה, אותו endAt)', again.body.resumed && again.body.q.id === first.id && again.body.endAt === r.body.endAt, again.body);
+ok('"התחל" שוב לא מתחיל מחדש (אותה שאלה, אותו shownAt)', again.body.resumed && again.body.q.id === first.id && again.body.q.shownAt === first.shownAt, again.body);
 // בקשות מקבילות + סדר הפוך
 const q1 = qOf('M1', first.id), vals = [WRONG[q1.type](q1), RIGHT[q1.type](q1)];
 const res = await Promise.all([5, 3, 9, 7, 1].map((n) => user('U2', { action: 'select', matchId: 'M1', qid: q1.id, value: vals[n === 9 ? 1 : 0], seq: n }, at(s0, 3))));
@@ -250,20 +250,23 @@ ok('בחירה אחרי הדדליין (שנייה אחת) נדחית', lateR.bo
 const res2 = await user('U2', { action: 'resume', matchId: 'M1' }, Date.parse(second.deadline) + 3000);
 a2 = await doc('quizAttempts/M1_U2');
 ok('חזרה אחרי שהזמן נגמר: הבחירה האחרונה שנקלטה ננעלה', a2.q[q2.id].final && JSON.stringify(a2.q[q2.id].last) === JSON.stringify(RIGHT[q2.type](q2)), a2.q[q2.id]);
-ok('חזרה: הבאה נחשפת עכשיו, הדדליין מוגבל ב-120', res2.body.q.n === 3 && Date.parse(res2.body.q.deadline) <= Date.parse(at(s0, 121)), res2.body.q);
+ok('חזרה עד 3 שניות אחרי הדדליין (היה מול המסך): הבאה נחשפת עכשיו עם שעון מלא', res2.body.q.n === 3 && res2.body.q.deadline === at(res2.body.q.shownAt, E.TIMES[qOf('M1', res2.body.q.id).type] + 1), res2.body.q);
 // שבירת שעון: הלקוח שולח זמנים - מתעלמים
 const q3 = qOf('M1', res2.body.q.id), tq3 = at(res2.body.q.shownAt, 2);
 await user('U2', { action: 'select', matchId: 'M1', qid: q3.id, value: RIGHT[q3.type](q3), seq: 1, now: '2026-12-18T12:00:01Z', lastAt: '2026-12-18T12:00:01Z', deadline: '2030-01-01T00:00:00Z' }, tq3);
 a2 = await doc('quizAttempts/M1_U2');
 ok('זמנים מהלקוח לא נקלטים (lastAt = שעון השרת)', a2.q[q3.id].lastAt === tq3 && a2.q[q3.id].deadline !== '2030-01-01T00:00:00.000Z', a2.q[q3.id]);
 const over = await user('U2', { action: 'next', matchId: 'M1', qid: q3.id }, at(s0, 125));
-ok('אחרי 120 שניות: החידון נגמר, השאלות שלא נחשפו לא נחשפות', over.body.done && Object.keys((await doc('quizAttempts/M1_U2')).q).length === 3, over.body);
-ok('אחרי הסיום: התחלה חוזרת = done, בלי שאלה', (await user('U2', { action: 'start', matchId: 'M1' }, at(s0, 200))).body.done === true);
+ok('§879: "הזמן נגמר" שהגיע רק בחזרה (125 שניות): מחכה ללחיצה, השאלה הבאה לא נחשפת', over.body.done === false && over.body.wait?.missed === 3 && over.body.wait.n === 4 && !over.body.q && Object.keys((await doc('quizAttempts/M1_U2')).q).length === 3, over.body);
+const goR = await user('U2', { action: 'go', matchId: 'M1' }, at(s0, 600));
+ok('§879: לחיצה אחרי 10 דקות: שאלה 4 עם שעון מלא מרגע הלחיצה', goR.body.q?.n === 4 && goR.body.q.shownAt === at(s0, 600), goR.body);
+for (let i = 0; i < 2; i++) { const a = await doc('quizAttempts/M1_U2'); await user('U2', { action: 'next', matchId: 'M1', qid: a.order[a.idx] }, at(s0, 601 + i)); }
+ok('אחרי הסיום: התחלה חוזרת = done, בלי שאלה', (await user('U2', { action: 'start', matchId: 'M1' }, at(s0, 700))).body.done === true);
 
 section('ד. שני מכשירים, זיוף זהות, ניקוד מהלקוח, כשל כתיבה, ריסטרט');
 const s5 = '2026-12-18T13:00:00Z';
 const [dA, dB] = await Promise.all([user('U5', { action: 'start', matchId: 'M1' }, s5), user('U5', { action: 'start', matchId: 'M1' }, at(s5, 0.1))]);
-ok('שני מכשירים מתחילים יחד = ניסיון אחד', dA.body.q.id === dB.body.q.id && dA.body.endAt === dB.body.endAt);
+ok('שני מכשירים מתחילים יחד = ניסיון אחד', dA.body.q.id === dB.body.q.id && dA.body.q.shownAt === dB.body.q.shownAt);
 const q5 = qOf('M1', dA.body.q.id);
 await Promise.all([user('U5', { action: 'select', matchId: 'M1', qid: q5.id, value: WRONG[q5.type](q5), seq: 100 }, at(s5, 2)), user('U5', { action: 'select', matchId: 'M1', qid: q5.id, value: RIGHT[q5.type](q5), seq: 200 }, at(s5, 2.1))]);
 ok('שני מכשירים: הפעולה המאוחרת (seq גבוה) קובעת', (await doc('quizAttempts/M1_U5')).q[q5.id].seq === 200);

@@ -104,8 +104,8 @@ ok('16:00: אי אפשר להתחיל', (await user('U4', { action: 'start', mat
 await cron('2026-12-21T13:58Z');
 ok('ה-cron לא נועל לפני 16:00', (await doc('quizzes/H')).status === 'open');
 
-section('ה. יציאה באמצע שאלה 2 וחזרה');
-// U1: חוזר לפני ה-deadline - אותה שאלה. U2: אחרי ה-deadline - השאלה הבאה, והבחירה שנקלטה נספרת. U3: אחרי 120 שניות - הסוף
+section('ה. יציאה באמצע שאלה 2 וחזרה (רמי 16.12: השאלה הבאה מחכה ללחיצה, אין תקרה לחידון)');
+// U1: חוזר לפני ה-deadline - אותה שאלה. U2: אחרי ה-deadline - הודעה + כפתור, ושאלה 3 עם שעון מלא מהלחיצה. U3: אחרי 10 דקות - ממשיכים. U4: מול המסך
 async function toQ2(uid, t0) {
   let r = await user(uid, { action: 'start', matchId: 'H' }, t0), t = Date.parse(t0);
   const q1 = qOf(r.body.q.id);
@@ -118,17 +118,45 @@ async function toQ2(uid, t0) {
 let { q2, r: v, t } = await toQ2('U1', '2026-12-21T09:00:00Z');
 r = await user('U1', { action: 'resume', matchId: 'H' }, t + 6000);
 ok('לפני ה-deadline: אותה שאלה, הבחירה שמורה', r.body.q.n === 2 && r.body.q.id === q2.id && JSON.stringify(r.body.q.last) === JSON.stringify(RIGHT[q2.type](q2)), r.body.q);
+
 ({ q2, r: v, t } = await toQ2('U2', '2026-12-21T09:10:00Z'));
 const back = Date.parse(v.body.q.deadline) + 30000;
 r = await user('U2', { action: 'resume', matchId: 'H' }, back);
-ok('אחרי ה-deadline: שאלה 3', r.body.q.n === 3 && r.body.q.id !== q2.id, r.body.q);
-eq('השעון של שאלה 3 מתחיל עכשיו (בחזרה), לא כשיצא', r.body.q.shownAt, T(back));
-const att = await doc('quizAttempts/H_U2');
+ok('אחרי ה-deadline: מחכה ללחיצה (wait), הזמן לשאלה 2 נגמר', r.body.done === false && r.body.wait?.missed === 2 && r.body.wait.n === 3 && r.body.wait.of === 5, r.body);
+ok('בטיחות: בזמן ההמתנה שום דבר מהשאלה הבאה לא יוצא', !r.body.q && !/"(text|options|items|clues|image)"/.test(JSON.stringify(r.body)), r.body);
+let att = await doc('quizAttempts/H_U2');
+ok('בטיחות: השאלה הבאה לא נחשפה בשרת (אין shownAt) והשעון שלה לא רץ', Object.keys(att.q).length === 2 && att.missed === 2, att);
 ok('שאלה 2 ננעלה עם הבחירה שנקלטה בזמן', att.q[q2.id].final === true && JSON.stringify(att.q[q2.id].last) === JSON.stringify(RIGHT[q2.type](q2)), att.q[q2.id]);
-eq('2 תשובות נספרות', r.body.answered, 2);
+ok('resume נוסף בזמן ההמתנה - עדיין מחכה', (await user('U2', { action: 'resume', matchId: 'H' }, back + 60000)).body.wait?.n === 3);
+ok('"התחל" בזמן ההמתנה - עדיין מחכה (לא חושף)', (await user('U2', { action: 'start', matchId: 'H' }, back + 61000)).body.wait?.n === 3);
+ok('בחירה לשאלה שעוד לא נחשפה נדחית', (await user('U2', { action: 'select', matchId: 'H', qid: att.order[2], value: 1, seq: 9 }, back + 62000)).body.why === 'not_current');
+const st2 = await user('U2', { action: 'state' }, back + 63000);
+ok('state: החידון באמצע ומחכה (waiting), לא נגמר', st2.body.attempt?.done === false && st2.body.attempt.waiting === true, st2.body.attempt);
+const tap = back + 90000;
+const [g1, g2] = await Promise.all([user('U2', { action: 'go', matchId: 'H' }, tap), user('U2', { action: 'go', matchId: 'H' }, tap + 100)]);
+const q3 = g1.body.q;
+const tShown = Date.parse(q3?.shownAt); // שתי לחיצות במקביל: מי שנכנסה ראשונה קובעת את רגע החשיפה
+ok('לחיצה: שאלה 3, השעון מתחיל מהלחיצה (שעון מלא)', q3?.n === 3 && (tShown === tap || tShown === tap + 100) && q3.deadline === T(tShown + (E.TIMES[qOf(q3.id).type] + 1) * 1000), g1.body);
+ok('לחיצה כפולה לא מדלגת', g2.body.q?.id === q3.id && (await doc('quizAttempts/H_U2')).idx === 2);
+eq('2 תשובות נספרות', g1.body.answered, 2);
+ok('אחרי הלחיצה אין יותר missed', (await doc('quizAttempts/H_U2')).missed === null);
+
 ({ q2, r: v, t } = await toQ2('U3', '2026-12-21T09:20:00Z'));
-r = await user('U3', { action: 'resume', matchId: 'H' }, t + 125000);
-ok('אחרי 120 שניות: החידון נגמר', r.body.done === true && r.body.answered === 2, r.body);
+r = await user('U3', { action: 'resume', matchId: 'H' }, t + 600000);
+ok('אחרי 10 דקות: החידון לא נגמר, מחכה לשאלה 3', r.body.done === false && r.body.wait?.n === 3, r.body);
+r = await user('U3', { action: 'go', matchId: 'H' }, t + 605000);
+ok('ממשיכים: שאלה 3 עם שעון מלא', r.body.q?.n === 3 && r.body.q.shownAt === T(t + 605000), r.body);
+for (let i = 3; i <= 5; i++) { const a = await doc('quizAttempts/H_U3'); r = await user('U3', { action: 'next', matchId: 'H', qid: a.order[a.idx] }, t + 606000 + i * 1000); }
+ok('מסיימים את כל 5 השאלות (בלי תקרה של 120 שניות)', r.body.done === true, r.body);
+
+// U4 מול המסך: "הזמן נגמר" של הלקוח מגיע בזמן - השאלה הבאה מיד, בלי המתנה
+({ q2, r: v, t } = await toQ2('U4', '2026-12-21T09:30:00Z'));
+r = await user('U4', { action: 'next', matchId: 'H', qid: q2.id }, Date.parse(v.body.q.deadline) + 500);
+ok('מול המסך: כשהזמן נגמר עוברים לבד לשאלה 3', r.body.q?.n === 3 && !r.body.wait, r.body);
+// U4 יצא בשאלה האחרונה: חוזר - החידון הושלם, עם מספר השאלה שהזמן שלה נגמר
+for (let i = 3; i <= 4; i++) { const a = await doc('quizAttempts/H_U4'); r = await user('U4', { action: 'next', matchId: 'H', qid: a.order[a.idx] }, Date.parse(r.body.q.shownAt) + 1000); }
+r = await user('U4', { action: 'resume', matchId: 'H' }, Date.parse(r.body.q.deadline) + 60000);
+ok('יצא בשאלה 5 וחזר: הושלם, missed = 5', r.body.done === true && r.body.missed === 5, r.body);
 
 section('ו. אחרי 16:00: ה-cron נועל ומפרסם לפי הנעילה הידנית');
 await cron('2026-12-21T14:01Z');
@@ -137,7 +165,7 @@ await store.commit([{ path: 'predMatches/H', data: { status: 'published' }, merg
 await cron('2026-12-21T22:00Z');
 ok('פורסם עם הניחושים', (await doc('quizzes/H')).status === 'published', await doc('quizzes/H'));
 const res = await doc('quizResults/H_U2');
-ok('U2: שאלות 1 ו-2 נכונות (נספרה הבחירה מלפני היציאה)', res && JSON.parse(res.rows).filter((x) => x.ok).length === 2, res && JSON.parse(res.rows));
+ok('U2: שאלות 1 ו-2 נכונות (נספרה הבחירה מלפני היציאה)', res && JSON.parse(res.rows).filter((x) => x.ok).length >= 2, res && JSON.parse(res.rows));
 ok('התחרות / החודש לפי יום הנעילה (21.12)', E.monthOf((await doc('quizzes/H')).lockAt) === '2026-12');
 
 section('ז. דחייה לפני הפתיחה');

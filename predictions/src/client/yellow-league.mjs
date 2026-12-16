@@ -135,7 +135,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     else {
       const a = S.att[m.id], isOpen = qz.status === 'open' && t < ms(qz.lockAt);
       q.a = a; q.lockAt = qz.lockAt;
-      q.state = isOpen ? (!a ? 'todo' : a.done || t > ms(a.endAt) + GRACE_MS ? 'done' : 'going') : a ? 'done' : 'missed';
+      q.state = isOpen ? (!a ? 'todo' : a.done ? 'done' : 'going') : a ? 'done' : 'missed'; // §879: בלי תקרת 120 שניות
     }
     if (q.joined && S.off) q.state = 'pause';
     return { t, m, cycle, p, q, result: cycle === 'results' && P?.last?.id === m?.id ? P.lastRes?.result : null };
@@ -182,8 +182,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const lr = (b, s, btn) => `<div class="lr ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><div class="lt"><small>ליגת הידע</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>${btn || ''}</div>`;
     switch (q.state) {
       case 'todo': return lr('5 שאלות מחכות לך', quizClose(q.lockAt).replace('אפשר לשחק ', ''), '<button class="go" data-a="q:ready">לחידון ›</button>');
-      case 'going': return lr('החידון באמצע', 'השעון ממשיך לרוץ', '<button class="go" data-a="q:resume">חזרה ›</button>');
-      case 'done': if (M.m && memGet('qn_' + M.m.id) != null) return lr('הזמן לחידון נגמר', 'נגמר בזמן שיצאת', '<button class="go" data-a="q:resume">לסיכום ›</button>'); // §879
+      case 'going': return lr('החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', // §879
+         '<button class="go" data-a="q:resume">חזרה ›</button>');
+      case 'done': if (M.m && memGet('qn_' + M.m.id) != null) return lr('החידון הושלם', 'נגמר בזמן שיצאת', '<button class="go" data-a="q:resume">לסיכום ›</button>'); // §879
         return lr('החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : 'התוצאות אחרי המשחק');
       case 'results': return lr(`${q.res.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה`, '<button class="go" data-a="q:results">לתוצאות ›</button>');
       case 'missed': return lr('החידון נסגר', 'נתראה בחידון הבא');
@@ -262,7 +263,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const st = e.state;
     if (st?.run === RUN && st.yl) {
       // באמצע שאלה אין חזרה: השעון ממשיך, ואי אפשר לחזור לשאלה שעברה
-      if (top()?.id === 'q' && Qs && st.yl < nav.length) { history.pushState({ yl: nav.length, run: RUN }, ''); toast('אין חזרה לשאלה שעברה. השעון ממשיך לרוץ', 2600); return; }
+      if (top()?.id === 'q' && Qs?.q && st.yl < nav.length) { history.pushState({ yl: nav.length, run: RUN }, ''); toast('אין חזרה לשאלה שעברה. השעון ממשיך לרוץ', 2600); return; } // §879: ממסך ההמתנה אפשר לצאת
       if (st.yl <= nav.length) { nav = nav.slice(0, st.yl); render(); }
       return;
     }
@@ -303,7 +304,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         ${stat3([rankTxt(p.me), `מקום ${delta(p.me?.change)}`], [P10(p.me?.total), 'נקודות בעונה'], [p.me?.last ? P10(p.me.last.total) : '-', 'במשחק האחרון'])}`
         : '<div class="st">מנחשים לפני כל משחק: תוצאה, כובשים, מבשל ועוד. טבלה כללית וליגות חברים.</div><button class="btn" data-a="p:join">להצטרף לליגת הניחושים ›</button>'}</div>`;
     }
-    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · עד 2 דקות · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', 'השעון ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : 'עכשיו מחכים למכבי. התוצאות אחרי המשחק'], missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
+    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · שעון לכל שאלה · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : 'עכשיו מחכים למכבי. התוצאות אחרי המשחק'], missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
     const quizCard = `<div class="lgc"><div class="hd"><div class="li q">${ICO.wreath}</div><div><b>ליגת הידע</b><span>5 שאלות על מכבי והיריבה · 10 נקודות</span></div>${q.joined ? '<button data-a="q:home">לליגה ›</button>' : ''}</div>${q.joined ? '' : przJoin()}
       ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}</div>${qs[2] ? `<button class="btn" data-a="${qs[3]}">${qs[2]}</button>` : ''}
       ${stat3([rankTxt(q.me), `מקום ${delta(q.me?.change)}`], [q.me?.total ?? '-', 'נקודות בעונה'], [q.me?.last ? `${q.me.last.points}/${MAX}` : '-', 'בחידון האחרון'])}`
@@ -322,7 +323,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   QR.home = () => {
     const M = model(), q = M.q, me = S.me;
     const box = q.state === 'todo' ? `<div class="card"><div class="h2">החידון מול ${esc(M.m.opponent)}</div><p class="empty">${quizClose(q.lockAt)}${lockMidnight(q.lockAt) ? ', היום שלפני המשחק' : ''}.</p><button class="btn" data-a="q:ready" style="margin-top:10px">לחידון ›</button></div>`
-      : q.state === 'going' ? `<div class="card"><div class="h2">החידון באמצע</div><p class="empty">השעון ממשיך לרוץ גם כשיוצאים.</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`
+      : q.state === 'going' ? `<div class="card"><div class="h2">החידון באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך. השעון שלה מתחיל רק כשלוחצים.' : 'השעון של השאלה הפתוחה ממשיך לרוץ גם כשיוצאים. השאלה הבאה תחכה לך.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`
       : q.state === 'done' ? `<div class="card">${row(SVG.check, 'החידון הושלם', 'עכשיו מחכים למכבי. התוצאות אחרי המשחק, יחד עם הניחושים.')}</div>`
       : q.state === 'results' ? `<div class="card">${row(SVG.check, `${q.res.points}/${MAX} מול ${esc(M.m.opponent)}`, `${q.res.correct} תשובות נכונות`)}<button class="btn" data-a="q:results" style="margin-top:10px">לתוצאות ›</button></div>`
       : `<div class="card">${row(SVG.cal, q.state === 'missed' ? 'החידון נסגר' : q.state === 'none' || q.state === 'cancelled' ? 'אין חידון במחזור הזה' : 'החידון הבא עוד לא נפתח', 'נתראה בחידון הבא')}</div>`;
@@ -380,7 +381,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const M = model();
     if (M.q.state !== 'todo') return openQ('home', {}, true);
     qset(`<div class="qhero"><h2 style="margin-top:0">מוכנים?</h2><p>החידון מול ${esc(M.m.opponent)}. ${quizClose(M.q.lockAt)}.</p></div>
-      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b>, 2 נקודות לכל תשובה נכונה. בלי ניקוד חלקי.</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> (10 עד 20 שניות), ו-<b>2 דקות</b> לכל החידון.</span></li><li><i>1</i><span><b>ניסיון אחד.</b> אין חזרה לשאלה שעברה.</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון.</b> גם שיחה נכנסת או מעבר לאפליקציה אחרת.</span></li><li><i>✓</i><span>בוחרים, ואז <b>מאשרים</b>. נגמר הזמן? נספרת הבחירה האחרונה שנקלטה.</span></li><li><i>⚑</i><span>התשובות והניקוד - <b>רק אחרי המשחק</b>, יחד עם תוצאות הניחושים.</span></li></ul></div>
+      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b>, 2 נקודות לכל תשובה נכונה. בלי ניקוד חלקי.</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> (10 עד 20 שניות).</span></li><li><i>1</i><span><b>ניסיון אחד.</b> אין חזרה לשאלה שעברה.</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון של השאלה הפתוחה.</b> גם שיחה נכנסת או מעבר לאפליקציה אחרת. השאלה הבאה מחכה לך.</span></li><li><i>✓</i><span>בוחרים, ואז <b>מאשרים</b>. נגמר הזמן? נספרת הבחירה האחרונה שנקלטה.</span></li><li><i>⚑</i><span>התשובות והניקוד - <b>רק אחרי המשחק</b>, יחד עם תוצאות הניחושים.</span></li></ul></div>
       <button class="btn" data-a="q:start" style="margin-top:14px">יאללה, מתחילים</button><p class="note">אסור לחפש תשובות או להיעזר באחרים. כך כולם מתחרים באותם תנאים.</p>`);
   };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -403,21 +404,23 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
 
   /* ───── השאלה: אחת בכל פעם, רק מהשרת. השעון מציג את הדדליין של השרת ───── */
-  // Qs = { mid, q (view.q: id,type,text,time,n,of,shownAt,deadline,last,seq,...), endAt, val, dirty, inflight, again, busy }
+  // Qs = { mid, q (view.q: id,type,text,time,n,of,shownAt,deadline,last,seq,...), val, dirty, inflight, again, busy } או { mid, wait: { missed, n, of } }
   let Qs = null, tick = null, sendT = null, retryT = null, hot = false;
   const clone = (v) => (Array.isArray(v) ? [...v] : v);
-  const leftQ = () => (Qs ? ms(Qs.q.deadline) - GRACE_MS - t0() : 0);
+  const leftQ = () => (Qs?.q ? ms(Qs.q.deadline) - GRACE_MS - t0() : 0);
   // §879 (רמי 16.12): חזרה לאפליקציה אחרי שזמן השאלה עבר - השרת נועל אותה (נספרת הבחירה האחרונה שנקלטה בזמן) ומציג עכשיו את הבאה.
   // האוהד צריך לדעת שזה קרה: הודעה קבועה מעל השאלה החדשה (לא טוסט שנעלם), או במסך הסיום כשכל זמן החידון עבר.
   // away = חזרה מבחוץ (resume). המספר האחרון שהוצג נשמר גם ב-localStorage, כדי שזה יעבוד גם אחרי שהאפליקציה נסגרה.
   function applyView(mid, r, wasN, fresh, away = false) {
     if (r.notStarted) { Qs = null; return openQ('ready', {}, true); }
-    if (r.done) { Qs = null; S.att[mid] = { done: true }; memSet('done_' + mid, 1); memSet('qn_' + mid, null); drawCard(); return openQ('done', { mid, answered: r.answered, away: away && wasN != null }, true); }
-    const moved = Qs && Qs.mid === mid && Qs.q.id !== r.q.id;
+    if (r.done) { Qs = null; S.att[mid] = { done: true }; memSet('done_' + mid, 1); memSet('qn_' + mid, null); drawCard(); return openQ('done', { mid, answered: r.answered, away: away && wasN != null, missed: r.missed }, true); }
+    // §879 (רמי 16.12): הזמן של שאלה נגמר בזמן שיצא - השרת מחכה ללחיצה, והשעון של הבאה מתחיל רק אז
+    if (r.wait) { stopTick(); Qs = { mid, wait: r.wait }; S.att[mid] = { done: false, waiting: true }; memSet('qn_' + mid, r.wait.n); drawCard(); if (top()?.id !== 'q') openQ('q', {}, fresh || top()?.id === 'ready'); else QR.q(); return; }
+    const moved = Qs && Qs.mid === mid && Qs.q?.id !== r.q.id;
     if (!Qs || moved || Qs.mid !== mid) Qs = { mid, val: r.q.last ?? null, dirty: false };
     else if (!Qs.dirty && !Qs.inflight) Qs.val = r.q.last ?? Qs.val;
-    Object.assign(Qs, { q: r.q, endAt: r.endAt, busy: false });
-    S.att[mid] = { done: false, endAt: r.endAt };
+    Object.assign(Qs, { q: r.q, busy: false });
+    S.att[mid] = { done: false };
     memSet('qn_' + mid, r.q.n);
     if (wasN && r.q.n > wasN) Qs.note = `הזמן לשאלה ${wasN} נגמר${away ? ' בזמן שיצאת' : ''}. ממשיכים לשאלה ${r.q.n}.${away ? ' בחירה שנקלטה לפני שיצאת נספרת.' : ''}`;
     if (top()?.id !== 'q') openQ('q', {}, fresh || top()?.id === 'ready'); else QR.q();
@@ -425,6 +428,14 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   QR.q = () => {
     const q = Qs?.q;
     QV.$('.top .back').style.visibility = q ? 'hidden' : ''; QV.$('[data-a="exit"]').style.visibility = q ? 'hidden' : '';
+    if (Qs?.wait) { // §879: מסך ההמתנה. אין כאן שום דבר מהשאלה הבאה
+      const w = Qs.wait;
+      return qset(`<div class="qbar"><div class="n"><b>שאלה ${w.n} מתוך ${w.of}</b></div></div>
+        <div class="prog">${Array.from({ length: w.of }, (_, i) => `<i class="${i + 1 < w.n ? 'f' : ''}"></i>`).join('')}</div>
+        ${w.missed ? `<div class="qnote" role="status">הזמן לשאלה ${w.missed} נגמר בזמן שיצאת. בחירה שנקלטה בזמן נספרת.</div>` : ''}
+        <div class="qwait"><b>שאלה ${w.n} מחכה לך</b><span>השעון שלה מתחיל רק כשלוחצים.</span></div>
+        <button class="btn" data-a="q:go" ${Qs.going ? 'disabled' : ''}>לשאלה ${w.n} ›</button><div id="netq"></div>`);
+    }
     if (!q) return qset('<p class="empty" style="text-align:center;margin-top:30px">חוזרים לחידון...</p>');
     const v = Qs.val;
     const opts = (q.options || []).map((o) => `<button class="opt ${v === o.id ? 'on' : ''}" aria-pressed="${v === o.id}" data-a="v:${o.id}">${esc(o.t)}</button>`).join('');
@@ -450,12 +461,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   function stopTick() { clearInterval(tick); tick = null; }
   function onTick() {
     if (!Qs || top()?.id !== 'q') return stopTick();
-    const left = leftQ(), total = ms(Qs.endAt) - t0(), sec = Math.max(0, Math.ceil(left / 1000));
+    if (!Qs.q) return stopTick();
+    const left = leftQ(), sec = Math.max(0, Math.ceil(left / 1000));
     const fg = QV.$('.ring .fg'); if (!fg) return;
     fg.style.strokeDashoffset = String(169.6 * (1 - Math.max(0, Math.min(1, left / (Qs.q.time * 1000)))));
     QV.$('#sec').textContent = sec;
-    const tl = Math.max(0, total);
-    QV.$('#tot').textContent = `נשארו ${Math.floor(tl / 60000)}:${String(Math.floor((tl % 60000) / 1000)).padStart(2, '0')} לכל החידון`;
     const h = sec <= 3; if (h !== hot) { hot = h; QV.$('#ring').classList.toggle('hot', h); if (h) navigator.vibrate?.(40); }
     if (left <= 1500 && Qs.dirty && !Qs.inflight) flushSel(); // השנייה האחרונה: בלי השהיה
     if (left <= 0 && !Qs.busy) { stopTick(); advance(false); }
@@ -476,7 +486,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     try {
       const r = await qc.select(S0.mid, q.id, v, seq);
       if (Qs !== S0 || Qs.q.id !== q.id) return;
-      if (r.ok === false) { if (r.why === 'not_current' || r.why === 'late') { if (r.done || r.q) applyView(S0.mid, r, q.n); } return; }
+      if (r.ok === false) { if (r.why === 'not_current' || r.why === 'late') { if (r.done || r.q || r.wait) applyView(S0.mid, r, q.n); } return; }
       if (r.seq) q.seq = r.seq;
       netMsg('');
     } catch (e) {
@@ -488,7 +498,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   function netMsg(m) { const el = QV.$('#netq'); if (el) el.innerHTML = m ? `<div class="netbad">${m}</div>` : ''; }
   // אישור / הזמן נגמר: השרת נועל את השאלה ומחזיר את הבאה. אישור כפול לא מדלג (qid)
   async function advance(confirm) {
-    if (!Qs || Qs.busy) return;
+    if (!Qs?.q || Qs.busy) return;
     const S0 = Qs, q = S0.q; S0.busy = true; stopTick(); clearTimeout(sendT); setConfirm();
     const v = (confirm || S0.dirty) && sendable(q, S0.val) ? clone(S0.val) : undefined;
     try { const r = await qc.next(S0.mid, q.id, v, v !== undefined ? qc.nextSeq(q.seq || 0) : undefined); if (Qs === S0) { S0.dirty = false; applyView(S0.mid, r, null); } }
@@ -511,10 +521,16 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     catch (e) { if (e instanceof TypeError) { if (top()?.id === 'q') { netMsg('אין חיבור. ננסה שוב לבד כשהחיבור יחזור.'); waitOnline(); } else toast(NET, 2600); } else toast(e.message, 3000); }
   }
   function leaveQuiz() { if (Qs?.dirty) flushSel(); stopTick(); clearInterval(onlineWait); }
+  async function goNext() {
+    const S0 = Qs; if (!S0?.wait || S0.going) return;
+    S0.going = true; QR.q();
+    try { const r = await qc.go(S0.mid); if (Qs === S0) applyView(S0.mid, r, null); }
+    catch (e) { if (Qs !== S0) return; S0.going = false; QR.q(); netMsg(e instanceof TypeError || e.code === 'busy' ? 'אין חיבור. אפשר ללחוץ שוב כשהחיבור יחזור.' : esc(e.message)); }
+  }
 
-  QR.done = ({ mid, answered = 0, away = false }) => {
+  QR.done = ({ mid, answered = 0, away = false, missed = null }) => {
     const M = model(), n = 5, miss = n - answered, predTodo = M.p?.joined && ['none', 'partial'].includes(M.p.state);
-    qset(`${away ? '<div class="qnote" role="status">הזמן לחידון נגמר בזמן שיצאת. התשובות שנקלטו בזמן נספרות.</div>' : ''}<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם. עכשיו מחכים למכבי.</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}
+    qset(`${away ? `<div class="qnote" role="status">${missed ? `הזמן לשאלה ${missed} נגמר בזמן שיצאת` : 'החידון ננעל בזמן שיצאת'}. התשובות שנקלטו בזמן נספרות.</div>` : ''}<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם. עכשיו מחכים למכבי.</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}
       <p class="empty" style="margin-top:14px">הניקוד והתשובות הנכונות יפורסמו אחרי המשחק, יחד עם תוצאות הניחושים.</p></div>
       ${predTodo && M.m?.id === mid ? `<button class="btn" data-a="p:predict" style="margin-top:16px">ועכשיו - הניחוש מול ${esc(M.m.opponent)} ›</button>` : ''}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`);
   };
@@ -651,6 +667,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:jok': () => { keepJ(); jf.ok = !jf.ok; QR.join(); },
     'q:jpar': () => { keepJ(); jf.parent = !jf.parent; QR.join(); },
     'q:dojoin': () => doJoin(),
+    'q:go': () => goNext(),
     'q:confirm': () => { if (Qs && sendable(Qs.q, Qs.val)) return advance(true); },
     sheet: (k) => sheet(k),
     zoom: () => { const z = document.createElement('div'); z.className = 'ov on'; z.style.cssText = 'z-index:5400;display:grid;place-items:center;padding:20px;opacity:1'; z.innerHTML = `<div class="zoomimg">${qimgTag(Qs?.q.image, Qs?.mid)}</div>`; QV.r.querySelector('.w').append(z); z.addEventListener('click', () => z.remove()); },

@@ -55,6 +55,7 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   const join = ({ nickname, parentOk }) => call({ action: 'join', nickname, terms: QUIZ_TERMS, parentOk: parentOk === true });
   const start = (matchId) => call({ action: 'start', matchId });
   const resume = (matchId) => call({ action: 'resume', matchId });
+  const go = (matchId) => call({ action: 'go', matchId }); // §879: לשאלה הבאה אחרי שהזמן נגמר בזמן שיצא
   // seq = מספר פעולה עולה. לפי שעון השרת, כך שגם מכשיר שני (או טעינה מחדש) ממשיך מעל מה שכבר נקלט
   let lastSeq = 0;
   const nextSeq = (min = 0) => (lastSeq = Math.max(lastSeq + 1, Math.floor(serverNow()), min + 1));
@@ -62,7 +63,7 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   const next = (matchId, qid, value, seq) => call({ action: 'next', matchId, qid, ...(value !== undefined ? { value, seq } : {}) });
 
   return { ms, serverNow, sync, nextSeq, settings, isTester, profile, gameNick, match, near, published, contests, me, result, reveal, crowd, roundTable, seasonTable, monthTable, contestTable, saveBirthDate,
-    state, join, start, resume, select, next };
+    state, join, start, resume, go, select, next };
 }
 
 /* ───── ערך תקין לשליחה (אותם תנאים של cleanValue בשרת - ערך חלקי לא נשלח) ───── */

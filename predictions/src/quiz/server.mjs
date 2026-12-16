@@ -12,7 +12,7 @@
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
+import { TIMES, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { putQuizImage, imageRefsOf } from './images.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
@@ -101,11 +101,13 @@ async function state(store, uid, { matchId }, now) {
   const t = Date.parse(now), open = qz.status === QSTATUS.OPEN && t < Date.parse(qz.lockAt);
   return {
     joined: !!profile, serverNow: now, quiz: { ...pickQuiz(qz), open },
-    attempt: a ? { done: isDone(a, qz, t), startedAt: a.startedAt, endAt: a.endAt, answered: answered(a) } : null,
+    attempt: a ? { done: isDone(a, qz, t), waiting: !isDone(a, qz, t) && isWaiting(a, t), startedAt: a.startedAt, answered: answered(a) } : null,
   };
 }
 const answered = (a) => Object.values(a.q).filter((s) => s.final && s.last != null).length;
-const isDone = (a, qz, t) => a.done || a.idx >= a.order.length || t >= Date.parse(a.endAt) + GRACE_MS || t >= Date.parse(qz.lockAt);
+// §879: בלי תקרת 120 שניות - החידון נגמר רק כשכל השאלות ננעלו או בנעילת החידון
+const isDone = (a, qz, t) => a.done || a.idx >= a.order.length || t >= Date.parse(qz.lockAt);
+const isWaiting = (a, t) => { const s = a.q[a.order[a.idx]]; return a.missed != null || !!(s?.shownAt && !s.final && t > Date.parse(s.deadline) + AWAY_MS); };
 
 /* ───── הניסיון ─────
    כל פעולה היא טרנזקציה אחת: קריאה של הניסיון ← החלטה לפי שעון השרת ← כתיבה (אם השתנה משהו).
@@ -120,21 +122,24 @@ function lockCurrent(a, t, confirm) {
   s.lockedAt = s.last != null ? (confirm && inTime ? iso(t) : s.lastAt) : null;
   a.idx++;
 }
-/** מוודא שהשאלה הנוכחית חשופה ובתוקף: שאלה שהזמן שלה עבר ננעלת, הבאה נחשפת עכשיו (בתוך ה-120 ולפני הנעילה) */
-function settle(a, qz, qs, t) {
+/** מוודא שהשאלה הנוכחית חשופה ובתוקף: שאלה שהזמן שלה עבר ננעלת. §879: אם עבר יותר מ-AWAY_MS (האוהד יצא) -
+ *  a.missed = מספר השאלה שפגה, והבאה לא נחשפת עד go (השעון שלה מתחיל רק בלחיצה). go = true רק מ-start חדש / go */
+function settle(a, qz, qs, t, go = false) {
   let changed = false;
   for (let guard = 0; guard < 10; guard++) {
     if (a.done) return changed;
-    const endAt = Date.parse(a.endAt), lockAt = Date.parse(qz.lockAt);
+    const lockAt = Date.parse(qz.lockAt);
     const qid = a.order[a.idx], s = qid && a.q[qid];
-    if (s?.shownAt && t > Date.parse(s.deadline)) { lockCurrent(a, t, false); changed = true; continue; }
-    if (a.idx >= a.order.length || t >= endAt + GRACE_MS || t >= lockAt) {
+    if (s?.shownAt && t > Date.parse(s.deadline)) { if (t > Date.parse(s.deadline) + AWAY_MS) a.missed = a.idx + 1; lockCurrent(a, t, false); changed = true; continue; }
+    if (a.idx >= a.order.length || t >= lockAt) {
       if (s?.shownAt && !s.final) lockCurrent(a, t, false);
       a.done = true; return true;
     }
     if (!s?.shownAt) {
+      if (a.missed != null && !go) return changed; // מחכה ללחיצה. שום דבר מהשאלה הבאה לא יוצא מהשרת
+      a.missed = null;
       const q = qs.find((x) => x.id === qid);
-      const deadline = Math.min(t + TIMES[q.type] * 1000 + GRACE_MS, endAt + GRACE_MS, lockAt); // הנעילה בלי סובלנות
+      const deadline = Math.min(t + TIMES[q.type] * 1000 + GRACE_MS, lockAt); // הנעילה בלי סובלנות
       a.q[qid] = { shownAt: iso(t), deadline: iso(deadline), last: null, lastAt: null, seq: 0, final: false, lockedAt: null };
       changed = true;
     }
@@ -143,9 +148,10 @@ function settle(a, qz, qs, t) {
   return changed;
 }
 function view(a, qz, qs, uid, now) {
-  const base = { serverNow: now, endAt: a.endAt, answered: answered(a), ver: a.ver };
-  if (a.done) return { ...base, done: true };
+  const base = { serverNow: now, answered: answered(a), ver: a.ver };
+  if (a.done) return { ...base, done: true, missed: a.missed ?? null };
   const qid = a.order[a.idx], s = a.q[qid], q = qs.find((x) => x.id === qid);
+  if (!s?.shownAt) return { ...base, done: false, wait: { missed: a.missed, n: a.idx + 1, of: a.order.length } }; // §879: בלי תוכן השאלה
   return { ...base, done: false, q: { ...publicQuestion(q, uid), n: a.idx + 1, of: a.order.length, shownAt: s.shownAt, deadline: s.deadline, last: s.last, seq: s.seq } };
 }
 async function withAttempt(store, uid, matchId, now, fn) {
@@ -167,8 +173,8 @@ async function start(store, uid, { matchId }, now) {
   return withAttempt(store, uid, matchId, now, ({ qz, qs, a, t, mid }) => {
     if (a) { const ch = settle(a, qz, qs, t); return { write: ch ? a : null, res: { ...view(a, qz, qs, uid, now), resumed: true } }; }
     if (qz.status !== QSTATUS.OPEN || t >= Date.parse(qz.lockAt)) bad('closed', 'החידון סגור');
-    const na = { uid, matchId: mid, seasonId: qz.seasonId, startedAt: now, endAt: iso(t + TOTAL_S * 1000), order: orderFor(uid, mid, qs), idx: 0, q: {}, done: false, ver: 0 };
-    settle(na, qz, qs, t);
+    const na = { uid, matchId: mid, seasonId: qz.seasonId, startedAt: now, order: orderFor(uid, mid, qs), idx: 0, q: {}, done: false, ver: 0 };
+    settle(na, qz, qs, t, true);
     return { write: na, res: view(na, qz, qs, uid, now) };
   });
 }
@@ -198,11 +204,21 @@ async function next(store, uid, { matchId, qid, value, seq }, now) {
     if (!a.done && a.order[a.idx] === qid && a.q[qid] && !a.q[qid].final) {
       const s = a.q[qid], inTime = t <= Date.parse(s.deadline);
       if (value !== undefined && inTime && seqOf(seq) > s.seq) Object.assign(s, { last: cleanValue(qs.find((x) => x.id === qid), value), lastAt: now, seq });
+      if (t > Date.parse(s.deadline) + AWAY_MS) a.missed = a.idx + 1; // §879: הקריאה של הלקוח כשהזמן נגמר הגיעה רק כשחזר - מחכים ללחיצה
       lockCurrent(a, t, value !== undefined);
       changed = true;
     }
     changed = settle(a, qz, qs, t) || changed;
     return { write: changed ? a : null, res: view(a, qz, qs, uid, now) };
+  });
+}
+
+/** §879: לחיצה על לשאלה הבאה אחרי שהזמן של שאלה נגמר בזמן שיצא. השעון של הבאה מתחיל עכשיו. אידמפוטנטי (לחיצה כפולה לא מדלגת) */
+async function go(store, uid, { matchId }, now) {
+  return withAttempt(store, uid, matchId, now, ({ qz, qs, a, t }) => {
+    if (!a) bad('no_attempt', 'עוד לא התחלת');
+    const ch = settle(a, qz, qs, t, true);
+    return { write: ch ? a : null, res: view(a, qz, qs, uid, now) };
   });
 }
 
@@ -224,7 +240,7 @@ async function myResult(store, uid, { matchId }) {
   return { result: r?.data ? { ...r.data, rows: JSON.parse(r.data.rows) } : null, reveal: rev ? JSON.parse(rev.data.questions) : null };
 }
 
-export const USER_ACTIONS = { state, join, start, select, next, resume, result: myResult };
+export const USER_ACTIONS = { state, join, start, select, next, go, resume, result: myResult };
 export async function quizUserAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, uid, body, now);
