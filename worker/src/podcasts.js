@@ -193,8 +193,10 @@ export async function handleAdminPodcasts(b, env, d = DF) {
     const have = new Map((await readShows(env, t, d)).map((s) => [s.id, s.fields]));
     for (const [i, s] of b.shows.entries()) {
       const h = have.get(s.id); if (!h) continue;
-      const n = { order: i, visible: s.visible === true, push: s.push === true };
-      if (h.order !== n.order || h.visible !== n.visible || h.push !== n.push) await d.patch(env, t, 'podcasts/' + s.id, n);
+      // §872 שם תצוגה: נשמר רק כשנשלח שם לא ריק. הפיד לא דורס אותו (saveFeed לא נוגע ב-name)
+      const n = { order: i, visible: s.visible === true, push: s.push === true }, nm = str(s.name, 80).replace(/\s+/g, ' ');
+      if (nm && nm !== h.name) n.name = nm;
+      if (h.order !== n.order || h.visible !== n.visible || h.push !== n.push || n.name) await d.patch(env, t, 'podcasts/' + s.id, n);
     }
     await writeIndex(env, t, d, { mode: b.mode, pushTitle: str(b.pushTitle, 60), pushBody: str(b.pushBody, 120), quiet: b.quiet !== false });
     await d.patch(env, t, 'podcastState/_admin', { mode: b.mode, by, at: new Date(d.now()) });

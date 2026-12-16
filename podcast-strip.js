@@ -22,7 +22,8 @@ let fan = null, uid = '';
 function draw(shows) {
   const el = document.getElementById('podSection'); if (!el) return;
   if (!document.getElementById('podCss')) document.head.insertAdjacentHTML('beforeend', `<style id="podCss">${CSS}</style>`);
-  const L = shows.filter(s => s.last).sort((a, b) => b.last.d.localeCompare(a.last.d)), love = (fan && fan.likeShows) || [];
+  // §872 הסדר של הניהול (כמו במסך הפודקאסטים), לא לפי הפרק האחרון
+  const L = shows.filter(s => s.last), love = (fan && fan.likeShows) || [];
   el.innerHTML = `<div class="section-header"><div class="section-title">פודקאסטים של אוהדי מכבי</div><div class="section-actions"><a class="see-all" href="podcasts.html">הכל<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg></a></div></div>
   <div class="pod-row">${L.map(s => { const on = love.includes(s.id); return `<div class="pod-c"><div class="pod-cv"><a href="podcasts.html?show=${encodeURIComponent(s.id)}" aria-label="${esc(s.name)}"><img src="${esc(s.art)}" alt="" loading="lazy"></a><a class="pod-go" href="podcasts.html?open=${encodeURIComponent(s.last.id)}&src=home" aria-label="האזנה: ${esc(s.last.t)}">${PLAY}</a><button class="pod-ht ${on ? 'on' : ''}" data-pod="${esc(s.id)}" aria-pressed="${on}" aria-label="לב: ${esc(s.name)}">${HEART}</button></div>
     <b>${esc(s.name)}</b><div class="pod-t" dir="auto">${esc(s.last.t)}</div><div class="pod-m">${Date.now() - new Date(s.last.d) < 48 * 36e5 ? '<span class="pod-n">חדש</span>' : ''}${when(s.last.d)}</div></div>`; }).join('')}</div>`;

@@ -103,6 +103,17 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal((await handleAdminPodcasts({ idToken: 'adm', op: 'add', feed: 'https://new.co/rss' }, env, d)).error, 'exists');
   ok('הוספת פודקאסט: נכנס מוסתר, בלי כפילות, כתובת לא תקינה נדחית');
 
+  const shows = () => [...SEED.map(([id]) => ({ id, visible: true, push: true })), { id: a.id, visible: true, push: true }];
+  const save2 = (sh) => handleAdminPodcasts({ idToken: 'adm', op: 'save', mode: 'on', pushTitle: 'פרק חדש של {podcast}', pushBody: '{episode}', quiet: true, shows: sh }, env, d);
+  assert.equal((await save2(shows().map((x) => (x.id === a.id ? { ...x, name: '  רז אמיר   על מכבי ' } : x)))).ok, true);
+  assert.equal(docs.get('podcasts/' + a.id).name, 'רז אמיר על מכבי');
+  assert.equal(docs.get('podcasts/_index').shows.find((x) => x.id === a.id).name, 'רז אמיר על מכבי');
+  await refreshPodcasts(env, 't', d, { force: true }); assert.equal(docs.get('podcasts/' + a.id).name, 'רז אמיר על מכבי');
+  await save2(shows().map((x) => (x.id === a.id ? { ...x, name: '   ' } : x))); await save2(shows());
+  assert.equal(docs.get('podcasts/' + a.id).name, 'רז אמיר על מכבי'); assert.equal(docs.get('podcasts/analysts').name, 'האנליסטים');
+  await save2(shows().map((x) => (x.id === 'kol' ? { ...x, name: 'x'.repeat(200) } : x))); assert.equal(docs.get('podcasts/kol').name.length, 80);
+  ok('שינוי שם: נשמר בניהול וברשימה, משיכת הפיד לא דורסת, שם ריק או חסר לא משנה');
+
   const L = { dev: 'abcd1234', show: 'kol', ep: 'big-00001' };
   assert.equal((await handlePodLog({ ...L, sec: 40, max: 12 }, env, d)).ok, true); assert.equal(docs.get('podcastPlays/2026-12-15_g_abcd1234_kol~big-00001').sec, 40);
   assert.equal((await handlePodLog({ ...L, act: 'land' }, env, d)).ok, true);
