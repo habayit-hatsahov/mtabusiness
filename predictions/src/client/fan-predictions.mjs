@@ -30,7 +30,8 @@ const who = (v) => (v === OG ? 'שער עצמי של היריבה' : v === NONE 
 const names = (a) => [...new Set(a || [])].map((p) => { const n = a.filter((x) => x === p).length; return who(p) + (n > 1 ? ` ×${n}` : ''); }).join(', ');
 const yn = (v) => (v === 'Y' || v === true ? 'כן' : v === 'N' || v === false ? 'לא' : null);
 const dirOf = (m, o) => (m > o ? 'W' : m < o ? 'L' : 'D');
-const rankTxt = (r) => (r?.pos == null ? '-' : (r.shared ? '=' : '') + r.pos);
+// §885: "=1" בשוויון נשאר צמוד ובסדר הנכון גם בשורה עברית (בלי bdi הסימן קפץ לשורה אחרת / לצד השני)
+const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${r.shared ? '=' : ''}${r.pos}</bdi>`);
 const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
 const people = (n) => (n === 1 ? 'חבר אחד' : `${n} חברים`);
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
@@ -140,7 +141,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (k === 'ht') return a.ht?.m != null && a.ht?.o != null;
     return a[k] != null;
   }
-  const done = () => qs(S.open).filter((k) => has(k)).length;
+  // §885: סופרים רק את השלבים שהאוהד עובר (שאלה שנגזרת מהתוצאה - שער נקי, ובלי שערים גם כובשים/מבשל - לא נספרת), כדי ש"מילאת X מתוך Y" בכרטיס, "שאלה X מתוך Y" והסיכום יהיו אותו מספר
+  const steps = () => qs(S.open).filter((k) => !fixed(k));
+  const done = () => steps().filter((k) => has(k)).length;
   const dirName = (d, m) => ({ W: 'מכבי', D: 'תיקו', L: m.opponent }[d] || null);
   function said(k, a, m) {
     if (!a || (!has(k, a) && !(k === 'scorers' && a.scorers?.length))) return null;
@@ -174,7 +177,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   // בכרטיס שבמסך הבית: כניסה לכל הליגה, באותה שורה עם הכפתור הראשי כדי לא להגביה את הכרטיס
   const duo = (b, full) => (full ? b : `<div class="duo">${b}<button class="btn ghost" data-a="go:league">לניחוש הצהוב</button></div>`);
   function openPanel(full) {
-    const m = S.open, n = done(), t = qs(m).length;
+    const m = S.open, n = done(), t = steps().length;
     if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בניחוש הצהוב', 'לשאלות: "צור קשר" באפליקציה') + duo('', full);
     if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + duo('<button class="btn ghost" data-a="go:predict">לניחוש</button>', full);
     if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, 'אפשר לשנות עד שריקת הפתיחה', myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
@@ -214,7 +217,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const R = {};
   R.join = () => {
     const m = S.open || S.next, item = (i, b, s) => `<div class="step"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></div>`;
-    set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>ליגת<br>הניחושים<br>של הצהובים</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p></div><img src="${bull('welcome')}" alt=""></div>
+    set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>הניחוש<br>הצהוב</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p></div><img src="${bull('welcome')}" alt=""></div>
     <div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', '8 שאלות קצרות: תוצאה, כובשים, מבשל ועוד. אפשר לשנות עד שריקת הפתיחה.')}${item(2, 'צוברים נקודות', 'עד 10 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>
     ${prizes() ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>` : ''}
     <div class="card"><div class="h2" style="margin-bottom:4px">חבר הזמין אותך?</div><p class="empty">אפשר להצטרף ישר לליגה שלו עם הקוד ששלח.</p><button class="btn ghost" data-a="go:code">יש לי קוד מחבר</button></div>
@@ -286,9 +289,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const m = S.open; if (!m || S.profile.disqualified) { go('league', {}, true); return; }
     const L = qs(m);
     if (fresh) { const i = L.findIndex((k) => !has(k)); one = null; sum = i < 0; qi = Math.max(0, i); cur().p = {}; }
-    const asked = L.filter((k) => !fixed(k)), bar = (head, pts, c) => `<div class="qtop"><span>${head}</span><span>${pts}</span></div><div class="prog">${(sum ? L : asked).map((k, i) => `<i class="${i === c ? 'c' : has(k) ? 'f' : ''}"></i>`).join('')}</div>`;
+    const asked = L.filter((k) => !fixed(k)), bar = (head, pts, c) => `<div class="qtop"><span>${head}</span><span>${pts}</span></div><div class="prog">${asked.map((k, i) => `<i class="${i === c ? 'c' : has(k) ? 'f' : ''}"></i>`).join('')}</div>`;
     if (sum) {
-      set(`${bar('סיכום', `${done()} מתוך ${L.length}`, -1)}<div class="qbody"><div class="mhead"><b>${versus(m)}</b><span>${when(m)} · ננעל בשריקת הפתיחה</span></div>${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumr"${f ? '' : ` data-a="edit:${i}"`}><i>${i + 1}</i><span>${esc(short(k, m))}${f ? '<small>לפי התוצאה שניחשת</small>' : ''}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '' : `<em>${ICO.pen}</em>`}</${el}>`; }).join('')}${zeroNote()}</div>
+      let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody"><div class="mhead"><b>${versus(m)}</b><span>${when(m)} · ננעל בשריקת הפתיחה</span></div>${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumr"${f ? '' : ` data-a="edit:${i}"`}><i>${f ? '·' : ++no}</i><span>${esc(short(k, m))}${f ? '<small>לפי התוצאה שניחשת</small>' : ''}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '' : `<em>${ICO.pen}</em>`}</${el}>`; }).join('')}${zeroNote()}</div>
       <button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="info" style="background:var(--lb)">${ICO.lock}לוחצים על שאלה כדי לשנות רק אותה. אפשר עד שריקת הפתיחה.</div><div class="sv" id="sv"></div>`);
       showSave(); return;
     }
@@ -299,7 +302,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     } else if (k === 'exact' || k === 'ht') {
       const a = k === 'ht' ? ans.ht || {} : ans, st = (s, l) => `<div class="stp"><button data-a="st:${s}+" aria-label="עוד שער ל${esc(l)}" ${a[s] >= 9 ? 'aria-disabled="true"' : ''}>+</button><button data-a="st:${s}-" aria-label="פחות שער ל${esc(l)}" ${!a[s] ? 'aria-disabled="true"' : ''}>−</button></div>`; // §870: כבוי ב-0/9
       h += `<div class="qs">${k === 'ht' ? 'התוצאה בהפסקה. נקודה אחת על תוצאה מדויקת.' : '2.5 נקודות, בנוסף לנקודה של הכיוון. 90 דקות כולל תוספת.'}</div><div class="jers"><div class="jer"><div id="jm">${MAC(a.m ?? '-')}</div><div class="nm">מכבי</div>${st('m', 'מכבי')}</div><div class="colon">:</div><div class="jer"><div id="jo"><div class="tile">${a.o ?? '-'}</div></div><div class="nm">${esc(m.opponent)}</div>${st('o', m.opponent)}</div></div>`;
-      if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))} · שער נקי: ${yn(ans.cs)}${ans.m ? '' : `<br>בלי שערים של מכבי אין כובש, מבשל או מחליף שכובש${ans.o ? '' : ', וגם המחצית 0:0'}. נדלג על השאלות האלה, והנקודות עליהן נשארות.`}</div>`;
+      // §885: cs חסר (ניחוש ישן / חלקי) נגזר מהתוצאה; בלי ערך - בלי "שער נקי" (אף פעם לא null על המסך)
+      if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))}${((c) => (c ? ` · שער נקי: ${c}` : ''))(yn(ans.cs ?? (ans.o != null ? (ans.o === 0 ? 'Y' : 'N') : null)))}${ans.m ? '' : `<br>בלי שערים של מכבי אין כובש, מבשל או מחליף שכובש${ans.o ? '' : ', וגם המחצית 0:0'}. נדלג על השאלות האלה, והנקודות עליהן נשארות.`}</div>`;
       if (k === 'ht' && has('exact') && ((a.m ?? 0) > ans.m || (a.o ?? 0) > ans.o)) h += `<div class="auto">במחצית יש יותר שערים מבתוצאה הסופית שניחשת (${ans.m}:${ans.o}). כדאי לבדוק.</div>`;
     } else if (k === 'scorers') {
       if (!has('exact')) h += `<div class="qs">מספר הכובשים נקבע לפי מספר השערים של מכבי.</div><div class="auto">קודם צריך לנחש תוצאה מדויקת.</div><button class="btn ghost" data-a="edit:${L.indexOf('exact')}">לתוצאה המדויקת</button>`;
@@ -376,7 +380,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const sid = S.settings.seasonId, [s, doc] = await Promise.all([pc.season(sid), month ? pc.period(sid, per.id) : null]);
     if (!alive()) return;
     const T = month ? doc : s.standings, me = month ? s.me?.periods?.[per.id] : s.me; rep = [];
-    set(`${tabs}${T?.top?.length ? T.top.map((r) => `<div class="tr3"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span>${r.nickname === S.profile.nickname && r.pos === me?.pos ? `<bdi>${esc(r.nickname)}</bdi>` : nm(r.nickname, { name: r.nickname })}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${P(me?.total ?? 0)}</b></div><p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`);
+    // §885: הטבלה הציבורית בלי uid - "אני" = הכינוי שלי באותו מקום. אם אני כבר ברשימה: מסומן שם "(אני)", בלי שורה כפולה אחרי ⋯
+    const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
+    set(`${tabs}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname })}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me"><i class="rk" style="font-style:normal">${rankTxt(me)}</i><span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : '· עוד אין ניקוד'}</span><b>${P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`);
   };
 
   /* ───── ליגות חברים ───── */
@@ -634,7 +640,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     snap: () => ({ on: S.on, ready: S.ready, joined: joined(), profile: S.profile, open: S.open, last: S.last, next: S.next, me: S.me, score: S.score, lastRes: S.lastRes, lastPred: S.lastPred,
-      n: S.open && S.profile ? done() : 0, total: S.open ? qs(S.open).length : 8, guess: S.open ? guess(ans, S.open) : '', lastGuess: S.last ? guess(S.lastPred, S.last) : '', offline: unsaved() && offline() }),
+      n: S.open && S.profile ? done() : 0, total: S.open ? steps().length : 7, guess: S.open ? guess(ans, S.open) : '', lastGuess: S.last ? guess(S.lastPred, S.last) : '', offline: unsaved() && offline() }),
     destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },
   };
 }

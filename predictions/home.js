@@ -55,7 +55,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=884');
+  const { mountPredictions } = await import('./fan.js?v=885');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880',
@@ -97,7 +97,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([import('./yl.js?v=884'), predOn ? import('./fan.js?v=884') : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([import('./yl.js?v=885'), predOn ? import('./fan.js?v=885') : null]);
   let yl = null, pred = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);

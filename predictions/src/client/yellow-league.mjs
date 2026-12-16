@@ -13,7 +13,8 @@ import { nicknameProblem } from './pred-client.mjs';
 const TZ = 'Asia/Jerusalem';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P10 = (n) => (n == null ? '-' : String(Math.round(n) / 10)); // ניקוד הניחושים נשמר ×10 (§871)
-const rankTxt = (r) => (r?.pos == null ? '-' : (r.shared ? '=' : '') + r.pos);
+// §885: "=1" בשוויון נשאר צמוד ובסדר הנכון גם בשורה עברית (בלי bdi הסימן קפץ לשורה אחרת / לצד השני)
+const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${r.shared ? '=' : ''}${r.pos}</bdi>`);
 const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
 const sv = (p, a = 'stroke-width="2.2"') => `<svg viewBox="0 0 24 24" fill="none" stroke="#0A2A66" ${a} aria-hidden="true">${p}</svg>`;
 const SVG = {
@@ -60,7 +61,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §879: נעילה ידנית (למשל 16:00 ביום המשחק) - השעה האמיתית מ-lockAt, לא מחושבת מהשריקה
   const lockMidnight = (lockAt) => hour(ms(lockAt) - 1) === '23:59';
   const quizClose = (lockAt) => { if (!lockMidnight(lockAt)) { const L = ms(lockAt); return `אפשר לשחק עד ${dayKey(L) === dayKey(t0()) ? 'היום' : `${wday(L)} ${dm(L)}`} ב-${hour(L)}`; } const d = ms(lockAt) - 1; return dayKey(d) === dayKey(t0()) ? 'אפשר לשחק עד הלילה ב-23:59' : `אפשר לשחק עד ${wday(d)} ${dm(d)} ב-23:59`; };
-  const dates = (c) => `${c.from.split('-').reverse().slice(0, 2).map(Number).join('.')}–${c.to.split('-').reverse().slice(0, 2).map(Number).join('.')}`;
+  // §885: "11.12 עד 10.1" - כל תאריך ב-bdi, אחרת בשורה עברית "11.12–10.1" התהפך ונקרא "11.1–12.12"
+  const dd = (k) => `<bdi dir="ltr">${k.split('-').reverse().slice(0, 2).map(Number).join('.')}</bdi>`;
+  const dates = (c) => `${dd(c.from)} עד ${dd(c.to)}`;
 
   /* ───── טעינה ───── */
   const quizOf = (id) => S.quizzes.find((x) => x.matchId === id) || null;
@@ -214,8 +217,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       const r = M.result, pm = p?.me, qm = q.me;
       const up = (p?.state === 'results' && pm?.change > 0) || (q.state === 'results' && (qm?.change > 0 || q.res.points >= 8));
       const cell = (v, l, c) => `<div><b>${v}</b><span>${l} ${c || ''}</span></div>`;
-      const pc = p?.state === 'results' ? cell(P10(p.score.total), `ניחושים · מקום ${rankTxt(pm)}`, delta(pm?.change)) : p?.joined && p.state === 'missed' ? cell('-', 'לא ניחשת') : p?.joined && p.state === 'locked' ? cell('-', 'ניחושים - בקרוב') : '';
-      const qcl = q.state === 'results' ? cell(`${q.res.points}/${MAX}`, `ידע · מקום ${rankTxt(qm)}`, delta(qm?.change)) : q.joined ? cell('-', q.state === 'done' ? 'הידע - בקרוב' : 'לא השתתפת') : '';
+      const pc = p?.state === 'results' ? cell(P10(p.score.total), `ניחושים · <span style="white-space:nowrap">מקום ${rankTxt(pm)}</span>`, delta(pm?.change)) : p?.joined && p.state === 'missed' ? cell('-', 'לא ניחשת') : p?.joined && p.state === 'locked' ? cell('-', 'ניחושים - בקרוב') : '';
+      const qcl = q.state === 'results' ? cell(`${q.res.points}/${MAX}`, `מבחן · <span style="white-space:nowrap">מקום ${rankTxt(qm)}</span>`, delta(qm?.change)) : q.joined ? cell('-', q.state === 'done' ? 'המבחן - בקרוב' : 'לא השתתפת') : '';
       const btns = [p?.state === 'results' && '<button class="btn" data-a="p:reveal">סיכום הניחושים</button>', q.state === 'results' && `<button class="btn ${p?.state === 'results' ? 'ghost' : ''}" data-a="q:results">תוצאות החידון</button>`].filter(Boolean);
       return `<div class="yl">${head(`${r ? 'תוצאה סופית' : 'התוצאות פורסמו'} · ${wday(m.kickoff)} ${dm(m.kickoff)}`)}<div class="ylres">${r ? `<div class="score">${r.m}:${r.o}</div>` : ''}<div class="two2">${pc}${qcl}</div>${up ? `<img src="${BULL('celebrate')}" alt="">` : ''}</div>${btns.length ? `<div class="ylcta" ${btns.length === 1 ? 'style="grid-template-columns:1fr"' : ''}>${btns.join('')}</div>` : ''}${invite(p, q)}</div>`;
     }
@@ -457,7 +460,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     qset(`<div class="qbar"><div class="n"><b>שאלה ${q.n} מתוך ${q.of}</b><span id="tot"></span></div><div class="ring" id="ring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg><b id="sec"></b></div></div>
       <div class="prog">${Array.from({ length: q.of }, (_, i) => `<i class="${i + 1 < q.n ? 'f' : i + 1 === q.n ? 'c' : ''}"></i>`).join('')}</div>
       ${Qs.note ? `<div class="qnote" role="status">${esc(Qs.note)}</div>` : ''}<div class="qtext">${esc(q.text)}</div>${body}
-      <button class="btn conf2" data-a="q:confirm">אישור תשובה</button><div id="netq"></div>`);
+      <div class="cfw"><button class="btn conf2" data-a="q:confirm">אישור תשובה</button></div><div id="netq"></div>`); // §885: הכפתור בתוך פס צף עם רקע - תשובה שגוללת מתחתיו לא נראית "מכוסה"
     setConfirm(); startTick();
   };
   const setConfirm = () => { const b = QV.$('[data-a="q:confirm"]'); if (!b || !Qs) return; const ok = sendable(Qs.q, Qs.val) && !Qs.busy; b.disabled = !ok; b.style.opacity = ok ? '' : '.45'; };
@@ -596,11 +599,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         const sel = list.find((x) => x.id === c) || list.find((x) => x.from <= dayKey(t0()) && x.to >= dayKey(t0())) || list[list.length - 1];
         const tb = await qc.contestTable(sel.id), mine = (me?.contests || []).find((x) => x.id === sel.id);
         body = list.map((x) => `<button class="ctl ${x.id === sel.id ? 'on' : ''}" data-a="q:ct:${esc(x.id)}"><b>${esc(x.name)}</b><span>${dates(x)}</span>${x.prize ? `<em>תחרות עם פרסים · ${esc(x.prize)}</em>` : ''}</button>`).join('')
-          + `<div class="h2" style="margin:14px 0 8px">${esc(sel.name)}</div>${tableHtml(tb?.top, mine, sel.from > dayKey(t0()) ? `התחרות מתחילה ב-${dates(sel).split('–')[0]}.` : 'הטבלה תתמלא אחרי החידון הראשון בתחרות.')}`;
+          + `<div class="h2" style="margin:14px 0 8px">${esc(sel.name)}</div>${tableHtml(tb?.top, mine, sel.from > dayKey(t0()) ? `התחרות מתחילה ב-${dd(sel.from)}.` : 'הטבלה תתמלא אחרי החידון הראשון בתחרות.')}`;
       }
     }
     if (top()?.id !== 'table') return;
-    qset(`${tabs}${body}<p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה.</p>`);
+    qset(`${tabs}${body}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה.</p>`);
   };
   QR.contests = () => openQ('table', { t: 'contests' }, true);
   QR.mine = async () => {

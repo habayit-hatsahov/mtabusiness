@@ -649,7 +649,8 @@
 // §879 - v785 (ליגת הידע לפני ההשקה: חזרה אחרי שזמן השאלה עבר + נעילה ידנית לחידון - predictions/home.js?v=879, yl.js?v=879, quiz-terms.md?v=879; home.html)
 // §881 - v787 (קישור הבדיקה נוחת על כרטיס Yellow League; בודק חדש מקבל אותו כבר בכניסה הראשונה)
 // §880 - v788 (שינוי שמות: ליגת הניחושים = הניחוש הצהוב, ליגת הידע = מבחן המכביסטים - predictions/home.js?v=882, fan.js/yl.js/terms.md/quiz-terms.md?v=880, predictions/admin.js?v=880, my-messages.js?v=880; home.html, admin-dashboard.html, profile.html, business-dashboard.html, delete-account.html, terms.html)
-const CACHE_NAME = 'yz-shell-v791';   // §884 הבונוס+שעון המבחן; לפני כן §883 פודקאסטים: האוהד בוחר 'לא בין 23:00 ל-08:00' (podcasts.html), שעות שקטות 23:00-08:00 בניהול
+// §885 - v792 (תיקוני Yellow League מצילומי הזרימה: שם ישן במסך הפתיחה, "שער נקי: null", שורה כפולה בטבלה, bidi בדירוג ובתאריכים, פס כפתור האישור במבחן, ספירת 7 שלבים - predictions/home.js?v=885, fan.js/yl.js?v=885)
+const CACHE_NAME = 'yz-shell-v792';   // §885 תיקוני Yellow League מצילומי הזרימה
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
