@@ -1,0 +1,159 @@
+// §874 Yellow League שלב 2 - שרת פיתוח מקומי לבדיקת המסכים: אותו קוד שרת (ניחושים + ידע) מול אמולטור Firestore עם firestore.rules.
+// הרצה: sh tests/quiz/stage2/run-dev.sh  →  http://127.0.0.1:5874/tests/quiz/stage2/harness.html
+// הזהות בפיתוח: ה-idToken הוא ה-uid עצמו (רק כאן). /dev/* = הקמת תרחישים ומתג "אין רשת".
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, normalize, extname } from 'node:path';
+import { createStore, handlePredictions, runPredictions } from '../../../predictions/src/server/index.mjs';
+import { handleQuiz, runQuiz } from '../../../predictions/src/quiz/index.mjs';
+import { _clearCache } from '../../../predictions/src/quiz/server.mjs';
+import { ilAt, ilDate } from '../../../predictions/src/quiz/engine.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..', '..');
+const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
+const require = createRequire(pkg);
+const { initializeTestEnvironment } = require('@firebase/rules-unit-testing');
+const PORT = +(process.env.DEV_PORT || 5874), EMU = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8095';
+const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\r\n/g, '\n');
+const env = await initializeTestEnvironment({ projectId: 'demo-yellowzone', firestore: { rules: RULES } });
+const store = createStore({ projectId: 'demo-yellowzone', token: 'owner', base: `http://${EMU}/v1` });
+const D = { store, wave: 3, sendPush: async () => ({ sent: 0 }), alertAdmins: async () => {}, limited: () => false,
+  uidFromIdToken: async (t) => { if (!t) throw new Error('x'); return t; }, verifyAdmin: async (t) => { if (t !== 'ADMIN') throw new Error('not_admin'); return t; } };
+const T = (ms) => new Date(ms).toISOString();
+const must = (r, what) => { if (r.status !== 200) throw new Error(`${what}: ${JSON.stringify(r.body)}`); return r.body; };
+const padm = async (b, now) => must(await handlePredictions('/pred/admin', { idToken: 'ADMIN', ...b }, D, T(now)), 'pred ' + b.action);
+const qadm = async (b, now) => must(await handleQuiz('/quiz/admin', { idToken: 'ADMIN', ...b }, D, T(now)), 'quiz ' + b.action);
+const quser = async (uid, b, now) => must(await handleQuiz('/quiz/league', { idToken: uid, ...b }, D, T(now)), 'quiz user ' + b.action);
+const cron = async (now) => { const p = await runPredictions(store, D, T(now)); const q = await runQuiz(store, D, T(now)); return { p, q }; };
+
+/* ───── שאלות לבדיקה: שני חידונים = כל 7 הסוגים ───── */
+const IMG = 'https://yellowzone.co.il/predictions/bull-welcome.webp';
+const Q_A = [
+  { id: 'a1', type: 'mc', text: 'באיזו שנה נוסדה מכבי תל אביב?', options: ['1906', '1923', '1932', '1948'], answer: 0, explain: 'המועדון נוסד ב-1906.' },
+  { id: 'a2', type: 'image', text: 'מה מופיע בתמונה?', image: IMG, options: ['שור', 'אריה', 'נשר', 'זאב'], answer: 0, explain: 'השור של Yellow Zone.' },
+  { id: 'a3', type: 'year', text: 'באיזו שנה זכתה מכבי בגביע אסיה לאלופות?', range: [1960, 2026], answer: 1967, explain: 'ב-1967 וב-1971.' },
+  { id: 'a4', type: 'score', text: 'מה הייתה התוצאה במשחק הבדיקה?', answer: [3, 1], explain: 'מכבי ניצחה 3:1.' },
+  { id: 'a5', type: 'typed', text: 'מי המאמן שהוביל לאליפות 2013?', accept: ['אוסקר גארסיה', 'גארסיה', 'אוסקר גרסיה'], near: ['פאולו סוזה'], tests: { pos: ['אוסקר גארסיא'], neg: ['סוזה', 'אוסקר'] }, explain: 'אוסקר גארסיה, 2012/13.' },
+];
+const Q_B = [
+  { id: 'b1', type: 'hints', text: 'מי השחקן?', clues: ['שוער', 'הגיע ב-2010', 'סרבי'], accept: ['פרדראג ראייקוביץ', 'ראייקוביץ'], tests: { pos: ['ראיקוביץ'], neg: ['רקוביץ'] }, explain: 'פרדראג ראייקוביץ.' },
+  { id: 'b2', type: 'order', text: 'סדרו לפי הסדר: מהמוקדם למאוחר', items: [{ id: 'x', t: 'אליפות 2013' }, { id: 'y', t: 'אליפות 2015' }, { id: 'z', t: 'אליפות 2019' }], explain: '2013, 2015, 2019.' },
+  { id: 'b3', type: 'mc', text: 'איך נקרא האצטדיון הביתי?', options: ['בלומפילד', 'סמי עופר', 'טדי', 'טרנר'], answer: 0, explain: 'בלומפילד ביפו.' },
+  { id: 'b4', type: 'year', text: 'באיזו שנה נפתח בלומפילד המחודש?', range: [1960, 2026], answer: 2019, explain: 'ב-2019.' },
+  { id: 'b5', type: 'score', text: 'מה הייתה התוצאה בדרבי הבדיקה?', answer: [2, 0], explain: '2:0.' },
+];
+const RIGHT = { mc: (q) => q.answer, image: (q) => q.answer, year: (q) => q.answer, score: (q) => [...q.answer], typed: (q) => q.accept[0], hints: (q) => q.accept[0], order: (q) => q.items.map((x) => x.id) };
+const WRONG = { mc: (q) => (q.answer + 1) % q.options.length, image: (q) => (q.answer + 1) % q.options.length, year: (q) => q.answer + 1, score: (q) => [q.answer[0], q.answer[1] + 1], typed: () => 'לא יודע', hints: () => 'לא יודע', order: (q) => [...q.items].reverse().map((x) => x.id) };
+const SQ = ['אסטר סוקלר', 'דור פרץ', 'הליו וארלה', 'אושר דוידה', 'שגיב יחזקאל', 'אלעד מדמון', 'איתמר נוי', 'עילאי בן סימון', 'דן גלזר', 'רז שלמה', 'רועי משפתי', 'יונס מלדה'];
+const FULL = { dir: 'W', m: 2, o: 1, scorers: [SQ[0], SQ[1]], ht: { m: 1, o: 0 }, cs: 'N', ast: SQ[3], sub1: SQ[6], subsc: 'N' };
+const PART = { dir: 'W', m: 2, o: 1 };
+const RES = { m: 2, o: 1, ht: { m: 1, o: 0 }, scorers: [SQ[0], SQ[1]], assists: [SQ[3]], firstSubs: [SQ[6]], subScored: false };
+const FANS = { F2: 'עידן כהן', F3: 'יוסי לוי', F4: 'נועה פ.', F5: 'שי א.', F6: 'גיל ר.' };
+const ME = 'U1';
+
+/* ───── זמנים סביב עכשיו (שעון אמיתי - החוקים משווים ל-request.time) ───── */
+const dayOf = (offset) => ilDate(Date.now() + offset * 864e5);
+const atIL = (day, h, m = 0) => ilAt(day, h) + m * 6e4;
+
+// משחק חי עכשיו: answers[i] = true/false/null, כל תשובה אחרי 3 שניות
+async function play(uid, mid, qs, answers, t) {
+  const order = (await quser(uid, { action: 'start', matchId: mid }, t));
+  let v = order, seq = 1;
+  for (let i = 0; i < 5 && !v.done; i++) {
+    t += 3000; const q = qs.find((x) => x.id === v.q.id), a = answers[i];
+    v = await quser(uid, { action: 'next', matchId: mid, qid: q.id, ...(a == null ? {} : { value: (a ? RIGHT : WRONG)[q.type](q), seq: seq++ }) }, t);
+  }
+  return t;
+}
+
+async function seed(o) {
+  await env.clearFirestore(); _clearCache();
+  const now = Date.now(), birth = o.age ? `${new Date(now).getFullYear() - +o.age}-01-01` : '1990-03-25';
+  const w = [
+    { path: `members/${ME}`, data: { status: o.pending ? 'pending' : 'approved', firstName: 'אבי', lastName: 'לוי', ...(o.nobirth ? {} : { birthDate: birth }) } },
+    { path: 'members/ADMIN', data: { status: 'approved', isAdmin: true } },
+    { path: `predTesters/${ME}`, data: { by: 'manual', at: T(now) } },
+    { path: 'settings/predictions', data: { enabled: o.predoff ? false : true, testersOnly: true, seasonId: 'S27' } },
+  ];
+  w.push({ path: 'settings/quiz', data: { enabled: true, testersOnly: true, seasonId: 'Q27' } });
+  if (o.notester) w.splice(2, 1);
+  for (const [u, n] of Object.entries(FANS)) w.push({ path: `members/${u}`, data: { status: 'approved', firstName: n, birthDate: '1988-05-05' } }, { path: `predTesters/${u}`, data: { by: 'manual' } }, { path: `gameProfiles/${u}`, data: { nickname: n, pushOptIn: false, joinedAt: T(now - 10 * 864e5) } });
+  await store.commitAll(w);
+  const joinFans = async (t) => { for (const [u, n] of Object.entries(FANS)) await quser(u, { action: 'join', nickname: n, terms: 'quiz-v1' }, t); };
+  const joinMe = async (t) => {
+    if (o.p) await store.commit([{ path: `gameProfiles/${ME}`, data: { nickname: 'אבי ל.', pushOptIn: true, joinedAt: T(t) } }]);
+    if (o.q) await quser(ME, { action: 'join', nickname: 'אבי ל.', terms: 'quiz-v1' }, t);
+  };
+  const qs = o.set === 'b' ? Q_B : Q_A;
+  const contest = async (t) => { if (o.prize !== '0') await qadm({ action: 'contest', contest: { id: 'first', name: 'החודש הראשון', from: dayOf(-5), to: dayOf(25), prize: '100 ₪ בחנות של מכבי' } }, t); };
+  const sc = o.s || 'open';
+
+  if (['open', 'cancelled', 'moved', 'soon', 'early'].includes(sc)) {
+    // משחק בעוד יומיים ב-19:30. החידון ננעל ב-00:00 ביום המשחק
+    const kick = atIL(dayOf(2), 19, 30), t = now - 60e3;
+    await padm({ action: 'create', match: { id: 'M1', opponent: 'מכבי חיפה', competition: 'ליגת העל', home: true, kickoff: T(kick), squad: SQ, ready: true } }, t - 864e5);
+    if (sc !== 'early') await padm({ action: 'transition', matchId: 'M1', to: 'open' }, t - 864e5);
+    await qadm({ action: 'upsert', matchId: 'M1', questions: qs }, t - 864e5);
+    if (sc !== 'soon') { await qadm({ action: 'approve', matchId: 'M1' }, t - 864e5); await cron(t - 864e5 + 1000); }
+    else await qadm({ action: 'approve', matchId: 'M1', }, t - 864e5).then(() => store.commit([{ path: 'quizzes/M1', data: { opensAt: T(now + 6 * 36e5) }, merge: true }]));
+    await joinFans(t); await joinMe(t); await contest(t);
+    if (o.p && o.pp) await store.commit([{ path: `predictions/M1_${ME}`, data: { uid: ME, matchId: 'M1', ...(o.pp === 'full' ? FULL : PART), updatedAt: T(t) } }]);
+    if (sc !== 'soon') {
+      for (const u of Object.keys(FANS)) await play(u, 'M1', qs, [true, true, false, true, null], t - 36e5);
+      if (o.q && o.qp === 'done') await play(ME, 'M1', qs, [true, true, true, false, true], t - 18e5);
+      if (o.q && o.qp === 'going') await quser(ME, { action: 'start', matchId: 'M1' }, Date.now()); // חי: השעון רץ עכשיו
+    }
+    if (sc === 'cancelled') await padm({ action: 'transition', matchId: 'M1', to: 'cancel', reason: 'בדיקה' }, now - 5000), await cron(now - 4000);
+    if (sc === 'moved') await padm({ action: 'transition', matchId: 'M1', to: 'reschedule', kickoff: T(kick + 3 * 864e5) }, now - 5000), await cron(now - 4000);
+    return { ok: true, scenario: sc, kickoff: T(kick) };
+  }
+  if (['results', 'split', 'void'].includes(sc)) {
+    // המשחק היה לפני 5 שעות. 3 ימים לפני: פתיחה. נעילת החידון ב-00:00 של אותו יום, פרסום משותף אחרי התוצאה
+    const kick = now - 5 * 36e5, t0 = kick - 3 * 864e5;
+    await padm({ action: 'create', match: { id: 'M0', opponent: 'הפועל באר שבע', competition: 'ליגת העל', home: false, stadium: 'טרנר', kickoff: T(kick), squad: SQ, ready: true } }, t0);
+    await padm({ action: 'transition', matchId: 'M0', to: 'open' }, t0);
+    await qadm({ action: 'upsert', matchId: 'M0', questions: qs }, t0); await qadm({ action: 'approve', matchId: 'M0' }, t0); await cron(t0 + 1000);
+    await joinFans(t0 + 2000); await joinMe(t0 + 2000); await contest(t0 + 3000);
+    const answers = { F2: [true, true, true, true, true], F3: [true, false, true, true, null], F4: [false, false, true, null, null], F5: [true, true, true, true, false], F6: [true, true, false, false, false] };
+    let t = t0 + 36e5;
+    for (const u of Object.keys(FANS)) { t = await play(u, 'M0', qs, answers[u], t) + 60e3; await store.commit([{ path: `predictions/M0_${u}`, data: { uid: u, matchId: 'M0', ...(u === 'F4' ? PART : FULL), updatedAt: T(t) } }]); }
+    if (o.q && o.qp !== 'none') await play(ME, 'M0', qs, [true, true, true, false, true], t + 60e3);
+    if (o.p && o.pp !== 'none') await store.commit([{ path: `predictions/M0_${ME}`, data: { uid: ME, matchId: 'M0', ...(o.pp === 'partial' ? PART : FULL), updatedAt: T(t) } }]);
+    const lock = Date.parse((await store.get('quizzes/M0')).data.lockAt);
+    await cron(Math.max(lock, t + 120e3) + 60e3); await cron(kick + 60e3);
+    if (sc === 'split') { await qadm({ action: 'publish', matchId: 'M0' }, kick + 3 * 36e5); return { ok: true, scenario: sc }; }
+    await padm({ action: 'result', matchId: 'M0', result: RES }, kick + 2 * 36e5);
+    await cron(kick + 2 * 36e5 + 31 * 6e4); await cron(kick + 2 * 36e5 + 36 * 6e4);
+    if (sc === 'void') await qadm({ action: 'void', matchId: 'M0', qid: qs[3].id, reason: 'בדיקה: התשובה הייתה שגויה' }, kick + 3 * 36e5);
+    const st = (await store.get('quizzes/M0')).data.status, ps = (await store.get('predMatches/M0')).data.status;
+    return { ok: true, scenario: sc, quiz: st, pred: ps };
+  }
+  throw new Error('תרחיש לא מוכר: ' + sc);
+}
+
+/* ───── השרת ───── */
+let netDown = false;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.md': 'text/markdown; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const body = (req) => new Promise((ok) => { let s = ''; req.on('data', (c) => { s += c; }); req.on('end', () => { try { ok(JSON.parse(s || 'null')); } catch { ok(null); } }); });
+const send = (res, status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  try {
+    if (req.method === 'POST' && (u.pathname === '/pred/league' || u.pathname === '/quiz/league')) {
+      if (netDown) { req.socket.destroy(); return; }
+      const b = await body(req), r = await (u.pathname === '/pred/league' ? handlePredictions : handleQuiz)(u.pathname, b, D);
+      return send(res, r.status, r.body);
+    }
+    if (u.pathname === '/dev/seed') { const o = Object.fromEntries(u.searchParams), r = await seed(o); if (o.quizoff) await store.commit([{ path: 'settings/quiz', data: { enabled: false, testersOnly: true, seasonId: 'Q27' } }]); return send(res, 200, r); } // כבוי רק בסוף: השרת סוגר הצטרפות כשכבוי
+    if (u.pathname === '/dev/net') { netDown = u.searchParams.get('down') === '1'; return send(res, 200, { netDown }); }
+    if (u.pathname === '/dev/cron') return send(res, 200, await cron(Date.now()));
+    if (u.pathname === '/dev/doc') return send(res, 200, (await store.get(u.searchParams.get('p')))?.data || null);
+    if (u.pathname === '/dev/emu') return send(res, 200, { host: EMU });
+    const p = normalize(join(ROOT, decodeURIComponent(u.pathname)));
+    if (!p.startsWith(ROOT) || !existsSync(p) || statSync(p).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(readFileSync(p));
+  } catch (e) { console.error(e); send(res, 500, { error: 'dev', msg: String(e?.message || e) }); }
+}).listen(PORT, '127.0.0.1', () => console.log(`dev: http://127.0.0.1:${PORT}/tests/quiz/stage2/harness.html  (emulator ${EMU})`));

@@ -40,7 +40,9 @@ const ASK = { dir: 'מי ינצח?', exact: 'תוצאה מדויקת', scorers: 
 const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 נק'", ht: "עד 1 נק'", cs: "0.7 נק'", ast: "0.8 נק'", sub1: "0.8 נק'", subsc: "0.7 נק'", bonusQ: "1 נק' בונוס" };
 const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
 
-export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=' }) {
+export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null }) {
+  // yl = מצב Yellow League (§874): הכרטיס במסך הבית והבית המשותף מצוירים ב-yl.js, וכאן רק מודיעים על שינוי (onChange). בלי yl - בדיוק כמו קודם
+  const TT = yl ? { ...TITLES, league: 'ליגת הניחושים' } : TITLES;
   const bull = (k) => `${assets}bull-${k}.webp`;
   const S = { on: false, ready: false, settings: null, profile: null, open: null, last: null, next: null, me: null, score: null, pred: null, leagues: null, invite: null };
   let ans = { scorers: [] }, saver = null, save = { state: 'idle' }, stack = [], dead = false;
@@ -202,6 +204,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (!S.ready || !S.on) { el.innerHTML = ''; return; }
     const h = joined() ? arenaNow(false) : arena(m ? versus(m) : 'ליגת הניחושים', m ? when(m) : 'של הצהובים', panel(`<div class="prow"><div class="ptxt"><b>בוא לנחש עם הצהובים</b><span>8 שאלות לפני כל משחק, נקודות${prizes() ? ', טבלה ופרסים' : ' וטבלה'}.</span></div><img class="nbull" src="${bull('welcome')}" alt=""></div><button class="btn" data-a="enter">איך מצטרפים? ›</button>`));
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    onChange?.();
   }
 
   /* ───── הצטרפות ───── */
@@ -464,7 +467,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   let token = 0, clock = null, floor = 0;
   function show(stay) {
     const c = cur(), t = ++token, y = $('#app').scrollTop;
-    $('#title').textContent = TITLES[c.id];
+    $('#title').textContent = TT[c.id];
     const el = $('#scr'); if (!stay) { $('#app').scrollTop = 0; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     Promise.resolve().then(() => R[c.id](c.p, () => t === token && !!stack.length)).then(() => { if (stay && t === token) $('#app').scrollTop = y; })
       .catch((e) => { if (t !== token) return; console.error('pred screen', c.id, e); set(`<div class="card">${row(ICO.off, 'לא הצלחנו לטעון', 'כדאי לבדוק את החיבור ולנסות שוב')}<button class="btn" data-a="retry">לנסות שוב</button></div>`); });
@@ -628,6 +631,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ready = load().then(drawCard).catch((e) => { console.error('pred load', e); return e; }); // מוחזר ל-home.js: אם הוצג "הליגה נטענת" הוא הופך ל"לנסות שוב", אחרת הכרטיס פשוט לא מופיע
   return {
     ready, refresh, open,
+    // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
+    go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
+    snap: () => ({ on: S.on, ready: S.ready, joined: joined(), profile: S.profile, open: S.open, last: S.last, next: S.next, me: S.me, score: S.score, lastRes: S.lastRes, lastPred: S.lastPred,
+      n: S.open && S.profile ? done() : 0, total: S.open ? qs(S.open).length : 8, guess: S.open ? guess(ans, S.open) : '', lastGuess: S.last ? guess(S.lastPred, S.last) : '', offline: unsaved() && offline() }),
     destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },
   };
 }

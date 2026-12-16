@@ -4,9 +4,22 @@
     {
       "name": "הבית הצהוב",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-ExecutionPolicy", "Bypass", "-File", "server.ps1"],
+      "runtimeArgs": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "server.ps1"
+      ],
       "port": 5502,
       "autoPort": true
+    },
+    {
+      "name": "yl-stage2",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "tests/quiz/stage2/run-dev.sh"
+      ],
+      "port": 5874
     }
   ]
 }
