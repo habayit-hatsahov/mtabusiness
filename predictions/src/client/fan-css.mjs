@@ -128,6 +128,8 @@ img{max-width:100%;display:block}
 .jer svg text{transition:opacity .18s}
 .jer .nm{font-weight:800;font-size:17px;margin:2px 0 8px}
 .stp{display:flex;justify-content:center;gap:10px}
+.stp button[aria-disabled]{opacity:.35}
+button,a,input,label,[data-a]{touch-action:manipulation}
 .stp button{width:48px;height:48px;border-radius:50%;background:#fff;border:2px solid var(--line);font-size:24px;font-weight:800;line-height:1}
 .stp button:active{background:var(--tint)}
 .colon{font-size:40px;font-weight:900;color:var(--ink3);padding-bottom:60px}
