@@ -1,4 +1,4 @@
-// §874 - טעינת חידון מתיקייה (engine-import.json + assets/) לליגת הידע: התמונות ל-quizImages, השאלות כטיוטה (upsert).
+// §874 - טעינת חידון מתיקייה (engine-import.json + assets/) למבחן המכביסטים: התמונות ל-quizImages, השאלות כטיוטה (upsert).
 // אותו קוד שרת של הוורקר (putQuizImage + upsert), ולכן אותן בדיקות. לא מאשר ולא פותח - האישור נשאר אצל המנהל.
 //
 // תמונות: לשאלת תמונה עם id=qNN נלקחים assets/qNN.webp (השאלה) ו-assets/qNN-reveal.webp (החשיפה, אם יש). גם jpg/png.

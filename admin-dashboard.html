@@ -4601,7 +4601,7 @@ const SERVICE_MSG = {
 };
 // §516 — לינקים לתצוגה לאורח (demo.html?t=…): יצירה, מעקב כניסות ומכשירים, כיבוי.
 const DEMO_LINKS_KEY = 'demoLinks';
-// §857 - ליגת הניחושים: משחקים, תוצאות, בודקים, הגדרות ונתונים. המסך עצמו - predictions/admin.js (נטען בכניסה הראשונה).
+// §857 - הניחוש הצהוב: משחקים, תוצאות, בודקים, הגדרות ונתונים. המסך עצמו - predictions/admin.js (נטען בכניסה הראשונה).
 const PRED_KEY = 'predictions';
 // §864 - מתנות (§616): רמי מכניס ומעדכן. המסך - admin-gifts.js. עדיין לא מוצג לאוהדים (settings/gifts, מנהל בלבד).
 const GIFTS_KEY = 'gifts';
@@ -4992,7 +4992,7 @@ function renderSidebar() {
       <div class="sidebar-standalone ${activeTab===WEEKLY_KEY?'active':''}" onclick="selectTab('${WEEKLY_KEY}')" title="עסק השבוע"><span class="ic">${ICO_WEEKLY}</span></div>
       <div class="sidebar-standalone ${SECTIONS.some(t=>t.key===activeTab)?'active':''}" onclick="goToTabGroup('section')" title="סקשנים"><span class="ic">${ICO_SECTIONS}</span></div>
       <div class="sidebar-standalone ${CAT_TABS.some(t=>t.key===activeTab)?'active':''}" onclick="goToTabGroup('category')" title="קטגוריות"><span class="ic">${ICO_CATS}</span></div>
-      <div class="sidebar-standalone ${activeTab===PRED_KEY?'active':''}" onclick="selectTab('${PRED_KEY}')" title="ליגת הניחושים"><span class="ic">${ICO_PRED}</span></div>
+      <div class="sidebar-standalone ${activeTab===PRED_KEY?'active':''}" onclick="selectTab('${PRED_KEY}')" title="הניחוש הצהוב"><span class="ic">${ICO_PRED}</span></div>
       <div class="sidebar-standalone ${activeTab===DEALS_KEY?'active':''}" onclick="selectTab('${DEALS_KEY}')" title="עסקאות"><span class="ic">${ICO_DEALS}</span></div>
       <div class="sidebar-standalone ${activeTab===GIFTS_KEY?'active':''}" onclick="selectTab('${GIFTS_KEY}')" title="מתנות"><span class="ic">${ICO_GIFT}</span></div>
       <div class="sidebar-divider"></div>
@@ -5051,7 +5051,7 @@ function renderSidebar() {
       <span class="ic">${ICO_CATS}</span><span>קטגוריות</span>
     </div>
     <div class="sidebar-standalone ${activeTab===PRED_KEY?'active':''}" onclick="selectTab('${PRED_KEY}')">
-      <span class="ic">${ICO_PRED}</span><span>ליגת הניחושים</span>
+      <span class="ic">${ICO_PRED}</span><span>הניחוש הצהוב</span>
     </div>
     <div class="sidebar-standalone ${activeTab===DEALS_KEY?'active':''}" onclick="selectTab('${DEALS_KEY}')">
       <span class="ic">${ICO_DEALS}</span><span>עסקאות</span>
@@ -24750,13 +24750,13 @@ function serviceReviewPanelHtml(b) {
   serviceReviewEnsure();
   return '';
 }
-// §857 - ליגת הניחושים. אלמנט אחד שנשמר: ציור מחדש של מרכז הניהול (onSnapshot גלובלי) לא מוחק טופס באמצע מילוי.
+// §857 - הניחוש הצהוב. אלמנט אחד שנשמר: ציור מחדש של מרכז הניהול (onSnapshot גלובלי) לא מוחק טופס באמצע מילוי.
 let predEl = null, predImport = null;
 function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=867'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=880'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));

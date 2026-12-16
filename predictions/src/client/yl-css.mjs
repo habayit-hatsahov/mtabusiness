@@ -1,5 +1,5 @@
-// Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League וליגת הידע. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
-// בלי חלקי הדמו (מסך בית מדומה, לוח מצבים, פוש). נטען מעל CSS של ליגת הניחושים (fan-css.mjs), באותם טוקנים. בלי אדום.
+// Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League ומבחן המכביסטים. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
+// בלי חלקי הדמו (מסך בית מדומה, לוח מצבים, פוש). נטען מעל CSS של הניחוש הצהוב (fan-css.mjs), באותם טוקנים. בלי אדום.
 export const YL_CSS = `
 button,a,input,label,[data-a]{touch-action:manipulation}
 /* כרטיס משותף */
@@ -83,7 +83,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ylcd b{display:block;font-size:19px;font-weight:800;color:#fff}
 .ylcd span{font-size:11px;color:rgba(255,255,255,.75)}
 .ylcap{position:relative;z-index:1;text-align:center;font-size:12px;color:rgba(255,255,255,.8)}
-/* ליגת הידע */
+/* מבחן המכביסטים */
 .qhero{background:linear-gradient(160deg,#0A2A66,#0F3A85);border-radius:22px;color:#fff;padding:16px;position:relative;overflow:hidden}
 .qhero h2{font-size:25px;font-weight:900;line-height:1.1;margin:10px 0 6px}
 .qhero p{font-size:15px;color:rgba(255,255,255,.88)}

@@ -52,7 +52,7 @@
         localStorage.setItem('hb_shared_biz', JSON.stringify({ v: _hbSharedBiz.slice(0, 120), at: Date.now() }));
       }
     } catch (e) {}
-    // §857 - קישור לליגת הניחושים: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
+    // §857 - קישור לניחוש הצהוב: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
     var _hbLeague = '';
     try {
       var _hbPq = new URLSearchParams(location.search), _hbPm = _hbPq.get('pred') || '';
@@ -1861,7 +1861,7 @@
   <div class="sf-map-pros" id="sfMapPros"></div>
 </div>
 
-<!-- §857 - ליגת הניחושים: הכרטיס מעל "שלום". ריק ומוסתר עד ש-predictions/home.js מוודא שהליגה פתוחה לאוהד הזה.
+<!-- §857 - הניחוש הצהוב: הכרטיס מעל "שלום". ריק ומוסתר עד ש-predictions/home.js מוודא שהליגה פתוחה לאוהד הזה.
      אם הוצג בביקור הקודם - הגובה נשמר מראש עם "הליגה נטענת" (לא שטח לבן), ואחרי 12 שניות או כשל: "לנסות שוב". -->
 <style>#predCard{background:#fff;padding:14px 12px 0;box-sizing:border-box}</style>
 <div id="predCard" hidden></div>
@@ -1870,7 +1870,7 @@
   try {
     var h = parseInt(localStorage.getItem('yz_pred_h'), 10), el = document.getElementById('predCard');
     if (h > 20 && h < 900) {
-      el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600"><span>' + (localStorage.getItem('yz_pred_yl') ? 'Yellow League נטענת...' : 'ליגת הניחושים נטענת...') + '</span></div>';
+      el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600"><span>' + (localStorage.getItem('yz_pred_yl') ? 'Yellow League נטענת...' : 'הניחוש הצהוב נטען...') + '</span></div>';
       el.hidden = false;
       var w = el.firstChild, t = setTimeout(function () { window._yzPredWait.fail(); }, 12000);
       window._yzPredWait = {
@@ -6947,10 +6947,10 @@ const hbApiFetch = (path, opts) => {
       // כדי שלא יישאר ב-localStorage לנצח.
       try { localStorage.removeItem('hb_google_just_linked'); } catch (e) {}
     } catch (e) { console.error('google link init failed:', e); }
-    // §857 - ליגת הניחושים: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
+    // §857 - הניחוש הצהוב: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
     if (!ok || !auth.currentUser) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=881').then((m) => m.start({
+      import('./predictions/home.js?v=882').then((m) => m.start({
         db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
         member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
       })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });

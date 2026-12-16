@@ -1,4 +1,4 @@
-// ליגת הניחושים - מה רץ לבד. נקרא מה-cron הקיים של הוורקר כל 5 דקות, אין טריגר חדש.
+// הניחוש הצהוב - מה רץ לבד. נקרא מה-cron הקיים של הוורקר כל 5 דקות, אין טריגר חדש.
 // כל שלב עומד בפני עצמו: כשל באחד נרשם ולא עוצר את האחרים. הכול לפי מצב ("מה עוד לא נעשה"), לא לפי אירוע -
 // cron שהתפספס משלים בהרצה הבאה.
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
@@ -152,7 +152,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
       try {
         const n = ((await store.get(path))?.data.count || 0) + 1;
         await store.commit([{ path, data: { type: 'fail', step, id, count: n, error, at: now } }]);
-        if (n === FAIL_ALERT_AT) await deps.alertAdmins({ title: 'ליגת הניחושים: פעולה אוטומטית נכשלת', line: `${step} · ${id}`, rows: [['פעולה', step], ['מזהה', id], ['שגיאה', error]] });
+        if (n === FAIL_ALERT_AT) await deps.alertAdmins({ title: 'הניחוש הצהוב: פעולה אוטומטית נכשלת', line: `${step} · ${id}`, rows: [['פעולה', step], ['מזהה', id], ['שגיאה', error]] });
       } catch (e2) { log.errors.push({ step: 'fail_log', error: String(e2?.message || e2) }); }
       return null;
     }

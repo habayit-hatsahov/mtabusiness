@@ -1,4 +1,4 @@
-// ליגת הניחושים - מסך הניהול. מודול אחד שנכנס לתוך אלמנט: mount(root, deps).
+// הניחוש הצהוב - מסך הניהול. מודול אחד שנכנס לתוך אלמנט: mount(root, deps).
 // לא קורא ולא כותב ל-Firestore: כל פעולה היא בקשה אחת ל-/pred/admin, והשרת מחליט אם היא מותרת.
 // deps: api(body) → גוף התשובה (זורק Error עם הודעה בעברית), searchMembers(q) → [{uid, name, phone}]
 import { validateResult, isMinute, QUESTION_ORDER } from '../engine/scoring.mjs';
@@ -12,13 +12,13 @@ const POS = { GK: 'שוערים', DF: 'הגנה', MF: 'קישור', FW: 'התק�
 const Q = { dir: 'כיוון', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס' };
 const ST = { draft: ['טיוטה', ''], open: ['פתוח לניחושים', 'y'], locked: ['ננעל - מחכה לתוצאה', 'b'], pending: ['ממתין לפרסום', 't'], published: ['פורסם', ''], cancelled: ['בוטל', ''], void: ['לא נספר', ''] };
 const ACT = { create: 'משחק נוצר', update: 'משחק נערך', open: 'נפתח לניחושים', reschedule: 'מועד שונה', reopen: 'נפתח מחדש אחרי דחייה', cancel: 'משחק בוטל', void: 'סומן "לא נספר"', result_enter: 'תוצאה הוזנה', result_edit: 'תוצאה תוקנה בהמתנה', publish: 'פורסם וחושב', publish_now: 'פורסם בלי להמתין', correct: 'תיקון רשמי', void_q: 'שאלה בוטלה', season_recompute: 'העונה חושבה מחדש', add_player: 'שחקן נוסף לסגל', disqualify: 'משתתף נפסל', requalify: 'משתתף הוחזר', setup: 'העונה הוקמה', settings: 'הגדרות שונו', squad: 'הסגל שונה', tester_on: 'בודק נוסף', tester_off: 'בודק הוסר', link_on: 'נוצר קישור בדיקה', link_off: 'קישור הבדיקה בוטל', name_reset: 'שם אופס', name_keep: 'דיווח על שם נסגר, השם נשאר', name_unblock: 'חסימת שם בוטלה' };
-const SET_LBL = { enabled: 'הליגה פועלת', testersOnly: 'בודקים בלבד', autoOpen: 'פתיחה אוטומטית', resultsPush: 'פוש תוצאות', periods: 'תאריכי החודש הראשון' };
+const SET_LBL = { enabled: 'הניחוש הצהוב פועל', testersOnly: 'בודקים בלבד', autoOpen: 'פתיחה אוטומטית', resultsPush: 'פוש תוצאות', periods: 'תאריכי החודש הראשון' };
 const STEP = { lock: 'נעילת משחק', publish: 'פרסום תוצאה', open: 'פתיחת המשחק הבא', opened: 'הודעת "נפתחו הניחושים"', remind: 'שליחת תזכורת', results: 'שליחת תוצאות', overdue: 'תזכורת לתוצאה חסרה', job: 'חישוב מחדש' };
 const FIXED = [
   ['נעילה', 'בשריקת הפתיחה, לפי שעון השרת'], ['פרסום תוצאה', '30 דקות אחרי ההזנה, או "פרסום מיד"'],
   ['תזכורת לאוהדים', 'פוש יום לפני הנעילה, רק למי שלא השלים. נפתח פחות מיום לפני - 3 שעות לפני'],
   ['אליך', 'התראה אם אין תוצאה שעתיים אחרי השריקה'], ['ניקוד', '8 שאלות, עד 100 נק\'. שאלת בונוס - עוד 10. ניחוש נדיר מזכה רק מ-30 עונים'],
-  ['ליגות חברים', 'עד 50 חברים, עד 10 ליגות לאוהד. מי שהוסר לא חוזר עם אותו קוד'], ['שוויון בטבלה', 'תוצאות מדויקות, אז נקודות בסיס, אז מקום משותף. אין פרסים בליגת הניחושים'],
+  ['ליגות חברים', 'עד 50 חברים, עד 10 ליגות לאוהד. מי שהוסר לא חוזר עם אותו קוד'], ['שוויון בטבלה', 'תוצאות מדויקות, אז נקודות בסיס, אז מקום משותף. אין פרסים בניחוש הצהוב'],
 ];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,13 +123,13 @@ export function mount(root, { api, searchMembers }) {
   const top = (t) => `<div class="pz-top"><button class="pz-back" data-a="back" aria-label="חזרה">→</button><h2>${t}</h2></div>`;
 
   /* ── הקמה ── */
-  const vSetup = () => `<div class="pz-card"><div class="pz-h">ליגת הניחושים עוד לא הוקמה</div><div class="pz-note">קודם עונת בדיקה: משחקים בה רק הבודקים, בלי פרסים, והנקודות לא עוברות לעונה האמיתית. הליגה נשארת כבויה עד שמפעילים ב"הגדרות".</div>${btn('setup', 'הקמת עונת בדיקה', 'main')}</div>`;
+  const vSetup = () => `<div class="pz-card"><div class="pz-h">הניחוש הצהוב עוד לא הוקם</div><div class="pz-note">קודם עונת בדיקה: משחקים בה רק הבודקים, בלי פרסים, והנקודות לא עוברות לעונה האמיתית. הליגה נשארת כבויה עד שמפעילים ב"הגדרות".</div>${btn('setup', 'הקמת עונת בדיקה', 'main')}</div>`;
 
   /* ── משחקים ── */
   const mode = () => (!O.settings.enabled ? 'off' : O.settings.testersOnly ? 'test' : 'on');
   function alerts() {
     let h = '';
-    if (mode() === 'off') h += `<div class="pz-alert"><span>הליגה כבויה: אוהדים לא יכולים לשחק, ושום דבר לא קורה לבד.</span><button data-a="tab" data-v="settings">להגדרות</button></div>`;
+    if (mode() === 'off') h += `<div class="pz-alert"><span>הניחוש הצהוב כבוי: אוהדים לא יכולים לשחק, ושום דבר לא קורה לבד.</span><button data-a="tab" data-v="settings">להגדרות</button></div>`;
     if (mode() === 'test') h += `<div class="pz-alert"><span>הרצה סגורה: רק הבודקים שברשימה משחקים.</span><button data-a="tab" data-v="settings">לרשימה</button></div>`;
     if (O.reports) h += `<div class="pz-alert"><span>${O.reports === 1 ? 'דיווח אחד על שם פוגעני מחכה לבדיקה.' : `${O.reports} דיווחים על שמות פוגעניים מחכים לבדיקה.`}</span><button data-a="tab" data-v="settings">לבדיקה</button></div>`;
     for (const id of O.overdue) { const m = O.matches.find((x) => x.id === id); h += `<div class="pz-alert"><span>המשחק מול ${esc(m.opponent)} נגמר ועדיין אין תוצאה.</span><button data-a="match" data-id="${id}">להזנה</button></div>`; }
@@ -141,7 +141,7 @@ export function mount(root, { api, searchMembers }) {
   function vMatches() {
     const live = O.matches.filter((m) => ['draft', 'open', 'locked', 'pending'].includes(m.status)).reverse(), past = O.matches.filter((m) => !live.includes(m));
     const row = (m) => `<div class="pz-card"><button class="pz-m" data-a="match" data-id="${esc(m.id)}"><span><b>${esc(vs(m))}</b><span class="pz-note">${meta(m)}${m.predictions != null ? ` · ${m.predictions} ניחושים` : ''}</span></span>${pill(m)}</button></div>`;
-    return alerts() + `<div class="pz-k"><div><b>${O.players}</b><span>הצטרפו לליגה</span></div><div><b>${O.leagues}</b><span>ליגות חברים</span></div><div><b>${O.matches.filter((m) => m.status === 'published').length}</b><span>משחקים שפורסמו</span></div></div>`
+    return alerts() + `<div class="pz-k"><div><b>${O.players}</b><span>הצטרפו לניחוש הצהוב</span></div><div><b>${O.leagues}</b><span>ליגות חברים</span></div><div><b>${O.matches.filter((m) => m.status === 'published').length}</b><span>משחקים שפורסמו</span></div></div>`
       + btn('new', '+ משחק חדש', 'main') + '<div style="height:14px"></div>'
       + (live.length ? live.map(row).join('') : '<div class="pz-card pz-note">אין משחקים פעילים. יוצרים משחק, והוא נפתח לאוהדים לבד או בלחיצה.</div>')
       + (past.length ? `<div class="pz-l" style="margin:16px 2px 8px">משחקים קודמים</div>${past.map(row).join('')}` : '');
@@ -162,7 +162,7 @@ export function mount(root, { api, searchMembers }) {
     if (st === 'draft') h += `<div class="pz-card"><div class="pz-r" style="border:0;padding-top:0"><span><b>לפתוח לבד</b><br><span class="pz-note">נפתח לאוהדים אחרי שהמשחק הקודם נגמר</span></span>${sw('ready', m.ready === true, 'לפתוח לבד')}</div>${btn('act', 'פתיחה לניחושים עכשיו', 'main', 'data-to="open"')}<div class="pz-two">${btn('edit', 'עריכה')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
     if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לניחושים <small>${D.predictions} ניחשו עד עכשיו</small></div><div class="pz-note">ננעל לבד בשריקה.</div>${m.bonusQ ? '' : btn('addQ', 'הוספת שאלת בונוס')}<div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
     if (st === 'locked') h += `<div class="pz-card">${btn('result', 'הזנת תוצאה', 'main')}<div class="pz-two">${btn('ask', 'נדחה - לפתוח מחדש', '', 'data-to="reopen"')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>` + crowdCard();
-    if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הליגה כבויה, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
+    if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הניחוש הצהוב כבוי, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
     if (st === 'published') {
       const s = D.stats;
       h += `<div class="pz-card"><div class="pz-h"><span>פורסם</span>${m.scoringRun > 1 ? '<span class="pz-pill t">עודכן</span>' : ''}</div><div class="pz-k"><div><b>${s.players}</b><span>ניחשו</span></div><div><b>${P(s.avg)}</b><span>ממוצע נקודות</span></div><div><b>${P(s.max)}</b><span>הכי גבוה</span></div></div>${summary(D.result)}</div>`;
@@ -332,7 +332,7 @@ export function mount(root, { api, searchMembers }) {
     const s = O.settings, p = s.periods?.[0], md = mode();
     const m = (v, t) => `<button data-a="mode" data-v="${v}" class="${md === v ? 'on' : ''}" aria-pressed="${md === v}">${t}</button>`;
     const t = (k, title, sub) => `<div class="pz-r"><span><b>${title}</b><br><span class="pz-note">${sub}</span></span>${sw(k, s[k] === true, title)}</div>`;
-    return `${vReports()}<div class="pz-card"><div class="pz-h">מי רואה את הליגה</div><div class="pz-seg">${m('off', 'כבויה')}${m('test', 'בודקים בלבד')}${m('on', 'פתוחה לכולם')}</div><div class="pz-note" style="margin-top:8px">${{ off: 'אף אחד לא משחק, ואין נעילה, פרסום או הודעות.', test: 'רק מי שברשימה למטה משחק ומקבל הודעות.', on: 'כל חבר מאושר יכול להצטרף.' }[md]}</div>${/^test/.test(s.seasonId || '') ? `<div class="pz-note" style="margin-top:8px">עכשיו זו עונת בדיקה, בלי פרסים. לפני שפותחים לכולם צריך להקים את העונה האמיתית.</div>${btn('season', 'הקמת העונה האמיתית')}` : ''}</div>
+    return `${vReports()}<div class="pz-card"><div class="pz-h">מי רואה את הניחוש הצהוב</div><div class="pz-seg">${m('off', 'כבויה')}${m('test', 'בודקים בלבד')}${m('on', 'פתוחה לכולם')}</div><div class="pz-note" style="margin-top:8px">${{ off: 'אף אחד לא משחק, ואין נעילה, פרסום או הודעות.', test: 'רק מי שברשימה למטה משחק ומקבל הודעות.', on: 'כל חבר מאושר יכול להצטרף.' }[md]}</div>${/^test/.test(s.seasonId || '') ? `<div class="pz-note" style="margin-top:8px">עכשיו זו עונת בדיקה, בלי פרסים. לפני שפותחים לכולם צריך להקים את העונה האמיתית.</div>${btn('season', 'הקמת העונה האמיתית')}` : ''}</div>
       ${vLink(md)}
       <div class="pz-card"><div class="pz-h">בודקים <small>${D.testers.length}</small></div><div class="pz-f"><label for="pzT">הוספה לפי שם או טלפון</label><input id="pzT" type="text" data-find autocomplete="off"></div><div data-hits>${vHits()}</div>${D.testers.map((x) => `<div class="pz-r"><span>${esc(x.name)}${x.link ? ' <span class="pz-note">נכנס מהקישור</span>' : ''}</span><button class="lnk" data-a="testerOff" data-id="${esc(x.uid)}">הסרה</button></div>`).join('') || '<div class="pz-note">עוד אין בודקים ברשימה.</div>'}</div>
       <div class="pz-card"><div class="pz-h">מה קורה לבד</div>${t('autoOpen', 'פתיחת המשחק הבא', 'אחרי שהמשחק הקודם נגמר, אם סימנתם במשחק "לפתוח לבד"')}${t('resultsPush', 'פוש תוצאות', 'כבוי: התוצאות מחכות בתיבה ובתזכורת הבאה. דלוק: גם פוש אחרי כל פרסום, למי שלא כיבה התראות')}</div>
@@ -347,7 +347,7 @@ export function mount(root, { api, searchMembers }) {
   // קישור בדיקה: מי שנכנס ממנו ויש לו חשבון מאושר נוסף לבד לבודקים
   const testUrl = () => `https://yellowzone.co.il/go?league=${D.link.code}`;
   const vLink = (md) => (md === 'on' ? '' : `<div class="pz-card"><div class="pz-h">קישור בדיקה${D.link ? ` <small>נכנסו ${D.link.used} מתוך ${D.link.max}</small>` : ''}</div>${D.link
-    ? `<div class="pz-note" style="margin-bottom:10px">שולחים למי שרוצים. מי שיש לו את האפליקציה וחשבון מאושר נכנס ישר לליגה, ומופיע כאן ברשימה. שאר האוהדים לא רואים כלום.${md === 'off' ? ' <b>הליגה כבויה כרגע, אז הקישור עוד לא עובד.</b>' : ''}</div><div class="pz-f"><input type="text" readonly dir="ltr" value="${testUrl()}" aria-label="קישור הבדיקה"></div>${btn('linkCopy', 'העתקת הקישור', 'main')}${btn('linkOff', 'ביטול הקישור')}`
+    ? `<div class="pz-note" style="margin-bottom:10px">שולחים למי שרוצים. מי שיש לו את האפליקציה וחשבון מאושר נכנס ישר לליגה, ומופיע כאן ברשימה. שאר האוהדים לא רואים כלום.${md === 'off' ? ' <b>הניחוש הצהוב כבוי כרגע, אז הקישור עוד לא עובד.</b>' : ''}</div><div class="pz-f"><input type="text" readonly dir="ltr" value="${testUrl()}" aria-label="קישור הבדיקה"></div>${btn('linkCopy', 'העתקת הקישור', 'main')}${btn('linkOff', 'ביטול הקישור')}`
     : `<div class="pz-note" style="margin-bottom:10px">קישור אחד ששולחים לבודקים, בלי להוסיף אותם לרשימה. עד 20 נכנסים, ואפשר לבטל בכל רגע.</div>${btn('linkOn', 'יצירת קישור בדיקה', 'main')}`}</div>`);
   const vHits = () => (hits ? hits.map((x) => `<div class="pz-r"><span>${esc(x.name)} <span class="pz-note"><bdi>${esc(x.phone || '')}</bdi></span></span><button class="lnk" data-a="testerOn" data-id="${esc(x.uid)}">הוספה</button></div>`).join('') || '<div class="pz-note" style="margin-bottom:8px">לא נמצא חבר מאושר.</div>' : '');
   const askDq = (uid, name, off) => openSheet({ title: off ? `להחזיר את ${esc(name)}?` : `לפסול את ${esc(name)}?`, text: off ? 'הניקוד חוזר במלואו והטבלאות מחושבות מחדש.' : 'יוצא מכל הטבלאות ולא יכול לנחש או להצטרף לליגות. אפשר להחזיר.', reason: '', ok: off ? 'החזרה' : 'פסילה', done: (s) => run({ action: 'disqualify', uid, off, reason: s.reason.trim() }, (r) => (r.busy ? 'נשמר. הטבלאות יתעדכנו תוך כמה דקות' : 'הטבלאות חושבו מחדש')) });
@@ -372,7 +372,7 @@ export function mount(root, { api, searchMembers }) {
     period: (d) => { period = d.v || null; go('table'); },
     squadAdd: () => { const n = parseInt($('#pzPm').value, 10); run({ action: 'squad', add: { name: $('#pzPn').value, pos: $('#pzPp').value, n: Number.isInteger(n) ? n : null } }, 'נוסף לסגל'); },
     squadDel: (d) => openSheet({ title: `להסיר את ${esc(d.n)}?`, text: 'לא יופיע לבחירה במשחקים חדשים. משחקים קיימים לא משתנים.', ok: 'הסרה', done: () => run({ action: 'squad', remove: d.n }, 'הוסר מהסגל') }),
-    mode: (d) => { if (d.v === mode()) return; const T = { off: ['לכבות את הליגה?', 'אף אחד לא יוכל לנחש, ונעילה, פרסום והודעות נעצרים. הנתונים נשמרים.', 'כיבוי'], test: ['לעבור להרצה סגורה?', 'רק הבודקים שברשימה ישחקו.', 'אישור'], on: ['לפתוח לכולם?', 'כל חבר מאושר יוכל להצטרף, והודעות יתחילו לצאת לאוהדים.', 'פתיחה לכולם'] }[d.v];
+    mode: (d) => { if (d.v === mode()) return; const T = { off: ['לכבות את הניחוש הצהוב?', 'אף אחד לא יוכל לנחש, ונעילה, פרסום והודעות נעצרים. הנתונים נשמרים.', 'כיבוי'], test: ['לעבור להרצה סגורה?', 'רק הבודקים שברשימה ישחקו.', 'אישור'], on: ['לפתוח לכולם?', 'כל חבר מאושר יוכל להצטרף, והודעות יתחילו לצאת לאוהדים.', 'פתיחה לכולם'] }[d.v];
       openSheet({ title: T[0], text: T[1], ok: T[2], done: () => run({ action: 'settings', patch: d.v === 'off' ? { enabled: false } : { enabled: true, testersOnly: d.v === 'test' } }, 'נשמר') }); },
     sw: (d, el) => { const on = el.getAttribute('aria-checked') !== 'true'; if (d.k === 'ready') return run({ action: 'update', matchId: D.match.id, patch: { ready: on } }, on ? 'ייפתח לבד' : 'לא ייפתח לבד'); return run({ action: 'settings', patch: { [d.k]: on } }, `${SET_LBL[d.k]}: ${on ? 'דלוק' : 'כבוי'}`); },
     period$: () => { const from = fromLocal($('#pzFrom').value + 'T00:00'), last = $('#pzTo').value; const next = last && new Date(Date.parse(last + 'T12:00Z') + 24 * H).toISOString().slice(0, 10); run({ action: 'settings', patch: { period: { id: O.settings.periods[0].id, from, to: fromLocal(next + 'T00:00') } } }, 'התאריכים נשמרו. הטבלה תתעדכן בפרסום הבא'); },

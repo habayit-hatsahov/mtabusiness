@@ -1,4 +1,4 @@
-// ליגת הניחושים - מה שמסך הניהול קורא, וההגדרות שהוא משנה. הכול דרך /pred/admin, אין קריאה ישירה מהדפדפן.
+// הניחוש הצהוב - מה שמסך הניהול קורא, וההגדרות שהוא משנה. הכול דרך /pred/admin, אין קריאה ישירה מהדפדפן.
 // כאן (ורק כאן) מופיעים שמות אמיתיים ומזהים: כל פעולה כבר עברה בדיקת מנהל ב-index.mjs.
 import { STATUS, overdueResults, periodStandings } from '../engine/pipeline.mjs';
 import { rank, seasonTotals } from '../engine/scoring.mjs';

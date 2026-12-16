@@ -1,4 +1,4 @@
-// ליגת הניחושים - שמות: דיווח של אוהד על שם פוגעני, איפוס וחסימה בידי המנהל, והסרת שם מטבלאות שכבר פורסמו.
+// הניחוש הצהוב - שמות: דיווח של אוהד על שם פוגעני, איפוס וחסימה בידי המנהל, והסרת שם מטבלאות שכבר פורסמו.
 // דיווח לא משנה כלום לבד: הוא רק מגיע למרכז הניהול, והמנהל מחליט.
 // אוסף predReports ומסמך predSecrets/blockedNames סגורים לכולם בחוקים (אין להם כלל) - רק הוורקר.
 import { nicknameProblem, normalizeNickname } from '../client/pred-client.mjs';
@@ -49,7 +49,7 @@ export async function reportName(store, uid, { leagueId, memberUid, code, what, 
     t.set(path, { uids: add(cur.uids, uids), reporters: add(cur.reporters, [uid]), ...(again ? { state: 'open', at: now } : {}) }, { merge: true });
     return again;
   });
-  return { reported: true, ...(fresh ? { alert: { title: 'ליגת הניחושים: דיווח על שם', line: `"${shown}" · ${isLeague ? 'שם של ליגת חברים' : 'שם של משתתף'}`, rows: [['השם', shown], ['סוג', isLeague ? 'ליגת חברים' : 'משתתף'], ['איפה מטפלים', 'מרכז הניהול, ליגת הניחושים, הגדרות']] } } : {}) };
+  return { reported: true, ...(fresh ? { alert: { title: 'הניחוש הצהוב: דיווח על שם', line: `"${shown}" · ${isLeague ? 'שם של ליגת חברים' : 'שם של משתתף'}`, rows: [['השם', shown], ['סוג', isLeague ? 'ליגת חברים' : 'משתתף'], ['איפה מטפלים', 'מרכז הניהול, הניחוש הצהוב, הגדרות']] } } : {}) };
 }
 
 /* ───────── מרכז הניהול ───────── */

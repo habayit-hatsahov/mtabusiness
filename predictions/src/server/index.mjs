@@ -1,4 +1,4 @@
-// ליגת הניחושים - החיבור לוורקר. אין כאן ייבוא מהוורקר: הכול נכנס ב-deps, ר' INTEGRATION.md.
+// הניחוש הצהוב - החיבור לוורקר. אין כאן ייבוא מהוורקר: הכול נכנס ב-deps, ר' INTEGRATION.md.
 import { leagueAction, PredError, purgePlayer, sweepDeleted } from './leagues.mjs';
 import { adminAction } from './admin.mjs';
 import { runPredictions } from './cron.mjs';

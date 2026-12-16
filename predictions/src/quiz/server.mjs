@@ -1,11 +1,11 @@
-// Yellow League - ליגת הידע: צד השרת. אותה שכבת store של ליגת הניחושים (predictions/src/server/store.mjs),
+// Yellow League - מבחן המכביסטים: צד השרת. אותה שכבת store של הניחוש הצהוב (predictions/src/server/store.mjs),
 // ולכן אותו קוד רץ מול האמולטור בבדיקות ומול Firestore בייצור.
 //
 // המודל (סבב שלב 1 מול ChatGPT, GAP סעיף ח):
 //   quizzes/{matchId}          סטטוס, מועדים, מידע כללי. בלי שאלות. נקרא לבודקים בחוקים
 //   quizSecrets/{matchId}      השאלות, המפתח, החלופות וההסברים. אין כלל בחוקים = סגור לכולם, רק הוורקר
 //   quizAttempts/{matchId}_{uid}  הניסיון. נכתב רק בוורקר (אין כלל). Firestore = מקור האמת היחיד, כל שינוי תקף נכתב
-//   quizProfiles/{uid}         הצטרפות לליגת הידע (נפרדת מהניחושים)
+//   quizProfiles/{uid}         הצטרפות למבחן המכביסטים (נפרדת מהניחושים)
 //   quizTotals/{matchId}_{n}   ניקוד מרוכז לכל המשתתפים במחזור (פרטי) - ממנו כל הטבלאות נסכמות מחדש
 //   quizResults/{matchId}_{uid}, quizCrowd/{matchId}, quizReveal/{matchId}, quizRoundTables/{matchId}, quizStandings/{seasonId} + {seasonId}_{YYYY-MM}, quizMe/{seasonId}_{uid}, quizContestTables/{contestId}
 //   quizContests/{contestId}   תחרות שהמנהל מגדיר מראש: שם, from/to (ימים בישראל), פרס אופציונלי. הטבלה החודשית הקבועה - בלי פרס; פרס רק דרך תחרות (רמי 16.12)
@@ -50,21 +50,21 @@ export async function loadQuizSettings(store) { return (await store.get('setting
 async function requirePlayer(store, uid, { joined = true, now = new Date().toISOString() } = {}) {
   const docs = await store.getMany([`members/${uid}`, `quizProfiles/${uid}`, 'settings/quiz', `predTesters/${uid}`]);
   const s = docs.get('settings/quiz')?.data;
-  if (!s || s.enabled !== true) bad('closed', 'ליגת הידע סגורה כרגע');
-  if (s.testersOnly && !docs.get(`predTesters/${uid}`)) bad('closed', 'ליגת הידע תיפתח בקרוב');
+  if (!s || s.enabled !== true) bad('closed', 'מבחן המכביסטים סגור כרגע');
+  if (s.testersOnly && !docs.get(`predTesters/${uid}`)) bad('closed', 'מבחן המכביסטים ייפתח בקרוב');
   const m = docs.get(`members/${uid}`)?.data;
   if (!m || m.status !== 'approved') bad('not_approved', 'רק חברים מאושרים יכולים לשחק');
   const profile = docs.get(`quizProfiles/${uid}`)?.data || null;
-  if (joined && !profile) bad('not_joined', 'קודם מצטרפים לליגת הידע');
-  if (profile?.disqualified) bad('disqualified', 'החשבון לא משתתף בליגה');
+  if (joined && !profile) bad('not_joined', 'קודם מצטרפים למבחן המכביסטים');
+  if (profile?.disqualified) bad('disqualified', 'החשבון לא משתתף במבחן המכביסטים');
   if (profile) ageCheck(m, profile.parentOk, now); // גם אחרי ההצטרפות: תאריך שתוקן לגיל מתחת ל-13 עוצר
   return { settings: s, profile, member: m };
 }
-// §858: אותו מנגנון ואותם שדות של ליגת הניחושים (members.birthDate, members.parentOk / parentOk בפרופיל)
+// §858: אותו מנגנון ואותם שדות של הניחוש הצהוב (members.birthDate, members.parentOk / parentOk בפרופיל)
 function ageCheck(member, parentOk, now) {
   const p = ageProblem(member, parentOk, now);
   if (p === 'no_birthdate') bad('no_birthdate', 'צריך תאריך לידה בפרטים האישיים כדי להצטרף');
-  if (p === 'under13') bad('under13', 'הליגה היא מגיל 13. אפשר לשחק יחד עם הורה, דרך החשבון שלו');
+  if (p === 'under13') bad('under13', 'מבחן המכביסטים הוא מגיל 13. אפשר לשחק יחד עם הורה, דרך החשבון שלו');
   if (p === 'parent') bad('parent', 'מגיל 13 עד 17 צריך אישור של הורה כדי להשתתף');
 }
 
@@ -256,9 +256,9 @@ async function upsert(store, by, { matchId, questions, opensAt, lockAt: lockIn }
   const mid = okId(matchId), qs = validateQuestions(questions);
   if (opensAt != null && isNaN(Date.parse(opensAt))) bad('bad_request', 'מועד פתיחה לא תקין');
   const pm = (await store.get(`predMatches/${mid}`))?.data;
-  if (!pm) bad('no_match', 'אין משחק כזה בליגת הניחושים');
+  if (!pm) bad('no_match', 'אין משחק כזה בניחוש הצהוב');
   const settings = await loadQuizSettings(store);
-  if (!settings?.seasonId) bad('closed', 'אין עונה פעילה לליגת הידע (settings/quiz)');
+  if (!settings?.seasonId) bad('closed', 'אין עונה פעילה למבחן המכביסטים (settings/quiz)');
   await requireImages(store, qs);
   return store.tx(async (tx) => {
     const cur = (await tx.get(`quizzes/${mid}`))?.data;
@@ -324,7 +324,7 @@ async function adminGet(store, by, { matchId }) {
 /** יצירה / עריכה של תחרות. הטבלה שלה מחושבת מחדש מיד (גם כשהתאריכים זזו) */
 async function contest(store, by, { contest: raw }, now) {
   const c = validateContest(raw), settings = await loadQuizSettings(store);
-  if (!settings?.seasonId) bad('closed', 'אין עונה פעילה לליגת הידע (settings/quiz)');
+  if (!settings?.seasonId) bad('closed', 'אין עונה פעילה למבחן המכביסטים (settings/quiz)');
   const cur = (await store.get(`quizContests/${c.id}`))?.data;
   if (cur && cur.seasonId !== settings.seasonId) bad('bad_contest', 'התחרות שייכת לעונה אחרת');
   await store.commit([{ path: `quizContests/${c.id}`, data: { ...c, seasonId: settings.seasonId, createdAt: cur?.createdAt || now, updatedAt: now, by } }, audit(c.id, cur ? 'contest_edit' : 'contest_create', by, now, c)]);
@@ -481,7 +481,7 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
       try {
         const n = ((await store.get(path))?.data.count || 0) + 1;
         await store.commit([{ path, data: { type: 'fail', step, id, count: n, error, at: now } }]);
-        if (n === FAIL_ALERT_AT) await deps.alertAdmins?.({ title: 'ליגת הידע: פעולה אוטומטית נכשלת', line: `${step} · ${id}`, rows: [['פעולה', step], ['מזהה', id], ['שגיאה', error]] });
+        if (n === FAIL_ALERT_AT) await deps.alertAdmins?.({ title: 'מבחן המכביסטים: פעולה אוטומטית נכשלת', line: `${step} · ${id}`, rows: [['פעולה', step], ['מזהה', id], ['שגיאה', error]] });
       } catch (e2) { log.errors.push({ step: 'fail_log', error: String(e2?.message || e2) }); }
       return null;
     }

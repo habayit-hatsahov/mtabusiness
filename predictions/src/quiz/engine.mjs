@@ -1,4 +1,4 @@
-// Yellow League - ליגת הידע: המנוע הטהור. בלי רשת ובלי שעון (now מועבר מבחוץ).
+// Yellow League - מבחן המכביסטים: המנוע הטהור. בלי רשת ובלי שעון (now מועבר מבחוץ).
 // מקור הכללים: אפיון 16.12 + 8 ההחלטות (_private/predictions/YELLOW_LEAGUE_GAP.md סעיף ג) + סבב שלב 1 (סעיף ח).
 //   5 שאלות זהות לכולם, סדר יציב לכל אוהד · 2 נקודות לנכונה · ניסיון אחד · שעון לשאלה, בשעון השרת
 //   §879 (רמי 16.12): אין יותר תקרה של 120 שניות לכל החידון. יציאה מהאפליקציה לא עוצרת את השאלה הפתוחה, אבל השאלה הבאה מחכה ללחיצה
@@ -47,7 +47,7 @@ export const fallbackAt = (lockAt) => new Date(ilAt(nextDay(ilDate(Date.parse(lo
 export const dayOf = (lockAt) => ilDate(Date.parse(lockAt));
 /** החודש של המחזור (YYYY-MM) לפי יום הנעילה בישראל - לטבלה החודשית הקבועה (רמי 16.12: "תשאיר גם טבלה חודשית שיהיה תמיד"). בלי פרס אוטומטי */
 export const monthOf = (lockAt) => dayOf(lockAt).slice(0, 7);
-/** גיל (§858, כמו בחוקים של ליגת הניחושים): birthDate = 'YYYY-MM-DD', שעון ישראל בקירוב UTC+3 */
+/** גיל (§858, כמו בחוקים של הניחוש הצהוב): birthDate = 'YYYY-MM-DD', שעון ישראל בקירוב UTC+3 */
 export const bornBy = (v, years, now) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   && +v.replace(/-/g, '') + years * 10000 <= +new Date(Date.parse(now) + 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
 /** מגיל 13. 13-17 רק עם אישור הורה - מההרשמה (members.parentOk) או בהצטרפות (quizProfiles.parentOk) */

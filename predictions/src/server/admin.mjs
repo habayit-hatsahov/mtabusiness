@@ -1,4 +1,4 @@
-// ליגת הניחושים - פעולות המנהל. המסך במרכז הניהול שולח פעולה אחת, וכאן נבדק אם היא מותרת במצב הנוכחי.
+// הניחוש הצהוב - פעולות המנהל. המסך במרכז הניהול שולח פעולה אחת, וכאן נבדק אם היא מותרת במצב הנוכחי.
 // כל פעולה: קוראים את המשחק בתוך טרנזקציה, המנוע מאשר או זורק הודעה בעברית, ורושמים ליומן באותה כתיבה.
 import { STATUS, createMatch, transition, enterResult, voidQuestion } from '../engine/pipeline.mjs';
 import { loadSettings, lockMatch, scoreMatch } from './season.mjs';

@@ -1,4 +1,4 @@
-// ליגת הניחושים - לשונית "נתונים" במסך הניהול: הצטרפות, הגשה, מי קבוע ומי הפסיק, ליגות חברים.
+// הניחוש הצהוב - לשונית "נתונים" במסך הניהול: הצטרפות, הגשה, מי קבוע ומי הפסיק, ליגות חברים.
 // כל המספרים מגיעים מהשרת בבקשה אחת (insights). הניווט פנימה לא טוען שוב; שמות אמיתיים נטענים רק למי שמוצג.
 const DAY = 86400000, PAGE = 30;
 export const SEG = {
@@ -69,7 +69,7 @@ export function createData({ root, api, searchMembers, esc, dayOf, vs, btn, top,
       <div><b>${L.length}</b><span>ליגות חברים</span><small>${L.filter((l) => wk(l.at)).length} נפתחו ב-7 ימים</small></div></div>
       <div class="pz-card"><div class="pz-h">מי מגיש ומי נעלם <small>לוחצים כדי לראות מי</small></div>${Object.entries(SEG).map(([k, [t, sub]]) => go('seg', k, `<span class="pzd-l"><span><b>${t}</b></span><b class="pzd-go">${D.segs[k]} · ${pc(D.segs[k], n)}%</b></span><span class="pz-note">${sub}</span>${bar(pc(D.segs[k], n))}`)).join('')}${btn('d', 'כל המשתתפים וחיפוש לפי שם', '', 'data-k="seg" data-v="all"')}</div>
       <div class="pz-card"><div class="pz-h">כמה הגישו בכל משחק <small>מתוך מי שכבר הצטרף</small></div>${recent.length ? recent.slice(0, 10).map(([x]) => matchRow(x)).join('') + (recent.length > 10 ? btn('d', `כל ${recent.length} המשחקים`, '', 'data-k="matches"') : '') : '<div class="pz-note">עוד לא נפתח משחק.</div>'}</div>
-      <div class="pzd-g">${weeks('הצטרפו לליגה', ps.map((p) => p.at).filter(Boolean))}${weeks('ליגות חברים שנפתחו', L.map((l) => l.at))}</div>
+      <div class="pzd-g">${weeks('הצטרפו לניחוש הצהוב', ps.map((p) => p.at).filter(Boolean))}${weeks('ליגות חברים שנפתחו', L.map((l) => l.at))}</div>
       <div class="pz-card"><div class="pz-h">ליגות חברים <small>${inL} מתוך ${n} משתתפים נמצאים בליגה</small></div>${L.length ? `<div class="pz-note">בממוצע ${(L.reduce((a, l) => a + l.uids.length, 0) / L.length).toFixed(1)} חברים בליגה. ליגות עם חבר אחד בלבד: ${solo}.</div>${[...L].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 5).map(leagueRow).join('')}${L.length > 5 ? btn('d', `כל ${L.length} הליגות`, '', 'data-k="leagues"') : ''}` : '<div class="pz-note">עוד לא נפתחה ליגת חברים.</div>'}</div>
       ${cmp ? `<div class="pz-card"><div class="pz-h">מי מגיש יותר <small>${D.recent === 1 ? 'במשחק האחרון' : `ב-${D.recent} המשחקים האחרונים`}</small></div>${cmp}<div class="pz-note">ההפרש מראה קשר, לא סיבה: ייתכן שמי שמשקיע יותר גם מצטרף לליגת חברים.</div></div>` : ''}
       ${qs.length ? `<div class="pz-card"><div class="pz-h">על מה עונים ועל מה מדלגים <small>ב-${lastQ.length} המשחקים האחרונים</small></div>${qs.map(([k, p]) => `<div style="padding:6px 0"><div class="pzd-l"><span>${qLabel[k]}</span><b>${p}%</b></div>${bar(p)}</div>`).join('')}<div class="pz-note" style="margin-top:6px">מתוך מי שהגיש. השאלה שהכי מדלגים עליה למעלה.</div></div>` : ''}`;

@@ -43,13 +43,13 @@ async function freeLeagueName(store, raw) {
 export async function requirePlayer(store, uid, { joined = true } = {}) {
   const docs = await store.getMany([`members/${uid}`, `gameProfiles/${uid}`, 'settings/predictions', `predTesters/${uid}`]);
   const s = docs.get('settings/predictions')?.data;
-  if (!s || s.enabled !== true) bad('closed', 'ליגת הניחושים סגורה כרגע');
-  if (s.testersOnly && !docs.get(`predTesters/${uid}`)) bad('closed', 'ליגת הניחושים תיפתח בקרוב');
+  if (!s || s.enabled !== true) bad('closed', 'הניחוש הצהוב סגור כרגע');
+  if (s.testersOnly && !docs.get(`predTesters/${uid}`)) bad('closed', 'הניחוש הצהוב ייפתח בקרוב');
   const m = docs.get(`members/${uid}`)?.data;
   if (!m || m.status !== 'approved') bad('not_approved', 'רק חברים מאושרים יכולים לשחק');
   const profile = docs.get(`gameProfiles/${uid}`)?.data || null;
-  if (joined && !profile) bad('not_joined', 'קודם מצטרפים לליגת הניחושים');
-  if (profile?.disqualified) bad('disqualified', 'החשבון לא משתתף בליגה');
+  if (joined && !profile) bad('not_joined', 'קודם מצטרפים לניחוש הצהוב');
+  if (profile?.disqualified) bad('disqualified', 'החשבון לא משתתף בניחוש הצהוב');
   return { settings: s, profile };
 }
 
@@ -99,7 +99,7 @@ export async function createLeague(store, uid, { name, reqId }, now, code = newC
   throw new Error('לא נמצא קוד פנוי');
 }
 
-// לפני ההצטרפות: שם הליגה, מי הזמין וכמה חברים. מותר גם למי שעוד לא בליגת הניחושים (המסך מציג הזמנה לפני ההרשמה)
+// לפני ההצטרפות: שם הליגה, מי הזמין וכמה חברים. מותר גם למי שעוד לא בניחוש הצהוב (המסך מציג הזמנה לפני ההרשמה)
 export async function peekLeague(store, uid, { code }) {
   const c = cleanCode(code);
   await requirePlayer(store, uid, { joined: false });
@@ -183,7 +183,7 @@ const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { i
 const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
-  if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'ליגת הניחושים סגורה כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
+  if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
   return fn(store, uid, body, now);
 }
 
