@@ -149,7 +149,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const przHtml = (extra = '') => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>תחרות עם פרסים</b><span>${esc(c.name)} · ${esc(c.prize)}</span><small>${dates(c)} · התנאים מתפרסמים לפני שהתחרות מתחילה</small>${extra}</div></div>` : ''; };
   // §880 (רמי 16.12): בדף הבית ובכרטיס של ה-hub - רק פרס החודש, רק למי שעוד לא במבחן המכביסטים, ובתוך הבלוק של מבחן המכביסטים.
   // פרס אלוף העונה לא מופיע בדף הבית בכלל - רק בפנים, באזור הפרסים ובטבלת העונה
-  const przJoin = () => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>פרס החודש במבחן המכביסטים</b><span>${esc(c.prize)}</span><small>${esc(c.name)} · ${dates(c)}</small></div></div>` : ''; };
+  // §880 (רמי 17.12): תיבה נמוכה - שורת כותרת ("פרס החודש הראשון במבחן המכביסטים" כשהתחרות נקראת "החודש…") ושורת הפרס, בלי שורת תאריכים
+  const przJoin = () => { const c = prizeContest(); if (!c) return ''; const nm = String(c.name || '').trim(); return `<div class="prz sm">${CUP}<div><b>פרס ${/^החודש/.test(nm) ? esc(nm) : 'החודש'} במבחן המכביסטים</b><span>${esc(c.prize)}</span></div></div>`; };
   const TAG_P = 'מי מכיר את מכבי הכי טוב על הדשא', TAG_Q = 'בואו נראה כמה אתם באמת מכביסטים';
   const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
   const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · ${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}`;
@@ -205,7 +206,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const mk2 = movedKick(M);
     const head = (sub) => `<button class="ylh" data-a="hub"><div class="tag">Yellow<br>League</div><div class="ylm"><b>${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><small>${sub ?? (m ? whereWhen(m) : 'Yellow League חוזרת יחד עם מכבי')}</small></div><span class="chev">‹</span></button>`;
     if (!p?.joined && !q.joined) {
-      return `<div class="yl"><div class="ylnew"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h3>${p ? 'שני אתגרים.<br>משחק אחד.' : 'כמה אתם מכירים<br>את מכבי?'}</h3><p>${m ? `לפני מכבי נגד ${esc(m.opponent)}, ${wday(m.kickoff)} ${hour(m.kickoff)}` : 'לפני כל משחק של מכבי'}</p></div><img src="${BULL('welcome')}" alt=""></div>
+      return `<div class="yl"><div class="ylnew sm"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h3>${p ? 'שני אתגרים. משחק אחד.' : 'כמה אתם מכירים את מכבי?'}</h3><p>${m ? `<b>המשחק הבא:</b> נגד ${esc(m.opponent)} · ${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}` : 'לפני כל משחק של מכבי'}</p></div><img src="${BULL('welcome')}" alt=""></div>
       <div class="two-lg st2">${p ? `<div><b>הניחוש הצהוב</b><span>${TAG_P}. 8 שאלות על המשחק, טבלה, תואר וליגות חברים.</span></div>` : ''}<div><b>מבחן המכביסטים</b><span>${TAG_Q}. 5 שאלות על מכבי והיריבה.</span>${przJoin()}</div></div>
       <button class="btn" data-a="hub">להצטרף ›</button></div>`;
     }
