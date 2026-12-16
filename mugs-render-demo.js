@@ -396,7 +396,9 @@
     if (p.photoH) s += 'height:' + Number(p.photoH) + 'px;';
     if (p.photoTop != null) s += 'top:' + Number(p.photoTop) + 'px;';
     if (p.photoLeft != null) s += 'left:' + Number(p.photoLeft) + 'px;';
-    if (p.photoFade) { var m = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px)'; s += '-webkit-mask-image:' + m + ';mask-image:' + m + ';'; }
+    // §868 photoFade + photoFadeBottom יחד: הצד והתחתית נמוגים לצבע התיבה (תמונה עם רקע לא אחיד - הספה)
+    if (p.photoFade && p.photoFadeBottom) { var mm = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px),linear-gradient(to top,transparent 0,#000 ' + Number(p.photoFadeBottom) + 'px)'; s += '-webkit-mask-image:' + mm + ';mask-image:' + mm + ';-webkit-mask-composite:source-in;mask-composite:intersect;'; }
+    else if (p.photoFade) { var m = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px)'; s += '-webkit-mask-image:' + m + ';mask-image:' + m + ';'; }
     // §610ג - תמונת חצי-גוף: התחתית נמוגה לרקע במקום קו חתוך
     else if (p.photoFadeBottom) { var mb = 'linear-gradient(to top,transparent 0,#000 ' + Number(p.photoFadeBottom) + 'px),linear-gradient(to left,transparent 0,#000 22px)'; s += '-webkit-mask-image:' + mb + ';mask-image:' + mb + ';-webkit-mask-composite:source-in;mask-composite:intersect;'; }
     return s ? ' style="' + s + '"' : '';
