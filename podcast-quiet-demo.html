@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- §882 דמו בלבד: האוהד בוחר אם לקבל התראות על פרקים בין 23:00 ל-08:00. לא מקושר מאף דף, לא כותב לשום מקום. -->
+<title>דמו - שעות ההתראות בפודקאסטים | Yellow Zone</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A2A66"><link rel="icon" href="icons/favicon-32.png">
+<style>
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-hebrew.woff2') format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-latin.woff2') format('woff2'); }
+:root { --acc:#FFD400; --ink:#0A2A66; --ink-2:#3A4C7A; --ink-3:#5F6E90; --bg:#F6F6F2; --surface:#fff; --field:#F2F2EC; --line:#E7E7E0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: #E9E9E2; }
+body { margin: 0; font-family: 'Rubik', sans-serif; color: var(--ink); line-height: 1.4; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#app { max-width: 460px; min-height: 100dvh; margin: 0 auto; background: var(--bg); padding-bottom: 40px; }
+svg { display: block; flex: none; }
+.demo { background: var(--ink); color: #fff; font-size: 13px; padding: 8px 16px; text-align: center; }
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 3px 0 0 var(--ink); min-height: 57px; padding: 7px 16px; display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.top img { height: 30px; margin-inline-start: auto; }
+.sh { background: var(--surface); padding: 20px 16px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; }
+.sh img { width: 124px; height: 124px; border-radius: 16px; display: block; object-fit: cover; background: var(--field); }
+h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.meta { font-size: 12.5px; color: var(--ink-3); }
+.fol { margin-top: 12px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--surface); }
+.fol.on { background: var(--ink); color: #fff; }
+.fx { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+
+/* החדש: מתי לקבל התראות */
+.when { background: var(--surface); border-top: 1px solid var(--line); padding: 16px; }
+.when h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 10px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 8px; background: var(--surface); }
+.opt[aria-checked=true] { border-color: var(--ink); background: #FFFBE0; }
+.rd { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink-3); flex: none; margin-top: 1px; display: grid; place-items: center; }
+.opt[aria-checked=true] .rd { border-color: var(--ink); } .opt[aria-checked=true] .rd::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.opt b { display: block; font-size: 15px; } .opt span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.all { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+
+/* הדגמה: פרק עולה בשעה X - מתי ההתראה מגיעה */
+.sim { margin: 18px 16px 0; background: var(--surface); border: 1px dashed var(--ink-3); border-radius: 14px; padding: 14px; }
+.sim .t { font-size: 13px; font-weight: 700; color: var(--ink-3); margin-bottom: 8px; }
+.hrs { display: flex; gap: 6px; flex-wrap: wrap; }
+.hr { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hr[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.nt { margin-top: 12px; display: flex; gap: 10px; align-items: center; background: #F1F3F8; border-radius: 14px; padding: 10px 12px; }
+.nt img { width: 38px; height: 38px; border-radius: 9px; }
+.nt .a { flex: 1; min-width: 0; font-size: 13px; } .nt .a b { display: block; font-size: 13.5px; }
+.nt .w { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.res { margin-top: 8px; font-size: 14px; font-weight: 600; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 428px; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 14px; font-size: 14px; z-index: 50; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="demo">דמו בלבד. לא האפליקציה האמיתית, ושום לחיצה כאן לא נשמרת.</div>
+  <div class="top">פודקאסטים<img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></div>
+  <div class="sh">
+    <img id="art" src="https://www.omnycontent.com/d/programs/ae6ed7c5-9419-4a64-8b67-ae6e00cf868a/28b20abd-bcea-4f64-b948-ae7400daa4b8/image.jpg?t=1738166978&size=Large" alt="">
+    <div><h1>רז אמיר על מכבי</h1><div class="meta">260 פרקים</div>
+      <button class="fol" id="fol" aria-pressed="false"></button>
+      <div class="fx" id="fx"></div></div>
+  </div>
+  <div class="when" id="when" hidden>
+    <h2>מתי לשלוח לכם התראה?</h2>
+    <button class="opt" role="radio" data-q="0"><i class="rd"></i><div><b>בכל שעה</b><span>ברגע שהפרק עולה, גם אם זה מאוחר אחרי משחק</span></div></button>
+    <button class="opt" role="radio" data-q="1"><i class="rd"></i><div><b>לא בין 23:00 ל-08:00</b><span>פרק שעולה בשעות האלה יגיע אליכם ב-08:00 בבוקר</span></div></button>
+    <div class="all">ההגדרה חלה על כל הפודקאסטים שאתם עוקבים אחריהם. אפשר לשנות מתי שרוצים.</div>
+  </div>
+  <div class="sim">
+    <div class="t">להדגמה: הפרק עולה בשעה…</div>
+    <div class="hrs" id="hrs"></div>
+    <div class="nt"><img src="" alt="" id="nimg"><div class="a"><b>פרק חדש של רז אמיר על מכבי</b>אחרי הניצחון: מה ראינו הערב</div><div class="w" id="nw"></div></div>
+    <div class="res" id="res"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const S = { fol: false, quiet: false, h: '23:40' };
+const HRS = ['21:30', '23:40', '01:15', '07:50', '08:10'];
+$('nimg').src = $('art').src;
+const night = h => { const n = +h.slice(0, 2); return n >= 23 || n < 8; };
+let tT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 4000); };
+function draw() {
+  const f = $('fol'); f.classList.toggle('on', S.fol); f.setAttribute('aria-pressed', S.fol);
+  f.textContent = S.fol ? '✓ במעקב' : '🔔 למעקב ועדכונים';
+  $('fx').textContent = !S.fol ? 'מי שלוחץ מקבל התראה לטלפון על כל פרק חדש.' : S.quiet ? 'תקבלו התראה על כל פרק חדש, חוץ מבין 23:00 ל-08:00. פרק שעולה אז יגיע ב-08:00.' : 'תקבלו התראה על כל פרק חדש, ברגע שהוא עולה, בכל שעה.';
+  $('when').hidden = !S.fol;
+  document.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-checked', String(+o.dataset.q === +S.quiet)));
+  $('hrs').innerHTML = HRS.map(h => `<button class="hr" data-h="${h}" aria-pressed="${h === S.h}">${h}</button>`).join('');
+  const late = S.quiet && night(S.h), at = late ? '08:00' : S.h;
+  $('nw').textContent = S.fol ? at : '';
+  $('res').textContent = !S.fol ? 'לא במעקב, אז לא תגיע התראה.' : late ? `הפרק עלה ב-${S.h}, וההתראה תגיע ב-08:00 בבוקר.` : `הפרק עלה ב-${S.h}, וההתראה מגיעה מיד.`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'fol') { S.fol = !S.fol; draw(); toast(S.fol ? 'מעכשיו תקבלו התראה על כל פרק חדש, בכל שעה. אפשר לבחור למטה לא לקבל בין 23:00 ל-08:00.' : 'המעקב הופסק, לא יישלחו התראות'); return; }
+  if (b.dataset.q) { S.quiet = b.dataset.q === '1'; draw(); toast(S.quiet ? 'נשמר: בין 23:00 ל-08:00 לא נשלח לכם. פרק שעולה אז יגיע ב-08:00.' : 'נשמר: ההתראה תגיע ברגע שהפרק עולה, בכל שעה.'); return; }
+  if (b.dataset.h) { S.h = b.dataset.h; draw(); }
+});
+draw();
+</script>
+</body>
+</html>
