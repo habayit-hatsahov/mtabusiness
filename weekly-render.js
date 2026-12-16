@@ -395,8 +395,12 @@
     if (p.photoH) s += 'height:' + Number(p.photoH) + 'px;';
     if (p.photoTop != null) s += 'top:' + Number(p.photoTop) + 'px;';
     if (p.photoLeft != null) s += 'left:' + Number(p.photoLeft) + 'px;';
-    if (p.photoFade) { var m = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px)'; s += '-webkit-mask-image:' + m + ';mask-image:' + m + ';'; }
+    // §868 photoFade + photoFadeBottom יחד: הצד והתחתית נמוגים לצבע התיבה (תמונה עם רקע לא אחיד - הספה)
+    if (p.photoFade && p.photoFadeBottom) { var mm = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px),linear-gradient(to top,transparent 0,#000 ' + Number(p.photoFadeBottom) + 'px)'; s += '-webkit-mask-image:' + mm + ';mask-image:' + mm + ';-webkit-mask-composite:source-in;mask-composite:intersect;'; }
+    else if (p.photoFade) { var m = 'linear-gradient(to left,transparent 0,#000 ' + Number(p.photoFade) + 'px)'; s += '-webkit-mask-image:' + m + ';mask-image:' + m + ';'; }
     // §610ג - תמונת חצי-גוף: התחתית נמוגה לרקע במקום קו חתוך
+    // §868 photoSideFade: 0 - רק התחתית נמוגה, הצד נשאר חד (רמי: "שהסוף לא ייגמר בטשטוש")
+    else if (p.photoFadeBottom && p.photoSideFade === 0) { var mo = 'linear-gradient(to top,transparent 0,#000 ' + Number(p.photoFadeBottom) + 'px)'; s += '-webkit-mask-image:' + mo + ';mask-image:' + mo + ';'; }
     else if (p.photoFadeBottom) { var mb = 'linear-gradient(to top,transparent 0,#000 ' + Number(p.photoFadeBottom) + 'px),linear-gradient(to left,transparent 0,#000 22px)'; s += '-webkit-mask-image:' + mb + ';mask-image:' + mb + ';-webkit-mask-composite:source-in;mask-composite:intersect;'; }
     return s ? ' style="' + s + '"' : '';
   }
@@ -426,7 +430,7 @@
       var ring = '<div class="wk-ring" style="--p:' + (100 - t.pct).toFixed(1) + '"><span class="cap">' + (t.left === 1 ? 'יום אחרון!' : 'מתחלפת בעוד') + '</span>' +
         '<span class="dial"><b>' + t.left + '</b><small>' + (t.left === 1 ? 'יום' : 'ימים') + '</small></span></div>';
       // §775 (רמי, 12.11) titleBottom: הכותרת ("50 ₪ מתנה") יורדת למטה, ו-slidePrice ("ללא הגבלה…") מתחתיה
-      var price = b.titleBottom ? '<div class="wk-pbot"><div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
+      var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
         b.slidePrice ? '<div class="wk-pline">' + esc(b.slidePrice) + '</div>' : !lo ? '' : '<div class="wk-pfrom"><div><b>' + (range ? '<bdi dir="ltr">' + lo.n + '-' + hi.n + '</bdi>&nbsp;' + esc(String(hi.p.price).replace(/^[\d.,\s]+/, '')) : esc(lo.p.price)) + '</b>' +
         '<span>' + (range && !isNaN(lo.s) && !isNaN(hi.s) ? lo.s + ' עד ' + hi.s + ' ' + esc(String(hi.p.size).replace(/^[\d.\s]+/, '')) : esc(lo.p.size)) +
         (b.sizeExtra ? ' ' + esc(b.sizeExtra) : '') + '</span></div></div>';
@@ -520,6 +524,17 @@
     var c = b.coupon || {}, id = ((b.biz || [])[0] || {}).id, m = window._hbCodes && id && window._hbCodes[id];
     return c.code || (m && m.discountCode) || '';
   }
+  // §868 - כמה קודים בהטבה אחת (Mugs: כוס אחת / 2 כוסות). coupon.codes = [{label, sub, code?, extra?}]:
+  // באוויר הקוד מ-bizCodes - discountCode, או extraCodes[extra] (additionalDiscounts של הכרטיס). code - רק בדמו.
+  function couponCodes(b) {
+    var c = b.coupon || {}, id = ((b.biz || [])[0] || {}).id, m = window._hbCodes && id && window._hbCodes[id];
+    if (!(c.codes || []).length) { var one = couponCode(b); return one ? [{ label: '', code: one }] : []; }
+    return c.codes.map(function (x) {
+      var k = x.code || (m && (x.extra != null ? (m.extraCodes || [])[x.extra] : m.discountCode)) || '';
+      return { label: x.label || '', sub: x.sub || '', code: k };
+    });
+  }
+  function multiCode(b) { return ((b.coupon || {}).codes || []).length > 1; }
   function isGuest() {
     if (window.WK_DEMO_MEMBER === false) return true;
     if (window.WK_DEMO_MEMBER === true) return false;
@@ -528,6 +543,12 @@
   }
   function couponBoxInner(b, ctx) {
     var c = b.coupon, st = coupon.state;
+    if (st === 'shown' && multiCode(b)) return '<div class="wk-cp-code wk-cp-multi"><small>הקודים שלך</small>' + couponCodes(b).map(function (x, i) {
+        return '<div class="wk-cp-mrow"><span class="lb"><b>' + esc(x.label) + '</b>' + (x.sub ? '<em>' + esc(x.sub) + '</em>' : '') + '</span><code dir="ltr">' + esc(x.code) + '</code>' +
+          '<button type="button" class="wk-cp-copy" onclick="WK.couponCopy(' + i + ')">' + (coupon.copied === i ? 'הועתק ✓' : 'העתקה') + '</button></div>';
+      }).join('') +
+      '<div class="wk-cp-btns"><a class="wk-cp-site" href="' + esc(c.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'site\')">' + esc(c.siteLabel || 'לאתר') + '</a></div>' +
+      (c.note ? '<p>' + esc(c.note) + '</p>' : '') + '</div>';
     if (st === 'shown') return '<div class="wk-cp-code"><small>הקוד שלך</small><b dir="ltr">' + esc(coupon.code || couponCode(b)) + '</b>' +
       '<div class="wk-cp-btns"><button type="button" class="wk-cp-copy" onclick="WK.couponCopy()">' + (coupon.copied ? 'הועתק ✓' : 'העתקת הקוד') + '</button>' +
       '<a class="wk-cp-site" href="' + esc(c.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'site\')">' + esc(c.siteLabel || 'לאתר') + '</a></div>' +
@@ -575,20 +596,27 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt=""' + (b.heroWideRatio ? ' style="aspect-ratio:' + esc(b.heroWideRatio) + '"' : '') + '>' +
         '<div class="wk-wide-txt"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div><div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' +
+        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div>' + (b.kicker ? '<div class="wk-kick">' + esc(b.kicker) + '</div>' : '') + '<div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' + (b.titleSub ? '<div class="wk-tsub">' + esc(b.titleSub) + '</div>' : '') +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
     // §775 (רמי, 13.11) השורה של העסק = "כניסה לאתר" עם הכתובת - ישר לאתר (בלי כפתור כרטיס ובלי כפתור אתר כפול)
+    // §868 c.siteName / c.siteText - כותרת ושורה קריאה כשהקישור הוא לעמוד מוצר (כתובת מקודדת בעברית)
     var host = c.url ? String(c.url).replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') : '';
     var logo = inf.logo ? '<img class="wk-logo" src="' + esc(inf.logo) + '" alt="">' : x.name ? '<div class="wk-logo wk-logo-l">' + esc(x.name.charAt(0)) + '</div>' : '';
     var row = c.url ? '<a class="wk-row wk-row-site" href="' + esc(c.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'siteBtn\')"') + '>' + logo +
-        '<div class="wk-row-main"><div class="wk-row-name">כניסה לאתר</div><div class="wk-row-sub" dir="ltr">' + esc(host) + '</div>' + siteHint(b, ctx) + '</div>' + GO + '</a>'
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(c.siteName || 'כניסה לאתר') + '</div><div class="wk-row-sub"' + (c.siteText ? '' : ' dir="ltr"') + '>' + esc(c.siteText || host) + '</div>' + siteHint(b, ctx) + '</div>' + GO + '</a>'
       : x.name ? '<div class="wk-row"' + (inf.id ? act(ctx, "WK.biz('" + inf.id + "')") : '') + '>' + logo +
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(x.name) + '</div>' + (inf.area ? '<div class="wk-row-sub">' + esc(inf.area) + '</div>' : '') + '</div>' + GO + '</div>' : '';
+    // §868 (רמי, 16.12: "מתחת תן קישור לשאר הכוסות") - c.moreSites: עוד שורות קישור מתחת לשורת האתר, באותו עיצוב
+    if (c.url && (c.moreSites || []).length) row += c.moreSites.map(function (m) {
+      return '<a class="wk-row wk-row-site" href="' + esc(m.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'siteMore\')"') + '>' + logo +
+        '<div class="wk-row-main"><div class="wk-row-name">' + esc(m.name) + '</div>' + (m.text ? '<div class="wk-row-sub">' + esc(m.text) + '</div>' : '') + '</div>' + GO + '</a>';
+    }).join('');
     var igRow = igRowHtml(c.instagram, ctx, 'ben');
     return hero + '<div class="wk-in">' +
       '<div class="wk-timer"><div class="row"><span>' + leftHtml(t) + '</span><span>עד ' + t.end + '</span></div><div class="bar"><i style="width:' + t.pct.toFixed(1) + '%"></i></div></div>' +
+      (b.introHead ? '<h3 class="wk-ihead"><span>' + esc(b.introHead) + '</span></h3>' : '') +   // §868 כותרת משנה מעל הפתיחה
       (b.intro ? '<p class="wk-p">' + esc(b.intro) + '</p>' : '') +
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
@@ -727,7 +755,7 @@
   var shop = { tab: '', data: null, loading: false, failed: false };
   var API_HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
   function shopLoad(b) {
-    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || !b.shop.site) return;
+    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || (b.shop.products || []).length || !b.shop.site) return;   // §868 shop.products - רשימה קבועה במסמך (Wix - בלי /benefit-shop)
     if (typeof fetch !== 'function') { shop.failed = true; return; }
     shop.loading = true;
     var i = 0, next = function () {
@@ -745,10 +773,10 @@
     var tmp = document.createElement('div'); tmp.innerHTML = shopHtml(state.d.ben);
     el.parentNode.replaceChild(tmp.firstChild, el);
   }
-  function shopList() { return (shop.data && shop.data.products) || window.GS_PRODUCTS || []; }
-  function shopTabs() { return (shop.data && shop.data.tabs) || window.GS_TABS || []; }
+  function shopList(b) { var sb = (b && b.shop) || (state.d && state.d.ben && state.d.ben.shop); return (shop.data && shop.data.products) || window.GS_PRODUCTS || (sb && sb.products) || []; }
+  function shopTabs(b) { var sb = (b && b.shop) || (state.d && state.d.ben && state.d.ben.shop); return (shop.data && shop.data.tabs) || window.GS_TABS || (sb && sb.tabs) || []; }
   function shopCards(b) {
-    var all = shopList(), tab = shop.tab || shopTabs()[0] || '';
+    var all = shopList(b), tab = shop.tab || shopTabs(b)[0] || '';
     var list = all.filter(function (p) { return !tab || p.c.indexOf(tab) >= 0; }), max = b.shop.max || 16;
     var cards = list.slice(0, max).map(function (p) {
       return '<a class="wk-pr" href="' + esc(p.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'p:' + esc(tab) + '\')">' +   // §775 - הקטגוריה נכנסת לערוץ (מרכז הנתונים: "מה עניין בחנות")
@@ -759,10 +787,10 @@
     return cards + more;
   }
   function shopHtml(b) {
-    var tabs = shopTabs(), cur = shop.tab || tabs[0] || '';
+    var tabs = shopTabs(b), cur = shop.tab || tabs[0] || '';
     shopLoad(b);
     // עוד אין מוצרים: בזמן הטעינה "טוען…", ואם נכשל - בלי הסקשן (שאר הגיליון עובד)
-    if (!shopList().length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
+    if (!shopList(b).length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
     return '<div class="wk-sec wk-shop" id="wkShop"><h3>' + esc(b.shop.title || 'מהחנות') + '</h3>' +
       (tabs.length ? '<div class="wk-gs-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t === cur ? 'on' : '') + '" onclick="WK.shopTab(this.textContent)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + shopFootHtml(b, cur) + '</div>';
@@ -772,7 +800,7 @@
     var sh = b.shop; if (!sh.foot && !sh.footTitle) return '';
     var ex = '';
     if (sh.pct) {
-      var p = shopList().filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
+      var p = shopList(b).filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
       if (p && p.p) ex = '<span class="wk-shop-ex">לדוגמה: מוצר שמוצג כאן ב-' + p.p + ' ₪ - אחרי ה-' + sh.pct + '% משלמים <b>' + Math.round(p.p * (100 - sh.pct) / 100) + ' ₪</b></span>';   // §828ג (רמי) בלי מחיר מחוק - התבלבל עם המחיר המחוק בכרטיסי המוצרים
     }
     if (!sh.footTitle) return '<p class="wk-shop-ft">' + esc(sh.foot) + '</p>';
@@ -789,16 +817,17 @@
   function couponPaint() { var el = document.getElementById('wkCouponBox'); if (el && state.d) el.innerHTML = couponBoxInner(state.d.ben, {}); }
   function couponReveal(again) {
     var b = state.d && state.d.ben; if (!b) return;
-    var code = couponCode(b);
-    coupon.copied = false; coupon.code = code;
+    var code = multiCode(b) ? (couponCodes(b).every(function (x) { return x.code; }) ? 'multi' : '') : couponCode(b);
+    coupon.copied = false; coupon.code = multiCode(b) ? '' : code;
     coupon.state = isGuest() ? 'guest' : code ? 'shown' : again ? 'guest' : 'wait';
     if (!again || coupon.state === 'shown') track('ben', coupon.state === 'guest' ? 'couponGuest' : coupon.state === 'shown' ? 'coupon' : 'couponWait');
     couponPaint();
     if (coupon.state === 'wait') setTimeout(function () { couponReveal(true); }, 2000);
   }
-  function couponCopy() {
-    var code = coupon.code || (state.d && couponCode(state.d.ben)); if (!code) return;
-    var done = function () { coupon.copied = true; couponPaint(); track('ben', 'copy'); };
+  function couponCopy(i) {
+    var b0 = state.d && state.d.ben;
+    var code = typeof i === 'number' ? ((b0 && couponCodes(b0)[i]) || {}).code : coupon.code || (b0 && couponCode(b0)); if (!code) return;
+    var done = function () { coupon.copied = typeof i === 'number' ? i : true; couponPaint(); track('ben', 'copy'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done); else done();
   }
   function couponReset() { coupon.state = ''; coupon.copied = false; couponPaint(); }
@@ -806,7 +835,7 @@
   // "לאתר", חולצה, "לכל החנות") מעתיק קודם את הקוד (מ-§791 בלי חלון - האתר נפתח מיד).
   // אורח / חבר שהקוד שלו עוד לא נטען - הקישור עובד בדיוק כמו קודם. ערוץ חדש במדידה: siteCopy.
   function siteHint(b, ctx) {
-    if (ctx.preview || isGuest()) return '';
+    if (ctx.preview || isGuest() || multiCode(b)) return '';
     var code = couponCode(b);
     return code ? '<div class="wk-sc-sub">הקוד <b dir="ltr">' + esc(code) + '</b> מועתק לבד</div>' : '';
   }
@@ -826,7 +855,7 @@
   // (הקישור עצמו, אותו מסלול כמו קודם). השורה כבר אומרת מראש "הקוד מועתק לבד", ובחזרה לאפליקציה תיבת הקוד = "הועתק ✓".
   function siteGo(ev, el, ch) {
     track('ben', ch);
-    var b = state.d && state.d.ben, code = b && !isGuest() ? couponCode(b) : '';
+    var b = state.d && state.d.ben, code = b && !isGuest() && !multiCode(b) ? couponCode(b) : '';
     if (!code) return true;   // אורח / קוד שעוד לא נטען - הקישור נפתח כמו קודם
     copyText(code);
     coupon.state = 'shown'; coupon.code = code; coupon.copied = true; couponPaint();
@@ -1257,6 +1286,11 @@
     '.wk-row-site{text-decoration:none;margin-bottom:10px}.wk-row-site .wk-row-sub{text-align:right;font-weight:700;color:#0A2A66;opacity:.75}',
     '.wk-cp-btn{width:100%;border:0;border-radius:14px;padding:15px;background:#0A2A66;color:#FFD400;font:inherit;font-size:17px;font-weight:800;cursor:pointer}',
     '.wk-cp-code{background:#FFF7DB;border:2px dashed #0A2A66;border-radius:14px;padding:14px;text-align:center;color:#0A2A66}',
+    '.wk-cp-mrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:9px 10px;margin:8px 0;text-align:start}',
+    '.wk-cp-mrow .lb{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.wk-cp-mrow .lb b{font-size:15px;font-weight:900}.wk-cp-mrow .lb em{font-style:normal;font-size:12px;color:#6B7A9B;font-weight:600}',
+    '.wk-cp-mrow code{font:900 17px Rubik,sans-serif;letter-spacing:.04em;color:#0A2A66}',
+    '.wk-cp-mrow .wk-cp-copy{flex:none;padding:7px 12px;font-size:13px}',
+    '.wk-cp-multi .wk-cp-btns{margin-top:10px}',
     '.wk-cp-code small{display:block;font-size:12px;font-weight:800;color:#6B7A9B}',
     '.wk-cp-code > b{display:block;font-size:34px;font-weight:900;letter-spacing:.08em;margin:2px 0 10px}',
     '.wk-cp-code p,.wk-cp-guest p{margin:10px 0 0;font-size:13px;line-height:1.5;color:#3A4C7A}',
@@ -1275,6 +1309,10 @@
     '.wk-brand-line{font-size:15px;font-weight:800;line-height:1.2;margin-top:6px;color:inherit}',
     // §816יג heroWideRatio (רמי, 30.11: "בפנימי יש רווח למעלה וצהוב אחר") - יחס תמונת הראש לפי התמונה (למשל 16/9) במקום 3/2 הקבוע
     '.wk-blogo.big{margin:0;padding:7px 10px;border-radius:12px}',
+    '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
+    '.wk-ihead{margin:0 0 -12px;font-size:20px;font-weight:900;color:#0A2A66;line-height:1.45}.wk-ihead span{background:linear-gradient(transparent 45%,#FFD400 45%,#FFD400 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px}',
+    '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}',
+    '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
     '.wk-pbot{position:relative;z-index:1;margin-inline-end:116px}.wk-pbot .wk-pline{margin:0!important;font-size:13px!important;font-weight:800;opacity:.85}.wk-s-ben .wk-pbot .t{margin:0 0 2px;font-size:24px;white-space:nowrap}',
     '.wk-sep{margin:8px -18px 0;padding:16px 18px 18px;background:#0A2A66;color:#fff}',

@@ -15,6 +15,8 @@ const LAUNCH = '2026-10-26', SHARE_FROM = '2026-11-01', BENVIEW_FROM = '2026-11-
 // ולכן ההיסטוריה כאן. הטבה חדשה = שורה חדשה למעלה. coupon.site - אתר שמוגדר בוורקר (benefitsales.js), עם מפתח Read.
 // §836 - coupon.biz (במקום site) = עסק שמתחבר במרכז הניהול (shopKeys); store:true = גם קנייה בחנות בקוד אישי (storeRedemptions).
 const BENEFITS = [
+  { id: 'mugs-1612', title: '2 כוסות ב-75 ₪ ב-Mugs', sub: 'אונליין · MUG40 (כוס אחת ב-40) / 2MUGS75 · 6 עיצובי מכבי + כל הכוסות באתר · משלוח או איסוף מאור יהודה', start: '2026-12-16', end: '2026-12-31',
+    biz: ['cc8q9fdVBztExczNgUXD'], coupon: { biz: 'cc8q9fdVBztExczNgUXD', code: 'MUG40 / 2MUGS75' } },
   { id: 'laret-0212', title: '40% הנחה בלרט - LS2', sub: 'באתר בקוד MTA40 · בחנויות בקוד אישי · חוץ מדיבוריות, כולל כפל מבצעים', start: '2026-12-02', end: '2026-12-15',
     biz: ['Tk69An2mwkpNMSjZYVEa'], coupon: { biz: 'Tk69An2mwkpNMSjZYVEa', code: 'MTA40' }, store: true },
   { id: 'glory-2611', title: '50 ₪ מתנה ב-Glory Street', sub: 'חנות אונליין · קוד MTA50 · ללא הגבלה, כולל כפל מבצעים', start: '2026-11-16', end: '2026-12-01',

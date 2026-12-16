@@ -199,6 +199,377 @@ export const LARET_BEN = {
   "bizNoun": "עסקים"
 };
 
+// §868 - Mugs (16.12-31.12): 2 כוסות ב-75 ₪ / כוס אחת ב-40 ₪ - באתר בשני קודים. רמי (16.12): "פצצה תעלה".
+//   עלה ידנית ב-16.12 (claude:mugs-1612) - ההטבה של לרט נגמרה ב-15.12. כאן לתיעוד (מה עלה) ולסיום.
+//   הקודים לא במסמך הקרוסלה: שתי "הטבות נוספות" בכרטיס (additionalDiscounts → bizCodes.extraCodes[0/1], לחברים בלבד);
+//   הקוד הקבוע Maccabi7 (10%) נשאר. mugs-0101-end (1.1) מסיר את שתיהן - רק אם לא השתנו מאז (עריכה של רמי / חן נשארת).
+const MUGS = 'cc8q9fdVBztExczNgUXD';
+export const MUGS_EXTRAS = [
+  { text: 'כוס אחת ב-40 ₪ (במקום 48 ₪) - עד 31.12', redeemMode: ['online'], code: 'MUG40' },
+  { text: '2 כוסות ב-75 ₪ - עד 31.12', redeemMode: ['online'], code: '2MUGS75' },
+];
+export const MUGS_BEN = {
+  "start": "2026-12-16",
+  "end": "2026-12-31",
+  "badge": "הטבה בלעדית",
+  "tag2": "הטבת אונליין · קוד קופון",
+  "slideTitle": "2 ב-75 ₪",
+  "slideHint": "ספלים שעוצבו במיוחד עבורנו - לכבוד ה-120",
+  "slideAbove": "אונליין בקוד קופון",
+  "titleBottom": true,
+  "slidePrice": "משלוח או איסוף עצמי",
+  "sizeExtra": "",
+  "more": "לפרטים",
+  "prices": [],
+  "options": [],
+  "after": "",
+  "img": "",
+  "heroImg": "",
+  "bg": "",
+  "photo": "images/weekly/bull-mugs-plain.webp",
+  "photoBg": "#FACC28",
+  "photoH": 300,
+  "photoTop": -10,
+  "photoLeft": -24,
+  "photoFadeBottom": 0,
+  "slidePhoto": {
+    "photoH": 212,
+    "photoTop": 0,
+    "photoLeft": 0,
+    "photoSideFade": 0,
+    "photoFadeBottom": 1,
+    "photoBg": "#FACC28"
+  },
+  "heroWide": "images/weekly/bull-mugs.webp",
+  "heroWideRatio": "4/5",
+  "title": "2 כוסות ב-75 ₪",
+  "titleSub": "או כוס אחת ב-40 ₪",
+  "introHead": "ספלי מכבי שעוצבו במיוחד בשבילנו לכבוד ה-120",
+  "hint": "Mugs · משלוח או איסוף עצמי מאור יהודה",
+  "hintBig": true,
+  "intro": "6 ספלי מכבי שעוצבו במיוחד לחברי Yellow Zone, והם זמינים רק בשבועיים האלה. ואפשר גם כוס מתנה עם תמונה, או כל עיצוב שבא לכם - המבצע על כל הכוסות באתר:",
+  "gifts": [
+    {
+      "big": "40 ₪",
+      "line": "כוס אחת",
+      "sub": "במקום 48 ₪"
+    },
+    {
+      "big": "75 ₪",
+      "line": "2 כוסות",
+      "sub": "37.5 ₪ לכוס"
+    }
+  ],
+  "shop": {
+    "title": "בוחרים כוס",
+    "url": "https://www.chenhayek.com/mugs",
+    "max": 16,
+    "unit": "כוסות",
+    "siteName": "באתר Mugs",
+    "footTitle": "כל כוס באתר - 40 ₪, ו-2 כוסות - 75 ₪",
+    "foot": "המבצע על כל הכוסות - עיצובי מכבי וגם כל השאר. המחיר המחוק הוא המחיר הרגיל באתר. 48 ₪ = המחיר עם ה-10% הקבועים שלכם.",
+    "products": [
+      {
+        "n": "120 שנה למכבי - צהוב",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_be5810d41d00473799737f02a17ec319~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "מהיציע - אייקונים",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_127c6e4f6df947ea88727a8a4effe800~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "120 שנה למכבי - כחול",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_2439df02a1a24d038e96a64fb97ca877~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "הדגל המשובץ",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_77217235918549c1893bcd630735282d~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "MTA 1906",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_8f4327fbc75e44b5898d5b79e7eeb96b~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "השור של Yellow Zone",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_e1cc23c53e1f4e19ad1088e8e0298011~mv2.jpeg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "ועוד 9 עיצובים לאוהדי מכבי",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_86b071bacfd845cc94ced575ba115d9b~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99%D7%9D-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99-%D7%AA%D7%9C-%D7%90%D7%91%D7%99%D7%91",
+        "c": [
+          "עיצובי מכבי"
+        ]
+      },
+      {
+        "n": "סבתא מספר 1",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_c8b6bea36d844309ba2384c96b1caf56~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/סבתא-מספר-1",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "סבא מספר 1 – אמא אמרה לא? לא שמעתי!",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_150981840e1946adbf59c7bed66e2e49~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/סבא-מספר-1-אמא-אמרה-לא-לא-שמעתי",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "אבא מספר 1",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_8d25060b6b124fb5b2eff25386b575e0~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/אבא-מספר-1",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "סבתא מספר 1 – אכלת? מצוין, יש עוד!",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_62a5d06b09f24dd38b9e3ab90ba7ee35~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/סבתא-מספר-1-אכלת-מצוין-יש-עוד",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "סבא מספר 1",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_9dcc829abfe64b15a9f1e25d4d106c81~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/סבא-מספר-1",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "I LOVE TO FART",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_dbf23e14644045828120f851f394f9b0~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/i-love-to-fart",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "למה את לא מחייכת",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_f4ea8d39516f4d6daea5fcfd69f29abc~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/למה-את-לא-מחייכת",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "כל שאר הכוסות במדיח",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_2f8fe70622f84302b40afa43256ef902~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/כל-שאר-הכוסות-במדיח",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "More Than Anything מכבי תל אביב",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_da037835e061475aa78e8b07167db9cb~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/more-than-anything-מכבי-תל-אביב",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "STUMA",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_0754c5c76aea405bb1eb3a62fd1789b3~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/stuma",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "YALDA KAKA",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_00e787a0d09744089cb696bec6f78721~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/yalda-kaka",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "adobe gpt",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_d23908cfffd24612bb423ef5468988a0~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/adobe-gpt",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "ספל קרמיקה",
+        "p": 40,
+        "w": 55,
+        "img": "https://static.wixstatic.com/media/988d89_b139cac25f414a1f920b90b4e8b89338~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/כוס-קרמיקה",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "משלמים לי על זה",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_229985dac3a24d028deb76aee5977883~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/משלמים-לי-על-זה",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "I LOVE POT",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_808afb966fe54611a7cac907ac4a297f~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/i-love-pot",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "יש לך זכויות יוצרים על הלב שלי",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_193db364533841c79a07e3d2edbb825c~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/יש-לך-זכויות-יוצרים-על-הלב-שלי",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "יאדה יאדה יאדה",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_5241d97f68e4457fbad6565ea2c78223~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/יאדה-יאדה-יאדה",
+        "c": [
+          "כל הכוסות"
+        ]
+      },
+      {
+        "n": "מחרטט בביטחון",
+        "p": 40,
+        "w": 53,
+        "img": "https://static.wixstatic.com/media/988d89_6b4c21278e4f4aa98188e0860b533e1b~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg",
+        "url": "https://www.chenhayek.com/product-page/מחרטט-בביטחון",
+        "c": [
+          "כל הכוסות"
+        ]
+      }
+    ],
+    "tabs": [
+      "עיצובי מכבי",
+      "כל הכוסות"
+    ]
+  },
+  "cycNote": "ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.",
+  "whereHead": "איפה מממשים?",
+  "whereTitle": "באתר",
+  "whereSub": "משלוח, או איסוף עצמי מאור יהודה",
+  "biz": [
+    {
+      "id": "cc8q9fdVBztExczNgUXD",
+      "name": "Mugs",
+      "area": "חנות אונליין · איסוף מאור יהודה",
+      "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F054a4fcd-3ef8-4f40-91b4-d2f3afcfeb10%2Flogo_5a6dac03-ce1a-4be9-a1b9-2cfc6d4a919b?alt=media&token=10a54348-698c-401f-9af5-4c4c4a642926"
+    }
+  ],
+  "coupon": {
+    "codes": [
+      {
+        "label": "כוס אחת",
+        "sub": "40 ₪",
+        "extra": 0
+      },
+      {
+        "label": "2 כוסות",
+        "sub": "75 ₪",
+        "extra": 1
+      }
+    ],
+    "url": "https://www.chenhayek.com/product-page/%D7%A1%D7%A4%D7%9C%D7%99-yellowzone-%D7%9C%D7%90%D7%95%D7%94%D7%93%D7%99-%D7%9E%D7%9B%D7%91%D7%99",
+    "siteLabel": "לכוסות שלנו באתר",
+    "siteName": "הכוסות של Yellow Zone באתר",
+    "siteText": "6 עיצובי מכבי שעוצבו במיוחד - רק לשבועיים",
+    "moreSites": [
+      {
+        "name": "כל שאר הכוסות באתר",
+        "text": "גם עליהן המבצע - 40 ₪ לכוס, 2 ב-75 ₪",
+        "url": "https://www.chenhayek.com/mugs"
+      }
+    ],
+    "btn": "לקבלת קודי הקופון",
+    "note": "מזינים בקופה באתר את הקוד שמתאים לכמות.",
+    "guestLine": "הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד."
+  },
+  "howTitle": "איך זה עובד",
+  "how": "• בוחרים כוס - אחד מעיצובי מכבי שלנו, או כל כוס אחרת באתר: המבצע על כל הכוסות\n• לוחצים \"לקבלת קודי הקופון\": כוס אחת - קוד אחד, 2 כוסות - קוד אחר\n• מזינים בקופה את הקוד שמתאים · בלי הגבלה\n• משלוח, או איסוף עצמי מאור יהודה\n• בתוקף עד {end}",
+  "bizNoun": "עסקים"
+};
+
 // §825 - "האוהד שמאחורי העסק": חן גרסי / היידה פיטנס קלאב, 2.12-15.12 (כמו ההטבה של לרט, §815). רמי (1.12): "מאשר לעלות אותו היום ב-12 בלילה עם ההטבה של לארט".
 // מחליף את כל homeCarousel/current.fan (כמו הדמו המאושר fan-hen-preview.html). הערכים הקודמים נשמרים בגיבוי (before).
 export const HEN_FAN = {
@@ -325,6 +696,15 @@ export const JOBS = [
     for (const k of Object.keys(LARET_CARD)) { if (b && b.fields[k] === LARET_CARD[k]) restore[k] = before[k] || ''; else kept.push(k); }
     if (Object.keys(restore).length) await firestorePatch(env, t, `businesses/${LARET}`, restore);
     return { restored: Object.keys(restore), kept };
+  } },
+  { id: 'mugs-0101-end', day: '2027-01-01', until: '2027-01-05', async run(env, t) {
+    const b = await firestoreGetDoc(env, t, `businesses/${MUGS}`);
+    const cur = (b && b.fields && b.fields.additionalDiscounts) || [];
+    const mine = (x) => MUGS_EXTRAS.some((e) => x && x.code === e.code && x.text === e.text);
+    const keep = Array.isArray(cur) ? cur.filter((x) => !mine(x)) : cur;
+    if (!Array.isArray(cur) || keep.length === cur.length) return { skipped: 'not_found' };
+    await firestorePatch(env, t, `businesses/${MUGS}`, { additionalDiscounts: keep });
+    return { removed: cur.length - keep.length, kept: keep.length };
   } },
   { id: 'hen-0212-fan', day: '2026-12-02', until: '2026-12-06', async run(env, t) {
     const c = await firestoreGetDoc(env, t, 'homeCarousel/current');
