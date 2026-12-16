@@ -621,6 +621,16 @@
     .search-clear:active { transform: scale(.9); }
 
     /* ══ CATEGORIES — אריחים עם גלילה אופקית ══ */
+    /* §869 מסגרת הקרוסלה (דף הבית בלבד - לא בתצוגה של admin-carousel). הסלקטורים .wk-frame .x גוברים על ה-CSS ש-weekly-render מזריק */
+    .wk-frame { margin: 16px 10px 4px; border-radius: 26px; background: #FFF1B8; padding-bottom: 6px; }
+    .wk-frame-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 2px; }
+    .wk-frame-h .t { font-size: 21px; font-weight: 900; line-height: 1.2; color: #0A2A66; }
+    .wk-frame-h .s { font-size: 12.5px; font-weight: 600; margin-top: 3px; color: #3A4C7A; }
+    .wk-frame-h img { width: 46px; height: 46px; flex-shrink: 0; }
+    .wk-frame .wk { padding-top: 10px; }
+    .wk-frame .wk-track { padding: 2px 14px 4px; scroll-padding: 0 14px; }
+    .wk-frame .wk-dots i { background: #E9D78A; } .wk-frame .wk-dots i.on { background: #0A2A66; }
+    @media (min-width: 761px) { .wk-frame { max-width: 1410px; margin: 22px max(20px, calc((100% - 1410px) / 2)) 4px; } .wk-frame-h { padding: 20px 26px 2px; } .wk-frame-h .t { font-size: 24px; } .wk-frame .wk { padding-top: 12px; } .wk-frame .wk-track { padding: 2px 20px 4px; scroll-padding: 0 20px; } }
     .cats-section {
       background: var(--surface);
       padding: 0 0 18px;
@@ -1972,7 +1982,10 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
      יש לכם עסק? · תביאו את החבר'ה. העיצוב והתוכן ב-weekly-render.js (אותו קובץ שמצייר את התצוגה המקדימה
      ב-admin-carousel.html). מצוירת מיד מהנוסח המאושר / מהמטמון, והמסמך homeCarousel/current מחליף אותה
      כשהוא מגיע - כשל ברשת משאיר את מה שכבר מוצג. בלי מדידה חדשה (הקפאת הנתונים, 23.10). ══ -->
+<!-- §869 (רמי, 16.12: "יותר חשיפה... מסגרת") - מסגרת צהובה בהירה + כותרת סביב הקרוסלה (אפשרות א בדמו carousel-frame-demo.html) -->
+<div class="wk-frame" id="wkFrame"><div class="wk-frame-h"><div><div class="t">רק ב-Yellow Zone</div><div class="s">הטבה בלעדית והאוהד שמאחורי העסק - כל שבועיים</div></div><img src="images/categories/zmark-full.png" alt=""></div>
 <div id="wkRoot"></div>
+</div>
 <script src="weekly-render.js?v=869"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
@@ -5261,13 +5274,13 @@ document.addEventListener('DOMContentLoaded', () => {
   .sf-citysug small { font-weight: 400; color: var(--ink-3); }
   /* תוצאות חיפוש/סינון - ישר מתחת להדר (ר' runSearch) */
   /* §762ג - שורת הקטגוריות נשארת מעל התוצאות (בחירה בה מצמצמת את החיפוש, sfSearchCat) */
-  html.sf-results .hero, html.sf-results #wkRoot,
+  html.sf-results .hero, html.sf-results #wkRoot, html.sf-results #wkFrame,
   html.sf-results #bizFixCard, html.sf-results #appleLinkCard, html.sf-results #pushCard { display: none !important; }
 
   /* ══ §762 — מפת העסקים (מתוך החיפוש) ══ */
   .sf-map { display: none; background: #fff; }
   html.sf-map-on .sf-map { display: block; }
-  html.sf-map-on .hero, html.sf-map-on .cats-section, html.sf-map-on #wkRoot, html.sf-map-on #mainFeed, html.sf-map-on #catFeed,
+  html.sf-map-on .hero, html.sf-map-on .cats-section, html.sf-map-on #wkRoot, html.sf-map-on #wkFrame, html.sf-map-on #mainFeed, html.sf-map-on #catFeed,
   html.sf-map-on #bizFixCard, html.sf-map-on #appleLinkCard, html.sf-map-on #pushCard { display: none !important; }
   /* §778 - קטגוריה מתוך המפה (רמי: "כשהוא במפה כבר - רק לראות קטגוריה מסוימת") */
   .sf-map-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--surface-line, #E7E7E0); }
