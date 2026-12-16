@@ -50,9 +50,14 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ylnew p{font-size:14px;color:rgba(255,255,255,.88)}
 .ylnew img{flex:none;width:120px;margin:-10px -18px -12px -14px}
 .two-lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;position:relative;z-index:1}
-.two-lg div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px}
-.two-lg b{display:block;color:var(--y);font-size:16px;font-weight:900}
-.two-lg span{font-size:13px;color:rgba(255,255,255,.88);line-height:1.35;display:block}
+.two-lg>div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px}
+.two-lg>div>b{display:block;color:var(--y);font-size:16px;font-weight:900}
+.two-lg.st2{grid-template-columns:1fr;gap:6px}.two-lg.st2 .prz{margin:8px 0 0}
+.ylinv{position:relative;z-index:1;margin-top:8px;background:rgba(255,255,255,.1);border:2px solid rgba(255,212,0,.55);border-radius:16px;padding:10px}
+.ylinv .ih{display:flex;gap:10px;align-items:center}.ylinv .ih .li{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#0A2A66}.ylinv .ih .li.q{background:#FFD400}.ylinv .ih .li svg,.ylinv .ih .li img{width:26px;height:26px}.ylinv .ih>div:last-child{flex:1;min-width:0}
+.ylinv .ih small{display:block;font-size:12px;font-weight:700;color:rgba(255,255,255,.75)}.ylinv .ih b{display:block;color:var(--y);font-size:18px;font-weight:900;line-height:1.2}.ylinv .ih span{display:block;font-size:13px;color:rgba(255,255,255,.9);line-height:1.35}
+.yl .ylinv .prz{margin:8px 0 0}.ylinv .btn{margin-top:8px}
+.two-lg>div>span{font-size:13px;color:rgba(255,255,255,.88);line-height:1.35;display:block}
 .yl .btn{position:relative;z-index:1}
 /* בית Yellow League */
 .lgc{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-top:12px}

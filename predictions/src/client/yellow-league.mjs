@@ -147,8 +147,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const SP = () => { const p = settings.seasonPrize; return p && p.title && p.text ? p : null; }; // settings/quiz.seasonPrize - משתנה בלי פריסה; בלי השדה לא מוצג כלום
   const seasonPrz = () => { const p = SP(); return p ? `<div class="prz">${CUP}<div><b>${esc(p.title)}</b><span>${esc(p.text)}</span>${p.note ? `<small>${esc(p.note)}</small>` : ''}</div></div>` : ''; };
   const przHtml = (extra = '') => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>תחרות עם פרסים</b><span>${esc(c.name)} · ${esc(c.prize)}</span><small>${dates(c)} · התנאים מתפרסמים לפני שהתחרות מתחילה</small>${extra}</div></div>` : ''; };
-  // §874 (רמי 16.12): מי שעוד לא במבחן המכביסטים רואה בכרטיס גם את פרס אלוף העונה - בתיבה אחת עם תחרות החודש (שורה מתחתיה), או לבד כשאין תחרות
-  const przJoin = () => { const p = SP(); return prizeContest() ? przHtml(p ? `<em class="pz2"><b>${esc(p.title)}:</b> ${esc(p.text)}</em>` : '') : seasonPrz(); };
+  // §880 (רמי 16.12): בדף הבית ובכרטיס של ה-hub - רק פרס החודש, רק למי שעוד לא במבחן המכביסטים, ובתוך הבלוק של מבחן המכביסטים.
+  // פרס אלוף העונה לא מופיע בדף הבית בכלל - רק בפנים, באזור הפרסים ובטבלת העונה
+  const przJoin = () => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>פרס החודש במבחן המכביסטים</b><span>${esc(c.prize)}</span><small>${esc(c.name)} · ${dates(c)}</small></div></div>` : ''; };
+  const TAG_P = 'מי מכיר את מכבי הכי טוב על הדשא', TAG_Q = 'בואו נראה כמה אתם באמת מכביסטים';
   const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
   const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · ${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}`;
   // נדחה: לפני פתיחת החידון המועדים זזים (movedFrom), אחריה החידון נשאר בחלון המקורי (movedTo). בניחושים - movedFrom במשחק
@@ -194,16 +196,18 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       default: return lr('נתראה בחידון הבא', '');
     }
   }
-  const invite = (p, q) => (p?.joined && !q.joined && q.state === 'todo' ? przJoin() + '<button class="inv" data-a="q:join">גם <b>מבחן המכביסטים</b>: 5 שאלות לפני כל משחק ›</button>'
-    : q.joined && p && !p.joined && ['none', 'partial', 'full'].includes(p.state) ? '<button class="inv" data-a="p:join">גם <b>הניחוש הצהוב</b>: 8 שאלות על המשחק ›</button>' : '');
+  // §880 (רמי 16.12): "תן לו קצת יותר בגדול שיראה שיש עוד משחק שלא נרשם" - בלוק הזמנה עם שם, סלוגן וכפתור (במקום שורה קטנה)
+  const invBlock = (ico, cls, name, tag, what, act, extra = '') => `<div class="ylinv"><div class="ih"><div class="li ${cls}">${ico}</div><div><small>עוד משחק מחכה לך</small><b>${name}</b><span>${tag}. ${what}</span></div></div>${extra}${member.approved === false ? '' : `<button class="btn" data-a="${act}">להצטרף ל${name} ›</button>`}</div>`;
+  const invite = (p, q) => (p?.joined && !q.joined && q.state !== 'pause' ? invBlock(ICO.wreath, 'q', 'מבחן המכביסטים', TAG_Q, '5 שאלות לפני כל משחק.', 'q:join', przJoin())
+    : q.joined && p && !p.joined && ['none', 'partial', 'full', 'soon', 'locked'].includes(p.state) ? invBlock(ICO.ball, '', 'הניחוש הצהוב', TAG_P, '8 שאלות על המשחק, טבלה וליגות חברים.', 'p:join') : '');
   function cardHtml() {
     const M = model(), m = M.m, p = M.p, q = M.q;
     const mk2 = movedKick(M);
     const head = (sub) => `<button class="ylh" data-a="hub"><div class="tag">Yellow<br>League</div><div class="ylm"><b>${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><small>${sub ?? (m ? whereWhen(m) : 'Yellow League חוזרת יחד עם מכבי')}</small></div><span class="chev">‹</span></button>`;
     if (!p?.joined && !q.joined) {
       return `<div class="yl"><div class="ylnew"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h3>${p ? 'שני אתגרים.<br>משחק אחד.' : 'כמה אתם מכירים<br>את מכבי?'}</h3><p>${m ? `לפני מכבי נגד ${esc(m.opponent)}, ${wday(m.kickoff)} ${hour(m.kickoff)}` : 'לפני כל משחק של מכבי'}</p></div><img src="${BULL('welcome')}" alt=""></div>
-      <div class="two-lg" ${p ? '' : 'style="grid-template-columns:1fr"'}>${p ? '<div><b>הניחוש הצהוב</b><span>מי מכיר את מכבי הכי טוב על הדשא. 8 שאלות על המשחק, טבלה, תואר וליגות חברים.</span></div>' : ''}<div><b>מבחן המכביסטים</b><span>בואו נראה כמה אתם באמת מכביסטים. 5 שאלות על מכבי והיריבה.</span></div></div>
-      ${przJoin()}<button class="btn" data-a="hub">להצטרף ›</button></div>`;
+      <div class="two-lg st2">${p ? `<div><b>הניחוש הצהוב</b><span>${TAG_P}. 8 שאלות על המשחק, טבלה, תואר וליגות חברים.</span></div>` : ''}<div><b>מבחן המכביסטים</b><span>${TAG_Q}. 5 שאלות על מכבי והיריבה.</span>${przJoin()}</div></div>
+      <button class="btn" data-a="hub">להצטרף ›</button></div>`;
     }
     if (M.cycle === 'results') {
       const r = M.result, pm = p?.me, qm = q.me;
