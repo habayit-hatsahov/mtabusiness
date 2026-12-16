@@ -427,7 +427,7 @@
       var ring = '<div class="wk-ring" style="--p:' + (100 - t.pct).toFixed(1) + '"><span class="cap">' + (t.left === 1 ? 'יום אחרון!' : 'מתחלפת בעוד') + '</span>' +
         '<span class="dial"><b>' + t.left + '</b><small>' + (t.left === 1 ? 'יום' : 'ימים') + '</small></span></div>';
       // §775 (רמי, 12.11) titleBottom: הכותרת ("50 ₪ מתנה") יורדת למטה, ו-slidePrice ("ללא הגבלה…") מתחתיה
-      var price = b.titleBottom ? '<div class="wk-pbot"><div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
+      var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
         b.slidePrice ? '<div class="wk-pline">' + esc(b.slidePrice) + '</div>' : !lo ? '' : '<div class="wk-pfrom"><div><b>' + (range ? '<bdi dir="ltr">' + lo.n + '-' + hi.n + '</bdi>&nbsp;' + esc(String(hi.p.price).replace(/^[\d.,\s]+/, '')) : esc(lo.p.price)) + '</b>' +
         '<span>' + (range && !isNaN(lo.s) && !isNaN(hi.s) ? lo.s + ' עד ' + hi.s + ' ' + esc(String(hi.p.size).replace(/^[\d.\s]+/, '')) : esc(lo.p.size)) +
         (b.sizeExtra ? ' ' + esc(b.sizeExtra) : '') + '</span></div></div>';
@@ -613,7 +613,7 @@
     var igRow = igRowHtml(c.instagram, ctx, 'ben');
     return hero + '<div class="wk-in">' +
       '<div class="wk-timer"><div class="row"><span>' + leftHtml(t) + '</span><span>עד ' + t.end + '</span></div><div class="bar"><i style="width:' + t.pct.toFixed(1) + '%"></i></div></div>' +
-      (b.introHead ? '<h3 class="wk-ihead">' + esc(b.introHead) + '</h3>' : '') +   // §868 כותרת משנה מעל הפתיחה
+      (b.introHead ? '<h3 class="wk-ihead"><span>' + esc(b.introHead) + '</span></h3>' : '') +   // §868 כותרת משנה מעל הפתיחה
       (b.intro ? '<p class="wk-p">' + esc(b.intro) + '</p>' : '') +
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
@@ -1307,7 +1307,8 @@
     // §816יג heroWideRatio (רמי, 30.11: "בפנימי יש רווח למעלה וצהוב אחר") - יחס תמונת הראש לפי התמונה (למשל 16/9) במקום 3/2 הקבוע
     '.wk-blogo.big{margin:0;padding:7px 10px;border-radius:12px}',
     '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
-    '.wk-ihead{margin:0 0 -12px;font-size:19px;font-weight:900;color:#0A2A66;line-height:1.3}',
+    '.wk-ihead{margin:0 0 -12px;font-size:20px;font-weight:900;color:#0A2A66;line-height:1.45}.wk-ihead span{background:linear-gradient(transparent 45%,#FFD400 45%,#FFD400 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px}',
+    '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}',
     '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
     '.wk-pbot{position:relative;z-index:1;margin-inline-end:116px}.wk-pbot .wk-pline{margin:0!important;font-size:13px!important;font-weight:800;opacity:.85}.wk-s-ben .wk-pbot .t{margin:0 0 2px;font-size:24px;white-space:nowrap}',

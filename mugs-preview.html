@@ -14,7 +14,6 @@
   .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
   .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
   #wkRoot{padding:0 16px}
-  #opts{padding:0 16px}.opt{margin:0 0 18px}.opt h4{margin:0 0 8px;font-size:15px;font-weight:900}.opt .wk-track{overflow:visible}.opt .wk-slide{width:280px;flex:none}
   .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:16px;text-align:center;box-sizing:border-box}.hd img{height:30px}.hd p{margin:8px 0 0;font-size:14px;font-weight:700}
   #inl{margin-top:14px;border-top:1px solid #EEE}#inl .wk-close{display:none}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
@@ -24,9 +23,7 @@
 <div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה ההטבה של Mugs תיראה באפליקציה<br>16.12-31.12 · דמו</p></div>
 <div class="note">בדמו: 6 עיצובי מכבי מהאתר של חן + שני הקודים + התמונה של השור עם הכוסות (בחוץ ובפנים).</div>
 <div class="wrap">
-  <h2>3 אפשרויות לתיבה בחוץ</h2>
-  <div id="opts"></div>
-  <h2 style="margin-top:26px">הטבות ועדכונים</h2>
+  <h2>הטבות ועדכונים</h2>
   <div id="wkRoot"></div>
   <p class="sub">בדף הבית - התיבה בקרוסלה. לחיצה עליה פותחת את העמוד המלא:</p>
   <div class="wk-sheet wk-inline" id="inl"></div>
@@ -34,7 +31,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="mugs-products-demo.js?v=3"></script>
-<script src="mugs-render-demo.js?v=6"></script>
+<script src="mugs-render-demo.js?v=7"></script>
 <script>
 (function () {
   window.WK_DEMO_NOW = '2026-12-16T12:00';
@@ -47,7 +44,8 @@
     start: '2026-12-16', end: '2026-12-31',
     badge: 'הטבה בלעדית', tag2: 'הטבת אונליין · קוד קופון',
     slideTitle: '2 ב-75 ₪',
-    slideHint: 'Mugs · הטבת אונליין בקוד קופון',
+    slideHint: 'ספלי מכבי שעוצבו במיוחד בשבילנו',
+    slideAbove: 'אונליין בקוד קופון',
     titleBottom: true, slidePrice: 'כוס אחת ב-40 ₪\nמשלוח או איסוף עצמי', sizeExtra: '', more: 'לפרטים',
     prices: [], options: [], after: '', img: '', heroImg: '', bg: '',
     photo: 'images/weekly/bull-mugs.webp', photoBg: '#F7D21E',
@@ -59,7 +57,7 @@
     introHead: 'ספלים שעוצבו במיוחד עבורנו - לכבוד ה-120',
     hint: 'Mugs · משלוח או איסוף עצמי מאור יהודה',
     hintBig: true,
-    intro: '6 ספלי מכבי ש-Mugs עיצבה במיוחד לחברי Yellow Zone, והם זמינים רק בשבועיים האלה. ואפשר גם כוס מתנה עם תמונה, או כל עיצוב שבא לכם - המבצע על כל הכוסות באתר:',
+    intro: '6 ספלי מכבי שעוצבו במיוחד לחברי Yellow Zone, והם זמינים רק בשבועיים האלה. ואפשר גם כוס מתנה עם תמונה, או כל עיצוב שבא לכם - המבצע על כל הכוסות באתר:',
     gifts: [
       { big: '40 ₪', line: 'כוס אחת', sub: 'במקום 48 ₪' },
       { big: '75 ₪', line: '2 כוסות', sub: '37.5 ₪ לכוס' }
@@ -89,17 +87,6 @@
     var fx = document.getElementById('wkSheet-ben'); if (fx) fx.remove(); }
   var open0 = WK.open; WK.open = function (k) { if (k === 'ben') document.getElementById('inl').scrollIntoView({ behavior: 'smooth' }); else open0(k); };
   render();
-  // §868 - 3 אפשרויות לתיבה בחוץ, אחת מתחת לשנייה (רמי: "תן לי 3 אופציות הדמיה")
-  var OPTS = [
-    { h: 'אפשרות א - "עיצוב בלעדי לשבועיים" למעלה', o: { badge: 'עיצוב בלעדי לשבועיים', slideHint: 'Mugs · הטבת אונליין בקוד קופון', slidePrice: 'כוס אחת ב-40 ₪\nמשלוח או איסוף עצמי' } },
-    { h: 'אפשרות ב - "שעוצבו במיוחד בשבילנו" מתחת', o: { badge: 'הטבה בלעדית', slideHint: 'ספלי מכבי שעוצבו במיוחד בשבילנו · אונליין בקוד קופון', slidePrice: 'כוס אחת ב-40 ₪\nמשלוח או איסוף עצמי' } },
-    { h: 'אפשרות ג - "רק לשבועיים" למעלה', o: { badge: 'רק לשבועיים', slideHint: 'Mugs · ספלי מכבי בעיצוב בלעדי · אונליין בקוד קופון', slidePrice: 'כוס אחת ב-40 ₪\nמשלוח או איסוף עצמי' } }
-  ];
-  document.getElementById('opts').innerHTML = OPTS.map(function (x) {
-    var b = {}; for (var k in BEN) b[k] = BEN[k]; for (var k2 in x.o) b[k2] = x.o[k2];
-    var d = WK.merge({ ben: b }), c = WK.ctxFor(d); c.preview = true;
-    return '<div class="opt"><h4>' + x.h + '</h4><section class="wk"><div class="wk-track">' + WK.slideHtml('ben', d, c) + '</div></section></div>';
-  }).join('');
 })();
 </script>
 </body>
