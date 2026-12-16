@@ -144,6 +144,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ord button.on{border-color:var(--y);background:var(--tint)}
 .ord button.on i{border:0;background:var(--y)}
 .conf2{margin-top:16px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 6px 18px rgba(14,42,94,.18)}
+.qnote{background:var(--lb);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.45;margin:10px 0 2px;box-shadow:inset 0 -3px 0 var(--yd)}
 .netbad{background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;text-align:center}
 .qend{text-align:center}
 .qend h2{font-size:28px;font-weight:900;margin:8px 0 4px}

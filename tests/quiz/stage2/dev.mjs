@@ -36,7 +36,7 @@ const IMG = 'https://yellowzone.co.il/predictions/bull-welcome.webp';
 // set=haifa: החידון האמיתי למשחק מול חיפה (21.12). נקרא בזמן ריצה מ-_private של הריפו הראשי - לא מועתק לקוד המוגש.
 // התמונות נטענות ל-quizImages דרך predictions/tools/quiz-load.mjs (אותו סקריפט של הייצור) ומוגשות ב-/quiz/img חתומות, כמו בוורקר.
 const MAIN = process.env.YL_MAIN || join(dirname(pkg), '..'), HAIFA = join(MAIN, '_private', 'predictions', 'quiz-bank', 'haifa-2112');
-async function upsertQs(mid, qs, t) { if (qs.haifa) await loadQuizFolder(store, HAIFA, mid, { by: 'ADMIN', now: T(t) }); else await qadm({ action: 'upsert', matchId: mid, questions: qs }, t); }
+async function upsertQs(mid, qs, t, lockAt) { if (qs.haifa) await loadQuizFolder(store, HAIFA, mid, { by: 'ADMIN', now: T(t), lockAt }); else await qadm({ action: 'upsert', matchId: mid, questions: qs, ...(lockAt ? { lockAt } : {}) }, t); }
 const Q_A = [
   { id: 'a1', type: 'mc', text: 'באיזו שנה נוסדה מכבי תל אביב?', options: ['1906', '1923', '1932', '1948'], answer: 0, explain: 'המועדון נוסד ב-1906.' },
   { id: 'a2', type: 'image', text: 'מה מופיע בתמונה?', image: IMG, options: ['שור', 'אריה', 'נשר', 'זאב'], answer: 0, explain: 'השור של Yellow Zone.' },
@@ -102,7 +102,7 @@ async function seed(o) {
     const kick = atIL(dayOf(2), 19, 30), t = now - 60e3;
     await padm({ action: 'create', match: { id: 'M1', opponent: 'מכבי חיפה', competition: 'ליגת העל', home: true, kickoff: T(kick), squad: SQ, ready: true } }, t - 864e5);
     if (sc !== 'early') await padm({ action: 'transition', matchId: 'M1', to: 'open' }, t - 864e5);
-    await upsertQs('M1', qs, t - 864e5);
+    await upsertQs('M1', qs, t - 864e5, o.lock ? `${dayOf(+(o.lockDay ?? 2))}T${o.lock}` : undefined); // §879: lock=16:00 (ו-lockDay=0 להיום) = נעילה ידנית
     if (sc !== 'soon') { await qadm({ action: 'approve', matchId: 'M1' }, t - 864e5); await cron(t - 864e5 + 1000); }
     else await qadm({ action: 'approve', matchId: 'M1', }, t - 864e5).then(() => store.commit([{ path: 'quizzes/M1', data: { opensAt: T(now + 6 * 36e5) }, merge: true }]));
     await joinFans(t); await joinMe(t); await contest(t);

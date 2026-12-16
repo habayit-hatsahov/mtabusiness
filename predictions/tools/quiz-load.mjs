@@ -7,13 +7,14 @@
 //   node predictions/tools/quiz-load.mjs <תיקייה> <matchId> --sa <מפתח-שירות.json>            בדיקה מול הייצור (קריאה בלבד)
 //   node predictions/tools/quiz-load.mjs <תיקייה> <matchId> --sa <מפתח-שירות.json> --write    כתיבה לייצור
 //   node predictions/tools/quiz-load.mjs <תיקייה> <matchId> --emu 127.0.0.1:8095 --write      אמולטור
+//   --lock 2026-12-21T16:00   (רשות, §879) נעילה ידנית בשעון ישראל במקום 00:00 ביום המשחק. אחרי עכשיו ולפני השריקה
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSign } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { createStore } from '../src/server/index.mjs';
 import { quizAdminAction } from '../src/quiz/server.mjs';
-import { validateQuestions } from '../src/quiz/engine.mjs';
+import { validateQuestions, parseLockAt, quizLockAt } from '../src/quiz/engine.mjs';
 import { putQuizImage, sniff, sha256 } from '../src/quiz/images.mjs';
 
 const EXT = ['webp', 'jpg', 'jpeg', 'png'];
@@ -43,7 +44,7 @@ export async function readQuizFolder(dir) {
 }
 
 /** מעלה את התמונות ושומר את החידון כטיוטה */
-export async function loadQuizFolder(store, dir, matchId, { by = 'quiz-load', now = new Date().toISOString() } = {}) {
+export async function loadQuizFolder(store, dir, matchId, { by = 'quiz-load', now = new Date().toISOString(), lockAt } = {}) {
   const { questions, imgs } = await readQuizFolder(dir);
   const up = [];
   for (const x of imgs) {
@@ -51,7 +52,7 @@ export async function loadQuizFolder(store, dir, matchId, { by = 'quiz-load', no
     if (r.ref !== x.ref) throw new Error('מזהה התמונה לא תואם');
     up.push({ q: x.q, field: x.field, ref: r.ref, size: r.size, existed: r.existed });
   }
-  const res = await quizAdminAction(store, by, { action: 'upsert', matchId, questions }, now);
+  const res = await quizAdminAction(store, by, { action: 'upsert', matchId, questions, ...(lockAt ? { lockAt } : {}) }, now);
   return { images: up, quiz: res };
 }
 
@@ -68,7 +69,8 @@ async function saToken(sa) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const [dir, matchId, ...rest] = process.argv.slice(2), opt = (k) => { const i = rest.indexOf(k); return i < 0 ? null : rest[i + 1]; };
-  const write = rest.includes('--write'), sa = opt('--sa'), emu = opt('--emu');
+  const write = rest.includes('--write'), sa = opt('--sa'), emu = opt('--emu'), lock = opt('--lock');
+  if (lock && !parseLockAt(lock)) { console.error(`--lock לא תקין: ${lock} (YYYY-MM-DDTHH:MM בשעון ישראל)`); process.exit(2); }
   if (!dir || !matchId || (!sa && !emu)) { console.error('node predictions/tools/quiz-load.mjs <dir> <matchId> (--sa key.json | --emu host:port) [--write]'); process.exit(2); }
   const { questions, imgs } = await readQuizFolder(dir);
   console.log(`${questions.length} שאלות תקינות (${questions.map((q) => q.type).join(', ')})`);
@@ -78,8 +80,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   else { const key = JSON.parse(readFileSync(sa, 'utf8')); store = createStore({ projectId: key.project_id, token: await saToken(key) }); }
   const pm = (await store.get(`predMatches/${matchId}`))?.data;
   console.log(pm ? `משחק: ${matchId} מול ${pm.opponent} · ${pm.kickoff}` : `⚠ אין predMatches/${matchId}`);
+  console.log(`נעילה: ${lock ? `${parseLockAt(lock)} (ידנית, ${lock} שעון ישראל)` : pm ? `${quizLockAt(pm.kickoff)} (00:00 ביום המשחק)` : '-'}`);
   const cur = (await store.get(`quizzes/${matchId}`))?.data;
   if (cur) console.log(`חידון קיים: ${cur.status}`);
   if (!write) { console.log('בדיקה בלבד. להוסיף --write כדי לכתוב.'); process.exit(0); }
-  console.log(JSON.stringify(await loadQuizFolder(store, dir, matchId), null, 1));
+  console.log(JSON.stringify(await loadQuizFolder(store, dir, matchId, { lockAt: lock || undefined }), null, 1));
 }

@@ -87,7 +87,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([import('./yl.js?v=876'), predOn ? import('./fan.js?v=876') : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([import('./yl.js?v=879'), predOn ? import('./fan.js?v=876') : null]);
   let yl = null, pred = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
@@ -95,7 +95,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (await pred.ready) { pred.destroy(); pred = null; } // הניחושים לא נטענו: ליגת הידע לבד
   }
   card.hidden = false;
-  yl = mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=876', hosts });
+  yl = mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=879', hosts });
   const err = await yl.ready;
   if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
   window._yzPredWait?.done();

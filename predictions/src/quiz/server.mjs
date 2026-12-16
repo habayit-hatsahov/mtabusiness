@@ -12,7 +12,7 @@
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
+import { TIMES, TOTAL_S, GRACE_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { putQuizImage, imageRefsOf } from './images.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
@@ -233,8 +233,10 @@ export async function quizUserAction(store, uid, body, now) {
 /* ═════════ ניהול ═════════ */
 function audit(matchId, action, by, now, info) { return { path: `quizAudit/${matchId}_${action}_${Date.parse(now)}`, data: { matchId, action, by, at: now, info: info ? JSON.stringify(info) : null } }; }
 
-/** יצירה / עדכון של חידון. רק לפני הפתיחה. עריכה אחרי אישור מחזירה לטיוטה (צריך לאשר שוב) */
-async function upsert(store, by, { matchId, questions, opensAt }, now) {
+/** יצירה / עדכון של חידון. רק לפני הפתיחה. עריכה אחרי אישור מחזירה לטיוטה (צריך לאשר שוב).
+ *  §879 lockAt (רשות): נעילה ידנית לחידון הזה - אחרי עכשיו ולפני שריקת הפתיחה. בלי = 00:00 ביום המשחק,
+ *  חוץ מעדכון של חידון שכבר יש לו נעילה ידנית (lockCustom) - היא נשמרת. lockAt: 'default' = חזרה לברירת המחדל */
+async function upsert(store, by, { matchId, questions, opensAt, lockAt: lockIn }, now) {
   const mid = okId(matchId), qs = validateQuestions(questions);
   if (opensAt != null && isNaN(Date.parse(opensAt))) bad('bad_request', 'מועד פתיחה לא תקין');
   const pm = (await store.get(`predMatches/${mid}`))?.data;
@@ -245,9 +247,12 @@ async function upsert(store, by, { matchId, questions, opensAt }, now) {
   return store.tx(async (tx) => {
     const cur = (await tx.get(`quizzes/${mid}`))?.data;
     if (cur && ![QSTATUS.DRAFT, QSTATUS.APPROVED].includes(cur.status)) bad('frozen', 'החידון כבר נפתח - השאלות קפואות');
-    const lockAt = quizLockAt(pm.kickoff);
+    const custom = lockIn != null && lockIn !== 'default' ? (parseLockAt(lockIn) || bad('bad_request', 'מועד נעילה לא תקין (YYYY-MM-DDTHH:MM בשעון ישראל)'))
+      : lockIn == null && cur?.lockCustom && Date.parse(cur.lockAt) > Date.parse(now) && Date.parse(cur.lockAt) < Date.parse(pm.kickoff) ? cur.lockAt : null;
+    if (custom && !(Date.parse(custom) > Date.parse(now) && Date.parse(custom) < Date.parse(pm.kickoff))) bad('bad_request', 'מועד הנעילה חייב להיות אחרי עכשיו ולפני שריקת הפתיחה');
+    const lockAt = custom || quizLockAt(pm.kickoff);
     tx.set(`quizSecrets/${mid}`, { matchId: mid, questions: JSON.stringify(qs), updatedAt: now });
-    tx.set(`quizzes/${mid}`, { matchId: mid, seasonId: settings.seasonId, opponent: pm.opponent || null, kickoff: pm.kickoff, lockAt, count: qs.length,
+    tx.set(`quizzes/${mid}`, { matchId: mid, seasonId: settings.seasonId, opponent: pm.opponent || null, kickoff: pm.kickoff, lockAt, lockCustom: !!custom, count: qs.length,
       status: QSTATUS.DRAFT, opensAt: opensAt ? iso(Date.parse(opensAt)) : null, createdAt: cur?.createdAt || now, updatedAt: now, voided: [], calcRun: 0 });
     const w = audit(mid, cur ? 'edit' : 'create', by, now, { types: qs.map((q) => q.type) }); tx.set(w.path, w.data);
     return { matchId: mid, status: QSTATUS.DRAFT, lockAt };
@@ -478,7 +483,8 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
     if (!cur || ![QSTATUS.DRAFT, QSTATUS.APPROVED].includes(cur.status)) return { skipped: true };
     if (m && ['cancelled', 'void'].includes(m.status)) { tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.CANCELLED, updatedAt: now }, { merge: true }); return { cancelled: true }; }
     let lockAt = cur.lockAt;
-    if (m && m.kickoff !== cur.kickoff) { lockAt = quizLockAt(m.kickoff); tx.set(`quizzes/${q.matchId}`, { kickoff: m.kickoff, lockAt, movedFrom: cur.kickoff, updatedAt: now }, { merge: true }); }
+    // §879: נעילה ידנית נשארת אם היא עדיין לפני השריקה החדשה; אחרת חוזרים ל-00:00 ביום המשחק החדש
+    if (m && m.kickoff !== cur.kickoff) { const keep = cur.lockCustom && Date.parse(cur.lockAt) < Date.parse(m.kickoff); lockAt = keep ? cur.lockAt : quizLockAt(m.kickoff); if (!keep && cur.lockCustom) tx.set(`quizzes/${q.matchId}`, { lockCustom: false }, { merge: true }); tx.set(`quizzes/${q.matchId}`, { kickoff: m.kickoff, lockAt, movedFrom: cur.kickoff, updatedAt: now }, { merge: true }); }
     if (cur.status === QSTATUS.DRAFT && t >= approveBy(lockAt)) { tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.SKIPPED, skippedAt: now }, { merge: true }); return { skippedCycle: true }; }
     return lockAt !== cur.lockAt ? { moved: lockAt } : { skipped: true };
   }));

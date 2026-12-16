@@ -31,6 +31,14 @@ export function ilAt(day, hour = 0) {
 const nextDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
 /** 00:00 בישראל ביום המשחק */
 export const quizLockAt = (kickoff) => new Date(ilAt(ilDate(Date.parse(kickoff)), 0)).toISOString();
+/** §879: נעילה ידנית לחידון אחד. 'YYYY-MM-DDTHH:MM' בלי אזור = שעון ישראל; ISO עם Z/היסט = כמו שהוא. לא תקין = null */
+export function parseLockAt(v) {
+  if (typeof v !== 'string') return null;
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})$/.exec(v.trim());
+  if (m) { const h = +m[2], mi = +m[3]; if (h > 23 || mi > 59) return null; const t = ilAt(m[1], h) + mi * 6e4; return ilDate(t) === m[1] ? new Date(t).toISOString() : null; }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v.trim())) return null;
+  const t = Date.parse(v); return isNaN(t) ? null : new Date(t).toISOString();
+}
 /** החלטה 3: אין פרסום משותף עד 10:00 למחרת יום המשחק (המקורי) - הידע מתפרסם לבד */
 export const fallbackAt = (lockAt) => new Date(ilAt(nextDay(ilDate(Date.parse(lockAt))), 10)).toISOString();
 /** היום של המחזור בישראל (יום הנעילה) - לפיו חידון נספר בתחרות */
