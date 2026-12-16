@@ -227,7 +227,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (a < 13) return `<div class="info"><span><b>הליגה היא מגיל 13.</b> אפשר לשחק יחד עם הורה, דרך החשבון שלו.${member.birthDate ? ' התאריך אצלנו לא נכון? אפשר לתקן אותו בפרטים האישיים.' : ''}</span></div>`;
     return `${prizes() ? '<div class="info"><span>הפרסים הם מגיל 18. עד אז משחקים ומופיעים בטבלה כרגיל.</span></div>' : ''}${member.parentOk ? '' : `<button class="ck ${form.parent ? 'on' : ''}" data-a="fpar" role="checkbox" aria-checked="${form.parent}"><i>${form.parent ? '✓' : ''}</i><span>יש לי אישור מהורה להשתתף בליגה</span></button>`}`;
   };
-  const form = { push: true, ok: false, nick: null, birth: '', parent: true };
+  const form = { push: true, ok: false, nick: null, birth: '', parent: false }   // §875 אישור הורה לא מסומן מראש;
   R.signup = () => {
     const v = S.invite;
     set(`${v ? `<div class="info" style="margin:0 0 12px"><b>${esc(v.manager)} מחכה לך ב"${esc(v.name)}". נכנסים לשם מיד אחרי ההצטרפות.</b></div>` : ''}
