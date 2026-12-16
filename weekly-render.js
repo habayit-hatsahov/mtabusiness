@@ -620,11 +620,6 @@
       (b.intro ? '<p class="wk-p">' + esc(b.intro) + '</p>' : '') +
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
-      // §868 (רמי, 16.12) b.moreShop - עוד מוצרים קבועים באתר: כותרת, שורה ותמונה לחיצה, מתחת לריבועי המחיר
-      (b.moreShop ? '<div class="wk-xshop">' + (b.moreShop.title ? '<h3>' + esc(b.moreShop.title) + '</h3>' : '') + (b.moreShop.text ? '<p>' + esc(b.moreShop.text) + '</p>' : '') +
-        (b.moreShop.img ? (b.moreShop.url ? '<a href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreImg\')"') + '>' : '') +
-          '<img src="' + esc(b.moreShop.img) + '" alt="' + esc(b.moreShop.alt || b.moreShop.title || '') + '" loading="lazy">' + (b.moreShop.url ? '</a>' : '') : '') +
-        (b.moreShop.url && b.moreShop.link ? '<a class="wk-xshop-link" href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreLink\')"') + '>' + esc(b.moreShop.link) + ' ›</a>' : '') + '</div>' : '') +
       // §776 (רמי, 16.11) הקופון מתחת ל-50 ₪, מתחתיו הכניסה לאתר, ואז המבצעים באתר
       // §830 (רמי, 2.12: "עמוס ולא מבינים את ההפרדה בין האתר לחנות") whereHead - כותרת אחת "איפה מממשים?", מתחתיה "באתר" ו"בחנויות" עם קו מפריד
       (b.whereHead ? '<div class="wk-where-head">' + esc(b.whereHead) + '</div>' : '') +
@@ -637,6 +632,11 @@
           return '<div class="r"><span>' + esc(r.q) + '</span><s>' + esc(r.was) + '</s><b>' + esc(r.now) + (r.per ? '<small>' + esc(r.per) + '</small>' : '') + '</b></div>'; }).join('') + '</div>' : '') +
         (b.promo.foot ? '<p class="wk-worth-ft">' + esc(b.promo.foot) + '</p>' : '') + '</div>' : '') +
       (b.shop ? shopHtml(b) : '') +
+      // §868 (רמי, 16.12) b.moreShop - עוד מוצרים קבועים באתר: כותרת, שורה ותמונה לחיצה, מתחת לריבוע הצהוב שסוגר את המוצרים (רמי: "הריבוע הצהוב התחתון אחרי המוצרים")
+      (b.moreShop ? '<div class="wk-xshop">' + (b.moreShop.title ? '<h3>' + esc(b.moreShop.title) + '</h3>' : '') + (b.moreShop.text ? '<p>' + esc(b.moreShop.text) + '</p>' : '') +
+        (b.moreShop.img ? (b.moreShop.url ? '<a href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreImg\')"') + '>' : '') +
+          '<img src="' + esc(b.moreShop.img) + '" alt="' + esc(b.moreShop.alt || b.moreShop.title || '') + '" loading="lazy">' + (b.moreShop.url ? '</a>' : '') : '') +
+        (b.moreShop.url && b.moreShop.link ? '<a class="wk-xshop-link" href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreLink\')"') + '>' + esc(b.moreShop.link) + ' ›</a>' : '') + '</div>' : '') +
       (b.how ? '<div class="wk-rot navy"><b>' + esc(b.howTitle || '') + '</b>' + paraHtml(tok(b.how, t)) + '</div>' : '') +
       // (רמי, 12.11) ההסבר על ההטבה המתחלפת - לא בקובייה למעלה אלא משפט קצר מתחת למד
       cycHtml(t).slice(0, -6) + (b.cycNote ? '<p class="wk-cyc-note">' + esc(tok(b.cycNote, t)) + '</p>' : '') + '</div></div>';
@@ -1316,7 +1316,7 @@
     '.wk-blogo.big{margin:0;padding:7px 10px;border-radius:12px}',
     '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
     '.wk-ihead{margin:0 0 -12px;font-size:20px;font-weight:900;color:#0A2A66;line-height:1.45}.wk-ihead span{background:linear-gradient(transparent 45%,#FFD400 45%,#FFD400 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px}',
-    '.wk-xshop{margin:4px 0 0}.wk-xshop h3{margin:0 0 4px;font-size:18px;font-weight:900;color:#0A2A66}.wk-xshop p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#334155}.wk-xshop img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #E5E7EB}.wk-xshop-link{display:inline-block;margin-top:8px;font-size:14px;font-weight:800;color:#0A2A66;text-decoration:none}',
+    '.wk-xshop{margin:18px 0 0}.wk-xshop h3{margin:0 0 4px;font-size:18px;font-weight:900;color:#0A2A66}.wk-xshop p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#334155}.wk-xshop img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #E5E7EB}.wk-xshop-link{display:inline-block;margin-top:8px;font-size:14px;font-weight:800;color:#0A2A66;text-decoration:none}',
     '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}',
     '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
