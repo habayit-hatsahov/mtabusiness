@@ -68,6 +68,10 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .lgc .trio{margin:4px 0 10px}
 .prz{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#FFE14D,#FFD400 60%,#F2C200);border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:inset 0 -3px 0 var(--yd)}
 .prz svg{flex:none;width:38px;height:38px}
+.yl .prz{position:relative;z-index:1;margin:12px 0 0;color:var(--ink);text-align:start}
+.ylnew~.prz{margin:12px 0 10px}
+.przb{display:block;width:100%;text-align:start;margin-top:12px}
+.przb .prz{margin:0}
 .prz b{display:block;font-size:16px;font-weight:900}
 .prz span{font-size:13px;color:var(--ink2)}
 .prz small{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
