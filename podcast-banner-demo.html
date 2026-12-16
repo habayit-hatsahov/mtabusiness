@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>דמו – באנר הפודקאסטים בדף הבית</title>
+<style>
+  @font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url(fonts/rubik-hebrew.woff2) format('woff2'); }
+  :root { --ink:#0A2A66; --ink-2:#3A4C7A; --ink-3:#6B7A9B; --acc:#FFD400; --acc-soft:#FFF7DB; --acc-line:#FFE9A3; --line:#E7E7E0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FAFAF7; font-family: 'Rubik', system-ui, sans-serif; color: var(--ink); }
+  .wrap { max-width: 480px; margin: 0 auto; background: #FAFAF7; min-height: 100vh; padding-bottom: 40px; }
+  .note { background: var(--ink); color: #fff; padding: 14px 16px; font-size: 13.5px; line-height: 1.55; }
+  .note b { color: var(--acc); }
+  .tg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tg button { font: inherit; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; cursor: pointer; }
+  .tg button[aria-pressed="true"] { background: var(--acc); color: var(--ink); border-color: var(--acc); }
+
+  .section { padding: 28px 0 16px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; margin-bottom: 14px; }
+  .section-title { font-size: 17px; font-weight: 700; }
+  .see-all { height: 28px; padding: 0 11px; border-radius: 999px; background: var(--acc-soft); border: 1px solid var(--acc-line); font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; }
+  .row { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+  .row::-webkit-scrollbar { display: none; }
+  .card { min-width: 260px; background: #fff; border: 1px solid #ECEAE2; border-radius: 16px; overflow: hidden; }
+  .card .im { aspect-ratio: 4/3; background: linear-gradient(135deg,#E9E7DF,#F4F2EC); }
+  .card .tx { padding: 12px 14px; }
+  .card .tx i { display: block; height: 12px; border-radius: 6px; background: #ECEAE2; margin-bottom: 8px; }
+  .card .tx i:first-child { width: 70%; height: 14px; background: #DDDBD2; }
+  .card .tx i:last-child { width: 45%; margin: 0; }
+
+  /* ══ הבאנר ══ */
+  .pb-wrap { padding: 8px 16px 4px; }
+  .pb { position: relative; display: flex; align-items: center; min-height: 128px; border-radius: 20px; overflow: hidden; text-decoration: none; color: #fff;
+        background: linear-gradient(115deg, #0A2A66 0%, #123C8C 55%, #1F5BC4 100%); box-shadow: 0 8px 22px rgba(10,42,102,.22); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+  .pb:active { transform: scale(.98); }
+  .pb-tx { position: relative; z-index: 2; flex: 1; padding: 18px 20px 18px 0; padding-inline-start: 20px; }
+  .pb-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--acc); color: var(--ink); font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 4px 11px 4px 10px; }
+  .pb h3 { margin: 10px 0 0; font-size: 21px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+  .pb p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.4; color: #D6E2FA; }
+  .pb p b { color: var(--acc); font-weight: 700; }
+  .pb-art { position: relative; z-index: 1; flex: none; width: 132px; height: 128px; align-self: stretch; }
+  /* מצב 1 – עטיפות הפודקאסטים בערימה (עד שתגיע התמונה של השור) */
+  .pb-stack img { position: absolute; width: 74px; height: 74px; border-radius: 12px; object-fit: cover; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 6px 14px rgba(0,0,0,.28); }
+  .pb-stack img:nth-child(1) { left: 14px; top: 14px; transform: rotate(-9deg); }
+  .pb-stack img:nth-child(2) { left: 48px; top: 30px; transform: rotate(6deg); }
+  .pb-stack img:nth-child(3) { left: 22px; top: 50px; transform: rotate(-2deg); z-index: 2; }
+  /* מצב 2 – מקום לתמונת השור */
+  .pb-bull { display: grid; place-items: center; }
+  .pb-bull div { width: 112px; height: 112px; border-radius: 50%; border: 2px dashed rgba(255,212,0,.75); display: grid; place-items: center; text-align: center; font-size: 11.5px; line-height: 1.35; color: var(--acc); font-weight: 700; padding: 10px; }
+  .pb-glow { position: absolute; left: -40px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255,212,0,.28), transparent 65%); z-index: 0; }
+
+  /* הרצועה הקיימת (לשם השוואה) */
+  .pod-row { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+  .pod-row::-webkit-scrollbar { display: none; }
+  .pod-c { width: 152px; flex: none; }
+  .pod-c img { width: 100%; aspect-ratio: 1; border-radius: 14px; display: block; object-fit: cover; }
+  .pod-c b { display: block; font-size: 14px; margin-top: 8px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 13.5px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; text-align: center; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note">
+    <b>דמו בלבד</b> – לא מחובר לאפליקציה ולא שומר כלום. הבאנר יושב מתחת ל"עסקים נבחרים", ולחיצה עליו מכניסה לאזור הפודקאסטים.
+    <div class="tg" id="tgArt">
+      <button data-art="stack" aria-pressed="true">עם העטיפות (עכשיו)</button>
+      <button data-art="bull" aria-pressed="false">מקום לתמונת השור</button>
+    </div>
+    <div class="tg" id="tgStrip">
+      <button data-strip="0" aria-pressed="true">בלי הרצועה הישנה למעלה</button>
+      <button data-strip="1" aria-pressed="false">גם עם הרצועה הישנה</button>
+    </div>
+  </div>
+
+  <div class="section" id="oldStrip" hidden>
+    <div class="section-header"><div class="section-title">פודקאסטים של אוהדי מכבי</div><span class="see-all">הכל</span></div>
+    <div class="pod-row" id="oldRow"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">עסקים נבחרים</div><span class="see-all">הכל</span></div>
+    <div class="row">
+      <div class="card"><div class="im"></div><div class="tx"><i></i><i></i><i></i></div></div>
+      <div class="card"><div class="im"></div><div class="tx"><i></i><i></i><i></i></div></div>
+      <div class="card"><div class="im"></div><div class="tx"><i></i><i></i><i></i></div></div>
+    </div>
+  </div>
+
+  <div class="pb-wrap">
+    <a class="pb" id="pb" role="link" aria-label="הפודקאסטים של מכבי – כניסה לאזור הפודקאסטים">
+      <span class="pb-glow"></span>
+      <div class="pb-tx">
+        <span class="pb-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2Z"/><path d="M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2Z"/></svg>פודקאסטים</span>
+        <h3>הפודקאסטים של מכבי</h3>
+        <p>6 פודקאסטים של אוהדים במקום אחד</p>
+      </div>
+      <div class="pb-art pb-stack" id="pbArt"></div>
+    </a>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">חדש אצלנו</div><span class="see-all">הכל</span></div>
+    <div class="row">
+      <div class="card"><div class="im"></div><div class="tx"><i></i><i></i><i></i></div></div>
+      <div class="card"><div class="im"></div><div class="tx"><i></i><i></i><i></i></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  const SHOWS = [
+    ['האנליסטים', 'images/podcasts/analysts.jpg'], ['הקונטרה', 'images/podcasts/kontra.jpg'],
+    ['קומץ עמה', 'images/podcasts/kometz.jpg'], ['הקול מהיציע', 'images/podcasts/kol.jpg']];
+  const art = document.getElementById('pbArt');
+  const STACK = SHOWS.slice(0, 3).map(s => `<img src="${s[1]}" alt="">`).join('');
+  const BULL = '<div>כאן תיכנס התמונה של השור עם האוזניות באולפן</div>';
+  function setArt(k) { art.className = 'pb-art ' + (k === 'bull' ? 'pb-bull' : 'pb-stack'); art.innerHTML = k === 'bull' ? BULL : STACK; }
+  setArt('stack');
+  document.getElementById('oldRow').innerHTML = SHOWS.map(s => `<div class="pod-c"><img src="${s[1]}" alt=""><b>${s[0]}</b></div>`).join('');
+  const press = (box, btn) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  document.getElementById('tgArt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; press(e.currentTarget, b); setArt(b.dataset.art); });
+  document.getElementById('tgStrip').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; press(e.currentTarget, b); document.getElementById('oldStrip').hidden = b.dataset.strip !== '1'; });
+  const t = document.getElementById('toast');
+  document.getElementById('pb').addEventListener('click', () => { t.textContent = 'באפליקציה: כאן נכנסים לאזור הפודקאסטים'; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); });
+</script>
+</body>
+</html>
