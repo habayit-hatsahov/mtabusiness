@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Yellow League - בדיקה מקומית (§874)</title>
+<!-- דף בדיקה בלבד: מריץ את predictions/home.js האמיתי מול tests/quiz/stage2/dev.mjs (אמולטור + קוד השרת). לא חלק מהאתר. -->
+<style>
+html,body{margin:0;background:#F6F6F2;font-family:Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0A2A66;color:#FFD400;font:900 19px Rubik,system-ui,sans-serif}
+.hdr span{color:#fff;font-weight:500;font-size:13px}
+#predCard{background:#fff;padding:14px 12px 0;box-sizing:border-box}
+.rest{max-width:480px;margin:0 auto;padding:16px;color:#3A4C7A;font-size:15px}
+.rest .ph{height:110px;border-radius:16px;background:linear-gradient(120deg,#0A2A66 45%,#B88A2C);margin-top:12px;opacity:.85}
+#dev{position:fixed;left:6px;bottom:6px;z-index:9000;font-size:13px;direction:rtl}
+#dev>summary{list-style:none;background:#0A2A66;color:#FFD400;border-radius:99px;padding:6px 12px;cursor:pointer;font-weight:800;opacity:.85}
+#dev div{background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:8px;margin-bottom:6px;max-height:70vh;overflow:auto;width:260px}
+#dev button{display:block;width:100%;text-align:start;border:0;background:#F6F6F2;border-radius:8px;margin:3px 0;padding:7px 8px;font:600 13px Rubik,system-ui;cursor:pointer;color:#0A2A66}
+#dev b{display:block;margin:6px 0 2px;color:#6B7A9B}
+</style>
+</head>
+<body>
+<div class="hdr">Yellow Zone<span>בדיקה מקומית</span></div>
+<div id="predCard" hidden></div>
+<div class="rest"><b>שלום, אבי</b><div class="ph"></div><div class="ph"></div></div>
+<details id="dev"><summary>מצבים</summary><div id="devList"></div></details>
+<script type="module">
+const SC = [
+  ['חברות', ''],
+  ['לא באף ליגה', 's=open'], ['רק ניחושים', 's=open&p=1'], ['רק ידע', 's=open&q=1'], ['בשתיהן', 's=open&p=1&q=1'],
+  ['מחזור', ''],
+  ['ניחוש חלקי, חידון לא שוחק', 's=open&p=1&q=1&pp=partial'], ['ניחוש מלא, חידון הושלם', 's=open&p=1&q=1&pp=full&qp=done'], ['החידון באמצע (השעון רץ)', 's=open&p=1&q=1&qp=going'],
+  ['סט B: רמזים + סידור', 's=open&p=1&q=1&set=b'], ['החידון האמיתי מול חיפה', 's=open&p=1&q=1&set=haifa'], ['חיפה - תוצאות', 's=results&p=1&q=1&pp=full&qp=done&set=haifa'], ['ייפתח בקרוב', 's=soon&p=1&q=1'], ['חידון פתוח, ניחושים עוד לא', 's=early&p=1&q=1'],
+  ['תוצאות (פרסום משותף)', 's=results&p=1&q=1'], ['תוצאות + שאלה פסולה', 's=void&p=1&q=1'], ['ידע פורסם לבד', 's=split&p=1&q=1'], ['תוצאות - לא שיחקתי', 's=results&p=1&q=1&qp=none&pp=none'],
+  ['המשחק בוטל (חידון הושלם)', 's=cancelled&p=1&q=1&qp=done'], ['המשחק בוטל (חידון פתוח)', 's=cancelled&p=1&q=1'], ['המשחק נדחה', 's=moved&p=1&q=1&pp=full'],
+  ['גיל ומתגים', ''],
+  ['גיל 15 (אישור הורה)', 's=open&p=1&age=15'], ['גיל 12', 's=open&p=1&age=12'], ['בלי תאריך לידה', 's=open&p=1&nobirth=1'], ['חשבון ממתין לאישור', 's=open&pending=1'],
+  ['ידע כבוי - ניחושים כמו היום', 's=open&p=1&quizoff=1&pp=partial'], ['לא בודק - כלום', 's=open&p=1&q=1&notester=1'], ['ניחושים כבויים, ידע פתוח', 's=open&q=1&predoff=1'], ['בלי תחרות עם פרס', 's=open&p=1&q=1&prize=0'],
+  ['רשת', ''], ['רשת: לנתק', 'net=1'], ['רשת: לחבר', 'net=0'],
+];
+const list = document.getElementById('devList');
+for (const [label, qs] of SC) {
+  if (!qs) { const b = document.createElement('b'); b.textContent = label; list.append(b); continue; }
+  const btn = document.createElement('button'); btn.textContent = label; list.append(btn);
+  btn.onclick = async () => {
+    if (qs.startsWith('net=')) { await fetch('/dev/net?down=' + qs.slice(4)); btn.textContent = label + ' ✓'; return; }
+    btn.textContent = label + ' ...';
+    const r = await (await fetch('/dev/seed?' + qs)).json();
+    if (!r.ok) { alert(r.msg); return; }
+    for (const k of Object.keys(localStorage)) if (/^yz_(quiz|pred)_/.test(k)) localStorage.removeItem(k);
+    sessionStorage.setItem('yl_scenario', label); location.reload();
+  };
+}
+document.querySelector('.hdr span').textContent = sessionStorage.getItem('yl_scenario') || 'בדיקה מקומית';
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js';
+import * as F from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
+const uid = new URLSearchParams(location.search).get('uid') || 'U1';
+const db = F.getFirestore(initializeApp({ projectId: 'demo-yellowzone', apiKey: 'dev' }));
+const { host } = await (await fetch('/dev/emu')).json(), [h, p] = host.split(':');
+F.connectFirestoreEmulator(db, h, +p, { mockUserToken: { sub: uid, user_id: uid } });
+const m = await (await fetch('/dev/doc?p=members/' + uid)).json() || {};
+const auth = { currentUser: { uid, getIdToken: async () => uid } };
+window.__yl = await (await import('/predictions/home.js')).start({
+  db, auth, uid, hosts: [location.origin], card: document.getElementById('predCard'),
+  member: { firstName: m.firstName || '', lastName: m.lastName || '', approved: m.status === 'approved', birthDate: m.birthDate || '', parentOk: m.parentOk === true },
+});
+</script>
+</body>
+</html>

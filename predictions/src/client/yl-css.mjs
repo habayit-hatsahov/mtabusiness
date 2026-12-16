@@ -1,0 +1,198 @@
+// Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League וליגת הידע. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
+// בלי חלקי הדמו (מסך בית מדומה, לוח מצבים, פוש). נטען מעל CSS של ליגת הניחושים (fan-css.mjs), באותם טוקנים. בלי אדום.
+export const YL_CSS = `
+button,a,input,label,[data-a]{touch-action:manipulation}
+/* כרטיס משותף */
+.yl{background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);border-radius:22px;padding:12px 12px 10px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.yl::after{content:"";position:absolute;inset:auto -30px -40px auto;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,212,0,.22),transparent 70%);pointer-events:none}
+.ylh{display:flex;align-items:center;gap:10px;position:relative;z-index:1;width:100%;text-align:start;color:#fff;margin-bottom:10px}
+.ylh .tag{font-size:13px;padding:6px 8px 5px}
+.ylm{flex:1;min-width:0}
+.ylm b{display:block;font-size:18px;font-weight:900;line-height:1.15}
+.ylm b i{font-style:normal;color:var(--y)}
+.ylm small{display:flex;align-items:center;gap:4px;font-size:13px;color:rgba(255,255,255,.82);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ylm small svg{width:13px;height:13px;flex:none}
+.ylh .chev{font-size:22px;color:var(--y);font-weight:800}
+.lr{display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border-radius:14px;padding:9px 10px;position:relative;z-index:1}
+.lr+.lr{margin-top:6px}
+.lr.first{border:3px solid var(--y);padding:7px 8px}
+.lr .li{flex:none;width:38px;height:38px;border-radius:12px;background:var(--lb);display:grid;place-items:center}
+.lr .li{background:#0A2A66}
+.lr .li svg,.lr .li img{width:24px;height:24px}
+.lgc .hd .li{background:#0A2A66!important}
+.lgc .hd .li img{width:28px;height:28px}
+.lgc .hd .li.q,.lr .li.q{background:#FFD400!important}
+.pp{display:inline-block;background:var(--y);color:var(--ink);border-radius:6px;padding:0 6px;font-weight:800;margin-inline-end:2px}
+.lr .lt{flex:1;min-width:0}
+.lr .lt small{display:block;font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:.2px}
+.lr .lt b{display:block;font-size:16px;font-weight:800;line-height:1.2}
+.lr .lt span{display:block;font-size:13px;color:var(--ink2)}
+.lr .go{flex:none;min-height:40px;border-radius:99px;background:var(--y);font-weight:800;font-size:15px;padding:0 14px;box-shadow:inset 0 -3px 0 var(--yd)}
+.lr .go.gh{background:#fff;border:2px solid var(--line);box-shadow:none;font-weight:700}
+.lr .pt{flex:none;text-align:center;min-width:46px}
+.lr .pt b{display:block;font-size:20px;font-weight:900;line-height:1}
+.lr .pt span{font-size:11px;color:var(--ink3)}
+.inv{display:flex;align-items:center;gap:8px;position:relative;z-index:1;margin-top:8px;font-size:14px;color:rgba(255,255,255,.9);width:100%;text-align:start;min-height:36px}
+.inv b{color:var(--y)}
+.ylres{display:flex;align-items:center;gap:10px;position:relative;z-index:1;background:#fff;color:var(--ink);border-radius:14px;padding:10px}
+.ylres .score{font-size:26px;padding:3px 10px}
+.ylres .two2{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;text-align:center}
+.ylres .two2 b{display:block;font-size:20px;font-weight:900;line-height:1.1}
+.ylres .two2 span{font-size:12px;color:var(--ink3)}
+.ylres .two2 em{font-style:normal}
+.ylres img{flex:none;width:58px;margin:-18px -4px -10px -6px}
+.ylcta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;position:relative;z-index:1}
+.ylcta .btn{min-height:44px;font-size:15px}
+/* לא באף ליגה */
+.ylnew{display:flex;gap:6px;align-items:flex-end;position:relative;z-index:1}
+.ylnew>div{flex:1}
+.ylnew h3{font-size:24px;font-weight:900;line-height:1.1;margin:2px 0 6px}
+.ylnew p{font-size:14px;color:rgba(255,255,255,.88)}
+.ylnew img{flex:none;width:120px;margin:-10px -18px -12px -14px}
+.two-lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;position:relative;z-index:1}
+.two-lg div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px}
+.two-lg b{display:block;color:var(--y);font-size:16px;font-weight:900}
+.two-lg span{font-size:13px;color:rgba(255,255,255,.88);line-height:1.35;display:block}
+.yl .btn{position:relative;z-index:1}
+/* בית Yellow League */
+.lgc{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-top:12px}
+.lgc .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lgc .hd .li{flex:none;width:44px;height:44px;border-radius:14px;background:var(--lb);display:grid;place-items:center}
+.lgc .hd .li svg{width:26px;height:26px}
+.lgc .hd div{flex:1}
+.lgc .hd b{display:block;font-size:19px;font-weight:900;line-height:1.15}
+.lgc .hd span{font-size:13px;color:var(--ink3)}
+.lgc .hd button{font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink2);min-height:44px}
+.lgc .st{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+.lgc .st b{display:block;font-size:17px}
+.lgc .trio{margin:4px 0 10px}
+.prz{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#FFE14D,#FFD400 60%,#F2C200);border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:inset 0 -3px 0 var(--yd)}
+.prz svg{flex:none;width:38px;height:38px}
+.yl .prz{position:relative;z-index:1;margin:12px 0 0;color:var(--ink);text-align:start}
+.ylnew~.prz{margin:12px 0 10px}
+.przb{display:block;width:100%;text-align:start;margin-top:12px}
+.przb .prz{margin:0}
+.prz b{display:block;font-size:16px;font-weight:900}
+.prz span{font-size:13px;color:var(--ink2)}
+.prz small{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
+.prz .pz2{display:block;font-style:normal;font-size:12px;color:var(--ink);margin-top:6px;padding-top:6px;border-top:1px solid rgba(14,42,94,.15)}
+.lks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lks button{flex:1 1 40%;background:var(--bg);border-radius:12px;min-height:44px;font-size:14px;font-weight:700}
+.ylcd{display:flex;gap:6px;justify-content:center;direction:ltr;margin:4px 0 2px;position:relative;z-index:1}
+.ylcd div{background:rgba(255,255,255,.12);border-radius:10px;padding:4px 8px;text-align:center;min-width:50px}
+.ylcd b{display:block;font-size:19px;font-weight:800;color:#fff}
+.ylcd span{font-size:11px;color:rgba(255,255,255,.75)}
+.ylcap{position:relative;z-index:1;text-align:center;font-size:12px;color:rgba(255,255,255,.8)}
+/* ליגת הידע */
+.qhero{background:linear-gradient(160deg,#0A2A66,#0F3A85);border-radius:22px;color:#fff;padding:16px;position:relative;overflow:hidden}
+.qhero h2{font-size:25px;font-weight:900;line-height:1.1;margin:10px 0 6px}
+.qhero p{font-size:15px;color:rgba(255,255,255,.88)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.facts div{background:rgba(255,255,255,.12);border-radius:12px;text-align:center;padding:8px 2px}
+.facts b{display:block;color:var(--y);font-size:20px;font-weight:900;line-height:1.1}
+.facts span{font-size:11.5px;color:rgba(255,255,255,.85)}
+.rules{list-style:none}
+.rules li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:16px}
+.rules li+li{border-top:1px solid var(--line)}
+.rules li i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px}
+.cnt{position:fixed;inset:0;z-index:5100;background:linear-gradient(160deg,#0A2A66,#0F3A85);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;text-align:center}
+.cnt-top{display:flex;flex-direction:column;align-items:center;gap:12px}
+.cnt-top span{font-size:20px;font-weight:800}
+.cnt-dial{position:relative;width:210px;height:210px}
+.cnt-dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.cnt-dial circle{fill:none;stroke-width:9}
+.cnt-dial .bg{stroke:rgba(255,255,255,.15)}
+.cnt-dial .fg{stroke:#FFD400;stroke-linecap:round;stroke-dasharray:327}
+.cnt-dial .fg.run{animation:dial .8s linear forwards}
+.cnt-dial b{position:absolute;inset:0;display:grid;place-items:center;font:900 104px/1 Rubik,system-ui,sans-serif;color:#FFD400;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.cnt-dial.go{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.cnt-dial.go img{position:absolute;inset:21%;width:58%;height:58%}
+.cnt-dial.go .fg{animation:none;stroke-dashoffset:0}
+@keyframes dial{from{stroke-dashoffset:0}to{stroke-dashoffset:327}}
+.cnt-facts{display:flex;gap:8px}
+.cnt-facts span{background:rgba(255,255,255,.12);border-radius:99px;padding:7px 14px;font-size:15px}
+.cnt-facts b{color:#FFD400;font-weight:900}
+.cnt-tip{font-size:19px;font-weight:700;color:rgba(255,255,255,.85);margin:0;min-height:30px}
+.cnt-tip.go{font-size:34px;font-weight:900;color:#FFD400;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@media (prefers-reduced-motion:reduce){.cnt-dial b{animation:none}}
+.qq{max-width:480px;margin:0 auto;padding:12px 16px 24px}
+.qbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.qbar .n{flex:1}
+.qbar .n b{display:block;font-size:15px;font-weight:800}
+.qbar .n span{font-size:13px;color:var(--ink3)}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--y);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;direction:ltr}
+.ring.hot .fg{stroke:var(--ink)}
+.ring.hot b{animation:bump .5s ease infinite}
+.qtext{font-size:23px;font-weight:800;line-height:1.25;text-align:center;margin:14px 0 18px}
+.qimg{display:block;width:100%;max-width:280px;margin:0 auto 12px;border-radius:16px;overflow:hidden;border:2px solid var(--line)}
+.qimg svg{display:block;width:100%;height:auto}
+.big4{display:grid;gap:10px}
+.big4 .opt{min-height:60px;font-size:18px}
+.yr{display:flex;justify-content:center}
+.yr input,.tin{width:100%;max-width:320px;min-height:68px;border-radius:18px;border:2px solid var(--line);background:#fff;text-align:center;font-size:30px;font-weight:800;color:var(--ink)}
+.tin{font-size:22px;max-width:none}
+.yr input:focus,.tin:focus{border-color:var(--ink);outline:0}
+.clue{background:var(--lb);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:15px;font-weight:600}
+.ord{display:grid;gap:8px}
+.ord button{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:16px;background:#fff;border:2px solid var(--line);padding:6px 12px;font-size:16px;font-weight:700;text-align:start}
+.ord button i{flex:none;width:34px;height:34px;border-radius:50%;border:2px dashed var(--ink3);display:grid;place-items:center;font-style:normal;font-weight:900}
+.ord button.on{border-color:var(--y);background:var(--tint)}
+.ord button.on i{border:0;background:var(--y)}
+.conf2{margin-top:16px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 6px 18px rgba(14,42,94,.18)}
+.netbad{background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;text-align:center}
+.qend{text-align:center}
+.qend h2{font-size:28px;font-weight:900;margin:8px 0 4px}
+.qend p{font-size:16px;color:var(--ink2)}
+.qend img{width:170px;margin:0 auto -6px}
+.okline{display:inline-flex;align-items:center;gap:6px;background:var(--lb);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;margin-top:10px}
+.okline svg{width:16px;height:16px}
+.res10{display:flex;align-items:center;gap:10px}
+.res10 .big{font-size:58px;font-weight:900;line-height:1;direction:ltr}
+.res10 .big small{font-size:24px;color:var(--ink3)}
+.res10>div{flex:1}
+.res10 img{flex:none;width:118px;margin:-14px -8px -14px -10px}
+.rk3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:10px;background:var(--bg);border-radius:12px;padding:8px 0}
+.rk3 b{display:block;font-size:21px;font-weight:900}
+.rk3 span{font-size:12px;color:var(--ink3)}
+.qa{border-top:1px solid var(--line)}
+.qa summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .mk{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--line);color:var(--ink3)}
+.qa summary .mk.ok{background:var(--y);color:var(--ink)}
+.qa summary .mk.vd{background:var(--lb);color:var(--ink)}
+.qa summary div{flex:1;font-size:15px;font-weight:700;line-height:1.3}
+.qa summary em{font-style:normal;font-weight:900}
+.qa .qd{padding:0 40px 12px 0;font-size:14px;color:var(--ink2);line-height:1.5}
+.qa .qd b{color:var(--ink)}
+.tabs2{display:flex;gap:6px;margin-bottom:12px}
+.tabs2 button{flex:1;min-height:44px;border-radius:99px;background:#fff;border:2px solid var(--line);font-weight:700}
+.tabs2 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.trq{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:6px;box-shadow:var(--sh)}
+.trq span{flex:1;font-weight:600}
+.trq b{font-size:18px;font-weight:900}
+.trq.me{border:3px solid var(--y)}
+/* §874 - תוספות לחיבור לשרת */
+.ylwrap{max-width:480px;margin:0 auto}
+.qimg{background:var(--lb);min-height:120px}
+.qimg img{display:block;width:100%;height:auto}
+.zoomimg{width:min(92vw,420px);background:#fff;border-radius:18px;overflow:hidden}
+.zoomimg img{display:block;width:100%;height:auto}
+.qhint{font-size:13px;color:var(--ink3);text-align:center;margin-top:6px}
+.ylinfo{display:flex;gap:8px;align-items:flex-start;background:var(--lb);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.45}
+.ylinfo svg{flex:none;width:20px;height:20px}
+.ctl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px;width:100%;text-align:start;display:block}
+.ctl b{display:block;font-size:16px;font-weight:800}
+.ctl span{display:block;font-size:13px;color:var(--ink2)}
+.ctl em{display:inline-block;font-style:normal;background:var(--y);border-radius:99px;padding:1px 9px;font-size:12.5px;font-weight:800;margin-top:4px}
+.ctl.on{border:3px solid var(--y)}
+.tabs2.four button{font-size:14px;padding:0 4px}
+.qa .qd .rimg{display:block;width:100%;max-width:280px;height:auto;margin:8px 0 4px;border-radius:12px;border:2px solid var(--line)}
+.qa .qd .vdn{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
+.lbl{font-size:13px;color:var(--ink3)}
+.stp button[aria-disabled]{opacity:.35}
+`;

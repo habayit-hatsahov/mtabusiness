@@ -642,7 +642,9 @@
 // §865 - v774 (האוהד שמאחורי העסק - זיו כהן / DJ Sawyer, 16.12-31.12: weekly-render.js?v=865 - פס התמונות גדול יותר עם סמל הגדלה, heroPos, bizLinks לשני עסקים, סיפור באוויר בלי הטבה = ראשון בקרוסלה)
 // §868 - v775 (ההטבה הבלעדית 16.12-31.12 - Mugs: weekly-render.js?v=868 - כמה קודים בהטבה אחת (coupon.codes מ-extraCodes), siteName/siteText/moreSites, titleSub, introHead במרקר, slideAbove, photoSideFade, shop.products קבוע במסמך; home.html, admin-carousel.html)
 // §872 - v780 (פודקאסטים: שינוי שם בניהול - admin-podcasts.js?v=872, admin-dashboard.html; רצועת דף הבית בסדר של הניהול - podcast-strip.js?v=872, home.html)
-const CACHE_NAME = 'yz-shell-v781';   // §875 אישור הורה לא מסומן מראש (הרשמה + ליגת הניחושים)
+// §875 - v781 (אישור הורה לא מסומן מראש - fan-register.html, ליגת הניחושים: fan.js?v=875, home.js?v=875)
+// §874 - v782 (Yellow League שלב 2: הכרטיס המשותף + מסכי ליגת הידע לאוהד - predictions/home.js?v=876, yl.js?v=876, fan.js?v=876, quiz-terms.md; home.html. עולה רק כש-settings/quiz פתוח)
+const CACHE_NAME = 'yz-shell-v782';   // §874 Yellow League שלב 2: הכרטיס המשותף ומסכי ליגת הידע
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

@@ -122,6 +122,8 @@ export function cleanValue(q, v) {
 }
 const str = (v, max) => typeof v === 'string' && v.trim().length >= 1 && v.length <= max;
 /** החידון שהמנהל מייבא. זורק עם הסבר בעברית. כולל מקרי הבדיקה של כל שאלת הקלדה (החלטה 8) */
+// §874: תמונה = 'qimg:<id>' (quizImages, נחתם בזמן המשחק - images.mjs) או https (תאימות)
+const imgSrcOk = (v) => typeof v === 'string' && (/^qimg:[0-9a-f]{16}$/.test(v) || /^https:\/\/[^\s"'<>]{8,500}$/.test(v));
 export function validateQuestions(qs) {
   if (!Array.isArray(qs) || qs.length !== COUNT) bad('bad_quiz', `חידון = בדיוק ${COUNT} שאלות`);
   const ids = new Set();
@@ -133,9 +135,12 @@ export function validateQuestions(qs) {
     if (!Object.hasOwn(TIMES, q.type)) bad('bad_quiz', at + 'סוג לא מוכר');
     if (!str(q.text, 300)) bad('bad_quiz', at + 'חסר נוסח');
     if (q.explain != null && !str(q.explain, 600)) bad('bad_quiz', at + 'הסבר ארוך מדי');
+    if (q.revealImage != null && q.type !== 'image') bad('bad_quiz', at + 'תמונת חשיפה רק בשאלת תמונה');
     switch (q.type) {
       case 'image':
-        if (typeof q.image !== 'string' || !/^https:\/\/[^\s"'<>]{8,500}$/.test(q.image)) bad('bad_quiz', at + 'חסרה כתובת תמונה (https)');
+        if (!imgSrcOk(q.image)) bad('bad_quiz', at + 'חסרה תמונה (qimg:<id> או https)');
+        // §874: תמונת החשיפה (התשובה בתמונה) - רק בתוצאות, אחרי הפרסום (quizReveal). אף פעם לא ב-publicQuestion
+        if (q.revealImage != null && !imgSrcOk(q.revealImage)) bad('bad_quiz', at + 'תמונת החשיפה לא תקינה (qimg:<id> או https)');
       // falls through
       case 'mc':
         if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6 || !q.options.every((o) => str(o, 80))) bad('bad_quiz', at + 'צריך 2 עד 6 תשובות');

@@ -1,0 +1,703 @@
+// Yellow League (§874, שלב 2) - הכרטיס המשותף במסך הבית, בית Yellow League, ומסכי ליגת הידע. נבנה ל-predictions/yl.js.
+// נטען מ-predictions/home.js רק כש-settings/quiz פתוח לאוהד הזה. אחרת ליגת הניחושים מציירת את הכרטיס שלה בדיוק כמו קודם.
+// העיצוב והנוסחים: הדמו המאושר (_private/predictions/unified-demo/src/app.mjs). הנתונים: השרת של שלב 1 (§873).
+// mountYellowLeague({ card, F, db, uid, member, pred, api, settings, assets, termsUrl }) → { ready, refresh, destroy }
+//   pred      המופע של ליגת הניחושים (mountPredictions עם yl:true), או null כשהניחושים סגורים לאוהד הזה
+//   api       POST /quiz/league (makeApi). settings = settings/quiz שכבר נקרא
+// שום זמן או ניקוד לא מחושב כאן: השעון מציג את הדדליין של השרת, והניקוד מגיע מוכן אחרי הפרסום.
+import { CSS } from './fan-css.mjs';
+import { YL_CSS } from './yl-css.mjs';
+import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
+import { nicknameProblem } from './pred-client.mjs';
+
+const TZ = 'Asia/Jerusalem';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const P10 = (n) => (n == null ? '-' : String(Math.round(n) / 10)); // ניקוד הניחושים נשמר ×10 (§871)
+const rankTxt = (r) => (r?.pos == null ? '-' : (r.shared ? '=' : '') + r.pos);
+const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
+const sv = (p, a = 'stroke-width="2.2"') => `<svg viewBox="0 0 24 24" fill="none" stroke="#0A2A66" ${a} aria-hidden="true">${p}</svg>`;
+const SVG = {
+  lock: '<svg viewBox="0 0 24 24" fill="#0A2A66" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#0A2A66" stroke-width="2.4"/></svg>',
+  check: sv('<path d="m5 12 5 5 9-10"/>', 'stroke-width="3"'),
+  cal: sv('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFD400" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  home: sv('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'),
+  info: sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  off: sv('<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4 4 0 0 1 6 0"/><path d="M3 3l18 18"/>'),
+};
+const CUP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h16v8a8 8 0 0 1-16 0z" fill="#fff" stroke="#0A2A66" stroke-width="2"/><path d="M12 9H7a5 5 0 0 0 5 7M28 9h5a5 5 0 0 1-5 7" fill="none" stroke="#0A2A66" stroke-width="2"/><path d="M20 22v6M14 34h12l-2-6h-8z" fill="#0A2A66"/></svg>';
+const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 10 44 6q6 8 12 0l12 4 22 16-10 16-10-6v56H30V36l-10 6L10 26z" fill="${fill}" stroke="#0A2A66" stroke-width="3" stroke-linejoin="round"/><text x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="36" font-weight="900" fill="${fill === '#FFD400' ? '#0A2A66' : '#fff'}" font-family="Rubik,Arial">${n}</text></svg>`;
+const QT = { home: 'ליגת הידע', join: 'הצטרפות לליגת הידע', ready: 'לפני החידון', q: 'ליגת הידע', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'הטבלאות', mine: 'החידונים שלי', contests: 'תחרויות' };
+const NET = 'אין חיבור. אפשר לנסות שוב';
+
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [] }) {
+  const qc = createQuizClient(F, db, uid, { api, now });
+  const ms = qc.ms, sid = settings.seasonId;
+  // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
+  const qimgPath = (src, mid) => { const m = /^qimg:([0-9a-f]{16})$/.exec(src || ''); return m ? `/quiz/img?m=${encodeURIComponent(mid)}&i=${m[1]}` : src || ''; };
+  const qimgTag = (src, mid, cls = '', lazy = false) => { const p = qimgPath(src, mid), rel = p.startsWith('/'); return `<img${cls ? ` class="${cls}"` : ''} src="${esc(rel ? (hosts[0] || '') + p : p)}"${rel ? ` data-qp="${esc(p)}" data-qh="0"` : ''} alt=""${lazy ? ' loading="lazy"' : ''}>`; };
+  const onImgErr = (e) => { const im = e.target; if (im?.tagName !== 'IMG' || !im.dataset.qp) return; const k = +im.dataset.qh + 1; if (k < hosts.length) { im.dataset.qh = k; im.src = hosts[k] + im.dataset.qp; } };
+  const img = (n) => `${assets}${n}`, BULL = (k) => img(`bull-${k}.webp`);
+  const ICO = { ball: `<img src="${img('ball-yellow.webp')}" alt="">`, wreath: `<img src="${img('wreath-navy.webp')}" alt="">` };
+  const S = { ready: false, profile: null, nick: null, quizzes: [], contests: [], me: null, att: {}, res: {}, pm: {}, off: false };
+  let dead = false;
+
+  /* ───── זיכרון במכשיר: רק "החידון הזה כבר הושלם", כדי לא לשאול את השרת בכל כניסה ───── */
+  const lk = (k) => `yz_quiz_${uid}_${k}`;
+  const memGet = (k) => { try { return JSON.parse(localStorage.getItem(lk(k))); } catch { return null; } };
+  const memSet = (k, v) => { try { if (v == null) localStorage.removeItem(lk(k)); else localStorage.setItem(lk(k), JSON.stringify(v)); } catch { /* חסום */ } };
+
+  /* ───── תאריכים (שעון ישראל, לפי שעון השרת) ───── */
+  const t0 = () => qc.serverNow();
+  const fmt = (t, o) => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, ...o }).format(new Date(ms(t)));
+  const wday = (t) => fmt(t, { weekday: 'long' }).replace('יום ', '');
+  const hour = (t) => fmt(t, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dm = (t) => fmt(t, { day: 'numeric', month: 'numeric' });
+  const dayKey = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(ms(t)));
+  const monthName = (ym) => (ym ? new Intl.DateTimeFormat('he-IL', { month: 'long', timeZone: 'UTC' }).format(new Date(ym + '-15T12:00:00Z')) : '');
+  const lockWord = (t) => (dayKey(t) === dayKey(t0()) ? 'היום' : dayKey(t) === dayKey(t0() + 864e5) ? 'מחר' : `ב${wday(t)}`);
+  // הנעילה ב-00:00 ביום המשחק = "עד 23:59" ביום שלפני
+  const quizClose = (lockAt) => { const d = ms(lockAt) - 1; return dayKey(d) === dayKey(t0()) ? 'אפשר לשחק עד הלילה ב-23:59' : `אפשר לשחק עד ${wday(d)} ${dm(d)} ב-23:59`; };
+  const dates = (c) => `${c.from.split('-').reverse().slice(0, 2).map(Number).join('.')}–${c.to.split('-').reverse().slice(0, 2).map(Number).join('.')}`;
+
+  /* ───── טעינה ───── */
+  const quizOf = (id) => S.quizzes.find((x) => x.matchId === id) || null;
+  let loading = null, loadedAt = 0;
+  const load = () => (loading ||= doLoad().finally(() => { loading = null; }));
+  async function doLoad() {
+    const [profile, quizzes, contests, nick] = await Promise.all([qc.profile(), qc.near(sid), qc.contests(sid), qc.gameNick().catch(() => null)]);
+    Object.assign(S, { profile, quizzes, contests, nick });
+    const t = t0(), live = quizzes.filter((q) => ['open', 'locked', 'published', 'cancelled', 'approved'].includes(q.status) && ms(q.lockAt) > t - 4 * 864e5);
+    const pms = await Promise.all(live.filter((q) => !(q.matchId in S.pm)).map(async (q) => [q.matchId, await qc.match(q.matchId).catch(() => null)]));
+    for (const [id, m] of pms) S.pm[id] = m;
+    if (profile) {
+      S.me = await qc.me(sid);
+      await Promise.all(live.map(async (q) => {
+        if (q.status === 'published') { if (!(q.matchId in S.res) || !S.res[q.matchId]) S.res[q.matchId] = (await qc.result(q.matchId)) || null; return; }
+        if (!['open', 'locked'].includes(q.status)) return;
+        if (memGet('done_' + q.matchId)) { S.att[q.matchId] = { done: true }; return; }
+        try {
+          const r = await qc.state(q.matchId);
+          S.att[q.matchId] = r.attempt || null;
+          if (r.attempt?.done) memSet('done_' + q.matchId, 1);
+        } catch (e) { if (e.code === 'closed') S.off = true; else S.att[q.matchId] = undefined; }
+      }));
+    }
+    S.ready = true; loadedAt = Date.now();
+  }
+
+  /* ───── מודל: המשחק שהכרטיס מראה, ומה המצב של כל ליגה (4 מצבי חברות × פעולה עצמאית) ───── */
+  function model() {
+    const t = t0(), P = pred?.snap?.(), pOn = !!(P && P.on && P.ready);
+    const withPm = (m) => m && { ...(S.pm[m.id || m.matchId] || {}), ...m, id: m.id || m.matchId };
+    let m = null, cycle = 'pause';
+    if (pOn) {
+      const { open, last, next } = P;
+      if (last?.status === 'published' && !open && t - ms(last.publishedAt || last.kickoff) < 24 * 36e5) { m = last; cycle = 'results'; }
+      else if (open) { m = open; cycle = 'open'; }
+      else if (last && ['open', 'locked', 'pending'].includes(last.status)) { m = last; cycle = 'locked'; }
+      else if (next) { m = next; cycle = 'soon'; }
+    }
+    // החידון נפתח באישור, לפעמים לפני הניחושים, ונשאר ונספר גם כשהמשחק נדחה או בוטל: אם בצד הניחושים אין כלום פעיל - החידון מוביל
+    if (cycle === 'soon' || cycle === 'pause') {
+      const qOpen = S.quizzes.find((x) => x.status === 'open' && ms(x.lockAt) > t);
+      const qLast = S.quizzes.filter((x) => (['locked', 'published'].includes(x.status) || (x.status === 'open' && ms(x.lockAt) <= t)) && t - ms(x.lockAt) < 2 * 864e5).pop();
+      const qSoon = S.quizzes.find((x) => x.status === 'approved' && ms(x.lockAt) > t);
+      const qz = qOpen || qLast || (!m && qSoon);
+      if (qz && (!m || qz.matchId !== m.id || qOpen)) {
+        const pm = S.pm[qz.matchId];
+        m = { ...(P?.next?.id === qz.matchId ? P.next : {}), ...withPm({ matchId: qz.matchId, opponent: qz.opponent, kickoff: pm?.kickoff || qz.kickoff }) };
+        cycle = pm?.status === 'cancelled' ? 'cancelled' : qz.status === 'published' && t - ms(qz.publishedAt) < 24 * 36e5 ? 'results' : qOpen ? (cycle === 'soon' ? 'soon' : 'quiz') : qz === qSoon ? 'soon' : 'locked';
+      }
+    }
+    m = withPm(m);
+    const qz = m && quizOf(m.id);
+    // ניחושים
+    let p = null;
+    if (pOn) {
+      p = { joined: P.joined, me: P.me, P };
+      if (!m) p.state = 'pause';
+      else if (cycle === 'cancelled' || m.status === 'cancelled') p.state = 'cancelled';
+      else if (P.open?.id === m.id) { p.n = P.n; p.total = P.total; p.state = P.n >= P.total ? 'full' : P.n ? 'partial' : 'none'; p.lockAt = P.open.lockAt; }
+      else if (P.last?.id === m.id) p.state = m.status === 'void' ? 'void' : m.status === 'published' ? (P.score ? 'results' : 'missed') : P.lastPred ? 'locked' : 'missed';
+      else p.state = 'soon';
+      p.score = P.last?.id === m?.id ? P.score : null;
+    }
+    // ידע
+    const q = { joined: !!S.profile, me: S.me, qz };
+    if (!m) q.state = 'pause';
+    else if (!qz || qz.status === 'skipped' || qz.status === 'draft') q.state = cycle === 'soon' && !qz ? 'soon' : 'none';
+    else if (qz.status === 'approved') q.state = 'soon';
+    else if (qz.status === 'cancelled') q.state = 'cancelled';
+    else if (qz.status === 'published') { q.res = S.res[m.id]; q.state = q.res ? 'results' : 'missed'; }
+    else {
+      const a = S.att[m.id], isOpen = qz.status === 'open' && t < ms(qz.lockAt);
+      q.a = a; q.lockAt = qz.lockAt;
+      q.state = isOpen ? (!a ? 'todo' : a.done || t > ms(a.endAt) + GRACE_MS ? 'done' : 'going') : a ? 'done' : 'missed';
+    }
+    if (q.joined && S.off) q.state = 'pause';
+    return { t, m, cycle, p, q, result: cycle === 'results' && P?.last?.id === m?.id ? P.lastRes?.result : null };
+  }
+
+  /* ───── קטעים משותפים ───── */
+  const prizeContest = () => S.contests.find((c) => c.prize && c.to >= dayKey(t0())) || null;
+  // §874 (רמי 16.12): פרס קבוע לאלוף העונה - ליד טבלת העונה בלבד, בלי התחייבות למשחק מסוים (תקנון סעיף 6)
+  const SP = () => { const p = settings.seasonPrize; return p && p.title && p.text ? p : null; }; // settings/quiz.seasonPrize - משתנה בלי פריסה; בלי השדה לא מוצג כלום
+  const seasonPrz = () => { const p = SP(); return p ? `<div class="prz">${CUP}<div><b>${esc(p.title)}</b><span>${esc(p.text)}</span>${p.note ? `<small>${esc(p.note)}</small>` : ''}</div></div>` : ''; };
+  const przHtml = (extra = '') => { const c = prizeContest(); return c ? `<div class="prz">${CUP}<div><b>תחרות עם פרסים</b><span>${esc(c.name)} · ${esc(c.prize)}</span><small>${dates(c)} · התנאים מתפרסמים לפני שהתחרות מתחילה</small>${extra}</div></div>` : ''; };
+  // §874 (רמי 16.12): מי שעוד לא בליגת הידע רואה בכרטיס גם את פרס אלוף העונה - בתיבה אחת עם תחרות החודש (שורה מתחתיה), או לבד כשאין תחרות
+  const przJoin = () => { const p = SP(); return prizeContest() ? przHtml(p ? `<em class="pz2"><b>${esc(p.title)}:</b> ${esc(p.text)}</em>` : '') : seasonPrz(); };
+  const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
+  const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · ${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}`;
+  // נדחה: לפני פתיחת החידון המועדים זזים (movedFrom), אחריה החידון נשאר בחלון המקורי (movedTo). בניחושים - movedFrom במשחק
+  const movedKick = (M) => { const m = M.m, qz = M.q.qz; if (!m) return null; if (qz?.movedTo) return qz.movedTo; if (m.movedFrom && ms(m.movedFrom) !== ms(m.kickoff)) return m.kickoff; return null; };
+  const movedLine = (k) => `<b class="pp">המשחק נדחה</b> עכשיו ב${wday(k)} ${dm(k)} · ${hour(k)}`;
+  const stat3 = (a, b, c) => `<div class="trio"><div><b>${a[0]}</b><span>${a[1]}</span></div><div><b>${b[0]}</b><span>${b[1]}</span></div><div><b>${c[0]}</b><span>${c[1]}</span></div></div>`;
+  const row = (ico, b, s) => `<div class="prow"><div class="pico">${ico}</div><div class="ptxt"><b>${b}</b><span>${s}</span></div></div>`;
+
+  /* ───── הכרטיס במסך הבית ───── */
+  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}${YL_CSS}</style><div class="w">${html}</div>`; r.addEventListener('error', onImgErr, true); parent.append(h); return { h, r, $: (s) => r.querySelector(s) }; };
+  const C = mk(card, '<div class="ylwrap" id="card"></div>');
+  function predRow(M, first) {
+    const p = M.p, m = M.m;
+    const lr = (ico, b, s, btn) => `<div class="lr ${first ? 'first' : ''}"><div class="li">${ICO.ball}</div><div class="lt"><small>ליגת הניחושים</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>${btn || ''}</div>`;
+    if (p.P.offline && ['none', 'partial', 'full'].includes(p.state)) return lr(0, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור', '<button class="go gh" data-a="p:predict">לניחוש</button>');
+    switch (p.state) {
+      case 'none': return lr(0, 'עוד לא ניחשת', `ננעל ${lockWord(m.lockAt)} ב-${hour(m.lockAt)}`, '<button class="go" data-a="p:predict">לנחש ›</button>');
+      case 'partial': return lr(0, `מילאת ${p.n} מתוך ${p.total}`, 'נשמר לבד. אפשר להמשיך', '<button class="go" data-a="p:predict">להמשיך ›</button>');
+      case 'full': return lr(0, `ניחשת ${esc(p.P.guess)}`, `אפשר לשנות עד ${dayKey(m.lockAt) === dayKey(M.t) ? '' : `${wday(m.lockAt)} ${dm(m.lockAt)} `}${hour(m.lockAt)}`, '<button class="go gh" data-a="p:predict">לשנות</button>');
+      case 'locked': return lr(0, `ננעל${p.P.lastGuess ? ` · ניחשת ${esc(p.P.lastGuess)}` : ''}`, 'הניקוד אחרי המשחק');
+      case 'results': return lr(0, `${P10(p.score.total)} נקודות במשחק`, `מקום ${rankTxt(p.me)} בעונה`, '<button class="go" data-a="p:reveal">לסיכום ›</button>');
+      case 'missed': return lr(0, 'הפעם לא ניחשת', 'במחזור הבא נחזור לנחש');
+      case 'void': return lr(0, 'המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות');
+      case 'cancelled': return lr(0, 'המשחק בוטל', 'הניחושים למשחק הזה לא נספרים');
+      case 'soon': return lr(0, 'הניחושים ייפתחו בקרוב', '');
+      default: return lr(0, 'נתראה במחזור הבא', '');
+    }
+  }
+  function quizRow(M, first) {
+    const q = M.q;
+    const lr = (b, s, btn) => `<div class="lr ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><div class="lt"><small>ליגת הידע</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>${btn || ''}</div>`;
+    switch (q.state) {
+      case 'todo': return lr('5 שאלות מחכות לך', quizClose(q.lockAt).replace('אפשר לשחק ', ''), '<button class="go" data-a="q:ready">לחידון ›</button>');
+      case 'going': return lr('החידון באמצע', 'השעון ממשיך לרוץ', '<button class="go" data-a="q:resume">חזרה ›</button>');
+      case 'done': return lr('החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : 'התוצאות אחרי המשחק');
+      case 'results': return lr(`${q.res.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה`, '<button class="go" data-a="q:results">לתוצאות ›</button>');
+      case 'missed': return lr('החידון נסגר', 'נתראה בחידון הבא');
+      case 'soon': return lr('החידון ייפתח בקרוב', '');
+      case 'cancelled': return lr('המשחק בוטל', 'אין חידון במחזור הזה');
+      case 'none': return lr('אין חידון במחזור הזה', 'נתראה בחידון הבא');
+      default: return lr('נתראה בחידון הבא', '');
+    }
+  }
+  const invite = (p, q) => (p?.joined && !q.joined && q.state === 'todo' ? przJoin() + '<button class="inv" data-a="q:join">גם <b>ליגת הידע</b>: 5 שאלות לפני כל משחק ›</button>'
+    : q.joined && p && !p.joined && ['none', 'partial', 'full'].includes(p.state) ? '<button class="inv" data-a="p:join">גם <b>ליגת הניחושים</b>: 8 שאלות על המשחק ›</button>' : '');
+  function cardHtml() {
+    const M = model(), m = M.m, p = M.p, q = M.q;
+    const mk2 = movedKick(M);
+    const head = (sub) => `<button class="ylh" data-a="hub"><div class="tag">Yellow<br>League</div><div class="ylm"><b>${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><small>${sub ?? (m ? whereWhen(m) : 'Yellow League חוזרת יחד עם מכבי')}</small></div><span class="chev">‹</span></button>`;
+    if (!p?.joined && !q.joined) {
+      return `<div class="yl"><div class="ylnew"><div><div class="tag" style="display:inline-block">Yellow<br>League</div><h3>${p ? 'שתי ליגות.<br>משחק אחד.' : 'כמה אתם מכירים<br>את מכבי?'}</h3><p>${m ? `לפני מכבי נגד ${esc(m.opponent)}, ${wday(m.kickoff)} ${hour(m.kickoff)}` : 'לפני כל משחק של מכבי'}</p></div><img src="${BULL('welcome')}" alt=""></div>
+      <div class="two-lg" ${p ? '' : 'style="grid-template-columns:1fr"'}>${p ? '<div><b>ליגת הניחושים</b><span>8 שאלות על המשחק. טבלה, תואר וליגות חברים.</span></div>' : ''}<div><b>ליגת הידע</b><span>5 שאלות על מכבי והיריבה.</span></div></div>
+      ${przJoin()}<button class="btn" data-a="hub">להצטרף ›</button></div>`;
+    }
+    if (M.cycle === 'results') {
+      const r = M.result, pm = p?.me, qm = q.me;
+      const up = (p?.state === 'results' && pm?.change > 0) || (q.state === 'results' && (qm?.change > 0 || q.res.points >= 8));
+      const cell = (v, l, c) => `<div><b>${v}</b><span>${l} ${c || ''}</span></div>`;
+      const pc = p?.state === 'results' ? cell(P10(p.score.total), `ניחושים · מקום ${rankTxt(pm)}`, delta(pm?.change)) : p?.joined && p.state === 'missed' ? cell('-', 'לא ניחשת') : p?.joined && p.state === 'locked' ? cell('-', 'ניחושים - בקרוב') : '';
+      const qcl = q.state === 'results' ? cell(`${q.res.points}/${MAX}`, `ידע · מקום ${rankTxt(qm)}`, delta(qm?.change)) : q.joined ? cell('-', q.state === 'done' ? 'הידע - בקרוב' : 'לא השתתפת') : '';
+      const btns = [p?.state === 'results' && '<button class="btn" data-a="p:reveal">סיכום הניחושים</button>', q.state === 'results' && `<button class="btn ${p?.state === 'results' ? 'ghost' : ''}" data-a="q:results">תוצאות החידון</button>`].filter(Boolean);
+      return `<div class="yl">${head(`${r ? 'תוצאה סופית' : 'התוצאות פורסמו'} · ${wday(m.kickoff)} ${dm(m.kickoff)}`)}<div class="ylres">${r ? `<div class="score">${r.m}:${r.o}</div>` : ''}<div class="two2">${pc}${qcl}</div>${up ? `<img src="${BULL('celebrate')}" alt="">` : ''}</div>${btns.length ? `<div class="ylcta" ${btns.length === 1 ? 'style="grid-template-columns:1fr"' : ''}>${btns.join('')}</div>` : ''}${invite(p, q)}</div>`;
+    }
+    // סדר: מה שעוד צריך לעשות קודם; אם שניהם חסרים - מה שנסגר קודם (החידון)
+    const pTodo = p?.joined && ['none', 'partial'].includes(p.state), qTodo = q.joined && ['todo', 'going'].includes(q.state);
+    let order = [p?.joined && 'p', q.joined && 'q'].filter(Boolean);
+    if (pTodo && qTodo) order = ms(q.lockAt) < ms(p.lockAt) ? ['q', 'p'] : ['p', 'q'];
+    else if ((qTodo && !pTodo) || q.state === 'results') order = order.sort((a) => (a === 'q' ? -1 : 1));
+    const rows = order.map((k, i) => (k === 'p' ? predRow(M, i === 0 && (pTodo || qTodo)) : quizRow(M, i === 0 && (pTodo || qTodo)))).join('');
+    const sub = M.cycle === 'cancelled' ? (q.state === 'done' || q.state === 'todo' || q.state === 'going' ? 'המשחק בוטל · החידון נשאר ונספר' : 'המשחק בוטל') : mk2 ? movedLine(mk2) : null;
+    return `<div class="yl">${head(sub)}${rows}${invite(p, q)}</div>`;
+  }
+  function drawCard() {
+    if (dead || !S.ready) return;
+    const el = C.$('#card'), h = cardHtml();
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    if (top()?.l === 'hub' && shown(HUB)) drawHub(true);
+  }
+
+  /* ───── שכבות מסך מלא: בית Yellow League (מתחת לליגת הניחושים) וליגת הידע (מעליה) ───── */
+  function layer(title, z) {
+    const L = mk(document.body, `<div class="app" style="z-index:${z};display:none"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title">${title}</h1><button class="ico" data-a="exit" aria-label="מסך הבית">${SVG.home}</button></div><section class="scr" id="scr"></section></div><div class="toast" id="toast" role="status" style="z-index:5020"></div>`);
+    L.r.addEventListener('click', onClick); L.r.addEventListener('input', onInput); L.r.addEventListener('keydown', onKey);
+    return L;
+  }
+  const HUB = layer('Yellow League', 4990), QV = layer('ליגת הידע', 5001);
+  const shown = (L) => L.$('.app').style.display !== 'none';
+  const showL = (L, on) => { L.$('.app').style.display = on ? '' : 'none'; };
+
+  /* ───── ניווט: כל מסך = רשומה בהיסטוריה (כפתור החזרה של הטלפון). nav[0..] ───── */
+  const RUN = Math.random().toString(36).slice(2);
+  let nav = [];
+  const top = () => nav[nav.length - 1] || null;
+  function push(scr, replace) {
+    if (replace && nav.length) { nav[nav.length - 1] = scr; history.replaceState({ yl: nav.length, run: RUN }, ''); } else { nav.push(scr); history.pushState({ yl: nav.length, run: RUN }, ''); }
+    render();
+  }
+  function render() {
+    const c = top();
+    if (!c) { showL(HUB, false); showL(QV, false); document.documentElement.style.overflow = ''; stopTick(); stopCd(); drawCard(); return; }
+    document.documentElement.style.overflow = 'hidden';
+    if (c.l === 'hub') { showL(QV, false); showL(HUB, true); stopTick(); drawHub(); HUB.$('.app').scrollTop = 0; return; }
+    showL(HUB, nav.some((x) => x.l === 'hub')); showL(QV, true); stopCd();
+    QV.$('#title').textContent = QT[c.id] || 'ליגת הידע'; QV.$('.app').scrollTop = 0;
+    QV.$('.top .back').style.visibility = ''; QV.$('[data-a="exit"]').style.visibility = '';
+    if (c.id !== 'q') stopTick();
+    Promise.resolve(QR[c.id](c.p || {})).catch((e) => { console.error('yl screen', c.id, e); qset(`<div class="card">${row(SVG.off, 'לא הצלחנו לטעון', 'כדאי לבדוק את החיבור ולנסות שוב')}<button class="btn" data-a="q:retry">לנסות שוב</button></div>`); });
+  }
+  function onPop(e) {
+    const st = e.state;
+    if (st?.run === RUN && st.yl) {
+      // באמצע שאלה אין חזרה: השעון ממשיך, ואי אפשר לחזור לשאלה שעברה
+      if (top()?.id === 'q' && Qs && st.yl < nav.length) { history.pushState({ yl: nav.length, run: RUN }, ''); toast('אין חזרה לשאלה שעברה. השעון ממשיך לרוץ', 2600); return; }
+      if (st.yl <= nav.length) { nav = nav.slice(0, st.yl); render(); }
+      return;
+    }
+    if (st?.yzPred) return; // מסך של ליגת הניחושים מעל הבית - היא מטפלת
+    if (nav.length) { if (Qs) leaveQuiz(); nav = []; render(); }
+  }
+  window.addEventListener('popstate', onPop);
+  // חזרה עד עומק d (0 = מסך הבית) ואז המשך - למשל לפני פתיחת מסך של ליגת הניחושים
+  const backTo = (d) => new Promise((ok) => {
+    if (nav.length <= d) { ok(); return; }
+    const h = () => { window.removeEventListener('popstate', h); setTimeout(ok, 0); };
+    window.addEventListener('popstate', h); history.go(d - nav.length);
+  });
+  const openHub = () => { if (top()?.l === 'hub') return render(); const i = nav.findIndex((x) => x.l === 'hub'); if (i >= 0) return backTo(i + 1); push({ l: 'hub' }); };
+  const openQ = (id, p = {}, replace) => push({ l: 'q', id, p }, replace);
+
+  /* ───── בית Yellow League ───── */
+  let cdT = null;
+  const stopCd = () => { clearInterval(cdT); cdT = null; };
+  function cdTarget(M) { const qOpen = M.q.state === 'todo' || M.q.state === 'going'; return qOpen ? [ms(M.q.lockAt), 'עד סגירת החידון'] : M.p?.state && ['none', 'partial', 'full'].includes(M.p.state) ? [ms(M.p.lockAt), 'עד נעילת הניחושים'] : null; }
+  function cdHtml(target) {
+    const left = Math.max(0, target - t0()), units = left < 864e5 ? [[36e5, 24, 'שעות'], [6e4, 60, 'דק׳'], [1e3, 60, 'שנ׳']] : [[864e5, 1e9, 'ימים'], [36e5, 24, 'שעות'], [6e4, 60, 'דק׳']];
+    return units.map(([u, mod, l]) => `<div><b>${String(Math.floor(left / u) % mod).padStart(2, '0')}</b><span>${l}</span></div>`).join('');
+  }
+  let hubH = '';
+  function drawHub(quiet) {
+    const M = model(), m = M.m, p = M.p, q = M.q, cd = cdTarget(M), mk2 = movedKick(M);
+    const sub = M.cycle === 'cancelled' ? '<b class="pp">המשחק בוטל</b>' : mk2 && M.cycle !== 'results' ? movedLine(mk2) : m ? (M.cycle === 'results' && M.result ? `תוצאה סופית ${M.result.m}:${M.result.o}${m.competition ? ` · ${esc(m.competition)}` : ''}` : whereWhen(m)) : 'נתראה במחזור הבא';
+    const arena = `<div class="yl"><div class="ylh" style="margin-bottom:${cd ? 8 : 0}px"><div class="tag">Yellow<br>League</div><div class="ylm"><b>${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><small>${sub}</small></div></div>${cd ? `<div class="ylcd" id="ylcd">${cdHtml(cd[0])}</div><div class="ylcap">${cd[1]}</div>` : ''}</div>`;
+    const info = M.cycle === 'cancelled' && q.qz && ['open', 'locked'].includes(q.qz.status)
+      ? `<div class="ylinfo">${SVG.info}<span><b>המשחק בוטל, אבל החידון נשאר ונספר.</b> ${q.state === 'todo' || q.state === 'going' ? `${quizClose(q.lockAt)}. ` : ''}התוצאות למחרת ב-10:00.</span></div>`
+      : mk2 && M.cycle !== 'results' ? `<div class="ylinfo">${SVG.cal}<span><b>המשחק נדחה ל${wday(mk2)} ${dm(mk2)} ב-${hour(mk2)}.</b>${p ? ' הניחושים נשמרו ואפשר לשנות אותם עד המועד החדש.' : ''}${q.qz?.movedTo && q.lockAt ? ` החידון נשאר במועד המקורי: עד ${wday(ms(q.lockAt) - 1)} ${dm(ms(q.lockAt) - 1)} ב-23:59, ונספר כרגיל.` : ''}</span></div>` : '';
+    let predCard = '';
+    if (p) {
+      const ps = { none: ['עוד לא ניחשת', m && p.lockAt ? `ננעל ${lockWord(p.lockAt)} ב-${hour(p.lockAt)}` : '', 'לנחש ›', 'p:predict'], partial: [`מילאת ${p.n} מתוך ${p.total}`, 'נשמר לבד. אפשר להמשיך', 'להמשיך ›', 'p:predict'], full: [`ניחשת ${esc(p.P.guess)}`, 'אפשר לשנות עד שריקת הפתיחה', 'לשנות את הניחוש', 'p:predict', 1], locked: ['הניחושים ננעלו', 'הניקוד יופיע כשהתוצאה תאושר', 'מה הצהובים חשבו ›', 'p:reveal', 1], cancelled: ['המשחק בוטל', 'הניחושים למשחק הזה לא נספרים'], void: ['המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות'], missed: ['הפעם לא ניחשת', 'קורה לכולם. המחזור הבא כבר בדרך'], results: [`${P10(p.score?.total)} נקודות במשחק`, `מקום ${rankTxt(p.me)} בעונה ${delta(p.me?.change)}`, 'לסיכום המשחק ›', 'p:reveal'], soon: ['הניחושים ייפתחו בקרוב', m ? `מול ${esc(m.opponent)}, ${wday(m.kickoff)} ${hour(m.kickoff)}` : ''], pause: ['אין משחק בימים הקרובים', 'הליגה חוזרת יחד עם מכבי'] }[p.state] || [];
+      predCard = `<div class="lgc"><div class="hd"><div class="li">${ICO.ball}</div><div><b>ליגת הניחושים</b><span>8 שאלות על המשחק · מתחרים על המקום הראשון</span></div>${p.joined ? '<button data-a="p:league">לליגה ›</button>' : ''}</div>
+        ${p.joined ? `<div class="st"><b>${ps[0]}</b>${ps[1] || ''}</div>${ps[2] ? `<button class="btn ${ps[4] ? 'ghost' : ''}" data-a="${ps[3]}">${ps[2]}</button>` : ''}
+        ${stat3([rankTxt(p.me), `מקום ${delta(p.me?.change)}`], [P10(p.me?.total), 'נקודות בעונה'], [p.me?.last ? P10(p.me.last.total) : '-', 'במשחק האחרון'])}`
+        : '<div class="st">מנחשים לפני כל משחק: תוצאה, כובשים, מבשל ועוד. טבלה כללית וליגות חברים.</div><button class="btn" data-a="p:join">להצטרף לליגת הניחושים ›</button>'}</div>`;
+    }
+    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · עד 2 דקות · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', 'השעון ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : 'עכשיו מחכים למכבי. התוצאות אחרי המשחק'], missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
+    const quizCard = `<div class="lgc"><div class="hd"><div class="li q">${ICO.wreath}</div><div><b>ליגת הידע</b><span>5 שאלות על מכבי והיריבה · 10 נקודות</span></div>${q.joined ? '<button data-a="q:home">לליגה ›</button>' : ''}</div>${q.joined ? '' : przJoin()}
+      ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}</div>${qs[2] ? `<button class="btn" data-a="${qs[3]}">${qs[2]}</button>` : ''}
+      ${stat3([rankTxt(q.me), `מקום ${delta(q.me?.change)}`], [q.me?.total ?? '-', 'נקודות בעונה'], [q.me?.last ? `${q.me.last.points}/${MAX}` : '-', 'בחידון האחרון'])}`
+      : `<div class="st">חידון קצר לפני כל משחק. שאלות זהות לכולם, שעון, ניסיון אחד.</div>${member.approved === false ? '<button class="btn" disabled>להצטרף לליגת הידע ›</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : '<button class="btn" data-a="q:join">להצטרף לליגת הידע ›</button>'}`}</div>`;
+    // מי שבתוך ליגה אחת: היא קודם. מי שבשתיהן: מה שנסגר קודם
+    const order = !p || (q.joined && !p.joined) || ((q.state === 'todo' || q.state === 'going') && !['none', 'partial'].includes(p.state)) ? [quizCard, predCard] : [predCard, quizCard];
+    const h = `${arena}${info}${order.join('')}<div class="links"><button data-a="sheet:how">איך זה עובד</button><button data-a="sheet:terms">תקנון ליגת הידע</button></div>`;
+    if (!quiet || h !== hubH) { hubH = h; HUB.$('#scr').innerHTML = h; }
+    stopCd(); if (cd) cdT = setInterval(() => { const el = HUB.$('#ylcd'); if (!el || !shown(HUB)) return stopCd(); el.innerHTML = cdHtml(cd[0]); if (cd[0] <= t0()) { load().then(() => { drawCard(); }).catch(() => {}); stopCd(); } }, 1000);
+  }
+
+  /* ═════════ ליגת הידע ═════════ */
+  const QR = {};
+  const qset = (h) => { QV.$('#scr').innerHTML = h; };
+  const curM = () => model().m;
+  QR.home = () => {
+    const M = model(), q = M.q, me = S.me;
+    const box = q.state === 'todo' ? `<div class="card"><div class="h2">החידון מול ${esc(M.m.opponent)}</div><p class="empty">${quizClose(q.lockAt)}, היום שלפני המשחק.</p><button class="btn" data-a="q:ready" style="margin-top:10px">לחידון ›</button></div>`
+      : q.state === 'going' ? `<div class="card"><div class="h2">החידון באמצע</div><p class="empty">השעון ממשיך לרוץ גם כשיוצאים.</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`
+      : q.state === 'done' ? `<div class="card">${row(SVG.check, 'החידון הושלם', 'עכשיו מחכים למכבי. התוצאות אחרי המשחק, יחד עם הניחושים.')}</div>`
+      : q.state === 'results' ? `<div class="card">${row(SVG.check, `${q.res.points}/${MAX} מול ${esc(M.m.opponent)}`, `${q.res.correct} תשובות נכונות`)}<button class="btn" data-a="q:results" style="margin-top:10px">לתוצאות ›</button></div>`
+      : `<div class="card">${row(SVG.cal, q.state === 'missed' ? 'החידון נסגר' : q.state === 'none' || q.state === 'cancelled' ? 'אין חידון במחזור הזה' : 'החידון הבא עוד לא נפתח', 'נתראה בחידון הבא')}</div>`;
+    const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
+    qset(`<div class="qhero"><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>כמה אתם מכירים<br>את מכבי?</h2><p>5 שאלות על מכבי והיריבה הקרובה, לפני כל משחק.</p><div class="facts"><div><b>5</b><span>שאלות</span></div><div><b>10</b><span>נקודות</span></div><div><b>2</b><span>דקות</span></div><div><b>1</b><span>ניסיון</span></div></div></div>
+      ${box}
+      <div class="card"><div class="h2">הדירוג שלי<button data-a="q:table">לטבלאות</button></div>${me ? stat3([rankTxt(me), `בעונה ${delta(me.change)}`], [me.monthPos != null ? (me.monthShared ? '=' : '') + me.monthPos : '-', monthTxt], [me.total, 'נקודות בעונה']) : '<p class="empty">הנקודות והמקום הראשונים שלך יופיעו אחרי החידון הראשון.</p>'}</div>
+      ${prizeContest() ? `<button class="przb" data-a="q:contests" aria-label="לטבלת התחרות">${przHtml()}</button>` : ''}${SP() ? `<button class="przb" data-a="q:season" aria-label="לטבלת העונה">${seasonPrz()}</button>` : ''}<div class="lks"><button data-a="q:mine">החידונים שלי</button><button data-a="q:table">טבלאות</button><button data-a="q:contests">תחרויות</button><button data-a="sheet:terms">תקנון</button></div>`);
+  };
+
+  /* ───── הצטרפות: כינוי, גיל 13+ (13-17 עם אישור הורה, §858), תקנון ───── */
+  const jf = { nick: null, ok: false, birth: '', parent: false }; // §875: אישור הורה לא מסומן מראש
+  const ageOf = (b) => { const [y, mo, d] = String(b || '').split('-').map(Number); if (!d) return null; const n = new Date(t0()); return n.getFullYear() - y - ((n.getMonth() + 1) * 100 + n.getDate() < mo * 100 + d ? 1 : 0); };
+  const isoOf = (s) => { const g = s.replace(/\D/g, ''), [d, mo, y] = [+g.slice(0, 2), +g.slice(2, 4), +g.slice(4, 8)], x = new Date(y, mo - 1, d); return g.length === 8 && x.getFullYear() === y && x.getMonth() === mo - 1 && x.getDate() === d && y > 1900 && x <= new Date(t0()) ? `${g.slice(4, 8)}-${g.slice(2, 4)}-${g.slice(0, 2)}` : ''; };
+  const birth = () => member.birthDate || isoOf(jf.birth), age = () => ageOf(birth());
+  const suggested = () => S.nick || [member.firstName, member.lastName ? member.lastName[0] + '.' : ''].filter(Boolean).join(' ').slice(0, 20);
+  const ageHtml = () => {
+    const a = age(); if (a === null || a >= 18) return '';
+    if (a < 13) return `<div class="info"><span><b>הליגה היא מגיל 13.</b> אפשר לשחק יחד עם הורה, דרך החשבון שלו.${member.birthDate ? ' התאריך אצלנו לא נכון? אפשר לתקן אותו בפרטים האישיים.' : ''}</span></div>`;
+    return member.parentOk ? '' : `<button class="ck ${jf.parent ? 'on' : ''}" data-a="q:jpar" role="checkbox" aria-checked="${jf.parent}"><i>${jf.parent ? '✓' : ''}</i><span>יש לי אישור מהורה להשתתף בליגה</span></button>`;
+  };
+  const keepJ = () => { const n = QV.$('#qn'), b = QV.$('#qbd'); if (n) jf.nick = n.value; if (b) jf.birth = b.value; };
+  QR.join = () => {
+    qset(`<div class="qhero"><div class="tag" style="display:inline-block">Yellow<br>League</div><h2>ברוכים הבאים<br>לליגת הידע</h2><p>5 שאלות לפני כל משחק. צוברים נקודות לאורך העונה ומטפסים בטבלאות.${prizeContest() ? ' יש תחרות עם פרסים.' : ''}</p></div>
+      <div class="card"><div class="fld" style="margin-top:0"><label for="qn">השם שלך בטבלאות</label><input type="text" id="qn" value="${esc(jf.nick ?? suggested())}" maxlength="20" autocomplete="off"><small>${S.nick ? 'אותו שם כמו בליגת הניחושים, אפשר לבחור אחר.' : 'ככה תופיע בטבלאות של ליגת הידע.'}</small></div>
+      ${member.birthDate ? '' : `<div class="fld"><label for="qbd">תאריך לידה</label><input type="text" id="qbd" value="${esc(jf.birth)}" placeholder="DD/MM/YYYY" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off" style="text-align:center"><small>נשמר בפרטים האישיים שלך, ולא מוצג לאחרים.</small></div>`}</div>
+      <div id="qage">${ageHtml()}</div>
+      <div style="display:flex;align-items:center;gap:6px"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>קראתי ואני מסכים לתקנון ליגת הידע</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div>
+      <div class="err" id="err"></div>${member.approved === false ? '<button class="btn" disabled>להצטרף לליגת הידע</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : '<button class="btn" data-a="q:dojoin">להצטרף לליגת הידע</button>'}`);
+  };
+  function fail(msg) { const e = QV.$('#err'); if (!e) return toast(msg, 3000); e.textContent = msg; e.style.display = 'block'; }
+  async function doJoin() {
+    keepJ();
+    const n = (jf.nick ?? suggested()).trim(), bad = nicknameProblem(n);
+    if (bad) return fail('השם: ' + bad);
+    const a = age();
+    if (a === null) return fail('צריך למלא תאריך לידה מלא, למשל 25/03/1990');
+    if (a < 13) return fail('הליגה היא מגיל 13. אפשר לשחק יחד עם הורה, דרך החשבון שלו');
+    const minor = a < 18 && !member.parentOk;
+    if (minor && !jf.parent) return fail('מגיל 13 עד 17 צריך אישור של הורה כדי להשתתף');
+    if (!jf.ok) return fail('צריך לאשר את התקנון כדי להצטרף');
+    try {
+      if (!member.birthDate) { const b = birth(); await qc.saveBirthDate(b); member.birthDate = b; }
+      await qc.join({ nickname: n, parentOk: minor });
+    } catch (e) { return fail(e instanceof TypeError ? NET : e.message); }
+    S.profile = await qc.profile().catch(() => S.profile) || { nickname: n };
+    Object.assign(jf, { nick: null, ok: false });
+    await load().catch(() => {}); drawCard();
+    const M = model(); toast('ברוך הבא לליגת הידע', 2400);
+    openQ(M.q.state === 'todo' ? 'ready' : 'home', {}, true);
+  }
+
+  /* ───── לפני החידון + 3-2-1 ───── */
+  QR.ready = () => {
+    const M = model();
+    if (M.q.state !== 'todo') return openQ('home', {}, true);
+    qset(`<div class="qhero"><h2 style="margin-top:0">מוכנים?</h2><p>החידון מול ${esc(M.m.opponent)}. ${quizClose(M.q.lockAt)}.</p></div>
+      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b>, 2 נקודות לכל תשובה נכונה. בלי ניקוד חלקי.</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> (10 עד 20 שניות), ו-<b>2 דקות</b> לכל החידון.</span></li><li><i>1</i><span><b>ניסיון אחד.</b> אין חזרה לשאלה שעברה.</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון.</b> גם שיחה נכנסת או מעבר לאפליקציה אחרת.</span></li><li><i>✓</i><span>בוחרים, ואז <b>מאשרים</b>. נגמר הזמן? נספרת הבחירה האחרונה שנקלטה.</span></li><li><i>⚑</i><span>התשובות והניקוד - <b>רק אחרי המשחק</b>, יחד עם תוצאות הניחושים.</span></li></ul></div>
+      <button class="btn" data-a="q:start" style="margin-top:14px">יאללה, מתחילים</button><p class="note">אסור לחפש תשובות או להיעזר באחרים. כך כולם מתחרים באותם תנאים.</p>`);
+  };
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  async function countdown(opp) {
+    const cnt = document.createElement('div'); cnt.className = 'cnt'; QV.r.append(cnt);
+    for (const n of [3, 2, 1, 0]) {
+      cnt.innerHTML = `<div class="cnt-top"><div class="tag">Yellow<br>League</div><span>החידון מול ${esc(opp)}</span></div><div class="cnt-dial ${n ? '' : 'go'}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg ${calm() ? '' : 'run'}"/></svg>${n ? `<b>${n}</b>` : `<img src="${img('wreath-navy.webp')}" alt="">`}</div><div class="cnt-facts"><span><b>5</b> שאלות</span><span><b>2</b> דקות</span><span><b>1</b> ניסיון</span></div><p class="cnt-tip ${n ? '' : 'go'}">${['יאללה!', 'עוד לא... עוד לא... עוד לא...', 'עוד לא... עוד לא...', 'עוד לא...'][n]}</p>`;
+      if (n) navigator.vibrate?.(20);
+      await new Promise((r) => setTimeout(r, n ? 800 : 550));
+    }
+    return cnt;
+  }
+  let starting = false;
+  async function startQuiz() {
+    const M = model(); if (starting || !M.m) return; starting = true;
+    const mid = M.m.id, cnt = await countdown(M.m.opponent);
+    try { const r = await qc.start(mid); cnt.remove(); applyView(mid, r, null, true); }
+    catch (e) { cnt.remove(); toast(e instanceof TypeError ? 'אין חיבור. החידון לא התחיל, ואפשר לנסות שוב' : e.message, 3500); if (e.code === 'closed') { await load().catch(() => {}); drawCard(); render(); } }
+    finally { starting = false; }
+  }
+
+  /* ───── השאלה: אחת בכל פעם, רק מהשרת. השעון מציג את הדדליין של השרת ───── */
+  // Qs = { mid, q (view.q: id,type,text,time,n,of,shownAt,deadline,last,seq,...), endAt, val, dirty, inflight, again, busy }
+  let Qs = null, tick = null, sendT = null, retryT = null, hot = false;
+  const clone = (v) => (Array.isArray(v) ? [...v] : v);
+  const leftQ = () => (Qs ? ms(Qs.q.deadline) - GRACE_MS - t0() : 0);
+  function applyView(mid, r, wasN, fresh) {
+    if (r.notStarted) { Qs = null; return openQ('ready', {}, true); }
+    if (r.done) { Qs = null; S.att[mid] = { done: true }; memSet('done_' + mid, 1); drawCard(); return openQ('done', { mid, answered: r.answered }, true); }
+    const moved = Qs && Qs.mid === mid && Qs.q.id !== r.q.id;
+    if (!Qs || moved || Qs.mid !== mid) Qs = { mid, val: r.q.last ?? null, dirty: false };
+    else if (!Qs.dirty && !Qs.inflight) Qs.val = r.q.last ?? Qs.val;
+    Object.assign(Qs, { q: r.q, endAt: r.endAt, busy: false });
+    S.att[mid] = { done: false, endAt: r.endAt };
+    if (wasN && r.q.n > wasN) setTimeout(() => toast(`הזמן של שאלה ${wasN} נגמר בזמן שלא היית כאן. נספרה הבחירה האחרונה שנקלטה.`, 3800), 60);
+    if (top()?.id !== 'q') openQ('q', {}, fresh || top()?.id === 'ready'); else QR.q();
+  }
+  QR.q = () => {
+    const q = Qs?.q;
+    QV.$('.top .back').style.visibility = q ? 'hidden' : ''; QV.$('[data-a="exit"]').style.visibility = q ? 'hidden' : '';
+    if (!q) return qset('<p class="empty" style="text-align:center;margin-top:30px">חוזרים לחידון...</p>');
+    const v = Qs.val;
+    const opts = (q.options || []).map((o) => `<button class="opt ${v === o.id ? 'on' : ''}" aria-pressed="${v === o.id}" data-a="v:${o.id}">${esc(o.t)}</button>`).join('');
+    let body = '';
+    if (q.type === 'mc') body = `<div class="big4">${opts}</div>`;
+    if (q.type === 'image') body = `<button class="qimg" data-a="zoom" aria-label="הגדלת התמונה">${qimgTag(q.image, Qs.mid)}</button><div class="big4">${opts}</div>`;
+    if (q.type === 'year') body = `<div class="yr"><input id="qin" type="text" inputmode="numeric" maxlength="4" dir="ltr" placeholder="שנה" value="${v ?? ''}" autocomplete="off" aria-label="שנה"></div><p class="qhint">שנה בין ${q.range[0]} ל-${q.range[1]}</p>`;
+    if (q.type === 'typed' || q.type === 'hints') body = `${(q.clues || []).map((c) => `<div class="clue">${esc(c)}</div>`).join('')}<input class="tin" id="qin" type="text" placeholder="מקלידים שם" value="${esc(v ?? '')}" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="התשובה"><p class="note">בלי השלמה אוטומטית. מספיק שם משפחה, אם הוא חד-משמעי.</p>`;
+    if (q.type === 'score') {
+      const [a, b] = v || ['-', '-'], st = (i, x) => `<div class="stp"><button data-a="sc:${i}:1" aria-label="עוד שער" ${x !== '-' && x >= 15 ? 'aria-disabled="true"' : ''}>+</button><button data-a="sc:${i}:-1" aria-label="פחות שער" ${x === '-' || !x ? 'aria-disabled="true"' : ''}>−</button></div>`;
+      body = `<div class="jers" style="direction:rtl"><div class="jer">${JER('#FFD400', a)}<div class="nm">מכבי</div>${st(0, a)}</div><div class="colon">:</div><div class="jer">${JER('#1E4FB8', b)}<div class="nm">היריבה</div>${st(1, b)}</div></div>`;
+    }
+    if (q.type === 'order') { const o = v || []; body = `<p class="qs">לוחצים לפי הסדר: הראשון קודם. לחיצה שנייה מבטלת.</p><div class="ord">${q.items.map((it) => { const i = o.indexOf(it.id); return `<button class="${i >= 0 ? 'on' : ''}" data-a="or:${it.id}"><i>${i >= 0 ? i + 1 : ''}</i><span>${esc(it.t)}</span></button>`; }).join('')}</div>`; }
+    qset(`<div class="qbar"><div class="n"><b>שאלה ${q.n} מתוך ${q.of}</b><span id="tot"></span></div><div class="ring" id="ring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg><b id="sec"></b></div></div>
+      <div class="prog">${Array.from({ length: q.of }, (_, i) => `<i class="${i + 1 < q.n ? 'f' : i + 1 === q.n ? 'c' : ''}"></i>`).join('')}</div>
+      <div class="qtext">${esc(q.text)}</div>${body}
+      <button class="btn conf2" data-a="q:confirm">אישור תשובה</button><div id="netq"></div>`);
+    setConfirm(); startTick();
+  };
+  const setConfirm = () => { const b = QV.$('[data-a="q:confirm"]'); if (!b || !Qs) return; const ok = sendable(Qs.q, Qs.val) && !Qs.busy; b.disabled = !ok; b.style.opacity = ok ? '' : '.45'; };
+  let hotFor = null;
+  function startTick() { stopTick(); if (hotFor !== Qs?.q.id) { hot = false; hotFor = Qs?.q.id; } tick = setInterval(onTick, 200); onTick(); }
+  function stopTick() { clearInterval(tick); tick = null; }
+  function onTick() {
+    if (!Qs || top()?.id !== 'q') return stopTick();
+    const left = leftQ(), total = ms(Qs.endAt) - t0(), sec = Math.max(0, Math.ceil(left / 1000));
+    const fg = QV.$('.ring .fg'); if (!fg) return;
+    fg.style.strokeDashoffset = String(169.6 * (1 - Math.max(0, Math.min(1, left / (Qs.q.time * 1000)))));
+    QV.$('#sec').textContent = sec;
+    const tl = Math.max(0, total);
+    QV.$('#tot').textContent = `נשארו ${Math.floor(tl / 60000)}:${String(Math.floor((tl % 60000) / 1000)).padStart(2, '0')} לכל החידון`;
+    const h = sec <= 3; if (h !== hot) { hot = h; QV.$('#ring').classList.toggle('hot', h); if (h) navigator.vibrate?.(40); }
+    if (left <= 1500 && Qs.dirty && !Qs.inflight) flushSel(); // השנייה האחרונה: בלי השהיה
+    if (left <= 0 && !Qs.busy) { stopTick(); advance(false); }
+  }
+  // כל שינוי בחירה נשלח לשרת. לחיצה - מיד; הקלדה - אחרי 300ms של שקט. אחת בכל פעם, האחרונה גוברת (seq)
+  function changed(immediate) {
+    setConfirm();
+    if (!Qs || !sendable(Qs.q, Qs.val)) return;
+    Qs.dirty = true; clearTimeout(sendT);
+    if (immediate || leftQ() < 2000) flushSel(); else sendT = setTimeout(flushSel, 300);
+  }
+  async function flushSel() {
+    clearTimeout(sendT);
+    if (!Qs?.dirty) return;
+    if (Qs.inflight) { Qs.again = true; return; }
+    const S0 = Qs, q = S0.q, v = clone(S0.val), seq = qc.nextSeq(q.seq || 0);
+    S0.dirty = false; S0.inflight = true;
+    try {
+      const r = await qc.select(S0.mid, q.id, v, seq);
+      if (Qs !== S0 || Qs.q.id !== q.id) return;
+      if (r.ok === false) { if (r.why === 'not_current' || r.why === 'late') { if (r.done || r.q) applyView(S0.mid, r, q.n); } return; }
+      if (r.seq) q.seq = r.seq;
+      netMsg('');
+    } catch (e) {
+      if (Qs !== S0) return;
+      if (e instanceof TypeError || e.code === 'busy') { S0.dirty = true; netMsg('אין חיבור: הבחירה עוד לא נקלטה. השעון ממשיך לרוץ.'); clearTimeout(retryT); retryT = setTimeout(() => { if (Qs === S0 && leftQ() > 0) flushSel(); }, 1500); }
+      else if (e.code !== 'bad_value') netMsg(esc(e.message));
+    } finally { S0.inflight = false; if (S0.again && Qs === S0) { S0.again = false; flushSel(); } }
+  }
+  function netMsg(m) { const el = QV.$('#netq'); if (el) el.innerHTML = m ? `<div class="netbad">${m}</div>` : ''; }
+  // אישור / הזמן נגמר: השרת נועל את השאלה ומחזיר את הבאה. אישור כפול לא מדלג (qid)
+  async function advance(confirm) {
+    if (!Qs || Qs.busy) return;
+    const S0 = Qs, q = S0.q; S0.busy = true; stopTick(); clearTimeout(sendT); setConfirm();
+    const v = (confirm || S0.dirty) && sendable(q, S0.val) ? clone(S0.val) : undefined;
+    try { const r = await qc.next(S0.mid, q.id, v, v !== undefined ? qc.nextSeq(q.seq || 0) : undefined); if (Qs === S0) { S0.dirty = false; applyView(S0.mid, r, null); } }
+    catch (e) {
+      if (Qs !== S0) return;
+      S0.busy = false;
+      if (e instanceof TypeError || e.code === 'busy') { netMsg('אין חיבור. התשובות שכבר נקלטו שמורות. כשהחיבור יחזור ממשיכים מהשאלה הנוכחית, אם הזמן שלה עוד לא עבר.'); waitOnline(); }
+      else { toast(e.message, 3000); resumeQ(); }
+    }
+  }
+  let onlineWait = null;
+  function waitOnline() {
+    clearInterval(onlineWait);
+    onlineWait = setInterval(() => { if (!Qs || top()?.id !== 'q') return clearInterval(onlineWait); if (navigator.onLine !== false) { clearInterval(onlineWait); resumeQ(); } }, 2000);
+  }
+  async function resumeQ(mid) {
+    mid ||= Qs?.mid || curM()?.id; if (!mid) return;
+    const wasN = Qs?.mid === mid ? Qs.q.n : null;
+    try { const r = await qc.resume(mid); applyView(mid, r, wasN); netMsg(''); }
+    catch (e) { if (e instanceof TypeError) { if (top()?.id === 'q') { netMsg('אין חיבור. ננסה שוב לבד כשהחיבור יחזור.'); waitOnline(); } else toast(NET, 2600); } else toast(e.message, 3000); }
+  }
+  function leaveQuiz() { if (Qs?.dirty) flushSel(); stopTick(); clearInterval(onlineWait); }
+
+  QR.done = ({ mid, answered = 0 }) => {
+    const M = model(), n = 5, miss = n - answered, predTodo = M.p?.joined && ['none', 'partial'].includes(M.p.state);
+    qset(`<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם. עכשיו מחכים למכבי.</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}
+      <p class="empty" style="margin-top:14px">הניקוד והתשובות הנכונות יפורסמו אחרי המשחק, יחד עם תוצאות הניחושים.</p></div>
+      ${predTodo && M.m?.id === mid ? `<button class="btn" data-a="p:predict" style="margin-top:16px">ועכשיו - הניחוש מול ${esc(M.m.opponent)} ›</button>` : ''}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`);
+  };
+
+  /* ───── תוצאות אחרי הפרסום: תשובות, הסברים, אחוז שצדקו, מקום ───── */
+  QR.results = async ({ mid }) => {
+    mid ||= curM()?.id;
+    qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
+    const qz = S.quizzes.find((x) => x.matchId === mid) || S.pub?.find((x) => x.matchId === mid) || { opponent: '' };
+    const [r, rev, cr] = await Promise.all([qc.result(mid), qc.reveal(mid), qc.crowd(mid)]);
+    if (top()?.id !== 'results') return;
+    if (!rev) return qset(`<div class="card">${row(SVG.cal, 'התוצאות עוד לא פורסמו', 'הן יתפרסמו אחרי המשחק, יחד עם תוצאות הניחושים.')}</div>`);
+    S.res[mid] = r || null;
+    const me = S.me, pct = cr?.pct || {};
+    const rows = r ? r.rows : rev.map((q) => ({ id: q.id, given: null, ok: false, voided: q.voided, ms: null, pts: q.voided ? 2 : 0, none: true }));
+    const list = rows.map((x) => {
+      const q = rev.find((y) => y.id === x.id); if (!q) return '';
+      const vd = x.voided || q.voided, mine = fmtAnswer(q, x.given);
+      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '0'}</span><div>${esc(q.text)}${vd ? '<br><small style="font-weight:600;color:var(--ink2)">השאלה נפסלה</small>' : ''}</div>${r ? `<em>${x.pts}</em>` : ''}</summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}${r ? `ענית: <b>${mine ?? 'לא ענית'}</b><br>` : ''}התשובה הנכונה: <b>${rightAnswer(q)}</b>${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${q.explain ? `<br>${esc(q.explain)}` : ''}${pct[x.id] != null && !vd ? `<br>${pct[x.id]}% ענו נכון` : ''}${x.ok && x.ms != null ? ` · ענית ב-${(x.ms / 1000).toFixed(1)} שניות` : ''}</div></details>`;
+    }).join('');
+    if (!r) return qset(`<div class="card">${row(SVG.cal, 'לא השתתפת בחידון הזה', 'אלה היו השאלות והתשובות. נתראה בחידון הבא.')}</div><div class="card"><div class="h2">השאלות והתשובות</div>${list}</div><button class="btn ghost" data-a="q:table" style="margin-top:12px">לטבלאות</button>`);
+    const high = r.points >= 8, up = me?.change > 0 || (cr?.avg != null && r.points > cr.avg);
+    const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
+    qset(`<div class="card rev"><div class="res10"><div><div class="lbl">החידון מול ${esc(qz.opponent)}</div><div class="big" dir="ltr">${r.points}<small>/${MAX}</small></div><div class="lbl">${r.correct} תשובות נכונות מתוך 5</div><p style="font-weight:800;margin-top:6px">${high ? 'רואים שאתה חי את מכבי' : 'במחזור הבא חוזרים חזקים'}</p></div><img src="${BULL(high || up ? 'celebrate' : 'encourage')}" alt=""></div>
+      <div class="rk3"><div><b>${r.roundShared ? '=' : ''}${r.roundPos ?? '-'}</b><span>במחזור, מתוך ${r.roundN ?? '-'}</span></div><div><b>${rankTxt(me)} ${delta(me?.change)}</b><span>בעונה</span></div><div><b>${me?.monthPos != null ? (me.monthShared ? '=' : '') + me.monthPos : '-'}</b><span>${monthTxt}</span></div></div></div>
+      <div class="card"><div class="h2">שאלה אחרי שאלה</div>${list}</div>
+      <div class="two"><button class="btn ghost" data-a="q:share:${esc(mid)}">שיתוף התוצאה</button><button class="btn ghost" data-a="q:table">לטבלאות</button></div><p class="note">בשיתוף: ניקוד ומקום. בלי התשובות.</p>`);
+    if (high || up) confetti();
+  };
+
+  /* ───── 4 טבלאות: מחזור, חודש (קבועה, בלי פרס), עונה, תחרויות ───── */
+  const trq = (r, mine) => `<div class="trq ${mine ? 'me' : ''}"><i class="rk ${r.pos <= 3 ? 'g' : ''}" style="font-style:normal">${rankTxt(r)}</i><span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
+  const tableHtml = (top100, myRow, empty) => {
+    const rows = (top100 || []).slice(0, 100), inTop = rows.some((r) => r.uid === uid);
+    if (!rows.length) return `<div class="card"><p class="empty">${empty}</p></div>`;
+    return rows.map((r) => trq(r, r.uid === uid)).join('') + (!inTop && myRow?.pos ? `<div class="dots">⋯</div>${trq({ ...myRow, nickname: S.profile?.nickname }, true)}` : '');
+  };
+  QR.table = async ({ t = 'round', c } = {}) => {
+    const me = S.me, ym = me?.month || dayKey(t0()).slice(0, 7);
+    const lastPub = me?.matchId || S.quizzes.filter((x) => x.status === 'published').pop()?.matchId;
+    const tabs = `<div class="tabs2 four">${[['round', 'מחזור'], ['month', monthName(ym)], ['season', 'עונה'], ['contests', 'תחרויות']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-a="q:tab:${k}">${l}</button>`).join('')}</div>`;
+    qset(`${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
+    let body = '';
+    if (t === 'round') {
+      const [tb, r] = lastPub ? await Promise.all([qc.roundTable(lastPub), qc.result(lastPub)]) : [null, null];
+      const qz = S.quizzes.find((x) => x.matchId === lastPub);
+      body = `${tb && qz ? `<p class="lbl" style="margin-bottom:8px">החידון מול ${esc(qz.opponent)} · ${tb.n} משתתפים</p>` : ''}${tableHtml(tb?.top, r && { pos: r.roundPos, shared: r.roundShared, total: r.points }, 'הטבלה של המחזור תופיע אחרי פרסום החידון.')}`;
+    } else if (t === 'month') {
+      const tb = await qc.monthTable(sid, ym);
+      body = `${tableHtml(tb?.top, me?.month === ym && { pos: me.monthPos, shared: me.monthShared, total: me.monthTotal }, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
+    } else if (t === 'season') {
+      const tb = await qc.seasonTable(sid);
+      body = seasonPrz() + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.');
+    } else {
+      const list = S.contests;
+      if (!list.length) body = '<div class="card"><p class="empty">כרגע אין תחרות. כשתיפתח תחרות, התאריכים והתנאים יתפרסמו כאן מראש.</p></div>';
+      else {
+        const sel = list.find((x) => x.id === c) || list.find((x) => x.from <= dayKey(t0()) && x.to >= dayKey(t0())) || list[list.length - 1];
+        const tb = await qc.contestTable(sel.id), mine = (me?.contests || []).find((x) => x.id === sel.id);
+        body = list.map((x) => `<button class="ctl ${x.id === sel.id ? 'on' : ''}" data-a="q:ct:${esc(x.id)}"><b>${esc(x.name)}</b><span>${dates(x)}</span>${x.prize ? `<em>תחרות עם פרסים · ${esc(x.prize)}</em>` : ''}</button>`).join('')
+          + `<div class="h2" style="margin:14px 0 8px">${esc(sel.name)}</div>${tableHtml(tb?.top, mine, sel.from > dayKey(t0()) ? `התחרות מתחילה ב-${dates(sel).split('–')[0]}.` : 'הטבלה תתמלא אחרי החידון הראשון בתחרות.')}`;
+      }
+    }
+    if (top()?.id !== 'table') return;
+    qset(`${tabs}${body}<p class="note">100 המובילים, והשורה שלך תמיד למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה.</p>`);
+  };
+  QR.contests = () => openQ('table', { t: 'contests' }, true);
+  QR.mine = async () => {
+    qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
+    const pub = (S.pub = (await qc.published(sid)).slice(0, 12)), res = await Promise.all(pub.map((x) => qc.result(x.matchId)));
+    if (top()?.id !== 'mine') return;
+    qset(pub.length ? pub.map((x, i) => `<button class="trq" style="width:100%" data-a="q:res:${esc(x.matchId)}"><span>מול ${esc(x.opponent)} · ${dm(x.kickoff)}</span><b>${res[i] ? `${res[i].points}/${MAX}` : '-'}</b></button>`).join('') + '<p class="note">אין משחק חוזר על חידון שעבר. אפשר לראות את התשובות וההסברים אחרי הפרסום.</p>' : '<div class="card"><p class="empty">עוד לא פורסם חידון.</p></div>');
+  };
+
+  /* ───── גיליונות קטנים ───── */
+  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
+  function sheet(kind) {
+    const L = shown(QV) ? QV : HUB;
+    const body = {
+      how: `<b>שתי ליגות נפרדות, חוויה אחת</b><p class="empty" style="margin-top:6px;line-height:1.55">${pred ? 'ליגת הניחושים: 8 שאלות על המשחק הקרוב. אפשר לשנות עד שריקת הפתיחה. עד 10 נקודות במשחק, ובונוס כשמעטים צדקו. טבלה וליגות חברים. בלי פרסים.<br><br>' : ''}ליגת הידע: 5 שאלות על מכבי והיריבה. נסגרת בחצות, לפני יום המשחק. 10 נקודות, ניסיון אחד. טבלה לכל מחזור, טבלה חודשית וטבלת עונה. כשנפתחת תחרות עם פרסים, התנאים מתפרסמים מראש.<br><br>${pred ? 'הניקוד והטבלאות נפרדים לגמרי. התוצאות של שתיהן מתפרסמות אחרי המשחק.' : 'התוצאות מתפרסמות אחרי המשחק.'}</p>`,
+      terms: '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div>',
+    }[kind];
+    const ov = document.createElement('div');
+    ov.innerHTML = `<div class="ov on vis" style="z-index:5300;display:flex;opacity:1"><div class="sheet" style="transform:none" role="dialog" aria-modal="true"><div class="grab"></div>${body}<button class="btn" data-x="1" style="margin-top:14px">סגירה</button></div></div>`;
+    L.r.querySelector('.w').append(ov);
+    ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || e.target.classList.contains('ov')) ov.remove(); });
+    if (kind === 'terms') fetch(termsUrl).then((x) => (x.ok ? x.text() : Promise.reject(x.status))).then((t) => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = md(t); }).catch(() => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; });
+  }
+
+  /* ───── כלים ───── */
+  let tt;
+  function toast(m, t = 2200) { const L = shown(QV) ? QV : shown(HUB) ? HUB : QV; const el = L.$('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), t); }
+  function confetti() { if (calm()) return; const c = document.createElement('div'); c.className = 'conf'; c.style.zIndex = 5200; c.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#FFD400', '#0A2A66', '#1E4FB8', '#fff'][i % 4]};animation-delay:${Math.random() * 0.4}s"></i>`).join(''); QV.r.querySelector('.w').append(c); setTimeout(() => c.remove(), 1800); }
+  async function share(mid) {
+    const r = S.res[mid], qz = S.quizzes.find((x) => x.matchId === mid);
+    if (!r) return;
+    const text = `${r.points}/${MAX} בליגת הידע של Yellow League${qz ? `, החידון מול ${qz.opponent}` : ''}. מקום ${r.roundShared ? '=' : ''}${r.roundPos} במחזור מתוך ${r.roundN}.`;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('הועתק'); } } catch (e) { if (e.name !== 'AbortError') toast(text, 4000); }
+  }
+
+  /* ───── לחיצות ───── */
+  async function goPred(k) {
+    if (!pred) return;
+    const M = model();
+    if (Qs) leaveQuiz();
+    Qs = null;
+    // הבית של Yellow League נשאר מתחת: חזרה מליגת הניחושים מגיעה אליו
+    const i = nav.findIndex((x) => x.l === 'hub'); await backTo(i >= 0 ? i + 1 : 0);
+    if (i < 0) { nav = []; render(); }
+    if (k === 'predict') return pred.go('predict');
+    if (k === 'join') return pred.go('join');
+    if (k === 'league') return pred.go('league');
+    if (k === 'reveal') return pred.go('reveal', { id: M.m?.id });
+  }
+  const ACT = {
+    hub: () => openHub(),
+    back: () => history.back(),
+    exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
+    'q:retry': () => render(),
+    'q:join': () => openQ(S.profile ? 'home' : 'join'),
+    'q:home': () => openQ('home'),
+    'q:ready': () => openQ(S.profile ? 'ready' : 'join'),
+    'q:resume': () => { const M = model(); Qs = null; openQ('q'); return resumeQ(M.m?.id); },
+    'q:start': () => startQuiz(),
+    'q:results': () => openQ('results', { mid: model().m?.id }),
+    'q:res': (mid) => openQ('results', { mid }),
+    'q:table': () => openQ('table', { t: 'round' }),
+    'q:mine': () => openQ('mine'),
+    'q:contests': () => openQ('table', { t: 'contests' }),
+    'q:season': () => openQ('table', { t: 'season' }),
+    'q:tab': (t) => { top().p = { t }; render(); },
+    'q:ct': (c) => { top().p = { t: 'contests', c }; render(); },
+    'q:share': (mid) => share(mid),
+    'q:jok': () => { keepJ(); jf.ok = !jf.ok; QR.join(); },
+    'q:jpar': () => { keepJ(); jf.parent = !jf.parent; QR.join(); },
+    'q:dojoin': () => doJoin(),
+    'q:confirm': () => { if (Qs && sendable(Qs.q, Qs.val)) return advance(true); },
+    sheet: (k) => sheet(k),
+    zoom: () => { const z = document.createElement('div'); z.className = 'ov on'; z.style.cssText = 'z-index:5400;display:grid;place-items:center;padding:20px;opacity:1'; z.innerHTML = `<div class="zoomimg">${qimgTag(Qs?.q.image, Qs?.mid)}</div>`; QV.r.querySelector('.w').append(z); z.addEventListener('click', () => z.remove()); },
+    v: (id) => { // בלי לצייר מחדש: התמונה לא נטענת שוב
+      if (!Qs || Qs.busy) return; Qs.val = Number(id);
+      QV.r.querySelectorAll('.opt[data-a^="v:"]').forEach((b) => { const on = b.dataset.a === `v:${Qs.val}`; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      changed(true);
+    },
+    sc: (i, d) => {
+      if (!Qs || Qs.busy) return; i = +i; d = +d;
+      const v = Array.isArray(Qs.val) ? [...Qs.val] : ['-', '-'];
+      const cur = v[i] === '-' ? (d > 0 ? -1 : 0) : v[i]; v[i] = Math.max(0, Math.min(15, cur + d)); if (v[1 - i] === '-') v[1 - i] = 0;
+      Qs.val = v; QR.q(); changed(true);
+    },
+    or: (id) => { if (!Qs || Qs.busy) return; const v = [...(Qs.val || [])], i = v.indexOf(id); if (i >= 0) v.splice(i); else v.push(id); Qs.val = v; QR.q(); changed(true); },
+  };
+  async function onClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b || b.dataset.busy || b.disabled) return;
+    const raw = b.dataset.a;
+    if (raw.startsWith('p:')) return goPred(raw.slice(2));
+    const [k, ...x] = raw.startsWith('q:') ? (() => { const s = raw.split(':'); return [`q:${s[1]}`, ...s.slice(2)]; })() : raw.split(':');
+    const fn = ACT[k]; if (!fn) return;
+    const r = fn(...x); if (!r?.then) return;
+    b.dataset.busy = '1'; const dim = setTimeout(() => { b.style.opacity = '.5'; }, 150);
+    try { await r; } catch (err) { console.error('yl action', k, err); toast('משהו השתבש. אפשר לנסות שוב', 3000); } finally { clearTimeout(dim); delete b.dataset.busy; b.style.opacity = ''; }
+  }
+  C.r.addEventListener('click', onClick);
+  function onInput(e) {
+    const id = e.target.id;
+    if (id === 'qn') keepJ();
+    if (id === 'qbd') { const g = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = [g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('/'); keepJ(); QV.$('#qage').innerHTML = ageHtml(); const er = QV.$('#err'); if (er) er.style.display = 'none'; }
+    if (id === 'qin' && Qs) {
+      if (Qs.q.type === 'year') { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d; Qs.val = d ? Number(d) : null; }
+      else Qs.val = e.target.value;
+      changed(false);
+    }
+  }
+  function onKey(e) { if (e.key !== 'Enter') return; if (e.target.id === 'qin') { e.preventDefault(); ACT['q:confirm'](); } if (e.target.id === 'qn' || e.target.id === 'qbd') { e.preventDefault(); doJoin(); } }
+
+  /* ───── חזרה לאפליקציה / רשת ───── */
+  const onVis = () => {
+    if (document.hidden) { if (Qs?.dirty) flushSel(); return; }
+    if (Qs && top()?.id === 'q') { resumeQ(); return; }
+    if (Date.now() - loadedAt > 60000) load().then(() => { drawCard(); if (top()?.id === 'home') render(); }).catch(() => {});
+  };
+  const onNet = () => { if (Qs && top()?.id === 'q' && navigator.onLine !== false) { resumeQ(); if (Qs?.dirty) flushSel(); } drawCard(); };
+  document.addEventListener('visibilitychange', onVis); window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
+  const every = setInterval(() => { if (!document.hidden) drawCard(); }, 30000);
+
+  const ready = load().then(() => { drawCard(); return null; }).catch((e) => { console.error('yl load', e); return e; });
+  return {
+    ready,
+    redraw: () => drawCard(),
+    refresh: async () => { await load(); drawCard(); },
+    destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
+  };
+}

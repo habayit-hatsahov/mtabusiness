@@ -4,7 +4,7 @@ import * as F from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestor
 import { makeApi } from './api.js?v=857';
 
 const ASSETS = new URL('./', import.meta.url).pathname;
-const H_KEY = 'yz_pred_h', LINK = 'hb_pred_link';
+const H_KEY = 'yz_pred_h', LINK = 'hb_pred_link', YL_KEY = 'yz_pred_yl';
 
 // הקישור שחיכה (home.html שומר אותו בראש הדף). נקרא פעם אחת
 function takeLink() {
@@ -32,8 +32,12 @@ export function start(args) {
 
 async function begin({ db, auth, uid, member, hosts, card }) {
   const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); } catch { /* אין אחסון */ } };
+  const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
+  // §874 Yellow League: ליגת הידע פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - ליגת הניחושים בדיוק כמו קודם
+  const qs = await quizFor(read, uid);
+  if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs });
+  try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
   let s;
   try { s = await read('settings', 'predictions'); } catch (e) { if (e.code === 'permission-denied') off(); else { console.warn('pred settings', e.code || e.message); if (!window._yzPredWait?.fail()) off(); } return null; }
   if (!s || s.enabled !== true) { off(); takeLink(); return null; }
@@ -47,7 +51,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=875');
+  const { mountPredictions } = await import('./fan.js?v=876');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=871',
@@ -62,4 +66,41 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const q = link || takeLink();
   if (q) await pred.open(q);
   return pred;
+}
+
+// §874 - ליגת הידע: settings/quiz פתוח (ובמצב בודקים - האוהד ב-predTesters). כל כשל = null = הנתיב הקיים של הניחושים
+async function quizFor(read, uid) {
+  try {
+    const qs = await Promise.race([read('settings', 'quiz'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000))]);
+    if (!qs || qs.enabled !== true || !qs.seasonId) return null;
+    if (qs.testersOnly && !(await read('predTesters', uid))) return null;
+    return qs;
+  } catch { return null; }
+}
+// Yellow League: הכרטיס המשותף במקום הכרטיס של הניחושים. ליגת הניחושים עולה מוסתרת (yl:true), והמסכים שלה נשארים אותם מסכים
+async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs }) {
+  const fail = () => window._yzPredWait?.fail();
+  let s = null, predOn = false;
+  try { s = await read('settings', 'predictions'); predOn = !!s && s.enabled === true && (!s.testersOnly || !!(await read('predTesters', uid))); } catch { predOn = false; }
+  if (!predOn && s?.enabled === true && member.approved !== false) { // קישור בדיקה של ליגת הניחושים - כמו בנתיב הרגיל
+    const link = takeLink();
+    if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
+  }
+  const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
+  const [{ mountYellowLeague }, fan] = await Promise.all([import('./yl.js?v=876'), predOn ? import('./fan.js?v=876') : null]);
+  let yl = null, pred = null;
+  if (predOn) {
+    const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
+    pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=871', api, yl: true, onChange: () => yl?.redraw() });
+    if (await pred.ready) { pred.destroy(); pred = null; } // הניחושים לא נטענו: ליגת הידע לבד
+  }
+  card.hidden = false;
+  yl = mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=876', hosts });
+  const err = await yl.ready;
+  if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
+  window._yzPredWait?.done();
+  requestAnimationFrame(() => { const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); localStorage.setItem(YL_KEY, '1'); } catch { /* אין אחסון */ } });
+  window._yzYL = yl;
+  if (pred) { window._yzPred = pred; const q = takeLink(); if (q) await pred.open(q); } else takeLink();
+  return pred || yl;
 }

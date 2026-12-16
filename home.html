@@ -1870,7 +1870,7 @@
   try {
     var h = parseInt(localStorage.getItem('yz_pred_h'), 10), el = document.getElementById('predCard');
     if (h > 20 && h < 900) {
-      el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600"><span>ליגת הניחושים נטענת...</span></div>';
+      el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600"><span>' + (localStorage.getItem('yz_pred_yl') ? 'Yellow League נטענת...' : 'ליגת הניחושים נטענת...') + '</span></div>';
       el.hidden = false;
       var w = el.firstChild, t = setTimeout(function () { window._yzPredWait.fail(); }, 12000);
       window._yzPredWait = {
@@ -6950,7 +6950,7 @@ const hbApiFetch = (path, opts) => {
     // §857 - ליגת הניחושים: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
     if (!ok || !auth.currentUser) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=875').then((m) => m.start({
+      import('./predictions/home.js?v=876').then((m) => m.start({
         db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
         member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
       })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });

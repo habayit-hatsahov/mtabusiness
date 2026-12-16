@@ -68,6 +68,10 @@ bad('אימות: מקרה שלילי שמתקבל נדחה', [qMc, qYear, qScore
 bad('אימות: שאלת הקלדה בלי מקרי בדיקה נדחית', [qMc, qYear, qScore, qOrder, { ...qTyped, tests: undefined }]);
 bad('אימות: תמונה בלי https נדחית', [qMc, qYear, qScore, qOrder, { ...qImg, image: 'http://x.com/a.jpg' }]);
 bad('אימות: מזהה כפול נדחה', [qMc, qMc, qScore, qOrder, qYear]);
+bad('אימות: תמונת חשיפה בלי https נדחית', [qMc, qYear, qScore, qOrder, { ...qImg, revealImage: 'http://x.com/b.jpg' }]);
+bad('אימות: תמונת חשיפה בשאלה שאינה תמונה נדחית', [qMc, qYear, qScore, qOrder, { ...qTyped, revealImage: 'https://example.com/b.jpg' }]);
+ok('אימות: תמונת חשיפה תקינה עוברת', E.validateQuestions([qMc, qYear, qScore, qOrder, { ...qImg, revealImage: 'https://example.com/b.jpg' }]).length === 5);
+ok('תמונה: האוהד לא מקבל את תמונת החשיפה לפני הפרסום', !JSON.stringify(E.publicQuestion({ ...qImg, revealImage: 'https://example.com/b.jpg' }, 'U1')).includes('b.jpg'));
 ok('אימות: חידון תקין עובר', E.validateQuestions([qMc, qYear, qScore, qTyped, qOrder]).length === 5);
 for (const q of ALL7) {
   const v = E.publicQuestion(q, 'U1');
