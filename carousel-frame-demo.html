@@ -53,6 +53,8 @@
 
   /* ג - לבן עם קו צהוב ותווית כחולה על המסגרת */
   .fr.c{margin:26px 10px 4px;border-radius:26px;background:#fff;border:2.5px solid #FFD400;padding-bottom:6px;position:relative}
+  .fr.c::before{content:"";position:absolute;inset:3px;border:1.5px solid #0A2A66;border-radius:21px;pointer-events:none}
+  .fr.c .pill{z-index:1}
   .fr.c .fr-h{padding-top:20px}
   .fr.c .fr-h .t{color:#0A2A66}.fr.c .fr-h .s{color:#3A4C7A}
   .fr.c .pill{position:absolute;top:-14px;right:18px;background:#0A2A66;color:#FFD400;font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:999px}
@@ -64,7 +66,7 @@
 <div class="opts">
   <button type="button" data-o="a" class="on">א - צהוב</button>
   <button type="button" data-o="b">ב - כחול</button>
-  <button type="button" data-o="c">ג - קו צהוב</button>
+  <button type="button" data-o="c">ג - צהוב+כחול</button>
   <button type="button" data-o="">בלי (היום)</button>
 </div>
 <div class="optnote" id="optnote"></div>
@@ -100,7 +102,7 @@
   var NOTES = {
     a: 'א: רקע צהוב בהיר מעוגל, כותרת כחולה וסמל ה-Z בפינה - כמו "אל תפספסו" בוולט, בצבעים שלנו.',
     b: 'ב: רקע כחול כהה וכותרת צהובה - הכי בולט בדף. לשני הכרטיסים מסביב קו לבן דק כדי שהכחול של האוהד לא ייבלע.',
-    c: 'ג: רקע לבן עם קו צהוב עבה ותווית "חדש כל שבועיים" על המסגרת - הכי עדין.',
+    c: 'ג: רקע לבן, קו צהוב מבחוץ וקו כחול דק מבפנים (כמו בשאר האפליקציה), ותווית "חדש כל שבועיים" על המסגרת.',
     '': 'ככה זה נראה היום - בלי מסגרת ובלי כותרת.'
   };
   var fr = document.getElementById('frame'), note = document.getElementById('optnote');
