@@ -1549,5 +1549,44 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     // ▲ ליגת הניחושים - עד כאן
+    // ▼ ליגת הידע (Yellow League) - מכאן. §873
+    // כל הכתיבות רק מהוורקר (חשבון שירות עוקף חוקים): אין כאן allow write לאף אחד, גם לא למנהל.
+    // quizSecrets (שאלות, מפתח, חלופות, הסברים), quizAttempts, quizTotals, quizJobs, quizAudit - אין כלל = סגורים לכולם.
+    // התוצאות, התשובות והטבלאות נכתבות בפרסום, וגלויות רק כש-quizzes/{matchId} במצב published:
+    // פרסום שנפל באמצע לא חושף כלום, וההרצה הבאה משלימה.
+    function quizRunning() {
+      let s = get(/databases/$(database)/documents/settings/quiz).data;
+      return request.auth != null && s.enabled == true && (s.get('testersOnly', false) == false
+        || exists(/databases/$(database)/documents/predTesters/$(request.auth.uid)));
+    }
+    function quizPublished(matchId) {
+      return get(/databases/$(database)/documents/quizzes/$(matchId)).data.status == 'published';
+    }
+    match /settings/quiz {
+      allow read: if request.auth != null;
+    }
+    // סטטוס, מועדים ומידע כללי בלבד - בלי שאלות
+    match /quizzes/{matchId} {
+      allow read: if quizRunning() || isAdmin();
+    }
+    match /quizProfiles/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+    }
+    match /quizResults/{id} {
+      allow get: if (predOwnId(id) && quizPublished(resource.data.matchId)) || isAdmin();
+    }
+    match /quizMe/{id} {
+      allow get: if (predOwnId(id) && quizPublished(resource.data.matchId)) || isAdmin();
+    }
+    match /quizReveal/{matchId} {
+      allow read: if (quizRunning() && quizPublished(matchId)) || isAdmin();
+    }
+    match /quizCrowd/{matchId} {
+      allow read: if (quizRunning() && quizPublished(matchId)) || isAdmin();
+    }
+    match /quizStandings/{id} {
+      allow read: if (quizRunning() && quizPublished(resource.data.matchId)) || isAdmin();
+    }
+    // ▲ ליגת הידע - עד כאן
   }
 }
