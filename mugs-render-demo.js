@@ -621,6 +621,11 @@
       (b.intro ? '<p class="wk-p">' + esc(b.intro) + '</p>' : '') +
       (inf.id && b.heart !== false ? '<div class="wk-nudge wk-ben-heart">' + benLikeBtn(ctx, 'לפרגן ל' + x.name) + '<div data-wk-blike-nudge>' + benLikeNudge(x.name) + '</div></div>' : '') +
       (gifts ? '<div class="wk-price">' + gifts + '</div>' : '') +
+      // §868 (רמי, 16.12) b.moreShop - עוד מוצרים קבועים באתר: כותרת, שורה ותמונה לחיצה, מתחת לריבועי המחיר
+      (b.moreShop ? '<div class="wk-xshop">' + (b.moreShop.title ? '<h3>' + esc(b.moreShop.title) + '</h3>' : '') + (b.moreShop.text ? '<p>' + esc(b.moreShop.text) + '</p>' : '') +
+        (b.moreShop.img ? (b.moreShop.url ? '<a href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreImg\')"') + '>' : '') +
+          '<img src="' + esc(b.moreShop.img) + '" alt="' + esc(b.moreShop.alt || b.moreShop.title || '') + '" loading="lazy">' + (b.moreShop.url ? '</a>' : '') : '') +
+        (b.moreShop.url && b.moreShop.link ? '<a class="wk-xshop-link" href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreLink\')"') + '>' + esc(b.moreShop.link) + ' ›</a>' : '') + '</div>' : '') +
       // §776 (רמי, 16.11) הקופון מתחת ל-50 ₪, מתחתיו הכניסה לאתר, ואז המבצעים באתר
       // §830 (רמי, 2.12: "עמוס ולא מבינים את ההפרדה בין האתר לחנות") whereHead - כותרת אחת "איפה מממשים?", מתחתיה "באתר" ו"בחנויות" עם קו מפריד
       (b.whereHead ? '<div class="wk-where-head">' + esc(b.whereHead) + '</div>' : '') +
@@ -756,7 +761,7 @@
   var shop = { tab: '', data: null, loading: false, failed: false };
   var API_HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
   function shopLoad(b) {
-    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || !b.shop.site) return;
+    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || (b.shop.products || []).length || !b.shop.site) return;   // §868 shop.products - רשימה קבועה במסמך (Wix - בלי /benefit-shop)
     if (typeof fetch !== 'function') { shop.failed = true; return; }
     shop.loading = true;
     var i = 0, next = function () {
@@ -774,10 +779,10 @@
     var tmp = document.createElement('div'); tmp.innerHTML = shopHtml(state.d.ben);
     el.parentNode.replaceChild(tmp.firstChild, el);
   }
-  function shopList() { return (shop.data && shop.data.products) || window.GS_PRODUCTS || []; }
-  function shopTabs() { return (shop.data && shop.data.tabs) || window.GS_TABS || []; }
+  function shopList(b) { var sb = (b && b.shop) || (state.d && state.d.ben && state.d.ben.shop); return (shop.data && shop.data.products) || window.GS_PRODUCTS || (sb && sb.products) || []; }
+  function shopTabs(b) { var sb = (b && b.shop) || (state.d && state.d.ben && state.d.ben.shop); return (shop.data && shop.data.tabs) || window.GS_TABS || (sb && sb.tabs) || []; }
   function shopCards(b) {
-    var all = shopList(), tab = shop.tab || shopTabs()[0] || '';
+    var all = shopList(b), tab = shop.tab || shopTabs(b)[0] || '';
     var list = all.filter(function (p) { return !tab || p.c.indexOf(tab) >= 0; }), max = b.shop.max || 16;
     var cards = list.slice(0, max).map(function (p) {
       return '<a class="wk-pr" href="' + esc(p.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'p:' + esc(tab) + '\')">' +   // §775 - הקטגוריה נכנסת לערוץ (מרכז הנתונים: "מה עניין בחנות")
@@ -788,10 +793,10 @@
     return cards + more;
   }
   function shopHtml(b) {
-    var tabs = shopTabs(), cur = shop.tab || tabs[0] || '';
+    var tabs = shopTabs(b), cur = shop.tab || tabs[0] || '';
     shopLoad(b);
     // עוד אין מוצרים: בזמן הטעינה "טוען…", ואם נכשל - בלי הסקשן (שאר הגיליון עובד)
-    if (!shopList().length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
+    if (!shopList(b).length) return '<div class="wk-sec wk-shop" id="wkShop">' + (!shop.loading ? '' : '<h3>' + esc(b.shop.title || 'מהחנות') + '</h3><p class="wk-p">טוען…</p>') + '</div>';
     return '<div class="wk-sec wk-shop" id="wkShop"><h3>' + esc(b.shop.title || 'מהחנות') + '</h3>' +
       (tabs.length ? '<div class="wk-gs-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t === cur ? 'on' : '') + '" onclick="WK.shopTab(this.textContent)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="wk-prow" id="wkShopRow">' + shopCards(b) + '</div>' + shopFootHtml(b, cur) + '</div>';
@@ -801,7 +806,7 @@
     var sh = b.shop; if (!sh.foot && !sh.footTitle) return '';
     var ex = '';
     if (sh.pct) {
-      var p = shopList().filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
+      var p = shopList(b).filter(function (x) { return !tab || x.c.indexOf(tab) >= 0; })[0];
       if (p && p.p) ex = '<span class="wk-shop-ex">לדוגמה: מוצר שמוצג כאן ב-' + p.p + ' ₪ - אחרי ה-' + sh.pct + '% משלמים <b>' + Math.round(p.p * (100 - sh.pct) / 100) + ' ₪</b></span>';   // §828ג (רמי) בלי מחיר מחוק - התבלבל עם המחיר המחוק בכרטיסי המוצרים
     }
     if (!sh.footTitle) return '<p class="wk-shop-ft">' + esc(sh.foot) + '</p>';
@@ -1312,6 +1317,7 @@
     '.wk-blogo.big{margin:0;padding:7px 10px;border-radius:12px}',
     '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
     '.wk-ihead{margin:0 0 -12px;font-size:20px;font-weight:900;color:#0A2A66;line-height:1.45}.wk-ihead span{background:linear-gradient(transparent 45%,#FFD400 45%,#FFD400 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px}',
+    '.wk-xshop{margin:4px 0 0}.wk-xshop h3{margin:0 0 4px;font-size:18px;font-weight:900;color:#0A2A66}.wk-xshop p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#334155}.wk-xshop img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #E5E7EB}.wk-xshop-link{display:inline-block;margin-top:8px;font-size:14px;font-weight:800;color:#0A2A66;text-decoration:none}',
     '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}',
     '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
