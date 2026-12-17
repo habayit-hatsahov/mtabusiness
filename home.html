@@ -1887,7 +1887,7 @@
       el.hidden = false;
       var w = el.firstChild, t = setTimeout(function () { // §887: 12 שניות = "עוד רגע", ורק אחרי 30 - "לנסות שוב"
         if (w && w.firstChild) w.firstChild.textContent = 'עוד רגע…';
-        t = setTimeout(function () { window._yzPredWait.fail(); }, 18000);
+        t = setTimeout(function () { try { window._yzYLDiag && window._yzYLDiag('timeout30'); } catch (e) {} window._yzPredWait.fail(); }, 18000);
       }, 12000);
       window._yzPredWait = {
         done: function () { clearTimeout(t); if (w) w.remove(); w = null; },
@@ -6977,7 +6977,7 @@ const hbApiFetch = (path, opts) => {
     // §857 - הניחוש הצהוב: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
     if (!ok || !auth.currentUser) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=887').then((m) => m.start({
+      import('./predictions/home.js?v=889').then((m) => m.start({
         db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
         member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
       })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });

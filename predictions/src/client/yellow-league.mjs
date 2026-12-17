@@ -31,7 +31,7 @@ const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d=
 const QT = { home: 'מבחן המכביסטים', join: 'הצטרפות למבחן המכביסטים', ready: 'לפני החידון', q: 'מבחן המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'הטבלאות', mine: 'החידונים שלי', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [] }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null }) {
   const qc = createQuizClient(F, db, uid, { api, now });
   const ms = qc.ms, sid = settings.seasonId;
   // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
@@ -740,7 +740,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   document.addEventListener('visibilitychange', onVis); window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
   const every = setInterval(() => { if (!document.hidden) drawCard(); }, 30000);
 
-  const ready = load().then(() => { drawCard(); return null; }).catch((e) => { console.error('yl load', e); return e; });
+  // §889: waitFor = הטעינה של הניחוש הצהוב, שרצה במקביל. מציירים פעם אחת כששתיהן מוכנות - בלי קפיצה
+  const ready = Promise.all([load(), waitFor]).then(() => { drawCard(); return null; }).catch((e) => { console.error('yl load', e); return e; });
   return {
     ready,
     redraw: () => drawCard(),
