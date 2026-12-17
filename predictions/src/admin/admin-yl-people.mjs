@@ -2,8 +2,8 @@
 // הנתונים בבקשה אחת (ylPeople). שמות אמיתיים נטענים רק למי שמוצג (names), כמו בלשונית "נתונים".
 const PAGE = 30;
 const PST = { 2: 'ניחש, מלא', 1: 'ניחש חלק', 0: 'לא ניחש', '-': 'עוד לא הצטרף', x: 'לא בניחוש הצהוב' };
-const QST = { 2: 'ענה על החידון', 1: 'התחיל ולא סיים', 0: 'לא ענה', '-': 'עוד לא הצטרף', x: 'לא במבחן המכביסטים' };
-const GROUP = { all: 'כל האוהדים', both: 'בשני המשחקים', p: 'רק בניחוש הצהוב', q: 'רק במבחן המכביסטים' };
+const QST = { 2: 'ענה על החידון', 1: 'התחיל ולא סיים', 0: 'לא ענה', '-': 'עוד לא הצטרף', x: 'לא בחידון המכביסטים' };
+const GROUP = { all: 'כל האוהדים', both: 'בשני המשחקים', p: 'רק בניחוש הצהוב', q: 'רק בחידון המכביסטים' };
 export const PEOPLE_CSS = `.yl2{display:inline-grid;gap:3px;vertical-align:middle}.yl2 span{display:flex;gap:3px;align-items:center}.yl2 em{font-style:normal;font-size:11px;color:var(--ink3);width:34px}
 .yl2 i{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--ink3);background:#fff}.yl2 .f{background:var(--ink);border-color:var(--ink)}.yl2 .h{background:linear-gradient(135deg,var(--ink) 50%,#fff 50%)}.yl2 .n{border:0;height:2px;background:#B4BDCC;align-self:center}
 .ylb{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;margin-inline-start:6px;background:var(--soft);color:var(--ink)}.ylb.on{background:var(--ink);color:#fff}`;
@@ -26,7 +26,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
     for (let i = 0; i < want.length; i += 100) { try { Object.assign(names, (await api({ action: 'names', uids: want.slice(i, i + 100) })).names); } catch { return; } }
     for (const e of root.querySelectorAll('[data-yn]')) if (names[e.dataset.yn]) e.textContent = names[e.dataset.yn];
   }
-  // שתי שורות: הניחוש הצהוב ומבחן המכביסטים, 8 המשחקים האחרונים (האחרון משמאל)
+  // שתי שורות: הניחוש הצהוב וחידון המכביסטים, 8 המשחקים האחרונים (האחרון משמאל)
   const sq = (c) => `<i class="${c === '2' ? 'f' : c === '1' ? 'h' : c === '0' ? '' : 'n'}"></i>`;
   const strip = (u) => { const n = D.matches.length, s = Math.max(0, n - 8); return `<span class="yl2" aria-hidden="true"><span><em>ניחוש</em>${[...u.p].slice(s).map(sq).join('')}</span><span><em>חידון</em>${[...u.q].slice(s).map(sq).join('')}</span></span>`; };
   const LEG = '<div class="pz-note" style="margin-bottom:6px">כל ריבוע הוא משחק של מכבי, והאחרון משמאל. מלא - מילא, חצי - חלקי, ריק - לא מילא, קו - לא היה במשחק הזה.</div>';
@@ -50,8 +50,8 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
     return `<div class="pzd-k">
       <div><b>${n}</b><span>ב-Yellow League</span><small>${n && pc(n, D.approved) === 0 ? 'פחות מ-1%' : pc(n, D.approved) + '%'} מ-${D.approved.toLocaleString('he-IL')} החברים</small></div>
       <div><b>${c.both}</b><span>בשני המשחקים</span><small>${pc(c.both, n)}% מהם</small></div>
-      <div><b>${c.p}</b><span>רק בניחוש הצהוב</span><small>לא הצטרפו למבחן</small></div>
-      <div><b>${c.q}</b><span>רק במבחן המכביסטים</span><small>לא הצטרפו לניחוש</small></div></div>
+      <div><b>${c.p}</b><span>רק בניחוש הצהוב</span><small>לא הצטרפו לחידון</small></div>
+      <div><b>${c.q}</b><span>רק בחידון המכביסטים</span><small>לא הצטרפו לניחוש</small></div></div>
       <div class="pz-card"><div class="pz-h">מה מילאו בכל משחק <small>מתוך מי שהיה ב-Yellow League</small></div>${D.matches.length ? [...D.matches].reverse().map(matchRow).join('') : '<div class="pz-note">עוד אין משחק.</div>'}</div>
       <div class="pz-card"><div class="pz-h">האוהדים <small>לוחצים על אוהד כדי לראות כל משחק</small></div>
         <div class="pz-seg" style="margin-bottom:10px;flex-wrap:wrap">${seg('all', 'הכל', n)}${seg('both', 'שניהם', c.both)}${seg('p', 'רק ניחוש', c.p)}${seg('q', 'רק חידון', c.q)}</div>
@@ -68,7 +68,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
         + sec('רק את החידון', by((u) => !did(u.p[i]) && did(u.q[i]))) + sec('לא מילאו כלום', by((u) => !did(u.p[i]) && !did(u.q[i])));
     }
     const u = D.by[v];
-    return top(nm(v)) + `<div class="pz-card"><div class="pz-note">הניחוש הצהוב: ${u.pAt ? `הצטרף ${dayOf(u.pAt)}` : inP(u) ? 'הצטרף' : 'לא הצטרף'}${u.push ? ' · אישר תזכורת בפוש' : ''}<br>מבחן המכביסטים: ${u.qAt ? `הצטרף ${dayOf(u.qAt)} · ${u.qTotal} נק' בעונה` : inQ(u) ? 'הצטרף' : 'לא הצטרף'}${u.minor ? '<br>מתחת ל-18 - באישור הורה' : ''}<br>השם בטבלאות: ${esc(u.nick)}</div></div>
+    return top(nm(v)) + `<div class="pz-card"><div class="pz-note">הניחוש הצהוב: ${u.pAt ? `הצטרף ${dayOf(u.pAt)}` : inP(u) ? 'הצטרף' : 'לא הצטרף'}${u.push ? ' · אישר תזכורת בפוש' : ''}<br>חידון המכביסטים: ${u.qAt ? `הצטרף ${dayOf(u.qAt)} · ${u.qTotal} נק' בעונה` : inQ(u) ? 'הצטרף' : 'לא הצטרף'}${u.minor ? '<br>מתחת ל-18 - באישור הורה' : ''}<br>השם בטבלאות: ${esc(u.nick)}</div></div>
       <div class="pz-card"><div class="pz-h">כל משחק</div>${D.matches.map((m, i) => [m, i]).reverse().map(([m, i]) => `<div class="pz-r" style="display:block"><b>${esc(vs(m))}</b> <span class="pz-note">${dayOf(m.kickoff)}</span><div class="pz-note">ניחוש: ${PST[u.p[i]]} · חידון: ${QST[u.q[i]]}</div></div>`).join('')}</div>`;
   }
   const alive = (c) => ({ match: () => D.matches.some((m) => m.id === c.v), user: () => !!D.by[c.v] }[c.k] || (() => true))();

@@ -1,4 +1,4 @@
-// §899 מבחן המכביסטים - לשונית במסך הניהול של Yellow League: מי הצטרף, מי שיחק בכל חידון, ניקוד, ותחרות החודש עם שמות אמיתיים.
+// §899 חידון המכביסטים - לשונית במסך הניהול של Yellow League: מי הצטרף, מי שיחק בכל חידון, ניקוד, ותחרות החודש עם שמות אמיתיים.
 // קריאה בלבד. כל השמות האמיתיים נטענים כאן, אחרי בדיקת מנהל ב-index.mjs (כמו insights של הניחוש הצהוב).
 import { memberNames, under18 } from './admin-read.mjs';
 
@@ -84,7 +84,7 @@ export async function ylPeople(store, by, b, now, settings) {
   return { now, approved: Q.approved ?? P?.approved ?? 0, matches: stat, users };
 }
 
-// §901 לשונית "משחקים": לכל משחק של מכבי - מספרי הניחוש הצהוב ומצב מבחן המכביסטים זה לצד זה. קריאה בלבד.
+// §901 לשונית "משחקים": לכל משחק של מכבי - מספרי הניחוש הצהוב ומצב חידון המכביסטים זה לצד זה. קריאה בלבד.
 // elig = מי שהצטרף לפני הנעילה (בחידון - או ששיחק). pred.n = ניחושים שנשמרו; quiz.started/done - כמו ב-quizData
 export async function ylMatches(store, by, b, now, settings) {
   const s = (await store.get('settings/quiz'))?.data || null;

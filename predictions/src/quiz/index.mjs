@@ -1,4 +1,4 @@
-// Yellow League - מבחן המכביסטים: החיבור לוורקר, באותו דפוס של predictions/src/server/index.mjs.
+// Yellow League - חידון המכביסטים: החיבור לוורקר, באותו דפוס של predictions/src/server/index.mjs.
 // אין כאן ייבוא מהוורקר: הכול נכנס ב-deps. /quiz/league (אוהד), /quiz/admin (מנהל).
 import { quizUserAction, quizAdminAction, runQuiz, purgeQuizPlayer, publishQuiz } from './server.mjs';
 import { QuizError } from './engine.mjs';

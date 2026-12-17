@@ -1,5 +1,5 @@
-// Yellow League - מבחן המכביסטים, שכבת הנתונים של האוהד (§874, שלב 2). בלי UI.
-// קריאות: ישר מ-Firestore לפי החוקים (קטע "מבחן המכביסטים" ב-firestore.rules). כל מה שאחרי הפרסום נפתח רק כשהחידון published.
+// Yellow League - חידון המכביסטים, שכבת הנתונים של האוהד (§874, שלב 2). בלי UI.
+// קריאות: ישר מ-Firestore לפי החוקים (קטע "חידון המכביסטים" ב-firestore.rules). כל מה שאחרי הפרסום נפתח רק כשהחידון published.
 // פעולות: POST /quiz/league בוורקר (state/join/start/select/next/resume). השאלות, המפתח והזמן - רק מהשרת.
 // F = מודול Firestore (CDN בדפדפן, npm בבדיקות). api = makeApi(... '/quiz/league').
 

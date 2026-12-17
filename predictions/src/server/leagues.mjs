@@ -180,7 +180,7 @@ const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ?
 
 // מי שכבר לא בליגה - המטרה הושגה. קורה כשאותה בקשה נשלחה פעמיים
 const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { if (e.code === 'not_member') return { already: true }; throw e; });
-// §901 (רמי): ליגת חברים לשני המשחקים - הניקוד של מבחן המכביסטים בעונה לכל חבר בליגה (רק לחברי הליגה)
+// §901 (רמי): ליגת חברים לשני המשחקים - הניקוד של חידון המכביסטים בעונה לכל חבר בליגה (רק לחברי הליגה)
 export async function leagueQuiz(store, uid, { leagueId }) {
   const l = (await store.get(`leagues/${okId(leagueId)}`))?.data;
   if (!l || !l.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');

@@ -1,6 +1,6 @@
-// Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League ומבחן המכביסטים. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
+// Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League וחידון המכביסטים. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
 // בלי חלקי הדמו (מסך בית מדומה, לוח מצבים, פוש). נטען מעל CSS של הניחוש הצהוב (fan-css.mjs), באותם טוקנים. בלי אדום.
-export const YL_CSS = `.ylround{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 2px 2px}.ylround b{flex:1 1 100%;font-size:15px;color:var(--ink)}.ylround span{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px;border-radius:99px;background:#fff;border:1.5px dashed var(--ink3);color:var(--ink2);font-weight:700;font-size:13px}.ylround span i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink3)}.ylround span svg{width:14px;height:14px}.ylround span.on{border:1.5px solid var(--ink);background:var(--ink);color:#fff}.ylround:not(.sm) span.on svg path{stroke:#fff}.ylround.sm{position:relative;z-index:1;margin:8px 0 4px}.ylround.sm b{font-size:13px;color:inherit}.ylround.sm span{min-height:26px;font-size:12px;padding:2px 10px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.55)}.ylround.sm span i{border-color:#fff}.ylround.sm span.on{background:var(--y);color:var(--ink);border:1.5px solid var(--y)}
+export const YL_CSS = `.ylround{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 2px 2px}.ylround b{flex:0 1 auto;font-size:14px;color:var(--ink)}.ylround span{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px;border-radius:99px;background:#fff;border:1.5px dashed var(--ink3);color:var(--ink2);font-weight:700;font-size:13px}.ylround span i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink3)}.ylround span svg{width:14px;height:14px}.ylround span.on{border:1.5px solid var(--ink);background:var(--ink);color:#fff}.ylround:not(.sm) span.on svg path{stroke:#fff}.ylround.sm{position:relative;z-index:1;margin:8px 0 4px}.ylround.sm b{font-size:13px;color:inherit}.ylround.sm span{min-height:26px;font-size:12px;padding:2px 10px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.55)}.ylround.sm span i{border-color:#fff}.ylround.sm span.on{background:var(--y);color:var(--ink);border:1.5px solid var(--y)}
 
 button,a,input,label,[data-a]{touch-action:manipulation}
 /* כרטיס משותף */
@@ -102,9 +102,9 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ylw{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:rgba(255,255,255,.85);margin-top:4px}
 .ylw svg{width:14px;height:14px;flex:none}
 .ylb .ylcd{margin-top:12px}
-/* §886: שם המשחק = תגית (נייבי לניחוש הצהוב, צהוב למבחן המכביסטים), הטקסט שבתוך הכרטיס רגיל */
+/* §886: שם המשחק = תגית (נייבי לניחוש הצהוב, צהוב לחידון המכביסטים), הטקסט שבתוך הכרטיס רגיל */
 .gn{display:inline-block;width:auto;font-size:12px;font-weight:800;line-height:1;padding:5px 10px 4px;border-radius:99px;background:#FFD400;color:#0A2A66;letter-spacing:.1px;white-space:nowrap}
-/* §892 (רמי): זהות אחת לכל משחק - הניחוש הצהוב כולו צהוב, מבחן המכביסטים כולו נייבי (תגית, מסגרת, כפתור). התגיות הלבנות בכרטיס הכחול נשארות */
+/* §892 (רמי): זהות אחת לכל משחק - הניחוש הצהוב כולו צהוב, חידון המכביסטים כולו נייבי (תגית, מסגרת, כפתור). התגיות הלבנות בכרטיס הכחול נשארות */
 .gn.q{background:#0A2A66;color:#fff}
 .gn.lg{font-size:15px;padding:6px 12px 5px}
 .lgc .hd b.gn{display:inline-block;font-size:15px;font-weight:900;line-height:1;margin-bottom:5px}
@@ -133,7 +133,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .hw .li.q{background:#FFD400}.hw .li.n{background:var(--lb)}
 .hw .li img,.hw .li svg{width:24px;height:24px}
 .hw p{font-size:15px;line-height:1.4;color:var(--ink)}
-/* מבחן המכביסטים */
+/* חידון המכביסטים */
 .qhero{background:linear-gradient(160deg,#0A2A66,#0F3A85);border-radius:22px;color:#fff;padding:16px;position:relative;overflow:hidden}
 .qhero h2{font-size:25px;font-weight:900;line-height:1.1;margin:10px 0 6px}
 .qhero p{font-size:15px;color:rgba(255,255,255,.88)}

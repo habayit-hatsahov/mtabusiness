@@ -29,14 +29,14 @@ export function reminderText({ match, missing, last, lastOpponent, pos, now }) {
   const prev = last && lastOpponent ? `צברת ${points(last.total)} מול ${lastOpponent}${pos ? ` ואתה במקום ${pos}` : ''}. ` : '';
   return { title, body: `${prev}הניחושים ננעלים ${when}.` };
 }
-// §910 (רמי): תזכורת אחת לשני המשחקים - לפי מה שחסר לכל אוהד. qLock = מתי מבחן המכביסטים נסגר
+// §910 (רמי): תזכורת אחת לשני המשחקים - לפי מה שחסר לכל אוהד. qLock = מתי חידון המכביסטים נסגר
 const whenOf = (lock, now) => { const days = Math.round((Date.parse(ilDay(lock)) - Date.parse(ilDay(now))) / 86400000); return (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(lock)}`; };
 export function comboText({ match, pTodo, qTodo, qLock, now }) {
   const opp = match.opponent, wp = whenOf(match.lockAt, now), wq = whenOf(qLock || match.lockAt, now);
-  if (pTodo && qTodo) return { title: `2 אתגרים מחכים לך לקראת המשחק נגד ${opp}`, body: wq === wp ? `הניחוש הצהוב ומבחן המכביסטים נסגרים ${wp}.` : `מבחן המכביסטים נסגר ${wq}, הניחוש הצהוב ${wp}.` };
-  return { title: `נשאר לך מבחן המכביסטים לקראת המשחק נגד ${opp}`, body: `הניחוש שלך נשמר. 5 שאלות, שעון לכל שאלה – נסגר ${wq}.` };
+  if (pTodo && qTodo) return { title: `2 אתגרים מחכים לך לקראת המשחק נגד ${opp}`, body: wq === wp ? `הניחוש הצהוב וחידון המכביסטים נסגרים ${wp}.` : `חידון המכביסטים נסגר ${wq}, הניחוש הצהוב ${wp}.` };
+  return { title: `נשאר לך חידון המכביסטים לקראת המשחק נגד ${opp}`, body: `הניחוש שלך נשמר. 5 שאלות, שעון לכל שאלה – נסגר ${wq}.` };
 }
-// מבחן המכביסטים של אותו משחק (אותו מזהה), אם פתוח עכשיו לכולם: { lockAt }, אחרת null
+// חידון המכביסטים של אותו משחק (אותו מזהה), אם פתוח עכשיו לכולם: { lockAt }, אחרת null
 export async function openQuizOf(store, match, now) {
   try {
     const qs = (await store.get('settings/quiz'))?.data; if (!qs || qs.enabled !== true || qs.testersOnly) return null;
@@ -188,7 +188,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   matches = await load();
   if (settings.autoOpen !== false) { await guard('open', 'next', () => autoOpen(store, matches, now)); matches = await load(); }
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('opened', m.id, () => openedWave(store, deps, m, settings, now));
-  // §910: התזכורת לפי מה שנסגר קודם - הניחוש או מבחן המכביסטים של אותו משחק
+  // §910: התזכורת לפי מה שנסגר קודם - הניחוש או חידון המכביסטים של אותו משחק
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt) - 10 * 60000)) {
     const qz = await openQuizOf(store, m, now);
     if (Date.parse(now) >= remindTime(m, qz)) await guard('remind', m.id, () => reminderWave(store, deps, m, settings, now, qz));

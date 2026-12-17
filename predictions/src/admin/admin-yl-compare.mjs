@@ -1,5 +1,5 @@
 // §901 לשונית "נתונים" > "השוואה": אותם מדדים לשני המשחקים של Yellow League, זה לצד זה.
-// הנתונים: insights (הניחוש הצהוב) + quizData (מבחן המכביסטים), שנטענים יחד. אין כאן קריאה נוספת לשרת.
+// הנתונים: insights (הניחוש הצהוב) + quizData (חידון המכביסטים), שנטענים יחד. אין כאן קריאה נוספת לשרת.
 const DAY = 86400000;
 export const COMPARE_CSS = `
 .pzc-t{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:0 10px;align-items:baseline}.pzc-t>*{padding:9px 0;border-top:1px solid var(--line);min-width:0}.pzc-t>.hd{border-top:0;padding-top:0;font-size:12.5px;font-weight:700;color:var(--ink3)}
@@ -14,7 +14,7 @@ export const COMPARE_CSS = `
 
 export function createCompare({ esc, dayOf }) {
   const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  const LG = '<div class="pzc-lg"><span><i class="pzc-dot p"></i>הניחוש הצהוב</span><span><i class="pzc-dot q"></i>מבחן המכביסטים</span></div>';
+  const LG = '<div class="pzc-lg"><span><i class="pzc-dot p"></i>הניחוש הצהוב</span><span><i class="pzc-dot q"></i>חידון המכביסטים</span></div>';
   const cell = (v, sub = '') => `<div><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const row = (label, a, b) => `<div><span>${label}</span></div>${a}${b}`;
   const twoBars = (p, q) => `<div class="pzc-bar"><i class="p" style="width:${p || 0}%"></i></div><div class="pzc-bar"><i class="q" style="width:${q || 0}%"></i></div>`;
@@ -36,7 +36,7 @@ export function createCompare({ esc, dayOf }) {
     const pCell = (m) => (m ? cell(`${pc(m.sub, m.elig)}%`, `${m.sub} מתוך ${m.elig}${m.status === 'open' ? ' · פתוח' : ''}`) : cell('-', 'אין משחק'));
     const qCell = (x) => (x ? cell(`${pc(x.started, x.elig)}%`, `${x.started} מתוך ${x.elig} · סיימו ${x.done}${x.status === 'open' ? ' · פתוח' : ''}`) : cell('-', 'אין חידון'));
 
-    const head = `<div class="pzc-t"><div class="hd"></div><div class="hd"><i class="pzc-dot p"></i>הניחוש הצהוב</div><div class="hd"><i class="pzc-dot q"></i>מבחן המכביסטים</div>`;
+    const head = `<div class="pzc-t"><div class="hd"></div><div class="hd"><i class="pzc-dot p"></i>הניחוש הצהוב</div><div class="hd"><i class="pzc-dot q"></i>חידון המכביסטים</div>`;
     const joinCard = `<div class="pz-card"><div class="pz-h">הצטרפות <small>${approved.toLocaleString('he-IL')} חברים מאושרים</small></div>${head}
       ${row('הצטרפו', cell(pp.length, `${pc(pp.length, approved)}% מהחברים`), cell(Q ? qp.length : '-', Q ? `${pc(qp.length, approved)}% מהחברים` : 'עוד לא הוקם'))}
       ${row('ב-24 שעות', cell(inDays(pp, 1)), cell(Q ? inDays(qp, 1) : '-'))}

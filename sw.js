@@ -645,16 +645,16 @@
 // §875 - v781 (אישור הורה לא מסומן מראש - fan-register.html, ליגת הניחושים: fan.js?v=875, home.js?v=875)
 // §874 - v782 (Yellow League שלב 2: הכרטיס המשותף + מסכי ליגת הידע לאוהד - predictions/home.js?v=876, yl.js?v=876, fan.js?v=876, quiz-terms.md; home.html. עולה רק כש-settings/quiz פתוח)
 // §878 - v784 (פודקאסטים: ניסוח ברור לתיבת עיכוב הלילה בניהול)
-// §884 - v791 (שאלת הבונוס מחכה ל"לסיכום", שעון ארוך יותר במבחן המכביסטים - home.js?v=884, fan.js/yl.js?v=884)
+// §884 - v791 (שאלת הבונוס מחכה ל"לסיכום", שעון ארוך יותר בחידון המכביסטים - home.js?v=884, fan.js/yl.js?v=884)
 // §879 - v785 (ליגת הידע לפני ההשקה: חזרה אחרי שזמן השאלה עבר + נעילה ידנית לחידון - predictions/home.js?v=879, yl.js?v=879, quiz-terms.md?v=879; home.html)
 // §881 - v787 (קישור הבדיקה נוחת על כרטיס Yellow League; בודק חדש מקבל אותו כבר בכניסה הראשונה)
-// §880 - v788 (שינוי שמות: ליגת הניחושים = הניחוש הצהוב, ליגת הידע = מבחן המכביסטים - predictions/home.js?v=882, fan.js/yl.js/terms.md/quiz-terms.md?v=880, predictions/admin.js?v=880, my-messages.js?v=880; home.html, admin-dashboard.html, profile.html, business-dashboard.html, delete-account.html, terms.html)
+// §880 - v788 (שינוי שמות: ליגת הניחושים = הניחוש הצהוב, ליגת הידע = חידון המכביסטים - predictions/home.js?v=882, fan.js/yl.js/terms.md/quiz-terms.md?v=880, predictions/admin.js?v=880, my-messages.js?v=880; home.html, admin-dashboard.html, profile.html, business-dashboard.html, delete-account.html, terms.html)
 // §885 - v792 (תיקוני Yellow League מצילומי הזרימה: שם ישן במסך הפתיחה, "שער נקי: null", שורה כפולה בטבלה, bidi בדירוג ובתאריכים, פס כפתור האישור במבחן, ספירת 7 שלבים - predictions/home.js?v=885, fan.js/yl.js?v=885)
 // §887+§888 - v794 (טעינת כרטיס Yellow League במקביל + ניסיון שקט; עיצוב לפי רמי - home.js/fan.js/yl.js ?v=887)
 // §890 - v796 הכרטיס מיד מהצילום הקודם; לפני כן §889 טעינה מקבילה + אבחון; לפני כן §887+§888 Yellow League טעינה+עיצוב; לפני כן §886 באנר הפודקאסטים 'בקרוב' מתחת לנבחרים
 // §891 - v797 (Yellow League סבב עיצוב 2 לפי רמי: תגיות שם לבנות בכרטיס הבית, כפתור הניחוש הצהוב בנייבי ב-hub, "המשחק הבא" כתגית, מסגרת צהובה לפרס העונה, תוצאות החידון - הממוצע של כולם ושורת ★ רגע - predictions/home.js?v=891, fan.js/yl.js?v=891)
 // §891 - v797 Yellow League סבב עיצוב 2
-// §892 - v798 (Yellow League: זהות צבע לכל משחק - הניחוש הצהוב צהוב, מבחן המכביסטים נייבי; שורת ★ בכל שאלה סגורה בתוצאות - predictions/home.js?v=892, fan.js/yl.js?v=892)
+// §892 - v798 (Yellow League: זהות צבע לכל משחק - הניחוש הצהוב צהוב, חידון המכביסטים נייבי; שורת ★ בכל שאלה סגורה בתוצאות - predictions/home.js?v=892, fan.js/yl.js?v=892)
 const CACHE_NAME = 'yz-shell-v814';   // §911 ליגה אחת, 2 אתגרים
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה

@@ -48,7 +48,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
   const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); localStorage.removeItem(YL_KEY); localStorage.removeItem('yz_yl_snap'); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
-  // §874 Yellow League: מבחן המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
+  // §874 Yellow League: חידון המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
   const w = W?.uid === uid ? W : null; W = null; // §897 מה שהחימום כבר התחיל
   const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=911').catch(() => null) };
@@ -87,7 +87,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   return pred;
 }
 
-// §874 - מבחן המכביסטים: settings/quiz פתוח (ובמצב בודקים - האוהד ב-predTesters). כל כשל = null = הנתיב הקיים של הניחושים
+// §874 - חידון המכביסטים: settings/quiz פתוח (ובמצב בודקים - האוהד ב-predTesters). כל כשל = null = הנתיב הקיים של הניחושים
 async function quizFor(read, uid, api, member, pre) {
   try {
     const qs = await Promise.race([pre.quiz ? pre.quiz.catch(() => read('settings', 'quiz')) : read('settings', 'quiz'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); // §887: היה 6 שניות - בפתיחה קרה נפל לכרטיס הישן
@@ -117,15 +117,15 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
     pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880', api, yl: true, onChange: () => yl?.redraw(),
-      // §901 הצטרפות אחת לשני המשחקים + אחרי ניחוש: החידון שמחכה / הזמנה למבחן המכביסטים
+      // §901 הצטרפות אחת לשני המשחקים + אחרי ניחוש: החידון שמחכה / הזמנה לחידון המכביסטים
       onSent: () => yl?.afterPred?.() || null, quiz: { joined: () => !yl?.quizApi || yl.quizApi.joined(), join: (x) => yl.quizApi.join(x), openJoin: () => yl?.quizApi?.openJoin(), get termsUrl() { return yl?.quizApi?.termsUrl; } } });
-    pReady = pred.ready; // §889: במקביל למבחן המכביסטים, לא לפניו
+    pReady = pred.ready; // §889: במקביל לחידון המכביסטים, לא לפניו
   }
   card.hidden = false;
   const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=895', hosts, waitFor: pReady });
   yl = mountYL();
   let err = await yl.ready;
-  if (!err && pred && await pReady) { pred.destroy(); pred = null; pReady = null; yl.destroy(); yl = mountYL(); err = await yl.ready; } // הניחושים לא נטענו: מבחן המכביסטים לבד
+  if (!err && pred && await pReady) { pred.destroy(); pred = null; pReady = null; yl.destroy(); yl = mountYL(); err = await yl.ready; } // הניחושים לא נטענו: חידון המכביסטים לבד
   if (err) { yl.destroy(); await new Promise((r) => setTimeout(r, 1500)); yl = mountYL(); err = await yl.ready; } // §887: ניסיון שקט אחד לפני "לנסות שוב"
   if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
   window._yzPredWait?.done();

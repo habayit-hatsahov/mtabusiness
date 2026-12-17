@@ -1,4 +1,4 @@
-// §899 מבחן המכביסטים - לשונית במסך הניהול: הצטרפות, מי שיחק בכל חידון, ניקוד ותחרות החודש עם שמות אמיתיים.
+// §899 חידון המכביסטים - לשונית במסך הניהול: הצטרפות, מי שיחק בכל חידון, ניקוד ותחרות החודש עם שמות אמיתיים.
 // הנתונים בבקשה אחת (quizData). אותו עיצוב של לשונית "נתונים" של הניחוש הצהוב (DATA_CSS).
 const DAY = 86400000, PAGE = 30;
 const QST = { open: 'פתוח עכשיו', locked: 'ננעל, מחכה לפרסום', published: 'פורסם' };
@@ -11,7 +11,7 @@ export function createQuizData({ root, api, searchMembers, esc, dayOf, btn, top,
   const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const bar = (p) => `<div class="pzd-bar"><i style="width:${p || 0}%"></i></div>`;
   const go = (k, v, html) => `<button class="pzd-r" data-a="qd" data-k="${k}" data-v="${esc(v)}">${html}</button>`;
-  const vs = (x) => `מבחן המכביסטים מול ${x.opponent || ''}`;
+  const vs = (x) => `חידון המכביסטים מול ${x.opponent || ''}`;
   const P = (n) => (n == null ? '-' : String(n));
 
   function set(d) {
@@ -32,7 +32,7 @@ export function createQuizData({ root, api, searchMembers, esc, dayOf, btn, top,
     const n = 6, b = Array(n).fill(0), now = Date.parse(D.now);
     for (const d of dates) { const i = Math.floor((now - Date.parse(d)) / (7 * DAY)); if (i >= 0 && i < n) b[n - 1 - i]++; }
     const max = Math.max(1, ...b);
-    return `<div class="pz-card"><div class="pz-h">הצטרפו למבחן המכביסטים <small>לפי שבוע</small></div><div class="pzd-c">${b.map((v, i) => `<div><b>${v}</b><i style="height:${Math.round((v / max) * 52)}px"></i>${dayOf(now - (n - i) * 7 * DAY + DAY)}</div>`).join('')}</div></div>`;
+    return `<div class="pz-card"><div class="pz-h">הצטרפו לחידון המכביסטים <small>לפי שבוע</small></div><div class="pzd-c">${b.map((v, i) => `<div><b>${v}</b><i style="height:${Math.round((v / max) * 52)}px"></i>${dayOf(now - (n - i) * 7 * DAY + DAY)}</div>`).join('')}</div></div>`;
   }
   const quizRow = (x) => go('quiz', x.id, `<span class="pzd-l"><span><b>${esc(vs(x))}</b> <span class="pz-note">${dayOf(x.kickoff)} · ${QST[x.status] || ''}</span></span><b class="pzd-go">${x.started} מתוך ${x.elig}</b></span>${bar(pc(x.started, x.elig))}<span class="pz-note">סיימו ${x.done}${x.avg != null ? ` · ממוצע ${x.avg} נק' · ${x.perfect} עם 10` : ''}</span>`);
   function contestCard(c, all) {
@@ -43,10 +43,10 @@ export function createQuizData({ root, api, searchMembers, esc, dayOf, btn, top,
     return `<div class="pz-card">${head}${tie ? '<div class="pz-note" style="margin-top:6px"><b>שוויון במקום הראשון</b> - מוכרע לפי התקנון.</div>' : ''}${rows.map((r) => `<div class="pz-r"><span><b>${r.pos}${r.shared ? '=' : ''}.</b> ${esc(r.name)} <span class="pz-note">(${esc(r.nickname || '')})${r.minor ? ' · מתחת ל-18 - הפרס באישור הורה' : ''}</span></span><b>${r.total} נק'</b></div>`).join('')}${!all && c.rows.length > 10 ? btn('qd', `כל ${c.rows.length} הראשונים`, '', `data-k="contest" data-v="${esc(c.id)}"`) : ''}</div>`;
   }
   function home() {
-    if (D.off) return '<div class="pz-card pz-note">מבחן המכביסטים עוד לא הוקם.</div>';
+    if (D.off) return '<div class="pz-card pz-note">חידון המכביסטים עוד לא הוקם.</div>';
     const ps = D.players, n = ps.length, Q = D.quizzes, last = Q[Q.length - 1], c = D.contests.find((x) => Date.parse(D.now) >= Date.parse(x.from) && Date.parse(D.now) <= Date.parse(x.to) + DAY) || D.contests[D.contests.length - 1];
     const lead = c?.rows.filter((r) => r.pos === 1) || [];
-    return `${!D.settings.enabled ? '<div class="pz-alert"><span>מבחן המכביסטים כבוי.</span></div>' : D.settings.testersOnly ? '<div class="pz-alert"><span>מבחן המכביסטים פתוח רק לבודקים.</span></div>' : ''}
+    return `${!D.settings.enabled ? '<div class="pz-alert"><span>חידון המכביסטים כבוי.</span></div>' : D.settings.testersOnly ? '<div class="pz-alert"><span>חידון המכביסטים פתוח רק לבודקים.</span></div>' : ''}
       <div class="pzd-k">
       <div><b>${n}</b><span>הצטרפו</span><small>${pc(n, D.approved)}% מ-${D.approved.toLocaleString('he-IL')} החברים המאושרים</small></div>
       <div><b>${last ? last.started : '-'}</b><span>${last?.status === 'open' ? 'שיחקו בחידון הפתוח' : 'שיחקו בחידון האחרון'}</span><small>${last ? `${pc(last.started, last.elig)}% מהמצטרפים · סיימו ${last.done}` : 'עוד אין חידון'}</small></div>
