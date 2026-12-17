@@ -126,8 +126,8 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   // §895 pred=yl (פוש ההשקה): ישר למסך של Yellow League, גם כשהניחוש הצהוב לא פעיל
   if (pred) window._yzPred = pred;
   const q = takeLink();
-  if ((q?.pred === 'yl' && !q.league) || (!q && window._yzYLTap)) await yl.open(); // §896 _yzYLTap: לחצו על הצילום לפני שהכרטיס היה מוכן
-  window._yzYLTap = 0;
+  const tap = window._yzYLTap; window._yzYLTap = 0; // §896 לחצו על הצילום לפני שהכרטיס היה מוכן
+  if ((q?.pred === 'yl' && !q.league) || (!q && tap)) await yl.open();
   else if (pred && q && !isTesterCode(q)) await pred.open(q);
   return pred || yl;
 }
