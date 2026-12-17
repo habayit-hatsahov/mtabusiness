@@ -1,10 +1,11 @@
 // §900 "אוהדים" - מבט על שני המשחקים של Yellow League יחד: כל אוהד, לאיזה משחק הצטרף, ומה מילא בכל משחק של מכבי.
 // הנתונים בבקשה אחת (ylPeople). שמות אמיתיים נטענים רק למי שמוצג (names), כמו בלשונית "נתונים".
+import { createYlRounds, ROUNDS_CSS } from './admin-yl-rounds.mjs'; // §914 לפי מחזור
 const PAGE = 30;
 const PST = { 2: 'ניחש, מלא', 1: 'ניחש חלק', 0: 'לא ניחש', '-': 'עוד לא הצטרף', x: 'לא בניחוש הצהוב' };
 const QST = { 2: 'ענה על החידון', 1: 'התחיל ולא סיים', 0: 'לא ענה', '-': 'עוד לא הצטרף', x: 'לא בחידון המכביסטים' };
 const GROUP = { all: 'כל האוהדים', both: 'בשני המשחקים', p: 'רק בניחוש הצהוב', q: 'רק בחידון המכביסטים' };
-export const PEOPLE_CSS = `.yl2{display:inline-grid;gap:3px;vertical-align:middle}.yl2 span{display:flex;gap:3px;align-items:center}.yl2 em{font-style:normal;font-size:11px;color:var(--ink3);width:34px}
+export const PEOPLE_CSS = ROUNDS_CSS + `.yl2{display:inline-grid;gap:3px;vertical-align:middle}.yl2 span{display:flex;gap:3px;align-items:center}.yl2 em{font-style:normal;font-size:11px;color:var(--ink3);width:34px}
 .yl2 i{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--ink3);background:#fff}.yl2 .f{background:var(--ink);border-color:var(--ink)}.yl2 .h{background:linear-gradient(135deg,var(--ink) 50%,#fff 50%)}.yl2 .n{border:0;height:2px;background:#B4BDCC;align-self:center}
 .ylb{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;margin-inline-start:6px;background:var(--soft);color:var(--ink)}.ylb.on{background:var(--ink);color:#fff}`;
 
@@ -19,6 +20,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
   const inP = (u) => /[^x]/.test(u.p), inQ = (u) => /[^x]/.test(u.q);
   const grpOf = (u) => (inP(u) && inQ(u) ? 'both' : inP(u) ? 'p' : 'q');
   const did = (c) => c === '1' || c === '2';
+  const rounds = createYlRounds({ esc, dayOf, go });
 
   function set(d) { if (!d || D?.raw === d) return; D = { ...d, raw: d, by: Object.fromEntries(d.users.map((u) => [u.uid, u])) }; }
   async function fill() {
@@ -52,6 +54,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
       <div><b>${c.both}</b><span>בשני המשחקים</span><small>${pc(c.both, n)}% מהם</small></div>
       <div><b>${c.p}</b><span>רק בניחוש הצהוב</span><small>לא הצטרפו לחידון</small></div>
       <div><b>${c.q}</b><span>רק בחידון המכביסטים</span><small>לא הצטרפו לניחוש</small></div></div>
+      ${rounds.view(D)}
       <div class="pz-card"><div class="pz-h">מה מילאו בכל משחק <small>מתוך מי שהיה ב-Yellow League</small></div>${D.matches.length ? [...D.matches].reverse().map(matchRow).join('') : '<div class="pz-note">עוד אין משחק.</div>'}</div>
       <div class="pz-card"><div class="pz-h">האוהדים <small>לוחצים על אוהד כדי לראות כל משחק</small></div>
         <div class="pz-seg" style="margin-bottom:10px;flex-wrap:wrap">${seg('all', 'הכל', n)}${seg('both', 'שניהם', c.both)}${seg('p', 'רק ניחוש', c.p)}${seg('q', 'רק חידון', c.q)}</div>
@@ -59,6 +62,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
   }
   function inner() {
     const { k, v } = cur();
+    if (k === 'mv') { const r = rounds.moved(D, v); return top(esc(r.title)) + `<div class="pz-card pz-note">נגד ${esc(r.m.opponent)} · ${dayOf(r.m.kickoff)} מול המחזור הקודם</div><div class="pz-card"><div class="pz-h">האוהדים <small>${r.uids.length}</small></div>${list(r.uids.map((u) => D.by[u]).filter(Boolean))}</div>`; }
     if (k === 'match') {
       const i = D.matches.findIndex((m) => m.id === v), m = D.matches[i];
       const by = (f) => D.users.filter((u) => ['0', '1', '2'].includes(u.p[i]) || ['0', '1', '2'].includes(u.q[i])).filter(f);
@@ -71,16 +75,16 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
     return top(nm(v)) + `<div class="pz-card"><div class="pz-note">הניחוש הצהוב: ${u.pAt ? `הצטרף ${dayOf(u.pAt)}` : inP(u) ? 'הצטרף' : 'לא הצטרף'}${u.push ? ' · אישר תזכורת בפוש' : ''}<br>חידון המכביסטים: ${u.qAt ? `הצטרף ${dayOf(u.qAt)} · ${u.qTotal} נק' בעונה` : inQ(u) ? 'הצטרף' : 'לא הצטרף'}${u.minor ? '<br>מתחת ל-18 - באישור הורה' : ''}<br>השם בטבלאות: ${esc(u.nick)}</div></div>
       <div class="pz-card"><div class="pz-h">כל משחק</div>${D.matches.map((m, i) => [m, i]).reverse().map(([m, i]) => `<div class="pz-r" style="display:block"><b>${esc(vs(m))}</b> <span class="pz-note">${dayOf(m.kickoff)}</span><div class="pz-note">ניחוש: ${PST[u.p[i]]} · חידון: ${QST[u.q[i]]}</div></div>`).join('')}</div>`;
   }
-  const alive = (c) => ({ match: () => D.matches.some((m) => m.id === c.v), user: () => !!D.by[c.v] }[c.k] || (() => true))();
+  const alive = (c) => ({ match: () => D.matches.some((m) => m.id === c.v), user: () => !!D.by[c.v], mv: () => +c.v.split('.')[2] < D.matches.length }[c.k] || (() => true))();
   const nav = (fn) => { const keep = window.scrollY; if (cur()) cur().y = keep; else rootY = keep; fn(); draw(); };
   return {
     inside: () => path.length > 0,
-    reset: () => { path = []; more = 1; q = ''; found = null; rootY = 0; },
+    reset: () => { path = []; more = 1; q = ''; found = null; rootY = 0; rounds.reset(); },
     view(d) { set(d); while (cur() && !alive(cur())) path.pop(); queueMicrotask(fill); return cur() ? inner() : home(); },
     back: () => { path.pop(); more = cur()?.more || 1; draw(); window.scrollTo(0, cur() ? cur().y || 0 : rootY); },
     click: {
       yd: (x) => { nav(() => { if (cur()) cur().more = more; path.push({ k: x.k, v: x.v }); more = 1; }); window.scrollTo(0, 0); },
-      yMore: () => { more++; draw(); }, yGrp: (x) => { grp = x.v; more = 1; draw(); },
+      yMore: () => { more++; draw(); }, yrSel: (x) => rounds.click.yrSel(x, draw), yrMode: (x) => rounds.click.yrMode(x, draw), yGrp: (x) => { grp = x.v; more = 1; draw(); },
     },
     input(e) {
       if (!('yq' in e.target.dataset)) return;
