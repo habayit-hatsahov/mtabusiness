@@ -180,7 +180,18 @@ const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ?
 
 // מי שכבר לא בליגה - המטרה הושגה. קורה כשאותה בקשה נשלחה פעמיים
 const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { if (e.code === 'not_member') return { already: true }; throw e; });
-const USER_ACTIONS = { create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
+// §901 (רמי): ליגת חברים לשני המשחקים - הניקוד של מבחן המכביסטים בעונה לכל חבר בליגה (רק לחברי הליגה)
+export async function leagueQuiz(store, uid, { leagueId }) {
+  const l = (await store.get(`leagues/${okId(leagueId)}`))?.data;
+  if (!l || !l.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
+  const sid = (await store.get('settings/quiz'))?.data?.seasonId;
+  if (!sid) return { rows: {} };
+  const docs = await store.getMany(l.memberUids.flatMap((u) => [`quizProfiles/${u}`, `quizMe/${sid}_${u}`]));
+  const rows = {};
+  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data; rows[u] = { joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0 }; }
+  return { rows };
+}
+const USER_ACTIONS = { quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד

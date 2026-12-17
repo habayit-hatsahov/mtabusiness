@@ -1,6 +1,7 @@
 // Yellow League (§874) - העיצוב של הכרטיס המשותף, בית Yellow League ומבחן המכביסטים. מהדמו המאושר (_private/predictions/unified-demo/src/ui-css.mjs),
 // בלי חלקי הדמו (מסך בית מדומה, לוח מצבים, פוש). נטען מעל CSS של הניחוש הצהוב (fan-css.mjs), באותם טוקנים. בלי אדום.
-export const YL_CSS = `
+export const YL_CSS = `.ylround{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 2px 2px}.ylround b{flex:1 1 100%;font-size:15px;color:var(--ink)}.ylround span{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px;border-radius:99px;background:#fff;border:1.5px dashed var(--ink3);color:var(--ink2);font-weight:700;font-size:13px}.ylround span i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink3)}.ylround span svg{width:14px;height:14px}.ylround span.on{border:1.5px solid var(--ink);background:var(--ink);color:#fff}.ylround:not(.sm) span.on svg path{stroke:#fff}.ylround.sm{position:relative;z-index:1;margin:8px 0 4px}.ylround.sm b{font-size:13px;color:inherit}.ylround.sm span{min-height:26px;font-size:12px;padding:2px 10px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.55)}.ylround.sm span i{border-color:#fff}.ylround.sm span.on{background:var(--y);color:var(--ink);border:1.5px solid var(--y)}
+
 button,a,input,label,[data-a]{touch-action:manipulation}
 /* כרטיס משותף */
 .yl{background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);border-radius:22px;padding:12px 12px 10px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--sh)}

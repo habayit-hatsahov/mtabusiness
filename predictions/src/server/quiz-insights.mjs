@@ -83,3 +83,29 @@ export async function ylPeople(store, by, b, now, settings) {
   });
   return { now, approved: Q.approved ?? P?.approved ?? 0, matches: stat, users };
 }
+
+// §901 לשונית "משחקים": לכל משחק של מכבי - מספרי הניחוש הצהוב ומצב מבחן המכביסטים זה לצד זה. קריאה בלבד.
+// elig = מי שהצטרף לפני הנעילה (בחידון - או ששיחק). pred.n = ניחושים שנשמרו; quiz.started/done - כמו ב-quizData
+export async function ylMatches(store, by, b, now, settings) {
+  const s = (await store.get('settings/quiz'))?.data || null;
+  const one = typeof b?.matchId === 'string' ? b.matchId : null;
+  const [qDocs, qpDocs, mDocs, gpDocs] = await Promise.all([
+    s?.seasonId ? store.query('quizzes', [['seasonId', 'EQUAL', s.seasonId]], { limit: 300 }) : [], s?.seasonId ? store.queryAll('quizProfiles') : [],
+    settings?.seasonId ? store.query('predMatches', [['seasonId', 'EQUAL', settings.seasonId]], { limit: 300 }) : [], store.queryAll('gameProfiles'),
+  ]);
+  const joinMap = (docs) => new Map(docs.filter((p) => p.data.disqualified !== true).map((p) => [p.id, Date.parse(p.data.joinedAt) || 0]));
+  const qp = joinMap(qpDocs), gp = joinMap(gpDocs);
+  const before = (m, lock, extra = null) => [...m].filter(([u, j]) => extra?.has(u) || j < lock).length;
+  const quizzes = {}, pred = {};
+  await Promise.all([
+    ...qDocs.map((d) => d.data).filter((q) => !one || q.matchId === one).map(async (q) => {
+      const att = ['open', 'locked', 'published'].includes(q.status) ? (await store.queryAll('quizAttempts', [['matchId', 'EQUAL', q.matchId]])).map((d) => d.data).filter((a) => qp.has(a.uid)) : [];
+      quizzes[q.matchId] = { status: q.status, lockAt: q.lockAt || null, opensAt: q.opensAt || null, started: att.length, done: att.filter((a) => a.done).length,
+        elig: before(qp, Date.parse(q.lockAt), new Set(att.map((a) => a.uid))) };
+    }),
+    ...mDocs.map((d) => d.data).filter((m) => (!one || m.id === one) && m.status !== 'draft').map(async (m) => {
+      pred[m.id] = { n: await store.count('predictions', [['matchId', 'EQUAL', m.id]]), elig: before(gp, Date.parse(m.lockAt)) };
+    }),
+  ]);
+  return { now, quizOff: !s?.seasonId, quizEnabled: s?.enabled === true, quizTestersOnly: s?.testersOnly === true, joined: { pred: gp.size, quiz: qp.size }, quizzes, pred };
+}

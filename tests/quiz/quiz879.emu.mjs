@@ -10,7 +10,8 @@ import { handleQuiz, runQuiz } from '../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../predictions/src/quiz/server.mjs';
 import * as E from '../../predictions/src/quiz/engine.mjs';
 import { loadQuizFolder } from '../../predictions/tools/quiz-load.mjs';
-import { quizInsights, ylPeople } from '../../predictions/src/server/quiz-insights.mjs';
+import { quizInsights, ylPeople, ylMatches } from '../../predictions/src/server/quiz-insights.mjs';
+import { leagueQuiz } from '../../predictions/src/server/leagues.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -191,7 +192,22 @@ ok('אוהדים: U2 בשניהם, PZ רק בניחוש, U1 רק בחידון', 
 ok('אוהדים: שורה לכל אוהד באורך המשחקים', YP.users.every((u) => u.p.length === YP.matches.length && u.q.length === YP.matches.length) && YP.matches.some((m) => m.id === 'H'));
 const mH = YP.matches.find((m) => m.id === 'H');
 ok('אוהדים: מי שענה על חיפה נספר', mH.both + mH.onlyQ === QI.players.filter((p) => p.h[QI.quizzes.indexOf(qH)] > '0').length, mH);
+// §901 לשונית "משחקים": מצב החידון ליד מספרי הניחוש הצהוב
+const YM = await ylMatches(store, 'ADMIN', {}, T('2026-12-21T22:10Z'), { seasonId: 'test1' });
+ok('משחקים (§901): חידון חיפה - מצב, שיחקו, סיימו וזכאים כמו ב-quizData', YM.quizzes.H?.status === 'published' && YM.quizzes.H.started === qH.started && YM.quizzes.H.done === qH.done && YM.quizzes.H.elig === qH.elig, { ym: YM.quizzes.H, qH });
+ok('משחקים: הצטרפו לכל משחק + ניחושים למשחק חיפה', YM.joined.quiz === profN && YM.joined.pred >= 2 && YM.pred.H && typeof YM.pred.H.n === 'number' && YM.pred.H.elig >= 2, { j: YM.joined, p: YM.pred.H });
+const YM1 = await ylMatches(store, 'ADMIN', { matchId: 'H' }, T('2026-12-21T22:10Z'), { seasonId: 'test1' });
+ok('משחקים: משחק אחד מחזיר רק אותו', Object.keys(YM1.quizzes).join() === 'H' && Object.keys(YM1.pred).join() === 'H' && YM1.quizzes.H.started === qH.started, YM1);
+const YM0 = await ylMatches({ get: async () => null, queryAll: async () => [], query: async () => [] }, 'ADMIN', {}, T('2026-12-21T22:10Z'), {});
+ok('משחקים: בלי חידון ובלי עונה - quizOff, בלי שגיאה', YM0.quizOff === true && Object.keys(YM0.quizzes).length === 0, YM0);
 await store.commit([{ path: 'gameProfiles/U2', delete: true }, { path: 'gameProfiles/PZ', delete: true }]);
+await store.commit([{ path: 'leagues/LQ', data: { name: 'חברים', managerUid: 'U2', memberUids: ['U2', 'PZ'], members: {} } }]);
+const LQ = await leagueQuiz(store, 'U2', { leagueId: 'LQ' });
+const sidQ = (await doc('settings/quiz')).seasonId, meU2 = await doc(`quizMe/${sidQ}_U2`);
+ok('ליגה לשני המשחקים: ניקוד המבחן של כל חבר', LQ.rows.U2.joined === true && LQ.rows.U2.total === (meU2?.total || 0) && LQ.rows.PZ.joined === false && LQ.rows.PZ.total === 0, LQ.rows);
+let notMember = null; try { await leagueQuiz(store, 'U1', { leagueId: 'LQ' }); } catch (e) { notMember = e.code; }
+ok('ליגה לשני המשחקים: רק חברי הליגה', notMember === 'not_member');
+await store.commit([{ path: 'leagues/LQ', delete: true }]);
 
 section('ז. דחייה לפני הפתיחה');
 await admin({ action: 'upsert', matchId: 'Y', questions: Q5, lockAt: '2027-01-03T16:00' }, '2026-12-20T10:00Z');

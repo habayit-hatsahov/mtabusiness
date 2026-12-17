@@ -114,7 +114,9 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
-    pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880', api, yl: true, onChange: () => yl?.redraw() });
+    pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880', api, yl: true, onChange: () => yl?.redraw(),
+      // §901 הצטרפות אחת לשני המשחקים + אחרי ניחוש: החידון שמחכה / הזמנה למבחן המכביסטים
+      onSent: () => yl?.afterPred?.() || null, quiz: { joined: () => !yl?.quizApi || yl.quizApi.joined(), join: (x) => yl.quizApi.join(x), get termsUrl() { return yl?.quizApi?.termsUrl; } } });
     pReady = pred.ready; // §889: במקביל למבחן המכביסטים, לא לפניו
   }
   card.hidden = false;
