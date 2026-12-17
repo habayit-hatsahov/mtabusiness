@@ -53,7 +53,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const w = W?.uid === uid ? W : null; W = null; // §897 מה שהחימום כבר התחיל
   const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=909').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre);
-  if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
+  if (qs && !qs.__err) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
   try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
   let s;
   try { s = await read('settings', 'predictions'); } catch (e) { if (e.code === 'permission-denied') off(); else { console.warn('pred settings', e.code || e.message); if (!window._yzPredWait?.fail()) off(); } return null; }
@@ -73,6 +73,8 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880',
     api,
+    // §910: נפל לכרטיס הגיבוי בגלל תקלה בקריאת המבחן - ההרשמה עדיין לשני המשחקים, ישר מול השרת
+    quiz: qs?.__err ? (() => { const qa = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() }); return { joined: () => false, join: (x) => qa({ action: 'join', nickname: x.nickname, terms: 'quiz-v1', parentOk: x.parentOk === true }), openJoin: () => {}, termsUrl: ASSETS + 'quiz-terms.md?v=895' }; })() : undefined,
   });
   const err = await pred.ready;
   if (err && window._yzPredWait?.fail()) { pred.destroy(); return null; }
@@ -98,7 +100,7 @@ async function quizFor(read, uid, api, member, pre) {
       takeLink();
     }
     return qs;
-  } catch { return null; }
+  } catch { return { __err: true }; } // §910: תקלה/איטיות ≠ מבחן כבוי - ההרשמה בכרטיס הגיבוי עדיין לשני המשחקים
 }
 // Yellow League: הכרטיס המשותף במקום הכרטיס של הניחושים. הניחוש הצהוב עולה מוסתרת (yl:true), והמסכים שלה נשארים אותם מסכים
 async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre }) {

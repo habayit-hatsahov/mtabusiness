@@ -90,6 +90,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       }));
     }
     S.ready = true; loadedAt = Date.now();
+    finishPend();
   }
 
   /* ───── מודל: המשחק שהכרטיס מראה, ומה המצב של כל ליגה (4 מצבי חברות × פעולה עצמאית) ───── */
@@ -373,6 +374,12 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     qset(`${top2}${box}<button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
   };
   // §907 (רמי): מי שבמשחק אחד בלבד (הניחוש) - פעם אחת בכל פתיחה של האפליקציה, מסך "עוד צעד אחד" עם הצטרפות בלחיצה
+  // §910: ההרשמה לשני המשחקים נכשלה בחלק של המבחן - משלימים לבד, בשקט (האוהד כבר אישר את שני התקנונים)
+  let pendBusy = false;
+  function finishPend() {
+    if (pendBusy || S.profile || S.off) return; let p = null; try { p = JSON.parse(localStorage.getItem('yz_qpend_' + uid)); } catch { p = null; } if (!p?.nickname) return;
+    pendBusy = true; qc.join(p).then(async () => { try { localStorage.removeItem('yz_qpend_' + uid); } catch { /* אין אחסון */ } S.profile = await qc.profile().catch(() => null) || { nickname: p.nickname }; if (!dead) { await load().catch(() => {}); drawCard(); } }).catch(() => {}).finally(() => { pendBusy = false; });
+  }
   function nudgeBoth() {
     if (S.nudged || !S.ready || S.off || S.profile || member.approved === false) return;
     const M = model(); if (!M.p?.joined || (age() !== null && age() < 13)) return;
@@ -731,7 +738,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     back: () => history.back(),
     exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
     'q:retry': () => render(),
-    'q:join': () => openQ(S.profile ? 'home' : 'join'),
+    // §910: אוהד שעוד לא באף משחק - גם מכפתור המבחן מגיע להרשמה המשותפת (לשני המשחקים), לא להרשמה למבחן לבד
+    'q:join': () => { const p = model().p; if (!S.profile && pred && p && !p.joined && member.approved !== false) return goPred('join'); return openQ(S.profile ? 'home' : 'join'); },
     'q:home': () => openQ('home'),
     'q:ready': () => openQ(S.profile ? 'ready' : 'join'),
     'q:resume': () => { const M = model(); Qs = null; openQ('q'); return resumeQ(M.m?.id); },
