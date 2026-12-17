@@ -128,9 +128,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const qs = (m) => [...Object.keys(ASK), ...(m?.bonusQ ? ['bonusQ'] : [])].filter((k) => !(m?.voided || []).includes(k));
   const title = (k, m) => (k === 'bonusQ' ? `שאלת בונוס: ${m.bonusQ?.text || ''}` : ASK[k]);
   // מכבי לא כובשת: פחות שאלות, אותן 10 נקודות (engine/scoring.mjs: הכול חוץ מ"ראשון מהספסל" נגזר מ-0:0)
-  const zeroNote = () => (ans.m !== 0 ? '' : `<div class="card"><b>איך נספרות הנקודות בניחוש ${ans.m}:${ans.o}</b><p style="margin-top:6px;line-height:1.5">${ans.o === 0
+  const zeroNote = () => (ans.m !== 0 ? '' : `<details class="card zn"><summary><b>איך נספרות הנקודות בניחוש ${ans.m}:${ans.o}</b></summary><p style="margin-top:6px;line-height:1.5">${ans.o === 0
     ? 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. התשובות שלא שאלנו עליהן נקבעו לפי התוצאה, והן נספרות כרגיל.<br><br>אם זו תהיה התוצאה, מקבלים 9.2 נקודות. עוד 0.8 למי שצדק גם בראשון מהספסל.<br><br>אם ייכנס שער, מפסידים את רוב הנקודות ביחד. כמעט הכול תלוי בתוצאה אחת.'
-    : 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. כובש, מבשל ומחליף שכובש נקבעו לפי התוצאה, והם שווים יחד 4 נקודות.<br><br>אם מכבי לא תכבוש, מקבלים את כל ה-4.<br><br>אם מכבי תכבוש, מפסידים את רובן ביחד.'}</p></div>`);
+    : 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. כובש, מבשל ומחליף שכובש נקבעו לפי התוצאה, והם שווים יחד 4 נקודות.<br><br>אם מכבי לא תכבוש, מקבלים את כל ה-4.<br><br>אם מכבי תכבוש, מפסידים את רובן ביחד.'}</p></details>`); // §916 מקופל - שהסיכום יישאר במסך אחד
   const isMin = (m) => m.bonusQ?.kind === 'minute';
   const short = (k, m) => title(k, m).replace('שאלת בונוס', 'בונוס');
   // שאלה שהתשובה שלה כבר נקבעה מהתוצאה המדויקת - לא שואלים
@@ -296,8 +296,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (fresh) { const i = L.findIndex((k) => !has(k)); one = null; sum = i < 0; qi = Math.max(0, i); cur().p = {}; }
     const asked = L.filter((k) => !fixed(k)), bar = (head, pts, c) => `<div class="qtop"><span>${head}</span><span>${pts}</span></div><div class="prog">${asked.map((k, i) => `<i class="${i === c ? 'c' : has(k) ? 'f' : ''}"></i>`).join('')}</div>`;
     if (sum) {
-      let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody"><div class="mhead"><b>${versus(m)}</b><span>${when(m)} · ננעל בשריקת הפתיחה</span></div>${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumr"${f ? '' : ` data-a="edit:${i}"`}><i>${f ? '·' : ++no}</i><span>${esc(short(k, m))}${f ? '<small>לפי התוצאה שניחשת</small>' : ''}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '' : `<em>${ICO.pen}</em>`}</${el}>`; }).join('')}${zeroNote()}</div>
-      <button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="info" style="background:var(--lb)">${ICO.lock}לוחצים על שאלה כדי לשנות רק אותה. אפשר עד שריקת הפתיחה.</div><div class="sv" id="sv"></div>`);
+      // §916 (רמי: "הכל במסך אחד"): ריבועים בשתי עמודות, כותרת משחק בשורה אחת, והכפתור צף בתחתית - בלי לגלול
+      let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody sumv"><div class="mhead sm"><b>${versus(m)}</b><span>${when(m)}</span></div><div class="sumg">${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumt${f ? ' fx' : ''}"${f ? '' : ` data-a="edit:${i}" aria-label="${esc(short(k, m))}: ${esc(v || 'לא מולא')}. לשנות"`}><span class="l"><i>${f ? '·' : ++no}</i>${esc(short(k, m))}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '<small>לפי התוצאה שניחשת</small>' : `<em aria-hidden="true">${ICO.pen}</em>`}</${el}>`; }).join('')}</div>${zeroNote()}</div>
+      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר עד שריקת הפתיחה</div></div><div class="sv" id="sv"></div>`);
       showSave(); return;
     }
     const k = L[qi];

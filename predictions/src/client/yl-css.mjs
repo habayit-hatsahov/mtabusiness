@@ -201,6 +201,8 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .qwait{background:var(--sf);box-shadow:var(--sh);border-radius:14px;padding:16px;margin:12px 0 14px;text-align:center;display:flex;flex-direction:column;gap:4px}.qwait b{font-size:18px;color:var(--ink)}.qwait span{font-size:14px;color:var(--ink3)}
 .netbad{background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;text-align:center}
 .qend{text-align:center}
+/* §916 כשתיבת המשוב נפתחת - השור והכותרת מתכווצים, שהשליחה והחזרה יישארו במסך */
+.scr:has(#fbt) .qend img{height:58px!important;width:auto!important;margin-bottom:-2px}.scr:has(#fbt) .qend h2{font-size:21px;margin:4px 0 2px}.scr:has(#fbt) .ylround{display:none}
 .fbk{border:1.5px dashed #C9D3EA;box-shadow:none;background:#FBFCFF}.fbk .h2{font-size:17px;margin-bottom:0}.fbs{font-size:13px;color:var(--ink3);margin-top:2px}
 .fbst{display:flex;gap:6px;justify-content:center;margin:12px 0 2px}.fbst button{width:46px;height:46px;display:grid;place-items:center}.fbst svg{width:38px;height:38px}.fbst path{fill:#fff;stroke:var(--ink3);stroke-width:1.6}.fbst .on path{fill:var(--y);stroke:var(--yd)}
 .fbl{text-align:center;font-size:13px;font-weight:700;color:var(--ink2);min-height:18px}.fbk textarea{width:100%;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:15px;resize:none;background:#fff;color:var(--ink)}.fbc{font-size:11.5px;color:var(--ink3);text-align:left;margin-top:3px}
@@ -266,6 +268,9 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ylwrap{max-width:480px;margin:0 auto}
 .qimg{background:var(--lb);min-height:120px}
 .qimg img{display:block;width:100%;height:auto}
+/* §916 (רמי: "הכל במסך אחד תמיד במשחק"): התמונה מוגבלת בגובה כך שהתשובות והכפתור נשארים במסך. בטלפון נמוך - הכול קצת יותר צפוף */
+.qimg{width:fit-content;max-width:min(100%,280px)}.qimg img{width:auto;max-width:100%;max-height:min(30vh,260px);margin:0 auto;object-fit:contain}
+@media (max-height:760px){.qtext{font-size:20px;margin:8px 0 12px}.big4{gap:8px}.big4 .opt{min-height:48px;font-size:16.5px}.qimg{margin-bottom:10px}.qimg img{max-height:min(22vh,200px)}.qimg+.big4{grid-template-columns:1fr 1fr}.qimg+.big4 .opt{min-height:58px;font-size:15px;line-height:1.2;padding:6px 10px;border-radius:18px;margin:0}.qend img{width:110px}.qend h2{font-size:24px}}
 .zoomimg{width:min(92vw,420px);background:#fff;border-radius:18px;overflow:hidden}
 .zoomimg img{display:block;width:100%;height:auto}
 .qhint{font-size:13px;color:var(--ink3);text-align:center;margin-top:6px}

@@ -157,6 +157,13 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
 .nav .btn{margin:0}
 .nav .btn:only-child{grid-column:1/-1}
+.sumv{min-height:0}.qtop+.prog{margin-bottom:14px}.mhead.sm{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;text-align:start;padding:9px 12px;margin-bottom:10px}.mhead.sm b{font-size:16px;display:inline}.mhead.sm span{font-size:12px}
+.sumg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sumt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:58px;text-align:start;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:8px 10px 8px 30px;min-width:0}
+.sumt .l{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);line-height:1.25}.sumt .l i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--y);font-style:normal;font-weight:800;font-size:11.5px;display:grid;place-items:center;color:var(--ink)}
+.sumt b{font-size:15px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sumt b.e{color:var(--ink3);font-weight:500}.sumt small{font-size:11.5px;color:var(--ink3)}
+.sumt em{position:absolute;inset-inline-end:8px;top:9px;width:22px;height:22px;display:grid;place-items:center;opacity:.7}.sumt em svg{width:15px;height:15px}.sumt.fx{background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.sumf{position:sticky;bottom:0;z-index:2;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 80%,rgba(246,246,242,0))}.sumf .btn{margin-top:0}.sumi{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--ink3);margin-top:7px}.sumi svg{width:14px;height:14px;flex:none}
+.zn{padding:10px 14px;margin-top:10px}.zn summary{cursor:pointer;font-size:14px;list-style-position:inside}.zn p{font-size:14px}
 .sumr{width:100%;text-align:start;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px}
 .sumr i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--y);font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center}
 .sumr span{flex:1 1 42%;min-width:0;font-size:15px;font-weight:600}
