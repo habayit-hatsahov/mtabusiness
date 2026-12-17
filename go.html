@@ -58,7 +58,7 @@
     // באייפון רק בדפדפן פנימי (אינסטגרם, פייסבוק), ובדפדפן רגיל מציגים קודם את ההורדה.
     var inAppBrowser = /Instagram|FBAN|FBAV|FB_IAB/i.test(ua) || !/Safari/i.test(ua);
     var auto = os === 'android' || inAppBrowser;
-    window.__yzGo = { os: os, appUrl: appUrl, dl: dl, auto: auto };
+    window.__yzGo = { os: os, appUrl: appUrl, dl: dl, auto: auto, league: !!league && !pod };
     if (!auto) return;
 
     // ניסיון אוטומטי אחד. אנדרואיד - אם עוד כאן אחרי 2.5 שניות (אין אפליקציה / הדפדפן התעלם) → החנות.
@@ -94,11 +94,24 @@
   .manual .get { order: -1; }
   .manual .open { background: transparent; color: var(--navy); border: 2px solid var(--navy); }
   p { font-size: 13.5px; color: var(--muted); margin: 6px 0 0; }
+  /* §906 - הזמנה לליגה: מי אנחנו ומה זה, לפני הכפתורים */
+  .lg { display: none; text-align: right; background: #fff; border-radius: 16px; padding: 16px; margin: 0 0 18px; box-shadow: 0 2px 10px rgba(10,42,102,.08); }
+  .lg b.t { display: block; font-size: 18px; font-weight: 900; margin: 0 0 8px; text-align: center; }
+  .lg .g { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
+  .lg .g i { flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--yellow); color: var(--navy); font-style: normal; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .lg .s { font-size: 13px; color: var(--muted); margin: 12px 0 0; line-height: 1.5; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="brand"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
+    <div class="lg" id="lg">
+      <b class="t">הוזמנת לליגת חברים ב-Yellow League</b>
+      <div style="font-size:14px;line-height:1.5">Yellow League הוא המשחק של אוהדי מכבי תל אביב באפליקציית Yellow Zone. לפני כל משחק של מכבי משחקים בשני אתגרים, וצוברים נקודות מול החברים בליגה:</div>
+      <div class="g"><i>1</i><span><b>הניחוש הצהוב</b> – מנחשים את המשחק: תוצאה, כובשים ועוד.</span></div>
+      <div class="g"><i>2</i><span><b>מבחן המכביסטים</b> – 5 שאלות על מכבי והיריבה.</span></div>
+      <div class="s">Yellow Zone היא האפליקציה של אוהדי מכבי תל אביב: הטבות בעסקים של אוהדים, תוכן מהיציע ו-<bdi style="white-space:nowrap">Yellow League</bdi>. יש לכם את האפליקציה? ההזמנה נפתחת בה. אין? מורידים, נרשמים, ואחרי האישור לוחצים שוב על הקישור שקיבלתם.</div>
+    </div>
     <h1 id="ttl">פותחים את Yellow Zone…</h1>
     <div id="btns">
     <a class="btn open" id="open" href="#">פתיחה באפליקציה</a>
@@ -111,6 +124,7 @@
     var g = window.__yzGo; if (!g) return;
     document.getElementById('open').href = g.appUrl;
     document.getElementById('get').href = g.dl;
+    if (g.league) document.getElementById('lg').style.display = 'block';
     if (!g.auto) {
       document.getElementById('ttl').textContent = 'הקישור נפתח באפליקציה של Yellow Zone';
       document.getElementById('get').textContent = 'להורדת האפליקציה';

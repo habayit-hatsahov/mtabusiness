@@ -44,7 +44,7 @@ const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-l
 export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, quiz = null }) {
   // §901 quiz = { joined(), join({nickname, parentOk}), termsUrl } - מבחן המכביסטים מ-yl.js: הצטרפות אחת לשניהם. onSent() אחרי ניחוש מלא: פונקציה = יוצאים ומראים את ההמשך (חידון שמחכה / הזמנה)
   // yl = מצב Yellow League (§874): הכרטיס במסך הבית והבית המשותף מצוירים ב-yl.js, וכאן רק מודיעים על שינוי (onChange). בלי yl - בדיוק כמו קודם
-  const TT = yl ? { ...TITLES, league: 'הניחוש הצהוב', ...(quiz ? { signup: 'הצטרפות ל-Yellow League' } : {}) } : TITLES;
+  const TT = yl ? { ...TITLES, league: 'הניחוש הצהוב', ...(quiz ? { signup: 'הצטרפות ל-Yellow League', code: 'הזמנה ל-Yellow League' } : {}) } : TITLES;
   const bull = (k) => `${assets}bull-${k}.webp`;
   const S = { on: false, ready: false, settings: null, profile: null, open: null, last: null, next: null, me: null, score: null, pred: null, leagues: null, invite: null };
   let ans = { scorers: [] }, saver = null, save = { state: 'idle' }, stack = [], dead = false;
@@ -400,7 +400,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     }
     set(`<div class="card" style="margin-top:0"><div class="h2">הצטרפות לקבוצה</div><p class="empty">קיבלת קוד מחבר? מקלידים אותו כאן. מי שקיבל קישור פשוט לוחץ עליו, בלי קוד.</p><div class="fld"><label for="cdIn">קוד הקבוצה</label><input class="codein" id="cdIn" type="text" maxlength="6" placeholder="K7WMQ3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><small>6 תווים, אותיות באנגלית ומספרים</small></div><div class="err" id="err"></div><button class="btn" data-a="peek">המשך</button></div>${joined() ? '<button class="btn ghost" data-a="go:create">אין לי קוד, לפתוח ליגה חדשה</button>' : ''}`);
   };
-  R.create = () => set('<div class="card" style="margin-top:0"><div class="h2">ליגה חדשה</div><p class="empty">תנו לה שם ושלחו לחברים. כולם מתחילים מאפס מהמשחק הבא שננעל.</p><div class="fld"><label for="lgName">שם הליגה</label><input type="text" id="lgName" placeholder="לדוגמה: החבר\'ה מהשער" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn" data-a="make">לפתוח ליגה</button></div>');
+  R.create = () => set('<div class="card" style="margin-top:0"><div class="h2">ליגה חדשה</div><p class="empty">תנו לה שם ושלחו לחברים. כולם מתחילים מאפס מהמשחק הבא שננעל.' + (yl && quiz ? ' הליגה סופרת את שני האתגרים – הניחוש הצהוב ומבחן המכביסטים – עם טבלה לכל אחד וטבלה משותפת.' : '') + '</p><div class="fld"><label for="lgName">שם הליגה</label><input type="text" id="lgName" placeholder="לדוגמה: החבר\'ה מהשער" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn" data-a="make">לפתוח ליגה</button></div>');
   const inviteCard = (l) => `<div style="text-align:center"><div class="h2" style="justify-content:center;font-size:20px">להזמין חברים</div><p class="empty">שלחו לחברים את הקישור – הוא פותח להם ישר את ההזמנה לליגה.</p><button class="btn" data-a="share:${l.id}">שיתוף הקישור</button><button class="btn ghost" data-a="copylink:${l.code}">העתקת הקישור</button><p class="note" style="margin-top:10px">קוד הליגה, אם מישהו מבקש: <button class="lk" data-a="copy:${l.code}" style="font-weight:700;letter-spacing:2px;direction:ltr">${esc(l.code)}</button></p><div class="cnt"><span>${l.memberUids.length} מתוך 50 חברים</span><span>עד 10 ליגות לאוהד</span></div><div class="cbar"><i style="width:${l.memberUids.length * 2}%"></i></div></div>`;
   const group = (id) => S.leagues?.find((l) => l.id === id);
   const lgLink = (name, body) => { if (name === 'ליגת חברים') return ''; rep.push({ name, body }); return `<button class="lk" data-a="sheet:report:${rep.length - 1}">לדווח על שם הליגה</button>`; };
@@ -411,7 +411,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
     rep = [];
     const boss = l.managerUid === uid, m = S.open, last = S.last;
-    const head = `<div class="mhead"><b>${esc(l.name)}</b><span>${people(l.memberUids.length)} · מנהל: ${esc(l.members[l.managerUid]?.name)}</span><button data-a="go:manage:${id}" style="display:block;margin:6px auto 0;color:#FFD400;font-size:14px;font-weight:700;text-decoration:underline;min-height:36px">${boss ? (l.memberUids.length === 1 ? 'עריכת השם או מחיקה' : 'עריכת השם, חברים ויציאה') : 'יציאה מהליגה'}</button></div><div class="t3">${[['season', 'טבלת העונה'], ['next', 'המשחק הקרוב'], ['last', 'משחק אחרון']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" data-a="gtab:${k}">${x}</button>`).join('')}</div>`;
+    const head = `<div class="mhead"><b>${esc(l.name)}</b><span>${people(l.memberUids.length)} · מנהל: ${esc(l.members[l.managerUid]?.name)}</span>${yl && quiz ? '<span style="display:block;margin-top:6px;font-size:12.5px;color:#FFD400;font-weight:700">2 אתגרים בליגה: הניחוש הצהוב + מבחן המכביסטים</span>' : ''}<button data-a="go:manage:${id}" style="display:block;margin:6px auto 0;color:#FFD400;font-size:14px;font-weight:700;text-decoration:underline;min-height:36px">${boss ? (l.memberUids.length === 1 ? 'עריכת השם או מחיקה' : 'עריכת השם, חברים ויציאה') : 'יציאה מהליגה'}</button></div><div class="t3">${[['season', 'טבלת העונה'], ['next', 'המשחק הקרוב'], ['last', 'משחק אחרון']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" data-a="gtab:${k}">${x}</button>`).join('')}</div>`;
     const foot = `<button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button><button class="btn ghost" data-a="go:manage:${id}">${boss ? (l.memberUids.length === 1 ? 'עריכת השם או מחיקת הליגה' : 'ניהול הליגה – שם, חברים ויציאה') : 'חברים ויציאה מהליגה'}</button>${l.memberUids.length > 1 ? `<p class="note">${REPORT_TIP}</p>` : ''}${boss ? '' : lgLink(l.name, { leagueId: id, what: 'league' })}`;
     const line = (u, left, sub, right) => `<div class="tr3 ${u === uid ? 'mine' : ''}">${left}<span>${u === uid ? `<bdi>${esc(l.members[u]?.name)}</bdi> (אני)` : nm(l.members[u]?.name, { leagueId: id, memberUid: u })}${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
     const empty = (x) => `<div class="card"><p class="empty">${x}</p></div>`;
@@ -422,9 +422,14 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const by = Object.fromEntries((l.snap?.members || []).map((x) => [x.uid, x]));
       let qt = {}; try { if (!S.lq?.[id]) { set(head + '<p class="load">טוען...</p>'); S.lq = { ...S.lq, [id]: (await call({ action: 'quizTable', leagueId: id })).rows }; } qt = S.lq[id]; } catch { qt = null; }
       if (!alive()) return;
-      const pp = (u) => by[u]?.total ?? 0, qq = (u) => qt?.[u]?.total ?? 0, sum = (u) => pp(u) + qq(u) * 10; // הניחושים נשמרים בעשיריות (P מחלק ב-10), המבחן בנקודות שלמות
-      const list = [...l.memberUids].sort((a, b) => sum(b) - sum(a)), any = list.some((u) => sum(u) > 0);
-      body = qNote + `<p class="note" style="margin:0 0 12px">הטבלה של שני המשחקים: הניחוש הצהוב + מבחן המכביסטים.${qt ? '' : ' הניקוד של מבחן המכביסטים לא נטען כרגע.'}</p>` + list.map((u) => { const pos = list.findIndex((v) => sum(v) === sum(u)) + 1; return line(u, `<i class="rk ${any && pos <= 3 ? 'g' : ''}" style="font-style:normal">${any ? pos : '-'}</i>`, `ניחוש ${P(pp(u))} · ${qt?.[u]?.joined === false ? 'לא במבחן' : `מבחן ${qq(u)}`}`, `<b>${P(sum(u))}</b>`); }).join('');
+      const pp = (u) => by[u]?.total ?? 0, qq = (u) => qt?.[u]?.total ?? 0, inQ = (u) => qt?.[u]?.joined !== false; // הניחושים נשמרים בעשיריות (P מחלק ב-10), המבחן בנקודות שלמות
+      // §906 (רמי): הליגה היא על שני האתגרים - ביחד, או כל אחד לבד עם דירוג משלו
+      const v = cur().p?.v || 'all', val = { all: (u) => pp(u) + qq(u) * 10, p: pp, q: (u) => qq(u) * 10 }[v] || ((u) => pp(u) + qq(u) * 10);
+      const out = (u) => v === 'q' && !inQ(u), list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), any = list.some((u) => !out(u) && val(u) > 0);
+      const seg = `<div class="t3" style="margin:0 0 10px">${[['all', 'ביחד'], ['p', 'הניחוש הצהוב'], ['q', 'מבחן המכביסטים']].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" data-a="gsub:${k}" style="font-size:13px">${x}</button>`).join('')}</div>`;
+      const sub = (u) => v === 'all' ? `ניחוש ${P(pp(u))} · ${inQ(u) ? `מבחן ${qq(u)}` : 'לא במבחן'}` : v === 'q' && !inQ(u) ? 'עוד לא במבחן המכביסטים' : '';
+      const note = { all: 'שני האתגרים ביחד: הניחוש הצהוב + מבחן המכביסטים.', p: 'רק הניחוש הצהוב: 8 ניחושים על כל משחק של מכבי.', q: 'רק מבחן המכביסטים: 5 שאלות לפני כל משחק.' }[v];
+      body = qNote + seg + `<p class="note" style="margin:0 0 12px">${note}${qt ? '' : ' הניקוד של מבחן המכביסטים לא נטען כרגע.'}</p>` + list.map((u) => { const pos = list.filter((w) => !out(w)).findIndex((w) => val(w) === val(u)) + 1; return line(u, `<i class="rk ${any && !out(u) && pos <= 3 ? 'g' : ''}" style="font-style:normal">${any && !out(u) ? pos : '-'}</i>`, sub(u), out(u) ? '' : `<b>${P(val(u))}</b>`); }).join('');
     } else if (t === 'season') {
       const by = Object.fromEntries((l.snap?.members || []).map((x) => [x.uid, x])), scored = l.memberUids.some((u) => by[u]?.played);
       const list = [...l.memberUids].sort((a, b) => (by[a]?.pos ?? 999) - (by[b]?.pos ?? 999));
@@ -543,7 +548,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     back: () => history.back(), exit: () => history.go(-stack.length), enter: () => open({}), close: () => closeSheet(),
     retry: async () => { await load(); drawCard(); show(); },
     go: (id, x) => go(id, x ? { id: x } : {}), reveal: (id) => go('reveal', { id }), group: (id) => go('group', { id }), sheet, terms: () => sheet('terms'),
-    tab: (t) => { cur().p = { t }; show(); }, gtab: (t) => { cur().p = { ...cur().p, t }; show(); },
+    tab: (t) => { cur().p = { t }; show(); }, gtab: (t) => { cur().p = { ...cur().p, t }; show(); }, gsub: (v) => { cur().p = { ...cur().p, v }; show(); },
     fpush: () => { keep(); form.push = !form.push; R.signup(); }, fok: () => { keep(); form.ok = !form.ok; R.signup(); }, fpar: () => { keep(); form.parent = !form.parent; R.signup(); }, fquiz: () => { keep(); form.quiz = !form.quiz; R.signup(); },
     signup: async () => {
       keep(); const n = form.nick.trim(), c = await pc.checkNickname(n);
