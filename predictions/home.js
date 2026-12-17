@@ -45,11 +45,11 @@ function diag(hosts, why) {
 async function begin({ db, auth, uid, member, hosts, card }) {
   mark('b'); window._yzYLDiag = (why) => diag(hosts, why);
   const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ } };
+  const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); localStorage.removeItem(YL_KEY); localStorage.removeItem('yz_yl_snap'); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   // §874 Yellow League: מבחן המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
-  const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=889').catch(() => null) };
+  const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=890').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre); mark(qs ? 'q' : 'q0');
   if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
   try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
@@ -66,7 +66,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=889');
+  const { mountPredictions } = await import('./fan.js?v=890');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880',
@@ -109,7 +109,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
   mark(predOn ? 's' : 's0');
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=889')), predOn ? import('./fan.js?v=889') : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=890')), predOn ? import('./fan.js?v=890') : null]);
   mark('i');
   let yl = null, pred = null, pReady = null;
   if (predOn) {
@@ -128,6 +128,10 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   window._yzPredWait?.done();
   requestAnimationFrame(() => { const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); localStorage.setItem(YL_KEY, '1'); } catch { /* אין אחסון */ } });
   window._yzYL = yl;
+  // §890 - צילום של הכרטיס לפתיחה הבאה (home.html מציג אותו מיד). מתעדכן גם כשיוצאים מהאפליקציה, כדי שיהיה המצב האחרון
+  const snap = () => { try { const r = [...card.children].find((e) => e.shadowRoot)?.shadowRoot; const h = r?.innerHTML || ''; if (h.length > 200 && h.length < 400000) localStorage.setItem('yz_yl_snap', JSON.stringify({ u: uid, at: Date.now(), h })); } catch { /* אחסון מלא/חסום */ } };
+  setTimeout(snap, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snap(); });
   // §881 - קישור הבדיקה (קוד שמתחיל ב-0) נוחת על כרטיס Yellow League ולא נכנס לליגת הניחושים. הזמנה לליגת חברים - כן נפתחת
   if (pred) { window._yzPred = pred; const q = takeLink(); if (q && !isTesterCode(q)) await pred.open(q); } else takeLink();
   return pred || yl;
