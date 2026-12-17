@@ -11,7 +11,7 @@ import { _clearCache } from '../../predictions/src/quiz/server.mjs';
 import * as E from '../../predictions/src/quiz/engine.mjs';
 import { loadQuizFolder } from '../../predictions/tools/quiz-load.mjs';
 import { quizInsights, ylPeople, ylMatches } from '../../predictions/src/server/quiz-insights.mjs';
-import { leagueQuiz } from '../../predictions/src/server/leagues.mjs';
+import { leagueQuiz, leagueNick, syncName } from '../../predictions/src/server/leagues.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -208,6 +208,23 @@ ok('ליגה לשני המשחקים: ניקוד המבחן של כל חבר', L
 let notMember = null; try { await leagueQuiz(store, 'U1', { leagueId: 'LQ' }); } catch (e) { notMember = e.code; }
 ok('ליגה לשני המשחקים: רק חברי הליגה', notMember === 'not_member');
 await store.commit([{ path: 'leagues/LQ', delete: true }]);
+// §905 (רמי): שם אחר בכל ליגה
+await store.commit([{ path: 'gameProfiles/N1', data: { nickname: 'שומע מ', leagueIds: ['LN'] } }, { path: 'leagues/LN', data: { name: 'חברים', managerUid: 'N1', memberUids: ['N1', 'N2'], members: { N1: { name: 'שומע מ', joinedAt: '2026-12-01T00:00:00.000Z' }, N2: { name: 'דני', joinedAt: '2026-12-01T00:00:00.000Z' } } } }]);
+const n1 = await leagueNick(store, 'N1', { leagueId: 'LN', name: 'רמי הגדול' }); let ln = await doc('leagues/LN');
+ok('שם בליגה: נשמר רק בליגה, עם own, joinedAt נשאר', n1.own === true && ln.members.N1.name === 'רמי הגדול' && ln.members.N1.own === true && ln.members.N1.joinedAt === '2026-12-01T00:00:00.000Z' && (await doc('gameProfiles/N1')).nickname === 'שומע מ', ln.members);
+let taken = null; try { await leagueNick(store, 'N1', { leagueId: 'LN', name: 'דני' }); } catch (e) { taken = e.code; }
+ok('שם בליגה: שם של חבר אחר בליגה נחסם', taken === 'taken', taken);
+let badN = null; try { await leagueNick(store, 'N1', { leagueId: 'LN', name: 'א' }); } catch (e) { badN = e.code; }
+ok('שם בליגה: שם לא תקין נחסם', badN === 'bad_name', badN);
+let notM = null; try { await leagueNick(store, 'N3', { leagueId: 'LN', name: 'מישהו' }); } catch (e) { notM = e.code; }
+ok('שם בליגה: רק חבר בליגה', notM === 'not_member', notM);
+await store.commit([{ path: 'gameProfiles/N1', data: { nickname: 'רמי בנטולילה' }, merge: true }]); await syncName(store, 'N1'); ln = await doc('leagues/LN');
+ok('שם בליגה: שינוי השם הרגיל לא דורס את השם בליגה', ln.members.N1.name === 'רמי הגדול', ln.members.N1);
+const n0 = await leagueNick(store, 'N1', { leagueId: 'LN', name: '' }); ln = await doc('leagues/LN');
+ok('שם בליגה: חזרה לשם הרגיל מוחקת own', n0.own === false && ln.members.N1.name === 'רמי בנטולילה' && !('own' in ln.members.N1), ln.members.N1);
+await store.commit([{ path: 'gameProfiles/N1', data: { nickname: 'רמי ב' }, merge: true }]); await syncName(store, 'N1'); ln = await doc('leagues/LN');
+ok('שם בליגה: אחרי החזרה השם הרגיל שוב מתעדכן', ln.members.N1.name === 'רמי ב', ln.members.N1);
+await store.commit([{ path: 'leagues/LN', delete: true }, { path: 'gameProfiles/N1', delete: true }]);
 
 section('ז. דחייה לפני הפתיחה');
 await admin({ action: 'upsert', matchId: 'Y', questions: Q5, lockAt: '2027-01-03T16:00' }, '2026-12-20T10:00Z');

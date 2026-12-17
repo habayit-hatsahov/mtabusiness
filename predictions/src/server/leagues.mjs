@@ -172,7 +172,7 @@ export async function syncName(store, uid) {
   let n = 0;
   for (const id of p.leagueIds || []) await store.tx(async (t) => {
     const l = await t.get(`leagues/${id}`);
-    if (l?.data.members?.[uid] && l.data.members[uid].name !== name) { t.set(`leagues/${id}`, { members: { ...l.data.members, [uid]: { ...l.data.members[uid], name } } }, { merge: true }); n++; }
+    if (l?.data.members?.[uid] && !l.data.members[uid].own && l.data.members[uid].name !== name) { /* §905: שם משלו בליגה - לא נדרס */ t.set(`leagues/${id}`, { members: { ...l.data.members, [uid]: { ...l.data.members[uid], name } } }, { merge: true }); n++; }
   });
   return { leagues: n, ...(name !== p.nickname ? { blocked: true } : {}) };
 }
@@ -191,7 +191,22 @@ export async function leagueQuiz(store, uid, { leagueId }) {
   for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data; rows[u] = { joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0 }; }
   return { rows };
 }
-const USER_ACTIONS = { quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
+// §905 (רמי): שם אחר בכל ליגה. name ריק = חזרה לשם הרגיל. own=true - syncName לא דורס
+export async function leagueNick(store, uid, { leagueId, name }) {
+  const id = okId(leagueId), blocked = await loadBlocked(store), raw = String(name ?? '').trim();
+  let n, own = !!raw;
+  if (own) { const p = nicknameProblem(raw); if (p) bad('bad_name', p); n = raw; if (safeName(n, blocked) !== n) bad('bad_name', 'השם הזה לא אפשרי'); }
+  else n = safeName((await store.get(`gameProfiles/${uid}`))?.data?.nickname, blocked);
+  return store.tx(async (t) => {
+    const l = await t.get(`leagues/${id}`);
+    if (!l || !l.data.members?.[uid]) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
+    if (own && Object.entries(l.data.members).some(([u, m]) => u !== uid && nameKey(m.name) === nameKey(n))) bad('taken', 'יש כבר בליגה חבר עם השם הזה');
+    const { own: _o, ...m } = l.data.members[uid];
+    t.set(l.path, { members: { ...l.data.members, [uid]: { ...m, name: n, ...(own ? { own: true } : {}) } } }, { merge: true });
+    return { name: n, own };
+  });
+}
+const USER_ACTIONS = { myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
