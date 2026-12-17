@@ -345,7 +345,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
     qset(`<div class="qhero"><div class="qhh"><h2>כמה אתם מכירים<br>את מכבי?</h2><div class="tag">Yellow<br>League</div></div><p>5 שאלות על מכבי והיריבה הקרובה, לפני כל משחק.</p><div class="facts"><div><b>5</b><span>שאלות</span></div><div><b>10</b><span>נקודות</span></div><div><b>2</b><span>דקות</span></div><div><b>1</b><span>ניסיון</span></div></div></div>
       ${box}
-      <div class="card"><div class="h2">הדירוג שלי<button data-a="q:table">לטבלאות</button></div>${me ? stat3([rankTxt(me), `בעונה ${delta(me.change)}`], [me.monthPos != null ? (me.monthShared ? '=' : '') + me.monthPos : '-', monthTxt], [me.total, 'נקודות בעונה']) : '<p class="empty">הנקודות והמקום הראשונים שלך יופיעו אחרי החידון הראשון.</p>'}</div>
+      <div class="card"><div class="h2">הדירוג שלי<button data-a="q:table">לטבלאות</button></div>${me ? stat3([rankTxt(me), `בעונה ${delta(me.change)}`], [me.monthPos != null ? rankTxt({ pos: me.monthPos, shared: me.monthShared }) : '-', monthTxt], [me.total, 'נקודות בעונה']) : '<p class="empty">הנקודות והמקום הראשונים שלך יופיעו אחרי החידון הראשון.</p>'}</div>
       ${przAll()}<div class="lks"><button data-a="q:mine">החידונים שלי</button><button data-a="q:table">טבלאות</button><button data-a="q:contests">תחרויות</button><button data-a="sheet:terms">תקנון</button></div>`);
   };
 
@@ -582,7 +582,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const high = r.points >= 8, up = me?.change > 0 || (cr?.avg != null && r.points > cr.avg);
     const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
     qset(`<div class="card rev"><div class="res10"><div><div class="lbl">החידון מול ${esc(qz.opponent)}</div><div class="big" dir="ltr">${r.points}<small>/${MAX}</small></div><div class="lbl">${r.correct} תשובות נכונות מתוך 5</div><p style="font-weight:800;margin-top:6px">${high ? 'רואים שאתה חי את מכבי' : 'במחזור הבא חוזרים חזקים'}</p></div><img src="${BULL(high || up ? 'celebrate' : 'encourage')}" alt=""></div>
-      ${standLine(r, cr)}<div class="rk3" style="grid-template-columns:1fr 1fr"><div><b>${rankTxt(me)} ${delta(me?.change)}</b><span>בעונה</span></div><div><b>${me?.monthPos != null ? (me.monthShared ? '=' : '') + me.monthPos : '-'}</b><span>${monthTxt}</span></div></div></div>
+      ${standLine(r, cr)}<div class="rk3" style="grid-template-columns:1fr 1fr"><div><b>${rankTxt(me)} ${delta(me?.change)}</b><span>בעונה</span></div><div><b>${me?.monthPos != null ? rankTxt({ pos: me.monthPos, shared: me.monthShared }) : '-'}</b><span>${monthTxt}</span></div></div></div>
       <div class="card"><div class="h2">שאלה אחרי שאלה</div><p class="qhint">לוחצים על שאלה להסבר קצר</p>${list}</div>
       <div class="two"><button class="btn ghost" data-a="q:share:${esc(mid)}">שיתוף התוצאה</button><button class="btn ghost" data-a="q:table">לטבלאות</button></div><p class="note">בשיתוף: ניקוד ומקום. בלי התשובות.</p>`);
     if (high || up) confetti();
@@ -655,7 +655,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   async function share(mid) {
     const r = S.res[mid], qz = S.quizzes.find((x) => x.matchId === mid);
     if (!r) return;
-    const text = `${r.points}/${MAX} במבחן המכביסטים של Yellow League${qz ? `, החידון מול ${qz.opponent}` : ''}. מקום ${r.roundShared ? '=' : ''}${r.roundPos} במחזור מתוך ${r.roundN}.`;
+    const text = `${r.points}/${MAX} במבחן המכביסטים של Yellow League${qz ? `, החידון מול ${qz.opponent}` : ''}. מקום ${r.roundPos}${r.roundShared ? ' (בשוויון)' : ''} במחזור מתוך ${r.roundN}.`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('הועתק'); } } catch (e) { if (e.name !== 'AbortError') toast(text, 4000); }
   }
 

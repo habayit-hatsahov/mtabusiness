@@ -40,7 +40,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   // §874 Yellow League: מבחן המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
-  const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=892').catch(() => null) };
+  const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=893').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre);
   if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
   try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
@@ -57,7 +57,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=892');
+  const { mountPredictions } = await import('./fan.js?v=893');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880',
@@ -99,7 +99,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=892')), predOn ? import('./fan.js?v=892') : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=893')), predOn ? import('./fan.js?v=893') : null]);
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
@@ -107,7 +107,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     pReady = pred.ready; // §889: במקביל למבחן המכביסטים, לא לפניו
   }
   card.hidden = false;
-  const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=880', hosts, waitFor: pReady });
+  const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=893', hosts, waitFor: pReady });
   yl = mountYL();
   let err = await yl.ready;
   if (!err && pred && await pReady) { pred.destroy(); pred = null; pReady = null; yl.destroy(); yl = mountYL(); err = await yl.ready; } // הניחושים לא נטענו: מבחן המכביסטים לבד
