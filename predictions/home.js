@@ -114,17 +114,20 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   if (err) { yl.destroy(); await new Promise((r) => setTimeout(r, 1500)); yl = mountYL(); err = await yl.ready; } // §887: ניסיון שקט אחד לפני "לנסות שוב"
   if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
   window._yzPredWait?.done();
-  requestAnimationFrame(() => { const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); localStorage.setItem(YL_KEY, '1'); } catch { /* אין אחסון */ } });
+  // §896 - מדידה כשהדף ברקע נותנת 0, וזה מחק את הצילום והדגלים ('נטענת' בפתיחה הבאה). מודדים רק כשהדף גלוי
+  const keep = () => { if (document.visibilityState === 'hidden') return; const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return; try { localStorage.setItem(H_KEY, String(h)); localStorage.setItem(YL_KEY, '1'); } catch { /* אין אחסון */ } };
+  requestAnimationFrame(keep);
   window._yzYL = yl;
   // §890 - צילום של הכרטיס לפתיחה הבאה (home.html מציג אותו מיד). מתעדכן גם כשיוצאים מהאפליקציה, כדי שיהיה המצב האחרון
   const snap = () => { try { const r = [...card.children].find((e) => e.shadowRoot)?.shadowRoot; const h = r?.innerHTML || ''; if (h.length > 200 && h.length < 400000) localStorage.setItem('yz_yl_snap', JSON.stringify({ u: uid, at: Date.now(), h })); } catch { /* אחסון מלא/חסום */ } };
-  setTimeout(snap, 1500);
+  requestAnimationFrame(() => { snap(); keep(); }); setTimeout(snap, 1500); setTimeout(snap, 6000); // §896 מיד, ושוב כשהנתונים התייצבו
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snap(); });
   // §881 - קישור הבדיקה (קוד שמתחיל ב-0) נוחת על כרטיס Yellow League ולא נכנס לליגת הניחושים. הזמנה לליגת חברים - כן נפתחת
   // §895 pred=yl (פוש ההשקה): ישר למסך של Yellow League, גם כשהניחוש הצהוב לא פעיל
   if (pred) window._yzPred = pred;
   const q = takeLink();
-  if (q?.pred === 'yl' && !q.league) await yl.open();
+  if ((q?.pred === 'yl' && !q.league) || (!q && window._yzYLTap)) await yl.open(); // §896 _yzYLTap: לחצו על הצילום לפני שהכרטיס היה מוכן
+  window._yzYLTap = 0;
   else if (pred && q && !isTesterCode(q)) await pred.open(q);
   return pred || yl;
 }
