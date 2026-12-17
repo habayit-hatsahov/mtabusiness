@@ -3,6 +3,7 @@
 // deps: api(body) → גוף התשובה (זורק Error עם הודעה בעברית), searchMembers(q) → [{uid, name, phone}]
 import { validateResult, isMinute, QUESTION_ORDER } from '../engine/scoring.mjs';
 import { createData, DATA_CSS } from './admin-pred-data.mjs';
+import { createQuizData } from './admin-quiz-data.mjs'; // §899
 // הניקוד נשמר ×10 (83 = 8.3) - מוצג כאן כמו אצל האוהד
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 import { TEAMS, HOME_STADIUM, COMPS } from '../server/season-data.mjs';
@@ -90,10 +91,11 @@ export function mount(root, { api, searchMembers }) {
 
   /* ── טעינה וניווט ── */
   const data = createData({ root, api, searchMembers, esc, dayOf, vs, btn, top: (t) => top(t), qLabel: Q, qOrder: QUESTION_ORDER, draw: () => draw() });
-  const LOAD = { data: () => api({ action: 'insights' }), match: () => api({ action: 'match', matchId: arg }), table: () => api({ action: 'table', period }), audit: () => api({ action: 'audit' }), settings: async () => ({ ...(await api({ action: 'people' })), ...(await api({ action: 'duplicates' })) }) };
+  const qdata = createQuizData({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §899
+  const LOAD = { quiz: () => api({ action: 'quizData' }), data: () => api({ action: 'insights' }), match: () => api({ action: 'match', matchId: arg }), table: () => api({ action: 'table', period }), audit: () => api({ action: 'audit' }), settings: async () => ({ ...(await api({ action: 'people' })), ...(await api({ action: 'duplicates' })) }) };
   async function go(v, a = null, keep = false) {
     const my = ++seq;
-    view = v; arg = a; hits = null; if (!keep) { D = null; data.reset(); }
+    view = v; arg = a; hits = null; if (!keep) { D = null; data.reset(); qdata.reset(); }
     if (!O) main.innerHTML = '<div class="pz-card pz-note">טוען…</div>'; else if (!keep) draw();
     try {
       const [o, d] = await Promise.all([api({ action: 'overview' }), LOAD[v] ? LOAD[v]() : null]);
@@ -113,9 +115,9 @@ export function mount(root, { api, searchMembers }) {
   }
   function draw() {
     if (O.setup) { main.innerHTML = vSetup(); return; }
-    const V = { matches: vMatches, data: () => data.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, match: vMatch, edit: vEdit, result: vResult }[view];
-    const sub = ['match', 'edit', 'result'].includes(view) || (view === 'data' && data.inside());
-    const tabs = [['matches', 'משחקים'], ['data', 'נתונים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות']];
+    const V = { matches: vMatches, data: () => data.view(D), quiz: () => qdata.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, match: vMatch, edit: vEdit, result: vResult }[view];
+    const sub = ['match', 'edit', 'result'].includes(view) || (view === 'data' && data.inside()) || (view === 'quiz' && qdata.inside());
+    const tabs = [['matches', 'משחקים'], ['data', 'נתונים'], ['quiz', 'מבחן המכביסטים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות']];
     main.innerHTML = (sub ? '' : `<nav class="pz-tabs">${tabs.map(([k, t]) => `<button data-a="tab" data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`)
       + (LOAD[view] && !D ? '<div class="pz-card pz-note">טוען…</div>' : V());
     if (view === 'result') markNeed();
@@ -356,7 +358,7 @@ export function mount(root, { api, searchMembers }) {
   const CLICK = {
     reload: () => go(view, arg), setup: () => run({ action: 'setup', seasonId: 'test1', name: 'עונת בדיקה' }, 'עונת הבדיקה הוקמה'),
     season: () => openSheet({ title: 'להקים את העונה האמיתית?', text: 'כולם מתחילים מאפס. המשחקים והנקודות של הבדיקה נשמרים בצד ולא נספרים. הליגה נכבית עד שמפעילים אותה שוב. אי אפשר לחזור לעונת הבדיקה מכאן.', ok: 'הקמת העונה', done: () => run({ action: 'setup' }, 'העונה הוקמה') }), tab: (d) => go(d.v), match: (d) => go('match', d.id),
-    back: () => (view === 'data' ? data.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
+    back: () => (view === 'data' ? data.back() : view === 'quiz' ? qdata.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
     new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, saveRes: (d) => saveRes(d.now === '1'),
     act: (d) => openSheet({ title: 'לפתוח לניחושים?', text: `האוהדים יוכלו לנחש עד ${fmt(D.match.lockAt)}.${O.matches.some((m) => m.id !== D.match.id && status(m) === 'open') ? ' <b>שימו לב: יש כבר משחק אחר פתוח.</b>' : ''}`, ok: 'פתיחה', done: () => run({ action: 'transition', matchId: D.match.id, to: d.to }, 'נפתח לניחושים') }),
     ask: (d) => { const to = d.to, m = D.match, [title, text] = ASK[to]; openSheet({ title, text, date: ['reschedule', 'reopen'].includes(to) ? toLocal(Math.max(Date.parse(m.kickoff), now()) + 24 * H) : null, reason: to === 'reschedule' ? null : '', ok: 'אישור',
@@ -385,7 +387,7 @@ export function mount(root, { api, searchMembers }) {
     nameFree: (d) => openSheet({ title: 'לבטל את החסימה?', text: `אפשר יהיה לבחור שוב את השם <b><bdi>${esc(d.n)}</bdi></b>. הוא לא חוזר לבד.`, ok: 'ביטול החסימה', done: () => run({ action: 'unblockName', key: d.id }, 'החסימה בוטלה') }),
     dq: (d) => askDq(d.id, d.n, false), rq: (d) => askDq(d.id, d.n, true),
   };
-  Object.assign(CLICK, data.click);
+  Object.assign(CLICK, data.click, qdata.click);
   root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
     if (el.dataset.a === 'bg') { if (e.target === el && !busy) CLICK.close(); return; }
@@ -395,7 +397,7 @@ export function mount(root, { api, searchMembers }) {
   let findT = 0;
   root.addEventListener('input', (e) => {
     const d = e.target.dataset;
-    data.input(e);
+    data.input(e); qdata.input(e);
     if (d.s) sheet[d.s] = e.target.value;
     if (d.q) { F.q[d.q] = e.target.value; $(`[data-pk="${d.q}"]`).innerHTML = pickBody(d.q); }
     if (d.f && d.f !== 'team') { F[d.f] = e.target.value; if (d.f === 'bonusQ') root.querySelector('[data-n="NONE"]')?.classList.remove('on'); if (view === 'result') refreshIssues(); }

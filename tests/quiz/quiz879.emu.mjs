@@ -10,6 +10,7 @@ import { handleQuiz, runQuiz } from '../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../predictions/src/quiz/server.mjs';
 import * as E from '../../predictions/src/quiz/engine.mjs';
 import { loadQuizFolder } from '../../predictions/tools/quiz-load.mjs';
+import { quizInsights } from '../../predictions/src/server/quiz-insights.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -167,6 +168,21 @@ ok('פורסם עם הניחושים', (await doc('quizzes/H')).status === 'publ
 const res = await doc('quizResults/H_U2');
 ok('U2: שאלות 1 ו-2 נכונות (נספרה הבחירה מלפני היציאה)', res && JSON.parse(res.rows).filter((x) => x.ok).length >= 2, res && JSON.parse(res.rows));
 ok('התחרות / החודש לפי יום הנעילה (21.12)', E.monthOf((await doc('quizzes/H')).lockAt) === '2026-12');
+
+section('ו2. מסך הניהול (§899): הצטרפות, מי שיחק, תחרות עם שמות אמיתיים');
+await store.commit([{ path: 'members/U2', data: { firstName: 'נועה', lastName: 'כהן' }, merge: true }]);
+ok('תחרות עם פרס נוצרת', (await admin({ action: 'contest', contest: { id: 'M1', name: 'החודש הראשון', from: '2026-12-17', to: '2027-01-16', prize: '100 ₪' } }, '2026-12-21T22:05Z')).status === 200);
+const QI = await quizInsights(store, 'ADMIN', {}, T('2026-12-21T22:10Z'));
+const profN = (await store.queryAll('quizProfiles')).filter((d) => !d.data.disqualified).length;
+ok('כל המצטרפים ברשימה', QI.players.length === profN && profN > 0, { n: QI.players.length, profN });
+const qH = QI.quizzes.find((x) => x.id === 'H');
+ok('חידון חיפה: פורסם, מי התחיל ומי סיים, ממוצע', qH && qH.status === 'published' && qH.started >= 3 && qH.done <= qH.started && qH.avg != null, qH);
+ok('ניסיונות מול ההיסטוריה של כל משתתף', QI.players.filter((p) => p.h[QI.quizzes.indexOf(qH)] > '0').length === qH.started);
+const c1 = QI.contests.find((c) => c.id === 'M1');
+ok('התחרות: שם, פרס, חידון אחד נספר, שמות אמיתיים', c1 && c1.prize === '100 ₪' && c1.quizzes === 1 && c1.rows.length === c1.n && c1.rows.some((r) => r.name === 'נועה כהן'), c1);
+ok('המקום הראשון הוא בעל הניקוד הגבוה', c1.rows[0].total === Math.max(...c1.rows.map((r) => r.total)));
+const off = await quizInsights({ get: async () => null }, 'ADMIN', {}, T('2026-12-21T22:10Z'));
+ok('בלי הגדרות: off', off.off === true);
 
 section('ז. דחייה לפני הפתיחה');
 await admin({ action: 'upsert', matchId: 'Y', questions: Q5, lockAt: '2027-01-03T16:00' }, '2026-12-20T10:00Z');
