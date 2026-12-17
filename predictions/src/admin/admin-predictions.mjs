@@ -48,7 +48,7 @@ const vs = (m) => (m.home ? `מכבי - ${m.opponent}` : `${m.opponent} - מכב
 const pname = (x) => (x === 'OG' ? 'שער עצמי' : x);
 
 export const CSS = `
-.pz{--y:#FFD400;--yd:#E6C200;--ink:#0A2A66;--ink2:#3A4C7A;--ink3:#5F6E90;--line:#E3E7EC;--soft:#F2F3F6;--tint:#FFF6C7;max-width:820px;margin:0 auto;color:var(--ink);font-size:15px;line-height:1.45}
+.pz{--y:#FFD400;--yd:#E6C200;--ink:#0A2A66;--ink2:#3A4C7A;--ink3:#5F6E90;--line:#E3E7EC;--soft:#F2F3F6;--tint:#FFF6C7;max-width:820px;margin:0 auto;color:var(--ink);font-size:15px;line-height:1.45}.pz.pz-wide{max-width:1480px}
 .pz *{box-sizing:border-box}.pz button,.pz input,.pz select,.pz textarea{font:inherit;color:inherit}.pz button{border:0;background:none;cursor:pointer}
 .pz button:focus-visible,.pz input:focus-visible,.pz select:focus-visible,.pz textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .pz-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto;scrollbar-width:none}.pz-tabs::-webkit-scrollbar{display:none}
@@ -124,6 +124,7 @@ export function mount(root, { api, searchMembers }) {
     } catch (e) { busy = false; if (sheet) { sheet.err = e.message; drawSheet(); } else { if (F) F.err = e.message; draw(); } toast(e.message); }
   }
   function draw() {
+    root.classList.toggle('pz-wide', view === 'fans'); // §914 האוהדים על כל רוחב המסך
     if (O.setup) { main.innerHTML = vSetup(); return; }
     const V = { matches: vMatches, data: vData, fans: () => ylp.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, match: vMatch, edit: vEdit, result: vResult }[view];
     const sub = ['match', 'edit', 'result'].includes(view) || (view === 'data' && (dg === 'quiz' ? qdata.inside() : dg === 'pred' && data.inside())) || (view === 'fans' && ylp.inside());
