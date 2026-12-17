@@ -54,3 +54,32 @@ export async function quizInsights(store, by, _b, now) {
     }),
   };
 }
+
+// §900 "אוהדים" - מבט על שני המשחקים יחד: כל אוהד, לאיזה משחק הצטרף, ומה מילא בכל משחק של מכבי.
+// p/q לכל משחק: '-' עוד לא הצטרף לפני הנעילה, 'x' לא הצטרף למשחק הזה בכלל, '0' לא מילא, '1' חלקי/התחיל, '2' מלא/סיים
+import { insights } from './insights.mjs';
+export async function ylPeople(store, by, b, now, settings) {
+  const [P, Q] = await Promise.all([settings?.seasonId ? insights(store, by, b, now, settings) : null, quizInsights(store, by, b, now)]);
+  const pm = P?.matches || [], qm = Q.off ? [] : Q.quizzes;
+  const ids = [...new Set([...pm.map((m) => m.id), ...qm.map((x) => x.id)])];
+  const info = (id) => { const a = pm.find((m) => m.id === id), c = qm.find((x) => x.id === id); return { id, opponent: a?.opponent || c?.opponent || '', kickoff: a?.kickoff || c?.kickoff, pred: a?.status || null, quiz: c?.status || null }; };
+  const matches = ids.map(info).sort((a, b2) => Date.parse(a.kickoff) - Date.parse(b2.kickoff));
+  const pi = matches.map((m) => pm.findIndex((x) => x.id === m.id)), qi = matches.map((m) => qm.findIndex((x) => x.id === m.id));
+  const pBy = Object.fromEntries((P?.players || []).map((x) => [x.uid, x])), qBy = Object.fromEntries((Q.players || []).map((x) => [x.uid, x]));
+  const users = [...new Set([...Object.keys(pBy), ...Object.keys(qBy)])].map((uid) => {
+    const p = pBy[uid], q = qBy[uid];
+    const line = (pl, idx) => matches.map((_, i) => (!pl ? 'x' : idx[i] < 0 ? 'x' : pl.h[idx[i]] || '-')).join('');
+    return { uid, nick: p?.nick || q?.nick || 'אוהד', pAt: p?.at || null, qAt: q?.at || null, minor: !!q?.minor, push: !!p?.push, p: line(p, pi), q: line(q, qi), qTotal: q?.total || 0 };
+  });
+  const did = (c) => c === '1' || c === '2';
+  const stat = matches.map((m, i) => {
+    const s = { both: 0, onlyP: 0, onlyQ: 0, none: 0 };
+    for (const u of users) {
+      const a = u.p[i], c = u.q[i];
+      if (!['0', '1', '2'].includes(a) && !['0', '1', '2'].includes(c)) continue; // לא היה בשום משחק בזמן הזה
+      if (did(a) && did(c)) s.both++; else if (did(a)) s.onlyP++; else if (did(c)) s.onlyQ++; else s.none++;
+    }
+    return { ...m, ...s };
+  });
+  return { now, approved: Q.approved ?? P?.approved ?? 0, matches: stat, users };
+}

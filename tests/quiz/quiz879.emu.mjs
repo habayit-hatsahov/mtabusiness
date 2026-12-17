@@ -10,7 +10,7 @@ import { handleQuiz, runQuiz } from '../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../predictions/src/quiz/server.mjs';
 import * as E from '../../predictions/src/quiz/engine.mjs';
 import { loadQuizFolder } from '../../predictions/tools/quiz-load.mjs';
-import { quizInsights } from '../../predictions/src/server/quiz-insights.mjs';
+import { quizInsights, ylPeople } from '../../predictions/src/server/quiz-insights.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -183,6 +183,15 @@ ok('התחרות: שם, פרס, חידון אחד נספר, שמות אמיתי�
 ok('המקום הראשון הוא בעל הניקוד הגבוה', c1.rows[0].total === Math.max(...c1.rows.map((r) => r.total)));
 const off = await quizInsights({ get: async () => null }, 'ADMIN', {}, T('2026-12-21T22:10Z'));
 ok('בלי הגדרות: off', off.off === true);
+await store.commit([{ path: 'gameProfiles/U2', data: { nickname: 'נועה', joinedAt: '2026-12-01T10:00:00.000Z' } }, { path: 'gameProfiles/PZ', data: { nickname: 'רק ניחוש', joinedAt: '2026-12-01T10:00:00.000Z' } }]);
+const YP = await ylPeople(store, 'ADMIN', {}, T('2026-12-21T22:10Z'), { seasonId: 'test1' });
+const inP = (u) => /[^x]/.test(u.p), inQ = (u) => /[^x]/.test(u.q);
+ok('אוהדים: כל מי שבאחד המשחקים', YP.users.length >= profN + 1 && YP.users.some((u) => u.uid === 'PZ'), YP.users.length);
+ok('אוהדים: U2 בשניהם, PZ רק בניחוש, U1 רק בחידון', inP(YP.users.find((u) => u.uid === 'U2')) && inQ(YP.users.find((u) => u.uid === 'U2')) && !inQ(YP.users.find((u) => u.uid === 'PZ')) && !inP(YP.users.find((u) => u.uid === 'U1') || { p: 'x' }));
+ok('אוהדים: שורה לכל אוהד באורך המשחקים', YP.users.every((u) => u.p.length === YP.matches.length && u.q.length === YP.matches.length) && YP.matches.some((m) => m.id === 'H'));
+const mH = YP.matches.find((m) => m.id === 'H');
+ok('אוהדים: מי שענה על חיפה נספר', mH.both + mH.onlyQ === QI.players.filter((p) => p.h[QI.quizzes.indexOf(qH)] > '0').length, mH);
+await store.commit([{ path: 'gameProfiles/U2', delete: true }, { path: 'gameProfiles/PZ', delete: true }]);
 
 section('ז. דחייה לפני הפתיחה');
 await admin({ action: 'upsert', matchId: 'Y', questions: Q5, lockAt: '2027-01-03T16:00' }, '2026-12-20T10:00Z');
