@@ -1894,7 +1894,7 @@
       el.hidden = false;
       var w = el.firstChild, t = setTimeout(function () { // §887: 12 שניות = "עוד רגע", ורק אחרי 30 - "לנסות שוב"
         if (w && !w.shadowRoot && w.firstChild) w.firstChild.textContent = 'עוד רגע…';
-        t = setTimeout(function () { try { window._yzYLDiag && window._yzYLDiag('timeout30'); } catch (e) {} window._yzPredWait.fail(); }, 18000);
+        t = setTimeout(function () { window._yzPredWait.fail(); }, 18000);
       }, 12000);
       window._yzPredWait = {
         done: function () { clearTimeout(t); if (w) w.remove(); w = null; },

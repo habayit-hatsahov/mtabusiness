@@ -34,23 +34,14 @@ export function start(args) {
   return running || (running = begin(args).finally(() => { running = null; }));
 }
 
-// §889 - אבחון: איזה שלב נתקע. כשהטעינה נכשלה או ארכה יותר מ-8 שניות נשלחת שורה קצרה לוורקר (בכתובת בלבד, בלי פרטים אישיים) ונראית ב-wrangler tail
-const T0 = performance.now(), marks = [];
-const mark = (k) => { marks.push(k + Math.round(performance.now() - T0)); };
-let diagSent = false;
-function diag(hosts, why) {
-  if (diagSent || !hosts?.[0]) return; diagSent = true;
-  try { fetch(hosts[0] + '/quiz/league?yld=' + encodeURIComponent((why + '|' + marks.join(',')).slice(0, 500)), { method: 'POST', body: '{}', keepalive: true }).catch(() => {}); } catch { /* אבחון בלבד */ }
-}
 async function begin({ db, auth, uid, member, hosts, card }) {
-  mark('b'); window._yzYLDiag = (why) => diag(hosts, why);
   const api = makeApi({ hosts, path: '/pred/league', getIdToken: () => auth.currentUser?.getIdToken() });
   const off = () => { window._yzPredWait?.done(); card.hidden = true; try { localStorage.removeItem(H_KEY); localStorage.removeItem(YL_KEY); localStorage.removeItem('yz_yl_snap'); } catch { /* אין אחסון */ } };
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   // §874 Yellow League: מבחן המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
   const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=892').catch(() => null) };
-  const qs = await quizFor(read, uid, api, member, pre); mark(qs ? 'q' : 'q0');
+  const qs = await quizFor(read, uid, api, member, pre);
   if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
   try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
   let s;
@@ -108,23 +99,20 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  mark(predOn ? 's' : 's0');
   const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=892')), predOn ? import('./fan.js?v=892') : null]);
-  mark('i');
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
     pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=880', api, yl: true, onChange: () => yl?.redraw() });
-    pReady = pred.ready.then((e) => { mark(e ? 'pE' : 'p'); return e; }); // §889: במקביל למבחן המכביסטים, לא לפניו
+    pReady = pred.ready; // §889: במקביל למבחן המכביסטים, לא לפניו
   }
   card.hidden = false;
   const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=880', hosts, waitFor: pReady });
   yl = mountYL();
-  let err = await yl.ready; mark(err ? 'yE' : 'y');
+  let err = await yl.ready;
   if (!err && pred && await pReady) { pred.destroy(); pred = null; pReady = null; yl.destroy(); yl = mountYL(); err = await yl.ready; } // הניחושים לא נטענו: מבחן המכביסטים לבד
   if (err) { yl.destroy(); await new Promise((r) => setTimeout(r, 1500)); yl = mountYL(); err = await yl.ready; } // §887: ניסיון שקט אחד לפני "לנסות שוב"
-  if (err) { diag(hosts, 'fail:' + (err.code || err.name || '') + ':' + String(err.message || '').slice(0, 60)); yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
-  mark('ok'); if (performance.now() - T0 > 8000) diag(hosts, 'slow');
+  if (err) { yl.destroy(); pred?.destroy(); if (!fail()) off(); return null; }
   window._yzPredWait?.done();
   requestAnimationFrame(() => { const h = Math.round(card.getBoundingClientRect().height); if (h < 20) return off(); try { localStorage.setItem(H_KEY, String(h)); localStorage.setItem(YL_KEY, '1'); } catch { /* אין אחסון */ } });
   window._yzYL = yl;
