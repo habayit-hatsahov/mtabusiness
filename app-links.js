@@ -79,6 +79,19 @@
   var NEXT = 'yz_next_target';
   function openTarget(target) {
     var wk = '', biz = '', league = '', pred = '', only = false;
+    // §913 - mi=<מזהה הודעה> (פוש ישיר): נשמר לרישום "נפתח מהפוש" ויורד מהיעד, כדי שפתיחה במקום
+    // (בלי טעינה, למטה) תמשיך לעבוד. בטעינה מלאה home.html קורא את hb_push_open אחרי שער החיבור.
+    var inPlace = function () { try { if (typeof window.yzFlushPushOpen === 'function') window.yzFlushPushOpen(); } catch (e) {} };
+    try {
+      if (typeof target === 'string' && target.charAt(0) === '/' && target.charAt(1) !== '/') {
+        var tu = new URL(target, 'https://yellowzone.co.il/'), mi = tu.searchParams.get('mi') || '';
+        if (tu.searchParams.has('mi')) {
+          if (/^[A-Za-z0-9_-]{6,40}$/.test(mi)) sessionStorage.setItem('hb_push_open', JSON.stringify({ id: mi, at: Date.now() }));
+          tu.searchParams.delete('mi');
+          target = tu.pathname + tu.search + tu.hash;
+        }
+      }
+    } catch (e) {}
     try {
       var u = new URL(target, 'https://yellowzone.co.il/');
       wk = u.searchParams.get('wk') || ''; biz = u.searchParams.get('biz') || '';
@@ -94,11 +107,11 @@
     }
     if (only && /\/home(\.html)?$/.test(path)) {
       // §851 - wk=map: המפה, לא הקרוסלה
-      try { if (wk === 'map' && typeof window.yzOpenMap === 'function' && window.yzOpenMap()) return; } catch (e) {}
-      try { if (wk && wk !== 'map' && window.WK && window.WK.deep && window.WK.deep(wk)) return; } catch (e) {}
+      try { if (wk === 'map' && typeof window.yzOpenMap === 'function' && window.yzOpenMap()) { inPlace(); return; } } catch (e) {}
+      try { if (wk && wk !== 'map' && window.WK && window.WK.deep && window.WK.deep(wk)) { inPlace(); return; } } catch (e) {}
       // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
-      try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) return; } catch (e) {}
-      try { if ((league || pred) && typeof window.yzOpenPred === 'function' && window.yzOpenPred({ league: league, pred: pred })) return; } catch (e) {}
+      try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) { inPlace(); return; } } catch (e) {}
+      try { if ((league || pred) && typeof window.yzOpenPred === 'function' && window.yzOpenPred({ league: league, pred: pred })) { inPlace(); return; } } catch (e) {}
     }
     var went = false, nav = function () { if (went) return; went = true; location.href = target; };
     if (document.readyState === 'complete') return nav();

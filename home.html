@@ -52,6 +52,17 @@
         localStorage.setItem('hb_shared_biz', JSON.stringify({ v: _hbSharedBiz.slice(0, 120), at: Date.now() }));
       }
     } catch (e) {}
+    // §913 - פוש ישיר (§895) מגיע עם ?mi=<מזהה ההודעה>. נשמר כאן, לפני שבלוק ה-pred למטה מוחק את כל
+    // הפרמטרים, ונרשם כ-pushOpenedAt על הפריט בתיבה אחרי שהחיבור מוכן (flushPushOpen במודול).
+    try {
+      var _hbMiQ = new URLSearchParams(location.search), _hbMi = _hbMiQ.get('mi') || '';
+      if (_hbMiQ.has('mi')) {
+        if (/^[A-Za-z0-9_-]{6,40}$/.test(_hbMi)) sessionStorage.setItem('hb_push_open', JSON.stringify({ id: _hbMi, at: Date.now() }));
+        _hbMiQ.delete('mi');
+        var _hbMiS = _hbMiQ.toString();
+        history.replaceState(history.state, '', location.pathname + (_hbMiS ? '?' + _hbMiS : '') + location.hash);   // רענון/שיתוף בלי mi
+      }
+    } catch (e) {}
     // §857 - קישור לניחוש הצהוב: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
     var _hbLeague = '';
     try {
@@ -159,7 +170,7 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="app-links.js?v=912" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="app-links.js?v=913" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -7271,6 +7282,27 @@ if (!['yellowzone.co.il', 'www.yellowzone.co.il'].includes(location.hostname)) r
   }).catch(err => console.error('logEvent failed:', type, err));
 };
 window.logEvent('pageView');
+
+// ── §913 — פוש ישיר נפתח: pushOpenedAt על הפריט בתיבה ────────────────────────────────────────
+// בפוש "פותח ישר את הקישור" (§895) הלחיצה לא עוברת בתיבה (my-messages.js), ולכן "נפתח מהפוש" נשאר 0.
+// הוורקר מוסיף mi=<מזהה ההודעה> לקישור; הראש של הדף שמר אותו ב-hb_push_open. כאן - אחרי שער החיבור.
+// רק pushOpenedAt, בלי readAt: את ההודעה המלאה בתיבה הוא עוד לא קרא. פעם אחת לפריט; פריט שלא קיים
+// אצל המחובר (פוש שהגיע לחשבון אחר במכשיר) - נדחה בשקט. תקרת 10 דקות כמו loginOk.
+// כשהדף כבר פתוח והפוש נפתח במקום (app-links.js → yzOpenPred, בלי טעינה) - app-links קורא ל-yzFlushPushOpen.
+window.yzFlushPushOpen = async function flushPushOpen() {
+  let p = null;
+  try { p = JSON.parse(sessionStorage.getItem('hb_push_open') || 'null'); sessionStorage.removeItem('hb_push_open'); } catch (e) { return; }
+  if (!p || !/^[A-Za-z0-9_-]{6,40}$/.test(String(p.id || '')) || !(Date.now() - (p.at || 0) < 10 * 60 * 1000)) return;
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  try {
+    const ref = doc(db, 'members', uid, 'inbox', p.id);
+    const s = await getDoc(ref);
+    if (!s.exists() || s.data().pushOpenedAt) return;
+    await updateDoc(ref, { pushOpenedAt: serverTimestamp() });
+  } catch (e) { console.warn('push open mark failed:', e && (e.code || e.message)); }
+};
+window.yzFlushPushOpen();
 
 // ── §460ה — loginOk שדף הנחיתה השאיר לנו ─────────────────────────────────────────────────
 // welcome.html כבר לא שולח אותו בעצמו: הניווט ל-home ביטל את הבקשה בכ-45% מהכניסות.

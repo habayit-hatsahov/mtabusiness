@@ -23,6 +23,8 @@ async function check(name, p) {
   await seed();
   await check('readAt + pushOpenedAt (נפתח מהפוש)', assertSucceeds(updateDoc(doc(m1, 'members/m1/inbox/i1'), { readAt: serverTimestamp(), pushOpenedAt: serverTimestamp() })));
   await check('clickedAt לבד', assertSucceeds(updateDoc(doc(m1, 'members/m1/inbox/i1'), { clickedAt: serverTimestamp() })));
+  await seed();
+  await check('§913 pushOpenedAt לבד (פוש ישיר, בלי readAt)', assertSucceeds(updateDoc(doc(m1, 'members/m1/inbox/i1'), { pushOpenedAt: serverTimestamp() })));
   await check('רגרסיה: readAt לבד', assertSucceeds(updateDoc(doc(m1, 'members/m1/inbox/i1'), { readAt: serverTimestamp() })));
   console.log('נחסם');
   await seed();

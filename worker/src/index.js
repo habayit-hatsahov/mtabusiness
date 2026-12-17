@@ -1844,6 +1844,11 @@ function pushLinkPath(link) {
   } catch (e) {}
   return { path: '', dropped: s };
 }
+// §913 - מוסיף mi=<id> לנתיב (לפני #, אם יש), כדי שפתיחה ישירה מהפוש תירשם בתיבה
+function withMsgId(path, id) {
+  const i = path.indexOf('#'), base = i < 0 ? path : path.slice(0, i), hash = i < 0 ? '' : path.slice(i);
+  return base + (base.includes('?') ? '&' : '?') + 'mi=' + encodeURIComponent(id) + hash;
+}
 
 // שידור מייל — לכל בעלי העסקים/אוהדים המאושרים כברירת מחדל, או לרשימת מזהים ספציפית שהמנהל בחר
 // (מרכז הודעות, admin-dashboard.html — בורר-קהל מבוסס selectedBizIds/selectedFanIds
@@ -2013,7 +2018,8 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     for (const o of out) {
       if (o.app !== 'written') continue;
       if (!Object.keys(o.tokens).length) { o.push = 'noToken'; continue; }
-      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: P.direct ? A.link.path : `/profile.html?tab=msgs&item=${messageId}` } });
+      // §913 - בפוש ישיר הקישור נושא mi=<מזהה ההודעה>: home.html רושם pushOpenedAt על הפריט בתיבה (אחרת "נפתח מהפוש" = 0 תמיד)
+      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: P.direct ? withMsgId(A.link.path, messageId) : `/profile.html?tab=msgs&item=${messageId}` } });
       o.push = res.sent ? 'sent' : 'failed';
       o.pushDevices = res.sent;
       if (res.deadKeys.length) {

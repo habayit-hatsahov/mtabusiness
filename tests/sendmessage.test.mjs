@@ -160,7 +160,7 @@ check('עסק בלי תשובה – בלי {service} גולמי במייל', mOf
 console.log('פוש ישיר לקישור (§895)');
 reset();
 r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: 'https://yellowzone.co.il/home.html?pred=yl' }, push: { title: 'ת', body: 'ט', direct: true } });
-check('direct + קישור: data.link = הקישור', fcm[0] && fcm[0].data.link === '/home.html?pred=yl', fcm[0]);
+check('direct + קישור: data.link = הקישור + mi (§913)', fcm[0] && fcm[0].data.link === '/home.html?pred=yl&mi=msg_test01', fcm[0]);
 check('direct: הפריט עדיין בתיבה', !!db['members/fanA/inbox/msg_test01']);
 reset();
 r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט' }, push: { title: 'ת', body: 'ט', direct: true } });
@@ -168,6 +168,12 @@ check('direct בלי קישור: לפריט כמו קודם', fcm[0] && fcm[0].d
 reset();
 r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: 'https://evil.com/x' }, push: { title: 'ת', body: 'ט', direct: true } });
 check('direct עם קישור חיצוני: נזרק, לפריט', fcm[0] && fcm[0].data.link === '/profile.html?tab=msgs&item=msg_test01', fcm[0]);
+reset();
+r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: '/home.html#top' }, push: { title: 'ת', body: 'ט', direct: true } });
+check('§913 direct בלי פרמטרים ועם #: mi לפני ה-#', fcm[0] && fcm[0].data.link === '/home.html?mi=msg_test01#top', fcm[0]);
+reset();
+r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: '/home.html?pred=yl' }, push: { title: 'ת', body: 'ט' } });
+check('§913 בלי direct: לפריט, בלי mi', fcm[0] && fcm[0].data.link === '/profile.html?tab=msgs&item=msg_test01', fcm[0]);
 
 console.log(`\n${fail ? '✗' : '✅'} ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
