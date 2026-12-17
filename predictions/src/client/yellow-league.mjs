@@ -792,7 +792,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     redraw: () => drawCard(),
     // §901: אחרי ניחוש מלא - מחזיר פונקציה שפותחת את ההמשך (חידון שמחכה / הזמנה), או null
     afterPred: () => { const M = model(); return M.m && M.p?.joined && needQ(M) ? () => openQ('next') : null; },
-    quizApi: { joined: () => !!S.profile || S.off || !S.ready, termsUrl, join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
+    quizApi: { joined: () => !!S.profile || S.off || !S.ready, termsUrl, openJoin: () => openQ(S.profile ? 'home' : 'join'), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
     open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
     destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
