@@ -276,4 +276,5 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .qa .qd .vdn{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
 .lbl{font-size:13px;color:var(--ink3)}
 .stp button[aria-disabled]{opacity:.35}
+.fbk{display:block;width:100%;margin-top:10px;min-height:48px;border-radius:14px;background:transparent;border:2px dashed var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700}
 `;

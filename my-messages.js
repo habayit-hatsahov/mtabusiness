@@ -12,7 +12,7 @@
 import {
   collection, doc, query, where, orderBy, limit, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
-import { mountConversations, isUnread as convUnread } from './conversations.js?v=829';   // §615 — readOnly · §623 — refTitle
+import { mountConversations, isUnread as convUnread } from './conversations.js?v=893';   // §615 — readOnly · §623 — refTitle
 
 const TS_ESTIMATE = { serverTimestamps: 'estimate' };   // ר' conversations.js
 // §855 - קישור בתוך טקסט ההודעה (קבוצת הוואטסאפ, אינסטגרם) לחיץ כשההודעה פתוחה. בתוך <button> אסור <a>,
@@ -81,7 +81,7 @@ function injectStyle() {
 //  isOwner/bizName/ownerBizId — בעל עסק: תוויות "העסק", סינון, ו"כתבו לנו" על העסק.
 //  onUnread(n) — מונה אחד (הודעות שלא נקראו + שיחות עם תשובה חדשה) ללשונית ולפעמון.
 //  openItem / openConv / compose — מהכתובת (?item= / ?conv= / ?new=1).
-export function mountMessages({ db, memberId, root, isOwner = false, bizName = '', ownerBizId = null, onUnread, savePushToken, source = 'app', bizId = null, openItem = '', openConv = '', compose = false, readOnly = false }) {
+export function mountMessages({ db, memberId, root, isOwner = false, bizName = '', ownerBizId = null, onUnread, savePushToken, source = 'app', bizId = null, openItem = '', openConv = '', compose = false, composeRef = '', readOnly = false }) {
   injectStyle();
   const state = { items: [], convs: [], inLoaded: false, cvLoaded: false, inErr: false, cvErr: false, f: 'all', expanded: {}, mode: 'feed', about: 'biz', pendingItem: openItem || '', pushAsk: false, pushMsg: '' };
   root.innerHTML = `
@@ -206,7 +206,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
     if (readOnly) return;   // §615
     state.about = 'biz'; renderAbout();
     setMode('compose');
-    conv.startNew(isOwner && ownerBizId ? { source: 'bizDashboard', bizId: ownerBizId } : null);
+    conv.startNew(isOwner && ownerBizId ? { source: 'bizDashboard', bizId: ownerBizId } : composeRef ? { refTitle: composeRef, refLabel: 'בנושא:' } : null); // §893 ref=yl
   }
 
   // §615 — readOnly (תצוגת מנהל): לא נוגעים ב-readAt/clickedAt של החבר - זה גם היה משבש את הסטטיסטיקה של ההודעה.

@@ -326,7 +326,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // מי שבתוך ליגה אחת: היא קודם. מי שבשתיהן: מה שנסגר קודם
     const order = !p || (q.joined && !p.joined) || ((q.state === 'todo' || q.state === 'going') && !['none', 'partial'].includes(p.state)) ? [quizCard, predCard] : [predCard, quizCard];
     const two = p && !(p.joined && q.joined) ? '<div class="ylsec">שני משחקים נפרדים - אפשר לשחק בשניהם</div>' : '';
-    const h = `${arena}${info}${two}${order.join('')}<div class="links"><button data-a="sheet:how">איך זה עובד</button><button data-a="sheet:terms">תקנון מבחן המכביסטים</button></div>`;
+    const h = `${arena}${info}${two}${order.join('')}<div class="links"><button data-a="sheet:how">איך זה עובד</button><button data-a="sheet:terms">תקנון מבחן המכביסטים</button></div><button class="fbk" data-a="fb">משהו לא עובד? יש לכם רעיון? כתבו לנו ›</button>`;
     if (!quiet || h !== hubH) { hubH = h; HUB.$('#scr').innerHTML = h; }
     stopCd(); if (cd) cdT = setInterval(() => { const el = HUB.$('#ylcd'); if (!shown(HUB)) return stopCd(); if (!el) { if (cdOn(cd)) drawHub(true); return; } el.innerHTML = cdHtml(cd[0]); if (cd[0] <= t0()) { load().then(() => { drawCard(); }).catch(() => {}); stopCd(); } }, 1000);
   }
@@ -675,6 +675,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   const ACT = {
     hub: () => openHub(),
+    fb: () => { location.href = '/profile.html?new=1&ref=yl'; }, // §893: שיחה עם הצוות בנושא Yellow League (הקיים - conversations.js)
     back: () => history.back(),
     exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
     'q:retry': () => render(),

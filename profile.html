@@ -946,7 +946,7 @@
   (function () {
     try {
       var p = new URLSearchParams(location.search);
-      window.__yzConvIntent = { conv: p.get('conv') || '', isNew: p.get('new') === '1', item: p.get('item') || '' };
+      window.__yzConvIntent = { conv: p.get('conv') || '', isNew: p.get('new') === '1', ref: p.get('ref') === 'yl' ? 'Yellow League' : '', item: p.get('item') || '' };
       // §505 — בעל עסק (לפי המטמון) רואה את "העסק שלי" מיד, ונפתח עליה כשאין כוונה אחרת (§473כז).
       var owner = false;
       try {
@@ -1623,7 +1623,7 @@ async function saveMemberField(updates) {
     // §509 — מקור אחד לשלושת הסימונים (תפריט, ☰, פעמון): כאן הם מתעדכנים חי, כשמשהו נקרא.
     // §523 — "הודעות" אחת (my-messages.js): מונה אחד - הודעות שלא נקראו + שיחות עם תשובה חדשה.
     try {
-      const { mountMessages } = await import('./my-messages.js?v=880');   // §615 — readOnly חדש · §623 - "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
+      const { mountMessages } = await import('./my-messages.js?v=893');   // §615 — readOnly חדש · §623 - "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
       const it = window.__yzConvIntent || {};
       const isOwner = !!(member.isBusinessOwner || bizToken);
       const msgs = mountMessages({
@@ -1643,7 +1643,7 @@ async function saveMemberField(updates) {
             [`nativePushTokens.${res.installId}`]: { token: res.token, platform: res.platform, updatedAt: new Date().toISOString() },
           });
         },
-        openItem: it.item || '', openConv: it.conv || '', compose: !!it.isNew,
+        openItem: it.item || '', openConv: it.conv || '', compose: !!it.isNew, composeRef: it.ref || '',
       });
       window.yzOpenNewConversation = () => { window.yzProfileTab('msgs'); msgs.compose(); };
     } catch (e) {

@@ -264,7 +264,7 @@ export function mountConversations({ db, memberId, root, onUnread, savePushToken
     state.newMeta = meta || null;
     state.composing = true;
     const ref = meta && meta.refTitle ? String(meta.refTitle) : '';
-    $('newRef').innerHTML = ref ? 'בנוגע להודעה: <b>' + esc(ref) + '</b>' : '';
+    $('newRef').innerHTML = ref ? (meta.refLabel || 'בנוגע להודעה:') + ' <b>' + esc(ref) + '</b>' : '';   // §893 refLabel
     show('newRef', !!ref);
     // §524ב — 🐛 ב-embedded closeView() הסתיר את כל אזור הרשימה (composing עוד היה false), והכתיבה
     // נפתחה בתוך אזור מוסתר - "כתבו לנו" נראה תקוע. מציגים אותו מחדש אחרי שהדגל הודלק.
