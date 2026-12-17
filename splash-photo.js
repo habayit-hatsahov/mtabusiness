@@ -56,6 +56,8 @@
     catch (e) { return Promise.reject(e); }
   }
   function natQuiet(method, opts) { nat(method, opts).catch(function () {}); }
+  var natCurP = null; // §898 התמונה שהאפליקציה הציגה בפתיחה הזאת ('' אם אף אחת)
+  function natCur() { return natCurP || (natCurP = nat('current').then(function (r) { return (r && r.url) || ''; }, function () { return ''; })); }
   function runNative() {
     if (ss(SS_DONE) === '1') { natQuiet('hide'); return; }
     if (window.YZ_SPLASH_HOLD === true) {
@@ -135,7 +137,14 @@
     }
     ls(LS_CFG, JSON.stringify(cfg));
     // §559 — בבנייה עם תמונה נייטיב: אותה רשימה עוברת לאפליקציה, שמורידה את התמונות לפתיחה הבאה
-    if (nativeMode) nat('setList', { enabled: cfg.enabled, urls: cfg.urls });
+    // §898 - בהחלפת רשימה (למשל מסך ההשקה, או החזרה לשוורים) האפליקציה מוחקת מיד את התמונות הישנות ומורידה את החדשות ברקע.
+    // אם נפתחה שוב לפני שהחדשה ירדה - לא הייתה תמונה בכלל (המסך הצהוב הישן של האייפון). לכן התמונה שמוצגת עכשיו
+    // נשארת ברשימה עד הפתיחה שבה האפליקציה כבר מציגה תמונה מהרשימה החדשה - אף פעם לא מסך ריק
+    if (nativeMode) natCur().then(function (u) {
+      var list = cfg.urls.slice();
+      if (u && cfg.enabled && list.length && list.indexOf(u) < 0) list.push(u);
+      nat('setList', { enabled: cfg.enabled, urls: list });
+    });
     var list = readCfg();
     if (!list.length) return;
     // נקודת ההתחלה האקראית נקבעת כבר כאן, כדי שהתמונה שנטענת מראש היא זו שתוצג בפתיחה הבאה
