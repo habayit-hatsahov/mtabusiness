@@ -594,10 +594,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
 
   QR.done = ({ mid, answered = 0, away = false, missed = null }) => {
-    const M = model(), n = 5, miss = n - answered, predTodo = M.p?.joined && ['none', 'partial'].includes(M.p.state);
+    const M = model(), n = 5, miss = n - answered, predTodo = M.p?.joined && ['none', 'partial'].includes(M.p.state), predJoin = M.m?.id === mid && !!M.p && !M.p.joined && member.approved !== false && (!M.p.lockAt || ms(M.p.lockAt) > M.t);
     qset(`${away ? `<div class="qnote" role="status">${missed ? `הזמן לשאלה ${missed} נגמר בזמן שיצאת` : 'החידון ננעל בזמן שיצאת'}. התשובות שנקלטו בזמן נספרות.</div>` : ''}<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם. עכשיו מחכים למכבי.</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}
       <p class="empty" style="margin-top:14px">הניקוד והתשובות הנכונות יפורסמו אחרי המשחק, יחד עם תוצאות הניחושים.</p></div>
-      ${predTodo && M.m?.id === mid ? `<button class="btn" data-a="p:predict" style="margin-top:16px">ועכשיו - הניחוש מול ${esc(M.m.opponent)} ›</button>` : ''}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`);
+      ${M.m?.id === mid ? roundHtml(M) : ''}${predTodo && M.m?.id === mid ? `<div class="card"><small class="gn">הניחוש הצהוב</small><div class="h2" style="margin-top:4px">${M.p.state === 'partial' ? `נשאר להשלים את הניחוש מול ${esc(M.m.opponent)}` : `נשאר לך הניחוש מול ${esc(M.m.opponent)}`}</div><p class="empty">${M.p.state === 'partial' ? `מילאת ${M.p.n} מתוך ${M.p.total}. ` : ''}${M.p.lockAt ? `ננעל ${lockWord(M.p.lockAt)} ב-${hour(M.p.lockAt)}.` : ''}</p><button class="btn" data-a="p:predict" style="margin-top:10px">${M.p.state === 'partial' ? 'להשלים את הניחוש ›' : 'לנחש ›'}</button></div>`
+        : predJoin ? `<div class="card"><small class="gn">עוד חצי מהמחזור</small><div class="h2" style="margin-top:4px">עכשיו – הניחוש הצהוב</div><p class="empty">${DESC_P}${M.p.lockAt ? ` ננעל ${lockWord(M.p.lockAt)} ב-${hour(M.p.lockAt)}.` : ''} הנקודות נספרות גם בליגות החברים.</p><button class="btn" data-a="p:join" style="margin-top:10px">להצטרף לניחוש הצהוב ›</button></div>` : ''}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`); // §908 (רמי): בסוף החידון - הניחוש שמחכה או הזמנה אליו
   };
 
   /* ───── תוצאות אחרי הפרסום: תשובות, הסברים, אחוז שצדקו, מקום ───── */
