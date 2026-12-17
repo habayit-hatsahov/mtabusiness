@@ -28,6 +28,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .lr .lt b{display:block;font-size:16px;font-weight:800;line-height:1.2}
 .lr .lt span{display:block;font-size:13px;color:var(--ink2)}
 .lr .go{flex:none;min-height:40px;border-radius:99px;background:var(--y);font-weight:800;font-size:15px;padding:0 14px;box-shadow:inset 0 -3px 0 var(--yd)}
+.lr.slim{padding:6px 8px}.lr.slim.first{padding:4px 6px}.lr.slim .li{width:30px;height:30px;border-radius:10px}.lr.slim .li img,.lr.slim .li svg{width:20px;height:20px}.lr.slim>b{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.25}.lr.slim .go{min-height:36px;padding:0 10px}
 .lr .go.gh{background:#fff;border:2px solid var(--line);box-shadow:none;font-weight:700}
 .lr .pt{flex:none;text-align:center;min-width:46px}
 .lr .pt b{display:block;font-size:20px;font-weight:900;line-height:1}
@@ -93,7 +94,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 /* §886: רצועת ה-hub מחדש - שורה עליונה (תווית + תגית בצד השמאלי), המשחק בגדול, מועד ומקום, שעון רק ביממה האחרונה */
 .ylb{padding:14px 16px 16px}
 .ylbt{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;margin-bottom:6px}
-.ylbt>span{font-size:12px;font-weight:800;color:var(--y);letter-spacing:.3px}
+.ylbt>span{font-size:12px;font-weight:800;color:#fff;letter-spacing:.2px;background:rgba(255,255,255,.14);border:1px solid rgba(255,212,0,.6);border-radius:99px;padding:4px 10px 3px}.ylbt>span:empty{display:none}
 .ylbt .tag{font-size:13px;padding:6px 8px 5px}
 .ylv{display:block;position:relative;z-index:1;font-size:22px;font-weight:900;line-height:1.2}
 .ylv i{font-style:normal;color:var(--y)}
@@ -114,9 +115,9 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .lr .lt small.gn.q{color:#0A2A66}
 .two-lg.st2>div{border:1.5px solid rgba(255,255,255,.28)}
 .two-lg>div>b.gn{display:inline-block;font-size:13px;margin-bottom:5px;color:#0A2A66;background:#fff}
-.two-lg>div>b.gn.q{background:#FFD400}
+
 .ylinv .ih b.gn{display:inline-block;font-size:14px;margin:3px 0 4px;color:#0A2A66;background:#fff}
-.ylinv .ih b.gn.q{background:#FFD400}
+
 /* §886: הכותרת והתגית באותה שורה - התגית בצד השמאלי */
 .qhh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .qhh h2{margin:0 0 6px}
@@ -233,10 +234,13 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .stand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:#0A2A66;color:#fff;border-radius:12px;padding:9px 12px;margin-top:10px}
 .stand b{font-size:17px;font-weight:900;color:#FFD400}
 .stand span{font-size:14px;font-weight:700}
+.stand .sav{flex-basis:100%;font-weight:600;color:rgba(255,255,255,.9)}.stand .sav b{font-size:14px;color:#FFD400}
+.qa .qd .qm{background:#FFF4B8;border-inline-start:4px solid #FFD400;border-radius:8px;padding:6px 10px;margin-top:6px;font-weight:800;color:var(--ink)}
 /* §886: תיבת פרסים אחת */
 .przall{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;margin-top:12px;border:2px solid #F2D64B}
 .przall .pah{display:flex;align-items:center;gap:8px;margin-bottom:8px}.przall .pah svg{width:28px;height:28px}.przall .pah b{font-size:17px;font-weight:900}
 .przall .pr{display:block;width:100%;text-align:start;padding:8px 10px;border-radius:12px;margin-top:6px}
+.przall .pr:not(.hi){border:2px solid #F2D64B}
 .przall .pr.hi{background:linear-gradient(135deg,#FFE14D,#FFD400);box-shadow:inset 0 -3px 0 var(--yd)}
 .przall .pr b{display:block;font-size:15px;font-weight:900}
 .przall .pr span{display:block;font-size:13px;color:var(--ink2);line-height:1.35}
