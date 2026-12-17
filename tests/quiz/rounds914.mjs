@@ -21,5 +21,19 @@ ok('חידון, ב מול א: B חזר', JSON.stringify(mvB.uids) === '["B"]', m
 ok('ניחוש, ב מול א: D נעלם', JSON.stringify(mvG.uids) === '["D"]', mvG.uids);
 ok('ניחוש, ב מול א: A ו-B המשיכו (C לא היה רשום ב-א)', JSON.stringify(mvK.uids) === '["A","B"]', mvK.uids);
 ok('עקביות: 4 אוהדים עם 2 מחזורים שהסתיימו לפחות... (A,B,D; C רק 1)', t.includes('3 אוהדים שהיו רשומים ל-2 מחזורים לפחות'), t.match(/\d+ אוהדים שהיו.{0,60}/)?.[0]);
-ok('3 עמודות בגרף', (t.match(/data-a="yrSel"/g) || []).length === 6);
+ok('3 עמודות בכל אחד מ-3 הגרפים', (t.match(/data-a="yrSel"/g) || []).length === 9, (t.match(/data-a="yrSel"/g) || []).length);
+// §915 משוב במסך המחזור
+D.fb = { m3: { q: [{ uid: 'A', s: 5, t: 'מעולה', at: '2026-12-20T10:00:00Z' }, { uid: 'B', s: 2, t: '', at: '2026-12-20T11:00:00Z' }], p: [{ uid: 'A', s: 4, t: 'טוב', at: '2026-12-20T09:00:00Z' }] }, m2: { q: [{ uid: 'A', s: 3, t: '', at: '2026-12-11T10:00:00Z' }] } };
+D.qq = { m2: [{ text: 'שאלה ראשונה', pct: 82 }, { text: 'שאלה שבוטלה', pct: null, voided: true }] };
+r.reset(); const f3 = r.view(D);
+ok('משוב: ממוצע החידון 3.5 ▲ +0.5 מול ב', f3.includes('3.5 ★') && f3.includes('+0.5'), f3.match(/דירוג ממוצע.{0,200}/)?.[0]);
+ok('משוב: נתנו משוב בחידון 2 מתוך מי שסיים (A, B סיימו בג? B לא) ', /נתנו משוב<\/span><b>2<\/b>/.test(f3));
+ok('ניחוש: הוצג רק למי שזה המחזור הראשון/כל שלישי שלו', /ממי שהוצג לו/.test(f3));
+ok('תגובות כתובות בלבד ברשימה (2), החדשה ראשונה', (f3.match(/class="ylr-cm"/g) || []).length === 2 && f3.indexOf('מעולה') < f3.indexOf('>טוב<'));
+r.click.yrFb({ v: 'low' }, () => {}); const lo = r.view(D);
+ok('סינון 1–2 כוכבים: אין תגובה כתובה', !lo.includes('class="ylr-cm"') && lo.includes('עוד אין תגובות'));
+ok('אחוז הצלחה: במחזור שלא פורסם - הודעה', f3.includes('יוצג אחרי פרסום'));
+r.click.yrSel({ v: '1' }, () => {}); const f2 = r.view(D);
+ok('אחוז הצלחה בכל שאלה + שאלה שבוטלה', f2.includes('82%') && f2.includes('בוטלה'));
+r.click.yrMode({ v: 'trend' }, () => {}); ok('מגמה: גרף דירוג ממוצע', r.view(D).includes('דירוג ממוצע במשוב'));
 console.log(`\n${pass} עברו, ${fail} נכשלו`); process.exit(fail ? 1 : 0);

@@ -62,10 +62,13 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   let lastSeq = 0;
   const nextSeq = (min = 0) => (lastSeq = Math.max(lastSeq + 1, Math.floor(serverNow()), min + 1));
   const select = (matchId, qid, value, seq) => call({ action: 'select', matchId, qid, value, seq });
+  // §915 משוב: כוכבים + טקסט, ומצב המשוב של האוהד במחזור
+  const feedback = ({ game, matchId, stars, text }) => call({ action: 'feedback', game, matchId, stars, text });
+  const fbState = (matchId) => call({ action: 'fbState', matchId });
   const next = (matchId, qid, value, seq) => call({ action: 'next', matchId, qid, ...(value !== undefined ? { value, seq } : {}) });
 
   return { ms, serverNow, sync, nextSeq, settings, isTester, profile, gameNick, match, near, published, contests, me, result, reveal, crowd, roundTable, seasonTable, monthTable, contestTable, saveBirthDate,
-    state, join, joinLeague, start, resume, go, select, next };
+    state, join, joinLeague, start, resume, go, select, next, feedback, fbState };
 }
 
 /* ───── ערך תקין לשליחה (אותם תנאים של cleanValue בשרת - ערך חלקי לא נשלח) ───── */

@@ -81,7 +81,16 @@ export async function ylPeople(store, by, b, now, settings) {
     }
     return { ...m, ...s };
   });
-  return { now, approved: Q.approved ?? P?.approved ?? 0, matches: stat, users };
+  // §915 משוב (ylFeedback) + אחוז ההצלחה בכל שאלה בחידונים שפורסמו (quizCrowd + quizReveal)
+  const ids2 = new Set(matches.map((m) => m.id)), fb = {}, qq = {};
+  for (const { data: d } of await store.queryAll('ylFeedback')) if (ids2.has(d.matchId) && (d.game === 'q' || d.game === 'p')) ((fb[d.matchId] ||= { q: [], p: [] })[d.game]).push({ uid: d.uid, s: d.stars, t: d.text || '', at: d.at });
+  const pub = qm.filter((x) => x.status === 'published').map((x) => x.id);
+  const cr = await store.getMany(pub.flatMap((id) => [`quizCrowd/${id}`, `quizReveal/${id}`]));
+  for (const id of pub) {
+    const pct = JSON.parse(cr.get(`quizCrowd/${id}`)?.data?.pct || '{}'), qs = JSON.parse(cr.get(`quizReveal/${id}`)?.data?.questions || '[]');
+    qq[id] = qs.map((q) => ({ text: String(q.text || '').slice(0, 140), type: q.type, pct: q.voided ? null : pct[q.id] ?? null, voided: !!q.voided }));
+  }
+  return { now, approved: Q.approved ?? P?.approved ?? 0, matches: stat, users, fb, qq };
 }
 
 // §901 לשונית "משחקים": לכל משחק של מכבי - מספרי הניחוש הצהוב ומצב חידון המכביסטים זה לצד זה. קריאה בלבד.

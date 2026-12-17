@@ -15,6 +15,7 @@
 import { TIMES, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { putQuizImage, imageRefsOf } from './images.mjs';
+import { createFeedback } from './feedback.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
 import { loadBlocked, safeName } from '../server/names.mjs';
 
@@ -266,7 +267,8 @@ async function myResult(store, uid, { matchId }) {
   return { result: r?.data ? { ...r.data, rows: JSON.parse(r.data.rows) } : null, reveal: rev ? JSON.parse(rev.data.questions) : null };
 }
 
-export const USER_ACTIONS = { state, join, joinLeague, start, select, next, go, resume, result: myResult };
+const FB = createFeedback({ bad, okId, requirePlayer, isDone, attemptPath }); // §915
+export const USER_ACTIONS = { state, join, joinLeague, start, select, next, go, resume, result: myResult, feedback: FB.feedback, fbState: FB.fbState };
 export async function quizUserAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, uid, body, now);

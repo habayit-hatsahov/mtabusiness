@@ -20,7 +20,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
   const inP = (u) => /[^x]/.test(u.p), inQ = (u) => /[^x]/.test(u.q);
   const grpOf = (u) => (inP(u) && inQ(u) ? 'both' : inP(u) ? 'p' : 'q');
   const did = (c) => c === '1' || c === '2';
-  const rounds = createYlRounds({ esc, dayOf, go });
+  const rounds = createYlRounds({ esc, dayOf, go, nm: (u) => nm(u) });
 
   function set(d) { if (!d || D?.raw === d) return; D = { ...d, raw: d, by: Object.fromEntries(d.users.map((u) => [u.uid, u])) }; }
   async function fill() {
@@ -84,7 +84,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
     back: () => { path.pop(); more = cur()?.more || 1; draw(); window.scrollTo(0, cur() ? cur().y || 0 : rootY); },
     click: {
       yd: (x) => { nav(() => { if (cur()) cur().more = more; path.push({ k: x.k, v: x.v }); more = 1; }); window.scrollTo(0, 0); },
-      yMore: () => { more++; draw(); }, yrSel: (x) => rounds.click.yrSel(x, draw), yrMode: (x) => rounds.click.yrMode(x, draw), yGrp: (x) => { grp = x.v; more = 1; draw(); },
+      yMore: () => { more++; draw(); }, yrSel: (x) => rounds.click.yrSel(x, draw), yrMode: (x) => rounds.click.yrMode(x, draw), yrFb: (x) => rounds.click.yrFb(x, draw), yrFbMore: (x) => rounds.click.yrFbMore(x, draw), yGrp: (x) => { grp = x.v; more = 1; draw(); },
     },
     input(e) {
       if (!('yq' in e.target.dataset)) return;

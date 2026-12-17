@@ -41,7 +41,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const onImgErr = (e) => { const im = e.target; if (im?.tagName !== 'IMG' || !im.dataset.qp) return; const k = +im.dataset.qh + 1; if (k < hosts.length) { im.dataset.qh = k; im.src = hosts[k] + im.dataset.qp; } };
   const img = (n) => `${assets}${n}`, BULL = (k) => img(`bull-${k}.webp`);
   const ICO = { ball: `<img src="${img('ball-yellow.webp')}" alt="">`, wreath: `<img src="${img('wreath-navy.webp')}" alt="">` };
-  const S = { ready: false, profile: null, nick: null, quizzes: [], contests: [], me: null, att: {}, res: {}, pm: {}, off: false };
+  const S = { ready: false, profile: null, nick: null, quizzes: [], contests: [], me: null, att: {}, res: {}, pm: {}, off: false, fb: {} };
   let dead = false;
 
   /* ───── זיכרון במכשיר: רק "החידון הזה כבר הושלם", כדי לא לשאול את השרת בכל כניסה ───── */
@@ -90,6 +90,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       }));
     }
     S.ready = true; loadedAt = Date.now();
+    try { const mm = model().m; if (mm && (profile || model().p?.joined)) fbLoad(mm.id); } catch {} // §915
     finishPend();
   }
 
@@ -213,7 +214,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       // §891 (רמי: "הבלוק הלבן גדול מדי"): החידון באמצע = שורה אחת קומפקטית - הודעה קצרה וכפתור
       case 'going': return `<div class="lr lq slim ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><b>החידון של חידון המכביסטים באמצע</b><button class="go" data-a="q:resume">להמשיך ›</button></div>`;
       case 'done': if (M.m && memGet('qn_' + M.m.id) != null) return lr('החידון הושלם', 'נגמר בזמן שיצאת', '<button class="go" data-a="q:resume">לסיכום ›</button>'); // §879
-        return lr('החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : 'התוצאות אחרי המשחק');
+        return lr('החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : ''); // §915 רמי: אחרי "החידון הושלם" לא צריך לרשום כלום
       case 'results': return lr(`${q.res.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה`, '<button class="go" data-a="q:results">לתוצאות ›</button>');
       case 'missed': return lr('החידון נסגר', 'נתראה בחידון הבא');
       case 'soon': return lr('החידון ייפתח בקרוב', '');
@@ -338,7 +339,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         ${stat3([rankTxt(p.me), `מקום ${delta(p.me?.change)}`], [P10(p.me?.total), 'נקודות בעונה'], [p.me?.last ? P10(p.me.last.total) : '-', 'במשחק האחרון'])}`
         : `<div class="st">${DESC_P}${p.lockAt && ['none', 'partial', 'full'].includes(p.state) ? `<br><b>ננעל ${lockWord(p.lockAt)} ב-${hour(p.lockAt)}</b>` : ''}</div>${q.joined ? '<button class="btn" data-a="p:join">להשלים את ההרשמה לליגה ›</button>' : ''}`}</div>`;
     }
-    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · שעון לכל שאלה · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : 'עכשיו מחכים למכבי. התוצאות אחרי המשחק'], missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
+    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · שעון לכל שאלה · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : ''] /* §915 רמי: בלי "מחכים למכבי" */, missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
     const quizCard = `<div class="lgc qc"><div class="hd"><div class="li q">${ICO.wreath}</div><div><b class="gn q lg">חידון המכביסטים</b><span>5 שאלות · 10 נקודות</span></div>${q.joined ? '<button data-a="q:home">כניסה ›</button>' : ''}</div>
       ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}</div>${qs[2] ? `<button class="btn ink" data-a="${qs[3]}">${qs[2]}</button>` : ''}
       ${stat3([rankTxt(q.me), `מקום ${delta(q.me?.change)}`], [q.me?.total ?? '-', 'נקודות בעונה'], [q.me?.last ? `${q.me.last.points}/${MAX}` : '-', 'בחידון האחרון'])}`
@@ -367,12 +368,13 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const M = model(), m = M.m, p = M.p, q = M.q;
     const top2 = `<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:96px;width:auto"><h2>הניחוש נשמר!</h2><p>${p?.state === 'full' ? `ניחשת ${esc(p.P.guess)} מול ${esc(m.opponent)}. ` : ''}אפשר לשנות עד שריקת הפתיחה.</p></div>${roundHtml(M)}`;
     let box;
-    if (q.joined && q.state === 'going') box = `<div class="card"><div class="h2">החידון לקראת המשחק נגד ${esc(m.opponent)} באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך.' : 'השעון של השאלה ממשיך לרוץ.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`;
+    if (q.joined && !needQ(M)) box = ''; // §915: החידון כבר הושלם/נסגר - נשאר רק המשוב
+    else if (q.joined && q.state === 'going') box = `<div class="card"><div class="h2">החידון לקראת המשחק נגד ${esc(m.opponent)} באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך.' : 'השעון של השאלה ממשיך לרוץ.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`;
     else if (q.joined) box = `<div class="card"><small class="gn q">חידון המכביסטים</small><div class="h2" style="margin-top:4px">נשאר לך החידון לקראת המשחק נגד ${esc(m.opponent)}</div><p class="empty">5 שאלות שעוד לא ענית עליהן. ${q.lockAt ? quizClose(q.lockAt) + '.' : ''}</p><button class="btn" data-a="q:ready" style="margin-top:10px">לחידון ›</button></div>`;
     else box = `<div class="card"><small class="gn q">האתגר השני</small><div class="h2" style="margin-top:4px">עכשיו – חידון המכביסטים</div><p class="empty">${DESC_Q}${q.lockAt && q.qz?.status === 'open' ? ` ${quizClose(q.lockAt)}.` : ''}</p>${przJoin()}
       ${quickOk() ? `<p class="empty" style="margin-top:10px">נכנסים עם אותו שם: <b>${esc(nickNow())}</b></p><div id="qage">${ageHtml()}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>${pred ? 'קראתי ואני מסכים לכללים של חידון המכביסטים' : 'קראתי ואני מסכים לתקנון חידון המכביסטים'}</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div><div class="err" id="err"></div><button class="btn" data-a="q:quick" style="margin-top:6px">להצטרפות לחידון המכביסטים עכשיו ›</button>`
         : `<button class="btn" data-a="q:join" style="margin-top:10px">להצטרפות לחידון המכביסטים עכשיו ›</button>`}</div>`;
-    qset(`${top2}${box}<button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
+    qset(`${top2}${box}${fbBox('p', m.id)}<button class="btn ghost" data-a="hub" style="margin-top:10px">${box ? 'אחר כך' : 'חזרה ל-Yellow League'}</button>`);
   };
   // §907 (רמי): מי שבמשחק אחד בלבד (הניחוש) - פעם אחת בכל פתיחה של האפליקציה, מסך "עוד צעד אחד" עם הצטרפות בלחיצה
   // §910: ההרשמה לשני המשחקים נכשלה בחלק של המבחן - משלימים לבד, בשקט (האוהד כבר אישר את שני התקנונים)
@@ -397,7 +399,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const M = model(), q = M.q, me = S.me;
     const box = q.state === 'todo' ? `<div class="card"><div class="h2">החידון מול ${esc(M.m.opponent)}</div><p class="empty">${quizClose(q.lockAt)}${lockMidnight(q.lockAt) ? ', היום שלפני המשחק' : ''}.</p><button class="btn" data-a="q:ready" style="margin-top:10px">לחידון ›</button></div>`
       : q.state === 'going' ? `<div class="card"><div class="h2">החידון באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך. השעון שלה מתחיל רק כשלוחצים.' : 'השעון של השאלה הפתוחה ממשיך לרוץ גם כשיוצאים. השאלה הבאה תחכה לך.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`
-      : q.state === 'done' ? `<div class="card">${row(SVG.check, 'החידון הושלם', 'עכשיו מחכים למכבי. התוצאות אחרי המשחק, יחד עם הניחושים.')}</div>`
+      : q.state === 'done' ? `<div class="card">${row(SVG.check, 'החידון הושלם', '')}</div>`
       : q.state === 'results' ? `<div class="card">${row(SVG.check, `${q.res.points}/${MAX} מול ${esc(M.m.opponent)}`, `${q.res.correct} תשובות נכונות`)}<button class="btn" data-a="q:results" style="margin-top:10px">לתוצאות ›</button></div>`
       : `<div class="card">${row(SVG.cal, q.state === 'missed' ? 'החידון נסגר' : q.state === 'none' || q.state === 'cancelled' ? 'אין חידון במחזור הזה' : 'החידון הבא עוד לא נפתח', 'נתראה בחידון הבא')}</div>`;
     const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
@@ -603,10 +605,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
 
   QR.done = ({ mid, answered = 0, away = false, missed = null }) => {
     const M = model(), n = 5, miss = n - answered, predTodo = M.p?.joined && ['none', 'partial'].includes(M.p.state), predJoin = M.m?.id === mid && !!M.p && !M.p.joined && member.approved !== false && (!M.p.lockAt || ms(M.p.lockAt) > M.t);
-    qset(`${away ? `<div class="qnote" role="status">${missed ? `הזמן לשאלה ${missed} נגמר בזמן שיצאת` : 'החידון ננעל בזמן שיצאת'}. התשובות שנקלטו בזמן נספרות.</div>` : ''}<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם. עכשיו מחכים למכבי.</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}
-      <p class="empty" style="margin-top:14px">הניקוד והתשובות הנכונות יפורסמו אחרי המשחק, יחד עם תוצאות הניחושים.</p></div>
+    qset(`${away ? `<div class="qnote" role="status">${missed ? `הזמן לשאלה ${missed} נגמר בזמן שיצאת` : 'החידון ננעל בזמן שיצאת'}. התשובות שנקלטו בזמן נספרות.</div>` : ''}<div class="qend"><img src="${BULL('welcome')}" alt=""><h2>עשית את שלך!</h2><p>החידון הושלם</p><div class="okline">${SVG.check}${answered} מתוך ${n} תשובות נקלטו בשרת</div>${miss > 0 ? `<p class="empty" style="margin-top:8px">${miss === 1 ? 'שאלה אחת נשארה' : `${miss} שאלות נשארו`} בלי תשובה: הזמן נגמר לפני שנקלטה תשובה.</p>` : ''}</div>
       ${M.m?.id === mid ? roundHtml(M) : ''}${predTodo && M.m?.id === mid ? `<div class="card"><small class="gn">הניחוש הצהוב</small><div class="h2" style="margin-top:4px">${M.p.state === 'partial' ? `נשאר להשלים את הניחוש למשחק נגד ${esc(M.m.opponent)}` : `נשאר לך לנחש את המשחק נגד ${esc(M.m.opponent)}`}</div><p class="empty">${M.p.state === 'partial' ? `מילאת ${M.p.n} מתוך ${M.p.total}. ` : ''}${M.p.lockAt ? `ננעל ${lockWord(M.p.lockAt)} ב-${hour(M.p.lockAt)}.` : ''}</p><button class="btn" data-a="p:predict" style="margin-top:10px">המשך לנחש ›</button></div>`
-        : predJoin ? `<div class="card"><small class="gn">האתגר השני</small><div class="h2" style="margin-top:4px">עכשיו – הניחוש הצהוב</div><p class="empty">${DESC_P}${M.p.lockAt ? ` ננעל ${lockWord(M.p.lockAt)} ב-${hour(M.p.lockAt)}.` : ''} הנקודות נספרות גם בליגות החברים.</p><button class="btn" data-a="p:join" style="margin-top:10px">להשלים את ההרשמה לליגה ›</button></div>` : ''}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`); // §908 (רמי): בסוף החידון - הניחוש שמחכה או הזמנה אליו
+        : predJoin ? `<div class="card"><small class="gn">האתגר השני</small><div class="h2" style="margin-top:4px">עכשיו – הניחוש הצהוב</div><p class="empty">${DESC_P}${M.p.lockAt ? ` ננעל ${lockWord(M.p.lockAt)} ב-${hour(M.p.lockAt)}.` : ''} הנקודות נספרות גם בליגות החברים.</p><button class="btn" data-a="p:join" style="margin-top:10px">להשלים את ההרשמה לליגה ›</button></div>` : ''}${fbBox('q', mid)}<button class="btn ghost" data-a="hub" style="margin-top:10px">חזרה ל-Yellow League</button>`); // §908 (רמי): בסוף החידון - הניחוש שמחכה או הזמנה אליו
   };
 
   /* ───── תוצאות אחרי הפרסום: תשובות, הסברים, אחוז שצדקו, מקום ───── */
@@ -734,7 +735,37 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (k === 'leagues') return pred.go('league', { lg: 1 });
     if (k === 'reveal') return pred.go('reveal', { id: M.m?.id });
   }
+  /* ───── §915 משוב מהאוהדים: כרטיס קטן בסוף החידון ובסוף הניחוש, לפני פרסום התוצאות. לא חוסם, לא משפיע על הניקוד ───── */
+  const fbUI = {}, FB_T = { q: 'איך היה החידון?', p: 'איך היה הניחוש?' }, FB_L = ['', 'לא אהבתי', 'לא משהו', 'בסדר', 'טוב', 'מעולה'];
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg>';
+  function fbLoad(mid) {
+    if (!mid || mid in S.fb) return; S.fb[mid] = null;
+    qc.fbState(mid).then((r) => { S.fb[mid] = r; fbPaint(); }).catch(() => { delete S.fb[mid]; });
+  }
+  function fbHtml(g, mid) {
+    const f = S.fb[mid]; if (!f) return '';
+    const mine = f[g], k = g + mid, ui = (fbUI[k] ||= { s: 0, t: '', edit: false });
+    if (g === 'p' && !f.pOffer && !mine) return '';
+    if (mine && !ui.edit) return `<div class="card fbk"><div class="fbt"><i>✓</i><div><b>תודה! המשוב התקבל</b><span>נתת <span class="fbm" aria-label="${mine.stars} מתוך 5">${'★'.repeat(mine.stars)}<u>${'★'.repeat(5 - mine.stars)}</u></span> · <button data-a="fbk:edit:${g}:${mid}">לשנות</button></span></div></div></div>`;
+    const s = ui.s;
+    return `<div class="card fbk"><div class="h2">${FB_T[g]}</div><p class="fbs">לא חובה ולא משפיע על הניקוד. עוזר לנו לשפר.</p><div class="fbst" role="radiogroup" aria-label="דירוג">${[1, 2, 3, 4, 5].map((i) => `<button data-a="fbk:star:${g}:${mid}:${i}" role="radio" aria-checked="${i === s}" aria-label="${i} מתוך 5" class="${i <= s ? 'on' : ''}">${STAR}</button>`).join('')}</div><div class="fbl">${s ? FB_L[s] : ''}</div>${s ? `<textarea id="fbt" maxlength="500" rows="3" placeholder="מה אהבתם? מה הייתם משנים?">${esc(ui.t)}</textarea><div class="fbc">${ui.t.length}/500</div><button class="btn" data-a="fbk:send:${g}:${mid}" style="margin-top:8px">שליחת המשוב</button>` : ''}<div class="err" id="fbe"></div></div>`;
+  }
+  const fbBox = (g, mid) => { fbLoad(mid); return `<div data-fbx="${g + mid}" data-g="${g}" data-mid="${esc(mid)}">${fbHtml(g, mid)}</div>`; };
+  function fbPaint() { for (const L of [QV, HUB]) L.r.querySelectorAll('[data-fbx]').forEach((b) => { b.innerHTML = fbHtml(b.dataset.g, b.dataset.mid); }); }
+  async function fbAct(op, g, mid, n) {
+    const k = g + mid, ui = (fbUI[k] ||= { s: 0, t: '', edit: false }), f = S.fb[mid];
+    if (op === 'star') { ui.s = +n; fbPaint(); return; }
+    if (op === 'edit') { Object.assign(ui, { edit: true, s: f?.[g]?.stars || 0, t: f?.[g]?.text || '' }); fbPaint(); return; }
+    if (op !== 'send' || !ui.s) return;
+    const box = QV.r.querySelector(`[data-fbx="${k}"]`), er = box?.querySelector('#fbe');
+    try {
+      const r = await qc.feedback({ game: g, matchId: mid, stars: ui.s, text: ui.t });
+      S.fb[mid] = { ...(S.fb[mid] || {}), [g]: { stars: r.stars, text: r.text } }; ui.edit = false; fbPaint();
+    } catch (e) { if (er) er.textContent = e?.code === 'closed' || e?.code === 'not_done' || e?.code === 'bad_value' ? e.message : 'השליחה לא הצליחה. אפשר לנסות שוב'; }
+  }
   const ACT = {
+    // §915 משוב: fbk:star:g:mid:n / fbk:send:g:mid / fbk:edit:g:mid
+    fbk: (op, g, mid, n) => fbAct(op, g, mid, n),
     hub: () => openHub(),
     fb: () => { location.href = '/profile.html?new=1&ref=yl'; }, // §893: שיחה עם הצוות בנושא Yellow League (הקיים - conversations.js)
     back: () => history.back(),
@@ -789,6 +820,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   C.r.addEventListener('click', onClick);
   function onInput(e) {
     const id = e.target.id;
+    if (id === 'fbt') { const b = e.target.closest('[data-fbx]'); if (b) (fbUI[b.dataset.fbx] ||= {}).t = e.target.value; const c = b?.querySelector('.fbc'); if (c) c.textContent = `${e.target.value.length}/500`; }
     if (id === 'qn') keepJ();
     if (id === 'qbd') { const g = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = [g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('/'); keepJ(); QV.$('#qage').innerHTML = ageHtml(); const er = QV.$('#err'); if (er) er.style.display = 'none'; }
     if (id === 'qin' && Qs) {
@@ -815,7 +847,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     ready,
     redraw: () => drawCard(),
     // §901: אחרי ניחוש מלא - מחזיר פונקציה שפותחת את ההמשך (חידון שמחכה / הזמנה), או null
-    afterPred: () => { const M = model(); return M.m && M.p?.joined && needQ(M) ? () => openQ('next') : null; },
+    afterPred: () => { const M = model(), f = M.m && S.fb[M.m.id]; return M.m && M.p?.joined && (needQ(M) || (f && f.pOffer && !f.p)) ? () => openQ('next') : null; }, // §915: גם כשמגיע משוב על הניחוש
     quizApi: { joined: () => !!S.profile || !!S.off, // §907: גם כשהמבחן עוד נטען - המתג 'להצטרף גם' מוצג (ההצטרפות בשרת בטוחה לחזרה)
       termsUrl, openJoin: () => openQ(S.profile ? 'home' : 'join'), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); },
       // §912ג הרשמה אחת: השרת כותב את הניחוש ואת החידון יחד
