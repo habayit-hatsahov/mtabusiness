@@ -20101,7 +20101,7 @@ const M2_AUDS = [
   { k: 'fanPick', t: 'אוהדים מסוימים', s: 'בוחרים אחד-אחד או לפי סינון' },
   { k: 'bizPick', t: 'עסקים מסוימים', s: 'בוחרים אחד-אחד או לפי סינון' },
 ];
-const m2Blank = () => ({ mailScope: 'all', ch: { app: false, push: false, mail: false, wa: false }, app: { title: '', text: '', link: '' }, push: { title: '', body: '' }, mail: { subject: '', body: '', personal: false }, wa: { text: '' }, once: { title: '', text: '' } });
+const m2Blank = () => ({ mailScope: 'all', ch: { app: false, push: false, mail: false, wa: false }, app: { title: '', text: '', link: '' }, push: { title: '', body: '', direct: false }, mail: { subject: '', body: '', personal: false }, wa: { text: '' }, once: { title: '', text: '' } });
 const m2 = {
   aud: 'bizAll', f: { status: new Set(['approved']) }, fOpen: null, picked: new Set(), q: '',
   doc: m2Blank(), pv: 'app', who: 0, testTo: '', sending: null, result: '',
@@ -20365,6 +20365,7 @@ window.m2SetCh = function (k, on) {
   if (k === 'app' && !on && ch.push) { ch.push = false; m2Toast('גם הפוש בוטל - אין פוש בלי הודעה באפליקציה'); }
   m2Refresh();
 };
+window.m2PushDirect = function (v) { m2.doc.push.direct = !!v; m2Refresh(); };   // §895
 window.m2MailScope = function (s) { m2.doc.mailScope = s; if (s === 'missing') { m2.doc.ch.mail = true; m2.pv = 'mail'; } m2Refresh(); };
 
 // ── שלב 3: תיבות ──
@@ -20403,7 +20404,8 @@ function m2RenderBoxes() {
   if (d.ch.push) out.push(`<div class="m2-box"><div class="m2-boxh">${M2_CH.push.t}${m2CopyFrom('push')}</div>
     <label class="m2-f" for="m2pT">כותרת ${m2Clip('m2pT')} ${m2Cnt(d.push.title, M2_LIM.pushTitle)}</label>${m2Inp('m2pT', 'push.title', 60, d.push.title, 'למשל: הטבה חדשה בפלאפל הזהב')}
     <label class="m2-f" for="m2pB">שורת הפוש ${m2Clip('m2pB')} ${m2Cnt(d.push.body, M2_LIM.pushBody)}</label>${m2Ta('m2pB', 'push.body', 160, d.push.body, 'משפט אחד שגורם ללחוץ.', 'short')}
-    <div class="m2-hint">לחיצה על הפוש פותחת את ההודעה באפליקציה. בלי פרטים אישיים - הפוש מוצג גם על מסך נעול.</div></div>`);
+    ${d.ch.app && (d.app.link || '').trim() ? `<label class="m2-row" style="margin-top:8px;font-size:13px;gap:6px"><input type="checkbox" ${d.push.direct ? 'checked' : ''} onchange="m2PushDirect(this.checked)"/> לחיצה על הפוש פותחת ישר את הקישור "לפרטים" (ההודעה נשארת בתיבה)</label>` : ''}
+    <div class="m2-hint">${d.push.direct && d.ch.app && (d.app.link || '').trim() ? 'לחיצה על הפוש פותחת ישר את הקישור.' : 'לחיצה על הפוש פותחת את ההודעה באפליקציה.'} בלי פרטים אישיים - הפוש מוצג גם על מסך נעול.</div></div>`);
   if (d.ch.mail) {
     const c = m2Counts();
     out.push(`<div class="m2-box"><div class="m2-boxh">${M2_CH.mail.t}${m2CopyFrom('mail')}</div>
@@ -24309,7 +24311,7 @@ window.splashSave = async function() {
       updatedAt: serverTimestamp(),
       updatedBy: auth.currentUser?.uid || '',
     };
-    await setDoc(doc(db, 'settings', 'splashScreen'), data);
+    await setDoc(doc(db, 'settings', 'splashScreen'), data, { merge: true });   // §895 merge - לא למחוק takeover (מסך השקה זמני)
     splashSaved = { enabled: data.enabled, size: data.size, items: data.items.map(it => ({ ...it })) };
     dlFlash('נשמר - באפליקציה מהפתיחה השנייה');
   } catch (e) {

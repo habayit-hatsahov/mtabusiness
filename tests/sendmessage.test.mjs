@@ -156,5 +156,18 @@ check('עד אליך + אזורים, ומרחוק', mOf('פלאפל הזהב').i
 check('מגיעים אליו + העיר מהסניף', mOf('מוסך').includes('📍 מגיעים אליו · חולון'), mOf('מוסך').slice(0, 300));
 check('עסק בלי תשובה – בלי {service} גולמי במייל', mOf('ממתין בע"מ') !== '' && !mOf('ממתין בע"מ').includes('{service}'), mails.map((m) => m.subject));
 
+// §895 - push.direct: לחיצה על הפוש פותחת ישר את הקישור. בלי קישור - כמו קודם
+console.log('פוש ישיר לקישור (§895)');
+reset();
+r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: 'https://yellowzone.co.il/home.html?pred=yl' }, push: { title: 'ת', body: 'ט', direct: true } });
+check('direct + קישור: data.link = הקישור', fcm[0] && fcm[0].data.link === '/home.html?pred=yl', fcm[0]);
+check('direct: הפריט עדיין בתיבה', !!db['members/fanA/inbox/msg_test01']);
+reset();
+r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט' }, push: { title: 'ת', body: 'ט', direct: true } });
+check('direct בלי קישור: לפריט כמו קודם', fcm[0] && fcm[0].data.link === '/profile.html?tab=msgs&item=msg_test01', fcm[0]);
+reset();
+r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: 'https://evil.com/x' }, push: { title: 'ת', body: 'ט', direct: true } });
+check('direct עם קישור חיצוני: נזרק, לפריט', fcm[0] && fcm[0].data.link === '/profile.html?tab=msgs&item=msg_test01', fcm[0]);
+
 console.log(`\n${fail ? '✗' : '✅'} ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

@@ -1949,7 +1949,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
   const A = app && String(app.title || '').trim() && String(app.text || '').trim()
     ? { title: String(app.title).trim().slice(0, 80), text: String(app.text).trim().slice(0, 1500), link: pushLinkPath(app.link) } : null;
   const P = A && push && String(push.title || '').trim() && String(push.body || '').trim()
-    ? { title: String(push.title).trim().slice(0, 60), body: String(push.body).trim().slice(0, 160) } : null;
+    ? { title: String(push.title).trim().slice(0, 60), body: String(push.body).trim().slice(0, 160), direct: push.direct === true && !!A.link.path } : null;   // §895 direct = לחיצה פותחת ישר את הקישור
   const M = mail && String(mail.subject || '').trim() && String(mail.body || '').trim()
     ? { subject: String(mail.subject).trim().slice(0, 150), body: String(mail.body), scope: mail.scope === 'missing' ? 'missing' : 'all', personal: mail.personal === true } : null;   // §560 personal = "מכתב אישי"
   if (push && !A) return { error: 'push_needs_app' };
@@ -2013,7 +2013,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     for (const o of out) {
       if (o.app !== 'written') continue;
       if (!Object.keys(o.tokens).length) { o.push = 'noToken'; continue; }
-      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: `/profile.html?tab=msgs&item=${messageId}` } });
+      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: P.direct ? A.link.path : `/profile.html?tab=msgs&item=${messageId}` } });
       o.push = res.sent ? 'sent' : 'failed';
       o.pushDevices = res.sent;
       if (res.deadKeys.length) {

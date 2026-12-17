@@ -751,6 +751,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   return {
     ready,
     redraw: () => drawCard(),
+    open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
     destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
   };

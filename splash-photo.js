@@ -35,6 +35,8 @@
   function readCfg() {
     try {
       var c = JSON.parse(ls(LS_CFG) || 'null');
+      // §895 - מסך השקה זמני (takeover) נגמר: חוזרים לרשימה הרגילה גם לפני שהרשימה התעדכנה מהשרת
+      if (c && c.until && !(Date.now() < Date.parse(c.until))) c = c.base || null;
       return c && c.enabled !== false && Array.isArray(c.urls) ? c.urls.filter(function (u) { return typeof u === 'string' && u; }) : [];
     } catch (e) { return []; }
   }
@@ -124,9 +126,16 @@
     var items = data && Array.isArray(data.items) ? data.items : [];
     var urls = items.filter(function (it) { return it && it.on !== false && typeof it.url === 'string' && it.url; })
       .map(function (it) { return it.url; });
-    ls(LS_CFG, JSON.stringify({ enabled: !!(data && data.enabled), urls: urls }));
+    var cfg = { enabled: !!(data && data.enabled), urls: urls };
+    // §895 - takeover: { url, from, until } ב-settings/splashScreen. בתוך התאריכים מוצגת רק התמונה הזאת, לכולם,
+    // במקום התמונות המתחלפות. אחרי until - חוזר לבד לרשימה הרגילה (כאן, ובפתיחה הבאה גם בלי רשת - readCfg)
+    var tk = data && data.takeover, now = Date.now();
+    if (tk && typeof tk.url === 'string' && tk.url && !(now < Date.parse(tk.from || 0)) && now < Date.parse(tk.until)) {
+      cfg = { enabled: true, urls: [tk.url], until: tk.until, base: cfg };
+    }
+    ls(LS_CFG, JSON.stringify(cfg));
     // §559 — בבנייה עם תמונה נייטיב: אותה רשימה עוברת לאפליקציה, שמורידה את התמונות לפתיחה הבאה
-    if (nativeMode) nat('setList', { enabled: !!(data && data.enabled), urls: urls });
+    if (nativeMode) nat('setList', { enabled: cfg.enabled, urls: cfg.urls });
     var list = readCfg();
     if (!list.length) return;
     // נקודת ההתחלה האקראית נקבעת כבר כאן, כדי שהתמונה שנטענת מראש היא זו שתוצג בפתיחה הבאה

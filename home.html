@@ -1911,6 +1911,7 @@
   } catch (e) {}
   // app-links.js / פוש כשדף הבית כבר פתוח. לפני שהליגה נטענה - נשמר ונפתח משם.
   window.yzOpenPred = function (q) {
+    if (q && q.pred === 'yl' && !q.league && window._yzYL && window._yzYL.open) { window._yzYL.open(); return true; }   // §895
     if (window._yzPred) { window._yzPred.open(q); return true; }
     try { sessionStorage.setItem('hb_pred_link', JSON.stringify({ league: q.league || '', pred: q.pred || '', at: Date.now() })); } catch (e) {}
     if (window._yzPredRetry) window._yzPredRetry();
@@ -6985,7 +6986,7 @@ const hbApiFetch = (path, opts) => {
     // §857 - הניחוש הצהוב: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
     if (!ok || !auth.currentUser) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=894').then((m) => m.start({
+      import('./predictions/home.js?v=895').then((m) => m.start({
         db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
         member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
       })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });
