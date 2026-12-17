@@ -102,17 +102,19 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .ylw svg{width:14px;height:14px;flex:none}
 .ylb .ylcd{margin-top:12px}
 /* §886: שם המשחק = תגית (נייבי לניחוש הצהוב, צהוב למבחן המכביסטים), הטקסט שבתוך הכרטיס רגיל */
-.gn{display:inline-block;width:auto;font-size:12px;font-weight:800;line-height:1;padding:5px 10px 4px;border-radius:99px;background:#0A2A66;color:#FFD400;letter-spacing:.1px;white-space:nowrap}
-.gn.q{background:#FFD400;color:#0A2A66}
+.gn{display:inline-block;width:auto;font-size:12px;font-weight:800;line-height:1;padding:5px 10px 4px;border-radius:99px;background:#FFD400;color:#0A2A66;letter-spacing:.1px;white-space:nowrap}
+/* §892 (רמי): זהות אחת לכל משחק - הניחוש הצהוב כולו צהוב, מבחן המכביסטים כולו נייבי (תגית, מסגרת, כפתור). התגיות הלבנות בכרטיס הכחול נשארות */
+.gn.q{background:#0A2A66;color:#fff}
 .gn.lg{font-size:15px;padding:6px 12px 5px}
 .lgc .hd b.gn{display:inline-block;font-size:15px;font-weight:900;line-height:1;margin-bottom:5px}
 .lgc .hd span{display:block}
-.lgc.pc{border:2px solid #0A2A66}
-.lgc.qc{border:2px solid #E6C200}
+.lgc.pc{border:2px solid #E6C200}
+.lgc.qc{border:2px solid #0A2A66}
+.lr.lq .go:not(.gh){background:#0A2A66;color:#fff;box-shadow:inset 0 -3px 0 #061a40}
 .lgc+.lgc{margin-top:16px}
 .ylsec{font-size:14px;font-weight:700;color:var(--ink2);margin:16px 2px -4px}
-.lr .lt small.gn{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1px;color:#FFD400;margin-bottom:3px}
-.lr .lt small.gn.q{color:#0A2A66}
+.lr .lt small.gn{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1px;color:#0A2A66;margin-bottom:3px}
+.lr .lt small.gn.q{color:#fff}
 .two-lg.st2>div{border:1.5px solid rgba(255,255,255,.28)}
 .two-lg>div>b.gn{display:inline-block;font-size:13px;margin-bottom:5px;color:#0A2A66;background:#fff}
 
@@ -235,7 +237,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .stand b{font-size:17px;font-weight:900;color:#FFD400}
 .stand span{font-size:14px;font-weight:700}
 .stand .sav{flex-basis:100%;font-weight:600;color:rgba(255,255,255,.9)}.stand .sav b{font-size:14px;color:#FFD400}
-.qa .qd .qm{background:#FFF4B8;border-inline-start:4px solid #FFD400;border-radius:8px;padding:6px 10px;margin-top:6px;font-weight:800;color:var(--ink)}
+.qa summary .qm{display:block;background:#FFF4B8;border-inline-start:3px solid #FFD400;border-radius:6px;padding:3px 8px;margin-top:5px;font-size:12.5px;font-weight:700;line-height:1.35;color:var(--ink)}
 /* §886: תיבת פרסים אחת */
 .przall{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;margin-top:12px;border:2px solid #F2D64B}
 .przall .pah{display:flex;align-items:center;gap:8px;margin-bottom:8px}.przall .pah svg{width:28px;height:28px}.przall .pah b{font-size:17px;font-weight:900}

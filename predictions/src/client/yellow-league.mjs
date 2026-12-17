@@ -188,11 +188,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   function quizRow(M, first) {
     const q = M.q;
-    const lr = (b, s, btn) => `<div class="lr ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><div class="lt"><small class="gn q">מבחן המכביסטים</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>${btn || ''}</div>`;
+    const lr = (b, s, btn) => `<div class="lr lq ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><div class="lt"><small class="gn q">מבחן המכביסטים</small><b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>${btn || ''}</div>`;
     switch (q.state) {
       case 'todo': return lr('5 שאלות מחכות לך', quizClose(q.lockAt).replace('אפשר לשחק ', ''), '<button class="go" data-a="q:ready">לחידון ›</button>');
       // §891 (רמי: "הבלוק הלבן גדול מדי"): החידון באמצע = שורה אחת קומפקטית - הודעה קצרה וכפתור
-      case 'going': return `<div class="lr slim ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><b>החידון של מבחן המכביסטים באמצע</b><button class="go" data-a="q:resume">להמשיך ›</button></div>`;
+      case 'going': return `<div class="lr lq slim ${first ? 'first' : ''}"><div class="li q">${ICO.wreath}</div><b>החידון של מבחן המכביסטים באמצע</b><button class="go" data-a="q:resume">להמשיך ›</button></div>`;
       case 'done': if (M.m && memGet('qn_' + M.m.id) != null) return lr('החידון הושלם', 'נגמר בזמן שיצאת', '<button class="go" data-a="q:resume">לסיכום ›</button>'); // §879
         return lr('החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : 'התוצאות אחרי המשחק');
       case 'results': return lr(`${q.res.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה`, '<button class="go" data-a="q:results">לתוצאות ›</button>');
@@ -316,13 +316,13 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       predCard = `<div class="lgc pc"><div class="hd"><div class="li">${ICO.ball}</div><div><b class="gn p lg">הניחוש הצהוב</b><span>8 ניחושים · עד 10 נקודות במשחק</span></div>${p.joined ? '<button data-a="p:league">כניסה ›</button>' : ''}</div>
         ${p.joined ? `<div class="st"><b>${ps[0]}</b>${ps[1] || ''}</div>${ps[2] ? `<button class="btn ${ps[4] ? 'ghost' : ''}" data-a="${ps[3]}">${ps[2]}</button>` : ''}
         ${stat3([rankTxt(p.me), `מקום ${delta(p.me?.change)}`], [P10(p.me?.total), 'נקודות בעונה'], [p.me?.last ? P10(p.me.last.total) : '-', 'במשחק האחרון'])}`
-        : `<div class="st">${DESC_P}</div><button class="btn ink" data-a="p:join">להצטרף לניחוש הצהוב ›</button>`}</div>`;
+        : `<div class="st">${DESC_P}</div><button class="btn" data-a="p:join">להצטרף לניחוש הצהוב ›</button>`}</div>`;
     }
     const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · שעון לכל שאלה · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : 'עכשיו מחכים למכבי. התוצאות אחרי המשחק'], missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
     const quizCard = `<div class="lgc qc"><div class="hd"><div class="li q">${ICO.wreath}</div><div><b class="gn q lg">מבחן המכביסטים</b><span>5 שאלות · 10 נקודות</span></div>${q.joined ? '<button data-a="q:home">כניסה ›</button>' : ''}</div>
-      ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}</div>${qs[2] ? `<button class="btn" data-a="${qs[3]}">${qs[2]}</button>` : ''}
+      ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}</div>${qs[2] ? `<button class="btn ink" data-a="${qs[3]}">${qs[2]}</button>` : ''}
       ${stat3([rankTxt(q.me), `מקום ${delta(q.me?.change)}`], [q.me?.total ?? '-', 'נקודות בעונה'], [q.me?.last ? `${q.me.last.points}/${MAX}` : '-', 'בחידון האחרון'])}`
-      : `<div class="st">${DESC_Q}</div>${przJoin()}${member.approved === false ? '<button class="btn" disabled>להצטרף למבחן המכביסטים ›</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : '<button class="btn" data-a="q:join">להצטרף למבחן המכביסטים ›</button>'}`}</div>`;
+      : `<div class="st">${DESC_Q}</div>${przJoin()}${member.approved === false ? '<button class="btn ink" disabled>להצטרף למבחן המכביסטים ›</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : '<button class="btn ink" data-a="q:join">להצטרף למבחן המכביסטים ›</button>'}`}</div>`;
     // מי שבתוך ליגה אחת: היא קודם. מי שבשתיהן: מה שנסגר קודם
     const order = !p || (q.joined && !p.joined) || ((q.state === 'todo' || q.state === 'going') && !['none', 'partial'].includes(p.state)) ? [quizCard, predCard] : [predCard, quizCard];
     const two = p && !(p.joined && q.joined) ? '<div class="ylsec">שני משחקים נפרדים - אפשר לשחק בשניהם</div>' : '';
@@ -553,7 +553,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   /* ───── תוצאות אחרי הפרסום: תשובות, הסברים, אחוז שצדקו, מקום ───── */
   // §886: הסבר בנקודות - כל שורה ב-explain היא נקודה ("- "/"• " בהתחלה לא חובה). הסבר ישן בפסקה: עד 2 משפטים, כל אחד מקוצר. עד 3 נקודות
   // §889 (רמי: "משהו מרגש לכל שאלה"): שורה שמתחילה ב-★ היא "הרגע" - מוצגת מודגשת מעל הנקודות
-  const bullets = (t) => { if (!t) return ''; const s = String(t).trim(), all = s.split(/\r?\n/).map((x) => x.trim()).filter(Boolean), mo = all.find((x) => x.startsWith('★')), ln = all.filter((x) => x !== mo).map((x) => x.replace(/^[-•·*]\s*/, '')); const pts = (ln.length > 1 || mo ? ln : s.split(/(?<=[.!?])\s+/).slice(0, 2)).slice(0, 3).map((x) => (x.length > 80 ? `${x.slice(0, 78).replace(/\s+\S*$/, '')}…` : x)); return `${mo ? `<div class="qm">★ ${esc(mo.replace(/^★\s*/, ''))}</div>` : ''}${pts.length ? `<ul class="qb">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`; };
+  const bullets = (t) => { if (!t) return ''; const s = String(t).trim(), all = s.split(/\r?\n/).map((x) => x.trim()).filter(Boolean), mo = all.find((x) => x.startsWith('★')), ln = all.filter((x) => x !== mo).map((x) => x.replace(/^[-•·*]\s*/, '')); const pts = (ln.length > 1 || mo ? ln : s.split(/(?<=[.!?])\s+/).slice(0, 2)).slice(0, 3).map((x) => (x.length > 80 ? `${x.slice(0, 78).replace(/\s+\S*$/, '')}…` : x)); return `${pts.length ? `<ul class="qb">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`; };
+  // §892 (רמי: "לראות את כל הרגעים בלי ללחוץ"): שורת ה-★ מוצגת כבר בשורה הסגורה, מתחת לתשובה הנכונה. הנקודות נשארות בפתיחה
+  const moment = (t) => { const mo = String(t || '').split(/\r?\n/).map((x) => x.trim()).find((x) => x.startsWith('★')); return mo ? `<span class="qm">★ ${esc(mo.replace(/^★\s*/, ''))}</span>` : ''; };
   // §886 (רמי: "איפה הוא ביחס לאחרים"): שורה אחת מהדירוג של המחזור. "יותר טוב מ-X%" רק כשאין שוויון (בשוויון אין לנו כמה חולקים את המקום)
   // §889 (רמי: "כמה צדק ביחס לכולם"): שורה שנייה מהממוצע של המחזור (quizCrowd.avg, בנקודות - כבר מחושב בשרת)
   const avgLine = (r, cr) => (cr?.avg == null ? '' : `<span class="sav">הממוצע של כולם: <b>${String(cr.avg)}</b> נק׳ · ${r.points > cr.avg ? 'היית מעל הממוצע' : r.points === cr.avg ? 'בדיוק בממוצע' : 'הפעם מתחת לממוצע'}</span>`);
@@ -574,7 +576,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       // §886 (רמי: "המון תוכן"): סגור = שורה אחת (✓/✗, השאלה בקצרה, התשובה הנכונה, נקודות). פתוח = השאלה המלאה, מה ענית (רק כשטעית), תמונה, הסבר, ושורה קטנה אחת של אחוז+זמן
       // §886 (רמי: "בנקודות, לא לספר סיפור. ומה ענו נכון תדגיש"): התשובה הנכונה בתגית, אחוז שצדקו לידה, ההסבר בנקודות (bullets)
       const meta = x.ok && x.ms != null ? `ענית ב-${(x.ms / 1000).toFixed(1)} שנ׳` : '', pc = pct[x.id] != null && !vd ? `<span class="pc">${pct[x.id]}% צדקו</span>` : '';
-      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '✗'}</span><div><small>${esc(q.text)}</small><span class="ar"><b class="ans">${vd ? 'השאלה נפסלה' : `✓ ${rightAnswer(q)}`}</b>${pc}</span></div>${r ? `<em>${x.pts}</em>` : ''}<i class="chv" aria-hidden="true">‹</i></summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}<span class="qfull">${esc(q.text)}</span>${r && !vd && !x.ok ? `ענית: <b>${mine ?? 'לא ענית'}</b>` : ''}${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${bullets(q.explain)}${meta ? `<small class="meta">${meta}</small>` : ''}</div></details>`;
+      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '✗'}</span><div><small>${esc(q.text)}</small><span class="ar"><b class="ans">${vd ? 'השאלה נפסלה' : `✓ ${rightAnswer(q)}`}</b>${pc}</span>${vd ? '' : moment(q.explain)}</div>${r ? `<em>${x.pts}</em>` : ''}<i class="chv" aria-hidden="true">‹</i></summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}<span class="qfull">${esc(q.text)}</span>${r && !vd && !x.ok ? `ענית: <b>${mine ?? 'לא ענית'}</b>` : ''}${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${bullets(q.explain)}${meta ? `<small class="meta">${meta}</small>` : ''}</div></details>`;
     }).join('');
     if (!r) return qset(`<div class="card">${row(SVG.cal, 'לא השתתפת בחידון הזה', 'אלה היו השאלות והתשובות. נתראה בחידון הבא.')}</div><div class="card"><div class="h2">השאלות והתשובות</div>${list}</div><button class="btn ghost" data-a="q:table" style="margin-top:12px">לטבלאות</button>`);
     const high = r.points >= 8, up = me?.change > 0 || (cr?.avg != null && r.points > cr.avg);
