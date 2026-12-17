@@ -165,7 +165,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const seen = (id) => mem.get('seen') === id;
   const myPlace = () => (S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום</span></div>` : '');
   const row = (ico, b, s, extra = '') => `<div class="prow"><div class="pico">${ico}</div><div class="ptxt"><b>${b}</b><span>${s}</span></div>${extra}</div>`;
-  const arena = (head, sub, body, pic) => `<div class="arena"><div class="ahead"${pic ? ' style="align-items:center"' : ''}>${pic ? `<img class="ebull" style="margin-top:0" src="${bull('encourage')}" alt="">` : '<div class="tag">Yellow<br>League</div>'}<div class="match"><b>${head}</b><small>${sub}</small></div></div>${body}</div>`;
+  // §886 (רמי): בלי תמונה - המשחק בצד הימני ותגית Yellow League בצד השמאלי, כמו ברצועה של Yellow League ובמבחן המכביסטים
+  const arena = (head, sub, body, pic) => `<div class="arena"><div class="ahead"${pic ? ' style="align-items:center"' : ''}>${pic ? `<img class="ebull" style="margin-top:0" src="${bull('encourage')}" alt="">` : ''}<div class="match"><b>${head}</b><small>${sub}</small></div>${pic ? '' : '<div class="tag">Yellow<br>League</div>'}</div>${body}</div>`;
   const panel = (h, st = '') => `<div class="panel"${st}>${h}</div>`;
   function phase() {
     const l = S.last;
@@ -194,7 +195,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const r = S.lastRes?.result, up = S.me?.last?.matchId === l.id && S.me.change > 0;
       return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${P(S.score.total)}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div>${duo(`<button class="btn" data-a="reveal:${l.id}">לסיכום ›</button>`)}`));
     }
-    if (o) return arena(versus(o), full ? `${esc(o.competition)} · ${esc(place(o))}` : `${when(o)} · ${esc(place(o))}`, (full ? '<div class="cd" id="cd"></div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
+    if (o) return arena(versus(o), `${when(o)} · ${esc(place(o))}${full && o.competition ? ` · ${esc(o.competition)}` : ''}`, (full ? '<div class="cd" id="cd" style="display:none"></div><div class="cdcap" id="cdcap" style="display:none">עד שריקת הפתיחה</div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
     if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : duo(''))));
     if (p === 'missed') return arena('פספסת את הנעילה?', n ? 'קורה לכולם. הבא כבר מחכה.' : 'קורה לכולם.', panel(then + more), true);
     if (p === 'late') return arena(versus(l), 'המשחק הזה ננעל לפני שהצטרפת', panel(then + more));
@@ -254,10 +255,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       if (cur().id === 'predict') { toast('הניחושים ננעלו בשריקת הפתיחה', 3000); go('league', {}, true); } else if (cur().id === 'league') show(true);
       drawCard(); load().then(drawCard).catch(() => {}); return;
     }
-    const el = $('#cd'); if (!el) return;
-    // שניות רק ביממה האחרונה, במקום הימים
-    const units = [[864e5, 1e9, 'ימים'], [36e5, 24, 'שעות'], [6e4, 60, 'דק׳'], [1e3, 60, 'שנ׳']];
-    el.innerHTML = (left < 864e5 ? units.slice(1) : units.slice(0, 3)).map(([u, mod, l]) => `<div><b>${String(Math.floor(left / u) % mod).padStart(2, '0')}</b><span>${l}</span></div>`).join('');
+    const el = $('#cd'), cap = $('#cdcap'); if (!el) return;
+    // §886 (רמי: "להוריד את הדקות"): שעון רק ב-24 השעות האחרונות, עם שניות. לפני כן - רק פרטי המשחק
+    const on = left < 864e5; el.style.display = on ? '' : 'none'; if (cap) cap.style.display = on ? '' : 'none'; if (!on) return;
+    el.innerHTML = [[36e5, 24, 'שעות'], [6e4, 60, 'דק׳'], [1e3, 60, 'שנ׳']].map(([u, mod, l]) => `<div><b>${String(Math.floor(left / u) % mod).padStart(2, '0')}</b><span>${l}</span></div>`).join('');
   }
   function lgRow(l) {
     const rows = (l.snap?.members || []).filter((x) => l.memberUids.includes(x.uid)), mine = rows.find((x) => x.uid === uid), n = l.memberUids.length;
@@ -442,7 +443,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const H = (t) => `<div class="h2" style="font-size:20px">${t}</div>`, GOT = '<button class="btn ghost" data-a="terms">לתקנון המלא</button><button class="btn" data-a="close">הבנתי</button>';
   const SH = {
     prizes: () => `${H('הפרסים')}<div class="card"><b>אלוף העונה</b><p class="empty">כרטיס למשחק חוץ של מכבי בחיפה, או לדרבי.</p></div>${period() ? `<div class="card"><b>אלוף החודש הראשון</b><p class="empty">100 ₪ לקנייה בחנות של מכבי. נספרים המשחקים עד ${dm(ms(period().to) - 1)}.</p></div>` : ''}<p class="note">הזוכה הוא המקום הראשון בטבלה הכללית. בשוויון - קודם התוצאות המדויקות. הפרסים מגיל 18: אם המקום הראשון צעיר יותר, הפרס עובר לבא אחריו.</p>${GOT}`,
-    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${P(n)}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>10</b></div></div><p class="empty" style="margin-top:10px">שאלת בונוס, כשיש: עוד נקודה. צדקת כשפחות מחצי צדקו? בונוס נדירות של 10% עד 50% מהשאלה. הכול מעוגל לעשירית נקודה. 90 דקות כולל תוספת.</p>${GOT}`,
+    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${P(n)}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>10</b></div></div><div class="card"><div class="h2" style="margin-bottom:2px">בונוסים</div><div class="pts bon"><span>שאלת בונוס</span><div class="tr"><i style="width:40%"></i></div><b><bdi dir="ltr">+1</bdi></b></div><div class="pts bon"><span>בונוס נדירות</span><div class="tr"><i style="width:50%"></i></div><b><bdi dir="ltr">+50%</bdi></b></div><p class="empty" style="margin-top:6px;font-size:13px">שאלת בונוס - כשיש. נדירות - כשצדקת ופחות מחצי צדקו: עוד 10% עד 50% מהשאלה. מעוגל לעשירית. 90 דקות כולל תוספת.</p></div>${GOT}`,
     me: () => `${H('השם וההתראות')}<div class="card"><div class="fld" style="margin-top:0"><label for="nick2">השם שלך בטבלאות</label><input type="text" id="nick2" value="${esc(S.profile.nickname)}" maxlength="20" autocomplete="off"><small>בליגות החברים מתעדכן מיד. בטבלה הכללית - אחרי המשחק הבא.</small></div></div><button class="tg" data-a="push" role="switch" aria-checked="${!!S.profile.pushOptIn}"><div><b>תזכורת לפני כל משחק</b><span>פוש אחד, יום לפני הנעילה, רק אם עוד לא ניחשת</span></div><i class="sw ${S.profile.pushOptIn ? 'on' : ''}"></i></button><p class="note">התוצאות מחכות במסך הניחוש הצהוב ובתיבת ההודעות. ליגת חברים לא שולחת התראות.</p><div class="err" id="serr"></div><button class="btn" data-a="saveme">לשמור</button>`,
     invite: (id) => inviteCard(group(id)),
     remove: (id, u) => `${H(`להסיר את ${esc(group(id).members[u].name)}?`)}<p class="empty">מי שהוסר לא יכול לחזור לליגה הזאת עם אותו קוד. הניקוד שלו בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="remove:${id}:${u}">להסיר מהליגה</button><button class="btn ghost" data-a="close">ביטול</button>`,

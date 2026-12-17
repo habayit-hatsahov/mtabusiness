@@ -57,6 +57,11 @@ img{max-width:100%;display:block}
 .cd div{background:rgba(255,255,255,.12);border-radius:10px;padding:5px 8px;text-align:center;min-width:52px}
 .cd b{display:block;font-size:20px;font-weight:800;color:#fff}
 .cd span{font-size:11px;color:rgba(255,255,255,.75)}
+.cdcap{position:relative;z-index:1;text-align:center;font-size:12px;color:rgba(255,255,255,.8);margin-bottom:2px}
+/* §886: הרצועה - המשחק בצד הימני, התגית בצד השמאלי */
+.ahead .match+.tag{margin-top:2px}
+.match small{line-height:1.4}
+.pts.bon{grid-template-columns:110px minmax(0,1fr) 46px}.pts.bon .tr i{background:var(--y)}
 
 
 
