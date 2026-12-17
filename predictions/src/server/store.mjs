@@ -90,6 +90,13 @@ export function createStore({ projectId, token, base = 'https://firestore.google
     stats.reads += docs.length || 1;
     return docs;
   }
+  // §912 - מסמכים שהשדה שלהם (זמן) מאז from, לפי הסדר. קורא רק את מה שבטווח
+  async function since(collection, field, from, limit = 300) {
+    const rows = await call(':runQuery', { structuredQuery: { from: [{ collectionId: collection }], where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN_OR_EQUAL', value: enc(from) } }, orderBy: [{ field: { fieldPath: field }, direction: 'ASCENDING' }], limit } });
+    const docs = rows.filter((r) => r.document).map((r) => toDoc(r.document));
+    stats.reads += docs.length || 1;
+    return docs;
+  }
   async function queryAll(collection, where = []) {
     const out = []; let after = null;
     for (;;) {
@@ -141,5 +148,5 @@ export function createStore({ projectId, token, base = 'https://firestore.google
       }
     }
   }
-  return { get, getMany, query, queryAll, count, recent, commit, commitAll, createOnce, tx, stats };
+  return { get, getMany, query, queryAll, count, recent, since, commit, commitAll, createOnce, tx, stats };
 }

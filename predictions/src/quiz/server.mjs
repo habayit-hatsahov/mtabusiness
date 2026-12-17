@@ -538,7 +538,24 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
     const m = pm(q), joint = m?.status === 'published', alone = t >= Date.parse(fallbackAt(q.lockAt));
     if (joint || alone) await guard('publish', q.matchId, () => publishQuiz(store, q.matchId, { now, mode: joint ? 'joint' : 'alone' }));
   }
+  // 6. §912 (רמי: "אני לא רוצה שזה יקרה"): Yellow League = הרשמה אחת לשני האתגרים. מי שנרשם לניחוש ולא נכנס לחידון
+  //    (ההצטרפות לחידון נכשלה ברשת / בשרת - 3 אוהדים בערב הפוש של 17.12) נרשם כאן לבד, דרך אותה join ואותן בדיקות
+  await guard('league', 'sync', () => syncLeague(store, now));
   return log;
+}
+const SYNC_WINDOW = 6 * 3600000, SYNC_GRACE = 3 * 60000; // 3 דקות לנסיונות של הטלפון עצמו, חלון של 6 שעות (cron שהתפספס)
+async function syncLeague(store, now) {
+  const t = Date.parse(now);
+  const fresh = (await store.since('gameProfiles', 'joinedAt', new Date(t - SYNC_WINDOW)))
+    .filter((d) => !d.data.disqualified && t - Date.parse(d.data.joinedAt) >= SYNC_GRACE);
+  if (!fresh.length) return { skipped: true };
+  const have = await store.getMany(fresh.map((d) => `quizProfiles/${d.id}`));
+  const added = [], failed = [];
+  for (const d of fresh.filter((x) => !have.has(`quizProfiles/${x.id}`))) {
+    try { const r = await join(store, d.id, { nickname: d.data.nickname, terms: QUIZ_TERMS, parentOk: d.data.parentOk === true }, now); if (!r.already) added.push(d.id); }
+    catch (e) { failed.push(`${d.id}:${e.code || e.message}`); }
+  }
+  return added.length || failed.length ? { added: added.length, failed } : { skipped: true };
 }
 
 /* ───── מחיקת חשבון ───── */
