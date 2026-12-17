@@ -28,14 +28,15 @@
     if (!/^[a-z]{2,12}$/.test(wk)) wk = '';
     var league = (q.get('league') || '').toUpperCase();   // §857 - הזמנה לליגת חברים
     if (!/^[A-Z0-9]{6}$/.test(league)) league = '';
-    var qs = wk ? 'wk=' + wk : biz ? 'biz=' + encodeURIComponent(biz) : league ? 'league=' + league : '';
+    var pred = (q.get('pred') || '').toLowerCase() === 'yl';   // §912 - /go?pred=yl: מסך ההרשמה ל-Yellow League (סטורי / ביו)
+    var qs = wk ? 'wk=' + wk : biz ? 'biz=' + encodeURIComponent(biz) : league ? 'league=' + league : pred ? 'pred=yl' : '';
     // §860 - /go?pod=1 (הפודקאסטים) · /go?pod=1&ep=<פרק>&from=&to=&n= (פרק או קטע ששותף)
     var pod = q.get('pod') === '1';
     if (pod) {
       qs = 'pod=1';
       ['ep', 'from', 'to', 'n'].forEach(function (k) { var v = (q.get(k) || '').slice(0, 120); if (v) qs += '&' + k + '=' + encodeURIComponent(v); });
     }
-    var src = pod ? 'go_pod' : 'go' + (wk ? '_' + wk : biz ? '_biz' : league ? '_league' : '');
+    var src = pod ? 'go_pod' : 'go' + (wk ? '_' + wk : biz ? '_biz' : league ? '_league' : pred ? '_yl' : '');
     var dl = 'download.html?src=' + src;
     if (!qs) { location.replace(dl); return; }
 

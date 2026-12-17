@@ -47,6 +47,8 @@
       if (/^[a-z]{2,12}$/.test(wk)) return 'home.html?wk=' + wk;
       var biz = u.searchParams.get('biz') || '';
       if (biz) return 'home.html?biz=' + encodeURIComponent(biz);
+      // §912 - /go?pred=yl (סטורי / ביו באינסטגרם) → Yellow League
+      if ((u.searchParams.get('pred') || '').toLowerCase() === 'yl') return 'home.html?pred=yl';
       // §857 - הזמנה לליגת חברים
       var league = (u.searchParams.get('league') || '').toUpperCase();
       return /^[A-Z0-9]{6}$/.test(league) ? 'home.html?league=' + league : '';
