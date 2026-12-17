@@ -282,7 +282,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const c = top();
     if (!c) { showL(HUB, false); showL(QV, false); document.documentElement.style.overflow = ''; stopTick(); stopCd(); drawCard(); return; }
     document.documentElement.style.overflow = 'hidden';
-    if (c.l === 'hub') { showL(QV, false); showL(HUB, true); stopTick(); drawHub(); HUB.$('.app').scrollTop = 0; return; }
+    if (c.l === 'hub') { showL(QV, false); showL(HUB, true); stopTick(); drawHub(); HUB.$('.app').scrollTop = 0; nudgeBoth(); return; }
     showL(HUB, nav.some((x) => x.l === 'hub')); showL(QV, true); stopCd();
     QV.$('#title').textContent = QT[c.id] || 'מבחן המכביסטים'; QV.$('.app').scrollTop = 0;
     QV.$('.top .back').style.visibility = ''; QV.$('[data-a="exit"]').style.visibility = '';
@@ -371,6 +371,19 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       ${quickOk() ? `<p class="empty" style="margin-top:10px">נכנסים עם אותו שם: <b>${esc(nickNow())}</b></p><div id="qage">${ageHtml()}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>קראתי ואני מסכים לתקנון מבחן המכביסטים</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div><div class="err" id="err"></div><button class="btn" data-a="q:quick" style="margin-top:6px">להצטרף ולענות ›</button>`
         : `<button class="btn" data-a="q:join" style="margin-top:10px">להצטרף למבחן המכביסטים ›</button>`}</div>`;
     qset(`${top2}${box}<button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
+  };
+  // §907 (רמי): מי שבמשחק אחד בלבד (הניחוש) - פעם אחת בכל פתיחה של האפליקציה, מסך "עוד צעד אחד" עם הצטרפות בלחיצה
+  function nudgeBoth() {
+    if (S.nudged || !S.ready || S.off || S.profile || member.approved === false) return;
+    const M = model(); if (!M.p?.joined || (age() !== null && age() < 13)) return;
+    S.nudged = true; setTimeout(() => { if (top()?.l === 'hub') openQ('both'); }, 350);
+  }
+  QR.both = () => {
+    const M = model(), q = M.q, m = M.m;
+    qset(`<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:96px;width:auto"><h2>עוד צעד אחד</h2><p>אתה כבר בניחוש הצהוב. Yellow League הם שני אתגרים לפני כל משחק, וחסר לך השני.</p></div>${roundHtml(M)}
+      <div class="card"><small class="gn q">מבחן המכביסטים</small><div class="h2" style="margin-top:4px">5 שאלות על מכבי והיריבה</div><p class="empty">${DESC_Q}${m && q.lockAt && q.qz?.status === 'open' ? ` ${quizClose(q.lockAt)}.` : ''} הנקודות נספרות גם בליגות החברים.</p>${przJoin()}
+      ${quickOk() ? `<p class="empty" style="margin-top:10px">נכנסים עם אותו שם: <b>${esc(nickNow())}</b></p><div id="qage">${ageHtml()}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>קראתי ואני מסכים לתקנון מבחן המכביסטים</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div><div class="err" id="err"></div><button class="btn" data-a="q:quick" style="margin-top:6px">להצטרף למבחן המכביסטים ›</button>`
+        : `<button class="btn" data-a="q:join" style="margin-top:10px">להצטרף למבחן המכביסטים ›</button>`}</div><button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
   };
   QR.home = () => {
     const M = model(), q = M.q, me = S.me;
@@ -731,8 +744,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:tab': (t) => { top().p = { t }; render(); },
     'q:ct': (c) => { top().p = { t: 'contests', c }; render(); },
     'q:share': (mid) => share(mid),
-    'q:jok': () => { keepJ(); jf.ok = !jf.ok; QR[top()?.id === 'next' ? 'next' : 'join'](); },
-    'q:jpar': () => { keepJ(); jf.parent = !jf.parent; QR[top()?.id === 'next' ? 'next' : 'join'](); },
+    'q:jok': () => { keepJ(); jf.ok = !jf.ok; QR[['next', 'both'].includes(top()?.id) ? top().id : 'join'](); },
+    'q:jpar': () => { keepJ(); jf.parent = !jf.parent; QR[['next', 'both'].includes(top()?.id) ? top().id : 'join'](); },
     'q:quick': () => { jf.nick = nickNow(); return doJoin(); },
     'q:dojoin': () => doJoin(),
     'q:go': () => goNext(),
@@ -792,7 +805,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     redraw: () => drawCard(),
     // §901: אחרי ניחוש מלא - מחזיר פונקציה שפותחת את ההמשך (חידון שמחכה / הזמנה), או null
     afterPred: () => { const M = model(); return M.m && M.p?.joined && needQ(M) ? () => openQ('next') : null; },
-    quizApi: { joined: () => !!S.profile || S.off || !S.ready, termsUrl, openJoin: () => openQ(S.profile ? 'home' : 'join'), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
+    quizApi: { joined: () => !!S.profile || !!S.off, // §907: גם כשהמבחן עוד נטען - המתג 'להצטרף גם' מוצג (ההצטרפות בשרת בטוחה לחזרה)
+      termsUrl, openJoin: () => openQ(S.profile ? 'home' : 'join'), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
     open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
     destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
