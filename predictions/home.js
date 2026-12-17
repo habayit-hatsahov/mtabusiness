@@ -28,6 +28,16 @@ function peekLink() {
   try { const q = JSON.parse(sessionStorage.getItem(LINK) || 'null') || JSON.parse(localStorage.getItem(LINK) || 'null'); return q && Date.now() - (q.at || 0) < 30 * 864e5 ? q : null; } catch { return null; }
 }
 
+// §897 - חימום: home.html קורא לזה מיד כשהכניסה מוכנה, במקביל לקריאת רשומת החבר (שלוקחת שניות בטלפון).
+// ההגדרות, רשימת הבודקים והקוד של שני המשחקים כבר בדרך כש-start נקרא
+let W = null;
+export function warm({ db, uid }) {
+  if (W?.uid === uid) return;
+  const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
+  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=895').catch(() => null), fan: import('./fan.js?v=895').catch(() => null) };
+  W.quiz.catch(() => {});
+}
+
 let running = null;
 export function start(args) {
   window._yzPredRetry = () => start(args); // קישור שנלחץ כשדף הבית כבר פתוח והליגה עוד לא מוצגת
@@ -40,7 +50,8 @@ async function begin({ db, auth, uid, member, hosts, card }) {
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
   // §874 Yellow League: מבחן המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
-  const pre = { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=895').catch(() => null) };
+  const w = W?.uid === uid ? W : null; W = null; // §897 מה שהחימום כבר התחיל
+  const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=895').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre);
   if (qs) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
   try { localStorage.removeItem(YL_KEY); } catch { /* אין אחסון */ }
@@ -77,7 +88,7 @@ async function begin({ db, auth, uid, member, hosts, card }) {
 // §874 - מבחן המכביסטים: settings/quiz פתוח (ובמצב בודקים - האוהד ב-predTesters). כל כשל = null = הנתיב הקיים של הניחושים
 async function quizFor(read, uid, api, member, pre) {
   try {
-    const qs = await Promise.race([read('settings', 'quiz'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); // §887: היה 6 שניות - בפתיחה קרה נפל לכרטיס הישן
+    const qs = await Promise.race([pre.quiz ? pre.quiz.catch(() => read('settings', 'quiz')) : read('settings', 'quiz'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); // §887: היה 6 שניות - בפתיחה קרה נפל לכרטיס הישן
     if (!qs || qs.enabled !== true || !qs.seasonId) return null;
     if (qs.testersOnly && !(await pre.tester)) {
       // §881 - בודק חדש שנכנס מקישור הבדיקה: מצטרף כבודק עכשיו ומקבל מיד את Yellow League, ולא את הכרטיס הישן של הניחושים
@@ -99,7 +110,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=895')), predOn ? import('./fan.js?v=895') : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=895')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=895')) : null]);
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);

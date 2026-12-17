@@ -1887,6 +1887,8 @@
     var snapOk = !!(snap && snap.h && snap.u && snap.u === (localStorage.getItem('hb_memberId') || '') && Date.now() - snap.at < 14 * 864e5);
     if (snapOk && !(h > 20 && h < 900)) h = 300;
     if (h > 20 && h < 900) {
+      // §897 - הקוד של הכרטיס מתחיל לרדת כבר עכשיו, במקום שרשרת של הורדות אחרי הכניסה
+      ['predictions/home.js?v=897', 'predictions/api.js?v=857', 'predictions/yl.js?v=895', 'predictions/fan.js?v=895'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
       el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600">' + (localStorage.getItem('yz_pred_yl') ? '<span style="background:#FFD400;color:#0A2A66;font-weight:900;font-style:italic;line-height:1;font-size:18px;padding:7px 10px 8px;border-radius:4px 12px 4px 12px;transform:rotate(-4deg);text-align:center">Yellow<br>League</span>' : '<span>הניחוש הצהוב נטען...</span>') + '</div>';
       var ph = el.innerHTML;
       // §890 - הכרטיס כמו שנראה בפעם הקודמת (צילום של הכרטיס האמיתי) מוצג מיד, בלי "נטענת". הכרטיס החי מחליף אותו כשהוא מוכן
@@ -6967,6 +6969,8 @@ const hbApiFetch = (path, opts) => {
     // מעכשיו: `ok` מבדיל בין "נקרא ואין" לבין "לא נקרא", והבאנר מוצג רק במקרה הראשון.
     const memberId = auth.currentUser?.uid || localStorage.getItem('hb_memberId');
     // §516 — אורח (לינק תצוגה) אין לו רשומת חבר; השם כבר מוצג מ-hb_greeting_cache (demo.html).
+    // §897 - Yellow League מתחילה להיטען עכשיו, במקביל לקריאת רשומת החבר (לא אחריה)
+    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=897').then((m) => m.warm?.({ db, uid: memberId })).catch(() => {});
     const snap = /^demo_/.test(memberId || '') ? null : await fetchMemberDocWithRetry(memberId);
     const ok = !!(snap && snap.exists());
     const data = ok ? snap.data() : {};
@@ -6990,7 +6994,7 @@ const hbApiFetch = (path, opts) => {
     // §857 - הניחוש הצהוב: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
     if (!ok || !auth.currentUser) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=896b').then((m) => m.start({
+      import('./predictions/home.js?v=897').then((m) => m.start({
         db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
         member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
       })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });
