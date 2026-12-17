@@ -53,6 +53,8 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   const call = async (body) => sync(await api(body));
   const state = (matchId) => call({ action: 'state', ...(matchId ? { matchId } : {}) });
   const join = ({ nickname, parentOk }) => call({ action: 'join', nickname, terms: QUIZ_TERMS, parentOk: parentOk === true });
+  // §912ג הרשמה אחת לשני האתגרים - בקשה אחת, השרת כותב את שניהם יחד
+  const joinLeague = ({ nickname, pushOptIn, parentOk }) => call({ action: 'joinLeague', nickname, terms: QUIZ_TERMS, pushOptIn: pushOptIn === true, parentOk: parentOk === true });
   const start = (matchId) => call({ action: 'start', matchId });
   const resume = (matchId) => call({ action: 'resume', matchId });
   const go = (matchId) => call({ action: 'go', matchId }); // §879: לשאלה הבאה אחרי שהזמן נגמר בזמן שיצא
@@ -63,7 +65,7 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   const next = (matchId, qid, value, seq) => call({ action: 'next', matchId, qid, ...(value !== undefined ? { value, seq } : {}) });
 
   return { ms, serverNow, sync, nextSeq, settings, isTester, profile, gameNick, match, near, published, contests, me, result, reveal, crowd, roundTable, seasonTable, monthTable, contestTable, saveBirthDate,
-    state, join, start, resume, go, select, next };
+    state, join, joinLeague, start, resume, go, select, next };
 }
 
 /* ───── ערך תקין לשליחה (אותם תנאים של cleanValue בשרת - ערך חלקי לא נשלח) ───── */

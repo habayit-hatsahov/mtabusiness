@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
-import { runQuiz } from '../../predictions/src/quiz/server.mjs';
+import { runQuiz, quizUserAction } from '../../predictions/src/quiz/server.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -59,6 +59,38 @@ const log2 = await runQuiz(store, {}, NOW);
 eq('הרצה שנייה: לא נרשם אף אחד נוסף', log2.did.find((d) => d.step === 'league')?.added || 0, 0);
 const log3 = await runQuiz(store, {}, new Date(Date.parse(NOW) + 3 * 60000).toISOString());
 ok('B אחרי 4 דקות - נרשם', !!(await has('B')), log3.did);
+
+console.log('\n── §912ג הרשמה אחת: joinLeague');
+await env.clearFirestore();
+await store.commitAll([
+  { path: 'settings/quiz', data: { enabled: true, testersOnly: false, seasonId: '2026-27' } },
+  { path: 'settings/predictions', data: { enabled: true, seasonId: 's27' } },
+  ...['J1', 'J2', 'J3', 'J5', 'J6'].map((u) => ({ path: `members/${u}`, data: { status: 'approved', birthDate: '1990-01-01' } })),
+  { path: 'members/J4', data: { status: 'approved', birthDate: '2011-03-01' } },
+  { path: 'members/J7', data: { status: 'approved', birthDate: '2011-03-01' } },
+  { path: 'gameProfiles/J5', data: { nickname: 'ישן', pushOptIn: false, joinedAt: ago(500), updatedAt: ago(500) } },
+]);
+const JL = (u, x = {}) => quizUserAction(store, u, { action: 'joinLeague', nickname: 'אוהד ' + u, terms: 'quiz-v1', pushOptIn: true, ...x }, NOW);
+const both = async (u) => [(await store.get(`gameProfiles/${u}`))?.data || null, (await store.get(`quizProfiles/${u}`))?.data || null];
+const err = async (p) => { try { await p; return null; } catch (e) { return e.code; } };
+eq('J1: הצלחה מחזירה את שניהם', await JL('J1'), { joined: true, pred: true, quiz: true });
+let [g, q] = await both('J1');
+ok('J1: הניחוש נכתב (שם, פוש, זמן הצטרפות)', g?.nickname === 'אוהד J1' && g.pushOptIn === true && g.joinedAt === NOW, g);
+ok('J1: החידון נכתב (שם ותקנון)', q?.nickname === 'אוהד J1' && q.terms === 'quiz-v1', q);
+eq('J2: שם לא תקין - נדחה', await err(JL('J2', { nickname: 'x' })), 'bad_name');
+eq('J2: ולא נכתב כלום', await both('J2'), [null, null]);
+eq('J3: בלי תקנון - נדחה', await err(JL('J3', { terms: 'old' })), 'terms');
+eq('J3: ולא נכתב כלום', await both('J3'), [null, null]);
+eq('J4: בן 15 בלי אישור הורה - נדחה', await err(JL('J4')), 'parent');
+eq('J4: ולא נכתב כלום', await both('J4'), [null, null]);
+await JL('J7', { parentOk: true }); [g, q] = await both('J7');
+ok('J7: בן 15 עם אישור הורה - שניהם עם אישור', g?.parentOk === true && q?.parentOk === true, [g, q]);
+await JL('J5', { nickname: 'חדש' }); [g, q] = await both('J5');
+ok('J5: היה בניחוש - השם והפוש עודכנו, זמן ההצטרפות נשמר, ונוסף לחידון', g?.nickname === 'חדש' && g.pushOptIn === true && g.joinedAt === ago(500).toISOString() && q?.nickname === 'חדש', [g, q]);
+eq('J1 שוב: בטוח לחזרה', (await JL('J1')).joined, true);
+await store.commit([{ path: 'settings/predictions', data: { enabled: false }, merge: true }]);
+eq('J6: הניחוש סגור - רק החידון', await JL('J6'), { joined: true, pred: false, quiz: true });
+[g, q] = await both('J6'); ok('J6: אין פרופיל ניחוש, יש חידון', !g && !!q, [g, q]);
 
 await env.cleanup();
 console.log(`\n${pass} עברו, ${fail} נכשלו`);

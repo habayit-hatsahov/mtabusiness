@@ -85,6 +85,32 @@ async function join(store, uid, { nickname, terms, parentOk }, now) {
   return { joined: true };
 }
 
+/* ───── §912ג הרשמה אחת ל-Yellow League (רמי: "ההרשמה היא אחת לליגה שהיא מטריה של החידון והניחוש") ─────
+   שני הפרופילים - הניחוש (gameProfiles) והחידון (quizProfiles) - באותה טרנזקציה: או שניהם, או כלום.
+   הבדיקות: של החידון (join) + של הניחוש כמו בכללים של gameProfiles (פתוח, מאושר, גיל 13 / אישור הורה, שם 2-20). */
+async function joinLeague(store, uid, { nickname, terms, pushOptIn, parentOk }, now) {
+  const { member } = await requirePlayer(store, uid, { joined: false, now });
+  if (terms !== QUIZ_TERMS) bad('terms', 'צריך לאשר את התקנון');
+  ageCheck(member, parentOk === true, now);
+  const name = typeof nickname === 'string' ? nickname.trim() : '';
+  const p = nicknameProblem(name);
+  if (p) bad('bad_name', p);
+  if (safeName(name, await loadBlocked(store)) !== name) bad('bad_name', 'השם הזה לא זמין');
+  const docs = await store.getMany(['settings/predictions', `predTesters/${uid}`]);
+  const ps = docs.get('settings/predictions')?.data;
+  const predOn = ps?.enabled === true && (!ps.testersOnly || docs.has(`predTesters/${uid}`));
+  const minor = parentOk === true && ageProblem(member, false, now) === 'parent' ? { parentOk: true } : {};
+  return store.tx(async (t) => {
+    const [g, q] = [await t.get(`gameProfiles/${uid}`), await t.get(`quizProfiles/${uid}`)];
+    if (predOn) {
+      if (g) t.set(`gameProfiles/${uid}`, { nickname: name, pushOptIn: pushOptIn === true, updatedAt: now }, { merge: true });
+      else t.set(`gameProfiles/${uid}`, { nickname: name, pushOptIn: pushOptIn === true, updatedAt: now, joinedAt: now, ...minor });
+    }
+    if (!q) t.set(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...minor });
+    return { joined: true, pred: predOn, quiz: true };
+  });
+}
+
 /* ───── מצב (קריאה בלבד, בלי שאלות) ───── */
 const QUIZ_PUBLIC = ['matchId', 'seasonId', 'opponent', 'kickoff', 'lockAt', 'status', 'count', 'openedAt', 'publishedAt', 'movedTo', 'publishMode'];
 const pickQuiz = (q) => Object.fromEntries(QUIZ_PUBLIC.filter((k) => q[k] !== undefined).map((k) => [k, q[k]]));
@@ -240,7 +266,7 @@ async function myResult(store, uid, { matchId }) {
   return { result: r?.data ? { ...r.data, rows: JSON.parse(r.data.rows) } : null, reveal: rev ? JSON.parse(rev.data.questions) : null };
 }
 
-export const USER_ACTIONS = { state, join, start, select, next, go, resume, result: myResult };
+export const USER_ACTIONS = { state, join, joinLeague, start, select, next, go, resume, result: myResult };
 export async function quizUserAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, uid, body, now);

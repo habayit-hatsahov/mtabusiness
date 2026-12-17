@@ -560,12 +560,21 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const minor = a < 18 && !member.parentOk;
       if (minor && !form.parent) return fail('מגיל 13 עד 17 צריך אישור של הורה כדי להשתתף');
       if (!form.ok) return fail('צריך לאשר את התקנון כדי להצטרף');
+      const both0 = withQuiz() && !!quiz.joinLeague;
       try {
         if (!member.birthDate) { const b = birth(); await timed(pc.saveBirthDate(b)); member.birthDate = b; }
-        await timed(pc.saveProfile({ nickname: n, pushOptIn: form.push, parentOk: minor })); S.profile = await pc.getProfile(); } catch (e) { return fail(denied(e)); }
+        if (both0) {
+          // §912ג (רמי: "ההרשמה היא אחת לליגה"): בקשה אחת, והשרת כותב את הניחוש ואת החידון יחד - או כלום.
+          // רשת: עוד 2 ניסיונות. השרת סירב (שם, גיל, תקנון): ההודעה שלו לאוהד, ולא נשמר שום דבר
+          let err = null;
+          for (const w of [0, 1500, 4000]) { if (w) await new Promise((r) => setTimeout(r, w)); try { await timed(quiz.joinLeague({ nickname: n, pushOptIn: form.push, parentOk: minor })); err = null; break; } catch (e) { err = e; if (e?.code && !(e.status >= 500)) break; } }
+          if (err) throw err;
+        } else await timed(pc.saveProfile({ nickname: n, pushOptIn: form.push, parentOk: minor }));
+        S.profile = await pc.getProfile(); } catch (e) { return fail(denied(e)); }
       const v = S.invite; let msg = 'ברוך הבא לניחוש הצהוב';
-      // §910 (רמי: "ההרשמה צריכה להיות לשניהם"): אין מתג. המבחן - 3 ניסיונות, ואם עדיין נכשל: נשמר ונשלם לבד בפתיחה הבאה (yz_qpend_)
-      if (withQuiz()) { const qj = { nickname: n, parentOk: minor }; let ok = false; for (const w of [0, 1500, 4000]) { if (w) await new Promise((r) => setTimeout(r, w)); try { await timed(quiz.join(qj)); ok = true; break; } catch { /* עוד ניסיון */ } } try { if (ok) localStorage.removeItem('yz_qpend_' + uid); else localStorage.setItem('yz_qpend_' + uid, JSON.stringify(qj)); } catch { /* אין אחסון */ } msg = 'ברוך הבא ל-Yellow League'; }
+      // §910 גיבוי בלבד (בלי joinLeague): המבחן - 3 ניסיונות, ואם עדיין נכשל: נשמר ונשלם לבד בפתיחה הבאה (yz_qpend_)
+      if (both0) msg = 'ברוך הבא ל-Yellow League';
+      else if (withQuiz()) { const qj = { nickname: n, parentOk: minor }; let ok = false; for (const w of [0, 1500, 4000]) { if (w) await new Promise((r) => setTimeout(r, w)); try { await timed(quiz.join(qj)); ok = true; break; } catch { /* עוד ניסיון */ } } try { if (ok) localStorage.removeItem('yz_qpend_' + uid); else localStorage.setItem('yz_qpend_' + uid, JSON.stringify(qj)); } catch { /* אין אחסון */ } msg = 'ברוך הבא ל-Yellow League'; }
       let lgId = null, both = msg === 'ברוך הבא ל-Yellow League';
       if (v) { try { lgId = (await enterInvite()).leagueId; msg = `${both ? 'הצטרפת ל-Yellow League' : 'הצטרפת'}, וגם לליגה "${v.name}"`; } catch (e) { msg = `הצטרפת. לליגה "${v.name}" לא נכנסת: ${e.message}`; S.invite = null; mem.set('invite', null); } }
       await load(); drawCard(); go('league', {}, true); if (lgId) go('group', { id: lgId }); floor = stack.length - (lgId ? 1 : 0); toast(msg, 3000); // §902: חבר שהוזמן נוחת בטבלת הליגה
