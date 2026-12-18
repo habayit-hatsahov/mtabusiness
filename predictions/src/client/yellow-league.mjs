@@ -348,12 +348,13 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       : { todo: ['5 שאלות מחכות', L ? quizClose(L) : '', 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'להמשיך ›', 'q:resume'],
         done: ['החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : away ? 'נגמר בזמן שיצאת' : '', away ? 'לסיכום ›' : '', 'q:resume'], results: [`${q.res?.points} מתוך ${MAX}`, q.res?.correct != null ? `${q.res.correct} תשובות נכונות` : '', 'לתוצאות ›', 'q:results'],
         missed: ['החידון נסגר', 'נתראה בחידון הבא'], none: ['אין חידון הפעם', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['ייפתח בקרוב', M.m ? `מול ${esc(M.m.opponent)}` : ''], pause: ['אין חידון בקרוב', 'חוזרים יחד עם מכבי'] }[q.state] || ['', ''];
-    return tile('q', ICO.wreath, 'חידון<br>המכביסטים', x, meterQ(M), q.joined ? [q.me, q.me?.total] : null);
+    return tile('q', ICO.wreath, 'חידון<br>המכביסטים', x, meterQ(M), q.joined ? [q.me, q.me?.total] : null, q.state === 'done' && !away);
   }
   // x = [כותרת, שורת הסבר, כפתור, פעולה, כפתור לבן]. כל הריבוע לחיץ. בלי פעולה - ריבוע רגיל
-  function tile(cls, ico, name, x, meter, rank) {
+  // §921 (רמי): fin = האתגר הושלם ואין מה לשנות - "✓ נשמר" במקום הכפתור, וכל הריבוע כהה יותר
+  function tile(cls, ico, name, x, meter, rank, fin) {
     const on = x[2] && x[3], T = on ? 'button' : 'div';
-    return `<${T} class="tl ${cls}" ${on ? `data-a="${x[3]}"` : ''}><span class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></span><span class="s">${x[0]}</span><span class="d">${x[1] || ''}</span>${meter}<span class="sp"></span>${on ? `<span class="cta ${x[4] ? 'gh' : ''}">${x[2]}</span>` : ''}${rank ? `<span class="ft">${rank[0]?.pos ? `<b>מקום ${rankTxt(rank[0])}</b> · ${rank[1]} נק׳ ${delta(rank[0].change)}` : 'עוד אין ניקוד'}</span>` : ''}</${T}>`;
+    return `<${T} class="tl ${cls} ${fin ? 'fin' : ''}" ${on ? `data-a="${x[3]}"` : ''}><span class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></span><span class="s">${x[0]}</span><span class="d">${x[1] || ''}</span>${meter}<span class="sp"></span>${on ? `<span class="cta ${x[4] ? 'gh' : ''}">${x[2]}</span>` : fin ? `<span class="cta ok">${SVG.check}נשמר</span>` : ''}${rank ? `<span class="ft">${rank[0]?.pos ? `<b>מקום ${rankTxt(rank[0])}</b> · ${rank[1]} נק׳ ${delta(rank[0].change)}` : 'עוד אין ניקוד'}</span>` : ''}</${T}>`;
   }
   const rw = (t, act, sub = '') => `<button class="rw" data-a="${act}"><span>${t}</span>${sub ? `<em>${sub}</em>` : ''}<u aria-hidden="true">‹</u></button>`;
   function friendsBox(p) {
