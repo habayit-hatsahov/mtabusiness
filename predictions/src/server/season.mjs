@@ -98,14 +98,11 @@ async function loadPrevSeason(store, seasonId, matchId) {
 }
 
 /* ───────── טבלת ליגת חברים ─────────
-   כל חבר נספר רק ממשחקים שננעלו אחרי שהצטרף לליגה הזו (DISCOVERY 8: "מצטרף מאוחר מתחיל מאפס").
-   המנוע עצמו מסכם את כל העונה, ולכן כאן דורסים את המספרים שלו. */
+   §922 (רמי 18.12): מי שמצטרף נכנס עם כל הניקוד שצבר בעונה, בשני האתגרים. מבטל את DISCOVERY 8 ("מצטרף מאוחר מתחיל מאפס"). */
 export function leagueTable(league, published, totals, profiles) {
   const rows = league.memberUids.filter((u) => profiles[u] && !profiles[u].disqualified).map((u) => {
-    const since = Date.parse(league.members?.[u]?.joinedAt || league.createdAt);
     const r = { id: u, total: 0, base: 0, exact: 0, played: 0 };
     for (const m of published) {
-      if (Date.parse(m.lockAt) <= since) continue;
       const s = totals[m.id]?.[u];
       if (s) { r.total += s.total; r.base += s.base; r.exact += s.exact || 0; r.played++; }
     }

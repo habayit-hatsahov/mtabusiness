@@ -1,6 +1,6 @@
 // ליגות חברים - פתיחה, קוד, הצטרפות, הסרה ועזיבה. רק מכאן: החוקים סוגרים כתיבה מהמכשיר.
 // כל פעולה היא טרנזקציה אחת, כדי ששני אוהדים שמצטרפים באותו רגע לא יעברו את התקרה או ידרסו זה את זה.
-import { nicknameProblem, normalizeNickname } from '../client/pred-client.mjs';
+import { nicknameProblem, normalizeNickname, answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
 import { loadSettings } from './season.mjs';
 import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
 
@@ -183,14 +183,17 @@ const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ?
 // מי שכבר לא בליגה - המטרה הושגה. קורה כשאותה בקשה נשלחה פעמיים
 const leaveOnce = (store, uid, b) => leaveLeague(store, uid, b).catch((e) => { if (e.code === 'not_member') return { already: true }; throw e; });
 // §901 (רמי): ליגת חברים לשני המשחקים - הניקוד של חידון המכביסטים בעונה לכל חבר בליגה (רק לחברי הליגה)
-export async function leagueQuiz(store, uid, { leagueId }) {
+// §922 (רמי): pred = הניקוד המלא של הניחוש בעונה (בעשיריות) - מי שמצטרף נכנס עם מה שכבר צבר, מיד ובלי לחכות לחישוב הבא.
+// עם matchId: מי השלים את המחזור. רק מצב (none / started / done), בלי תשובות ובלי ניקוד
+export async function leagueQuiz(store, uid, { leagueId, matchId }) {
   const l = (await store.get(`leagues/${okId(leagueId)}`))?.data;
   if (!l || !l.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
-  const sid = (await store.get('settings/quiz'))?.data?.seasonId;
-  if (!sid) return { rows: {} };
-  const docs = await store.getMany(l.memberUids.flatMap((u) => [`quizProfiles/${u}`, `quizMe/${sid}_${u}`]));
+  const mid = matchId ? okId(matchId) : null, set = await store.getMany(['settings/quiz', 'settings/predictions']);
+  const sid = set.get('settings/quiz')?.data?.seasonId, ps = set.get('settings/predictions')?.data?.seasonId;
+  const docs = await store.getMany(l.memberUids.flatMap((u) => [`quizProfiles/${u}`, ...(sid ? [`quizMe/${sid}_${u}`] : []), ...(ps ? [`predMe/${ps}_${u}`, `gameProfiles/${u}`] : []), ...(mid ? [`predictions/${mid}_${u}`, `quizAttempts/${mid}_${u}`] : [])]));
+  const now = (u) => { const n = answeredCount(docs.get(`predictions/${mid}_${u}`)?.data || {}), a = docs.get(`quizAttempts/${mid}_${u}`)?.data; return { p: n >= QUESTION_COUNT ? 'done' : n ? 'started' : 'none', q: !a ? 'none' : a.done || a.idx >= (a.order?.length || 5) ? 'done' : 'started' }; };
   const rows = {};
-  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data; rows[u] = { joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0 }; }
+  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data; rows[u] = { joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0, ...(mid ? { now: now(u) } : {}) }; }
   return { rows };
 }
 // §905 (רמי): שם אחר בכל ליגה. name ריק = חזרה לשם הרגיל. own=true - syncName לא דורס

@@ -15,7 +15,9 @@ export async function handlePredictions(pathname, body, deps, now = new Date().t
   let uid;
   try { uid = await (admin ? deps.verifyAdmin : deps.uidFromIdToken)(body.idToken); } catch { return fail(401, 'not_signed_in', 'צריך להתחבר מחדש'); }
   // ניחוש קודים: 20 ניסיונות לרבע שעה לאוהד
-  if (!admin && deps.limited('pred_' + (['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : 'act'), uid, 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
+  // §922: טבלת הליגה היא קריאה בלבד ונטענת בכל כניסה - מכסה משלה, כדי שלא תחסום פעולות
+  const kind = ['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : body.action === 'quizTable' ? 'read' : 'act';
+  if (!admin && deps.limited('pred_' + kind, uid, kind === 'read' ? 80 : 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
   try {
     const { alert, ...r } = (await (admin ? adminAction : leagueAction)(deps.store, uid, body, now)) || {};
     if (alert) await deps.alertAdmins?.(alert); // דיווח חדש על שם. כבר נשמר, ולכן כשל בהתראה לא מגיע לאוהד

@@ -12,6 +12,7 @@ import * as E from '../../predictions/src/quiz/engine.mjs';
 import { loadQuizFolder } from '../../predictions/tools/quiz-load.mjs';
 import { quizInsights, ylPeople, ylMatches } from '../../predictions/src/server/quiz-insights.mjs';
 import { leagueQuiz, leagueNick, syncName } from '../../predictions/src/server/leagues.mjs';
+import { leagueTable } from '../../predictions/src/server/season.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -207,6 +208,20 @@ const sidQ = (await doc('settings/quiz')).seasonId, meU2 = await doc(`quizMe/${s
 ok('ליגה לשני המשחקים: ניקוד המבחן של כל חבר', LQ.rows.U2.joined === true && LQ.rows.U2.total === (meU2?.total || 0) && LQ.rows.PZ.joined === false && LQ.rows.PZ.total === 0, LQ.rows);
 let notMember = null; try { await leagueQuiz(store, 'U1', { leagueId: 'LQ' }); } catch (e) { notMember = e.code; }
 ok('ליגה לשני המשחקים: רק חברי הליגה', notMember === 'not_member');
+// §922 (רמי): מי שמצטרף נכנס עם כל הניקוד של העונה, והליגה רואה מי השלים - רק מצב, בלי תשובות
+const set922 = await doc('settings/predictions'), ps922 = set922?.seasonId || 'P922';
+if (!set922?.seasonId) await store.commit([{ path: 'settings/predictions', data: { seasonId: ps922 }, merge: true }]);
+await store.commit([{ path: `predMe/${ps922}_PZ`, data: { total: 385 } }, { path: 'predictions/M922_PZ', data: { uid: 'PZ', matchId: 'M922', dir: 'W', m: 2, o: 0, scorers: ['א', 'ב'], ht: { m: 1, o: 0 }, cs: 'Y', ast: 'א', sub1: 'ב', subsc: 'N' } }, { path: 'predictions/M922_U2', data: { uid: 'U2', matchId: 'M922', dir: 'W' } }, { path: 'quizAttempts/M922_U2', data: { done: true, order: ['a'], idx: 1 } }, { path: 'quizAttempts/M922_PZ', data: { order: ['a', 'b', 'c', 'd', 'e'], idx: 2 } }]);
+const L922 = (await leagueQuiz(store, 'U2', { leagueId: 'LQ', matchId: 'M922' })).rows;
+ok('§922 ליגה: הניקוד המלא של הניחוש לכל חבר', L922.PZ.pred === 385 && L922.U2.pred === ((await doc(`predMe/${ps922}_U2`))?.total || 0), L922);
+ok('§922 ליגה: מי השלים ומי באמצע', L922.PZ.now.p === 'done' && L922.PZ.now.q === 'started' && L922.U2.now.p === 'started' && L922.U2.now.q === 'done', L922);
+ok('§922 ליגה: בלי תשובות וניחושים בתשובה', Object.values(L922).every((r) => Object.keys(r).sort().join() === 'joined,now,played,pred,total' && Object.keys(r.now).join() === 'p,q'), L922);
+ok('§922 ליגה: בלי משחק אין מצב השלמה', LQ.rows.U2.now === undefined);
+let badM = null; try { await leagueQuiz(store, 'U2', { leagueId: 'LQ', matchId: '../x' }); } catch (e) { badM = e.code; }
+ok('§922 ליגה: מזהה משחק לא תקין נחסם', !!badM, badM);
+const LT = leagueTable({ memberUids: ['A', 'B'], createdAt: '2026-12-10T00:00:00Z', members: { A: { joinedAt: '2026-12-10T00:00:00Z' }, B: { joinedAt: '2026-12-15T00:00:00Z' } } }, [{ id: 'm1', lockAt: '2026-12-01T00:00:00Z' }, { id: 'm2', lockAt: '2026-12-12T00:00:00Z' }], { m1: { A: { total: 10, base: 10 }, B: { total: 30, base: 30 } }, m2: { A: { total: 5, base: 5 } } }, { A: {}, B: {} });
+ok('§922 טבלת הליגה: נספרים גם משחקים מלפני ההצטרפות', JSON.stringify(LT).includes('"total":30') && JSON.stringify(LT).includes('"total":15'), LT);
+await store.commit([...['predictions/M922_PZ', 'predictions/M922_U2', 'quizAttempts/M922_U2', 'quizAttempts/M922_PZ', `predMe/${ps922}_PZ`, ...(set922 ? [] : ['settings/predictions'])].map((path) => ({ path, delete: true }))]);
 await store.commit([{ path: 'leagues/LQ', delete: true }]);
 // §905 (רמי): שם אחר בכל ליגה
 await store.commit([{ path: 'gameProfiles/N1', data: { nickname: 'שומע מ', leagueIds: ['LN'] } }, { path: 'leagues/LN', data: { name: 'חברים', managerUid: 'N1', memberUids: ['N1', 'N2'], members: { N1: { name: 'שומע מ', joinedAt: '2026-12-01T00:00:00.000Z' }, N2: { name: 'דני', joinedAt: '2026-12-01T00:00:00.000Z' } } } }]);
