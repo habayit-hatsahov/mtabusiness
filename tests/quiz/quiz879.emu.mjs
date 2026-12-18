@@ -224,6 +224,13 @@ const n0 = await leagueNick(store, 'N1', { leagueId: 'LN', name: '' }); ln = awa
 ok('שם בליגה: חזרה לשם הרגיל מוחקת own', n0.own === false && ln.members.N1.name === 'רמי בנטולילה' && !('own' in ln.members.N1), ln.members.N1);
 await store.commit([{ path: 'gameProfiles/N1', data: { nickname: 'רמי ב' }, merge: true }]); await syncName(store, 'N1'); ln = await doc('leagues/LN');
 ok('שם בליגה: אחרי החזרה השם הרגיל שוב מתעדכן', ln.members.N1.name === 'רמי ב', ln.members.N1);
+// §918: שם ראשי אחד - גם בחידון המכביסטים
+await store.commit([{ path: 'quizProfiles/N1', data: { uid: 'N1', nickname: 'שם ישן', joinedAt: '2026-12-01T00:00:00.000Z', terms: 'quiz-v1' } }]);
+const sy = await syncName(store, 'N1'), qp = await doc('quizProfiles/N1');
+ok('שם ראשי: מתעדכן גם בפרופיל של החידון, ושאר השדות נשארים', sy.quiz === true && qp.nickname === 'רמי ב' && qp.terms === 'quiz-v1' && qp.uid === 'N1', qp);
+ok('שם ראשי: בלי שינוי - לא נכתב שוב', (await syncName(store, 'N1')).quiz === false);
+await store.commit([{ path: 'quizProfiles/N1', delete: true }]); await syncName(store, 'N1');
+ok('שם ראשי: מי שלא בחידון - לא נוצר לו פרופיל', !(await doc('quizProfiles/N1')));
 await store.commit([{ path: 'leagues/LN', delete: true }, { path: 'gameProfiles/N1', delete: true }]);
 
 section('ז. דחייה לפני הפתיחה');

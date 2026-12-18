@@ -38,7 +38,7 @@ export async function reportName(store, uid, { leagueId, memberUid, code, what, 
     if (!uids.length && !(await store.queryAll('predStandings', [['seasonId', 'EQUAL', settings.seasonId]])).some((d) => (d.data.top || []).some((r) => r.nickname === shown))) bad('no_name', 'השם הזה כבר לא בטבלה');
   }
   if (shown === (isLeague ? ANON_LEAGUE : ANON)) bad('no_name', 'השם הזה כבר אופס');
-  if (uids.length === 1 && uids[0] === uid) bad('self', isLeague ? 'זו הליגה שלך. אפשר לשנות את השם בניהול הליגה' : 'זה השם שלך. אפשר לשנות אותו ב"השם וההתראות"');
+  if (uids.length === 1 && uids[0] === uid) bad('self', isLeague ? 'זו הליגה שלך. אפשר לשנות את השם בניהול הליגה' : 'זה השם שלך. אפשר לשנות אותו ב"השם שלי"');
   const key = nameKey(shown), path = `predReports/${isLeague ? 'l_' + lg.id : 'n'}_${await hash(key)}`;
   // אותו שם = דיווח אחד, עם מונה מדווחים. שם שהמנהל בדק והשאיר לא נפתח שוב
   const fresh = await store.tx(async (t) => {

@@ -20,6 +20,7 @@
   'use strict';
   var LS_CFG = 'yz_splash_cfg', LS_IDX = 'yz_splash_idx';
   var SS_PICK = 'yz_splash_pick', SS_T0 = 'yz_splash_t0', SS_DONE = 'yz_splash_done';
+  var SS_SEEN = 'yz_splash_seen';   // §918 - תמונת הפתיחה כבר הוצגה בפתיחה הזאת: home.html לא מציג אחריה עוד מסך צהוב
   // §536ט (רמי: "מהבהב לבן, אז צהוב, אז התמונה - תוריד את הצהוב") - השכבה לבנה עד שהתמונה נטענת
   var MIN_MS = 1500, MAX_MS = 12000, BG = '#ffffff';
   // §536ח (רמי: "שים אותן איך שהן, הן עם רקע צהוב - כרגע זה נראה תמונה בתוך רקע") - התמונה על כל המסך
@@ -62,7 +63,7 @@
     if (ss(SS_DONE) === '1') { natQuiet('hide'); return; }
     if (window.YZ_SPLASH_HOLD === true) {
       // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) - התמונה של האפליקציה יורדת
-      window.yzSplashPhotoDone = function () { ss(SS_DONE, '1'); natQuiet('hide'); };
+      window.yzSplashPhotoDone = function () { ss(SS_DONE, '1'); ss(SS_SEEN, '1'); natQuiet('hide'); };
       return;
     }
     var el = document.createElement('div');
@@ -76,10 +77,11 @@
     el.appendChild(img);
     (document.body || document.documentElement).appendChild(el);
 
-    var ready = false, handed = false, gone = false, shownAt = 0;
+    var ready = false, handed = false, late = false, gone = false, shownAt = 0;
     function finish() {                       // השכבה של האתר יורדת (התמונה של האפליקציה כבר ירדה)
       if (gone) return;
-      gone = true; ss(SS_DONE, '1');
+      gone = true; ss(SS_DONE, '1'); ss(SS_SEEN, '1');
+      if (!handed) natQuiet('hide');
       el.style.opacity = '0'; el.style.pointerEvents = 'none';
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     }
@@ -90,18 +92,22 @@
       natQuiet('hide');
     }
     function maybeFinish() {
-      if (!handed || !ready || gone) return;
+      if (!ready || gone || (!handed && !late)) return;
       var left = MIN_MS - (Date.now() - shownAt);
       if (left > 0) setTimeout(finish, left); else finish();
     }
     window.yzSplashPhotoDone = function () { if (gone) return; ready = true; maybeFinish(); };
-    // התמונה לא נטענה בזמן סביר - לא מחזיקים את האפליקציה בגללה
-    var timer = setTimeout(abort, 6000);
+    // §918 (רמי: "מסך צהוב אחרי הכחול") - התמונה של האתר לא נטענה בזמן סביר: היה abort, שהוריד את התמונה וחשף את
+    // המסך הצהוב של home. עכשיו לא מחכים לה יותר, אבל השכבה יורדת רק כשהדף מוכן - ישר לדף הבית
+    function giveUp() { late = true; maybeFinish(); }
+    var timer = setTimeout(giveUp, 6000);
+    setTimeout(function () { ready = true; late = true; maybeFinish(); }, MAX_MS);   // רשת ביטחון
     nat('current').then(function (r) {
       if (gone) return;
-      if (!r || !r.shown || !r.url) { clearTimeout(timer); abort(); return; }
+      // §918: shown=false עם כתובת = האפליקציה כבר הורידה את התמונה (8 שנ') והדף עוד נטען - ממשיכים אותה, לא צהוב
+      if (!r || !r.url) { clearTimeout(timer); abort(); return; }
       shownAt = +r.shownAt || Date.now();
-      img.onerror = function () { clearTimeout(timer); abort(); };
+      img.onerror = function () { clearTimeout(timer); giveUp(); };
       img.onload = function () {
         var painted = function () {
           if (gone) return;
@@ -231,6 +237,7 @@
     if (gone) return;
     gone = true;
     ss(SS_DONE, '1');
+    if (shownAt) ss(SS_SEEN, '1');
     unboot();
     el.style.opacity = '0';
     el.style.pointerEvents = 'none';

@@ -174,7 +174,9 @@ export async function syncName(store, uid) {
     const l = await t.get(`leagues/${id}`);
     if (l?.data.members?.[uid] && !l.data.members[uid].own && l.data.members[uid].name !== name) { /* §905: שם משלו בליגה - לא נדרס */ t.set(`leagues/${id}`, { members: { ...l.data.members, [uid]: { ...l.data.members[uid], name } } }, { merge: true }); n++; }
   });
-  return { leagues: n, ...(name !== p.nickname ? { blocked: true } : {}) };
+  // §918 (רמי): שם ראשי אחד לשני האתגרים - גם בטבלאות של חידון המכביסטים (שם נשמר עותק משלו מההרשמה)
+  const quiz = await store.tx(async (t) => { const q = await t.get(`quizProfiles/${uid}`); if (!q || q.data.nickname === name) return false; t.set(q.path, { nickname: name }, { merge: true }); return true; });
+  return { leagues: n, quiz, ...(name !== p.nickname ? { blocked: true } : {}) };
 }
 const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v) ? v : bad('bad_request', 'בקשה לא תקינה'));
 

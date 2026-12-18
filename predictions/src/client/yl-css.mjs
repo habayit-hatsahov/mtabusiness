@@ -29,7 +29,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .lr .lt b{display:block;font-size:16px;font-weight:800;line-height:1.2}
 .lr .lt span{display:block;font-size:13px;color:var(--ink2)}
 .lr .go{flex:none;min-height:40px;border-radius:99px;background:var(--y);font-weight:800;font-size:15px;padding:0 14px;box-shadow:inset 0 -3px 0 var(--yd)}
-.lr.slim{padding:6px 8px}.lr.slim.first{padding:4px 6px}.lr.slim .li{width:30px;height:30px;border-radius:10px}.lr.slim .li img,.lr.slim .li svg{width:20px;height:20px}.lr.slim>b{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.25}.lr.slim .go{min-height:36px;padding:0 10px}
+.lr.slim{padding:6px 8px}.lr.slim.first{padding:4px 6px}.lr.slim .li{width:30px;height:30px;border-radius:10px}.lr.slim .li img,.lr.slim .li svg{width:20px;height:20px}.lr.slim .lt b{font-size:14px;line-height:1.25}.lr.slim .go{min-height:36px;padding:0 10px}
 .lr .go.gh{background:#fff;border:2px solid var(--line);box-shadow:none;font-weight:700}
 .lr .pt{flex:none;text-align:center;min-width:46px}
 .lr .pt b{display:block;font-size:20px;font-weight:900;line-height:1}
@@ -63,6 +63,10 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .yl .ylinv .prz{margin:8px 0 0}.ylinv .btn{margin-top:8px;min-height:46px}
 .two-lg>div>span{font-size:13px;color:rgba(255,255,255,.88);line-height:1.35;display:block}
 .yl .btn{position:relative;z-index:1}
+/* §918: מד לכל אתגר במקום התגיות עם ה-✓ */
+.ylmt{display:flex!important;align-items:center;gap:7px;margin-top:6px;max-width:230px}.ylmt>span{flex:1!important;display:flex!important;gap:3px}.ylmt i{flex:1;height:6px;border-radius:99px;background:#DDE3EF}.ylmt i.f{background:#FFD400;box-shadow:inset 0 0 0 1px #E6C200}
+.lq .ylmt i.f,.qc .ylmt i.f{background:#0A2A66;box-shadow:none}.ylmt bdi{flex:none;font-size:12px;font-weight:800;color:var(--ink2);line-height:1}
+.lgc .hd[data-a]{cursor:pointer}
 /* בית Yellow League */
 .lgc{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-top:12px}
 .lgc .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}

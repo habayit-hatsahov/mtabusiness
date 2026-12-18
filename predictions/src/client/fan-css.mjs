@@ -290,4 +290,5 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .terms h1{font-size:19px}.terms h2{font-size:16px;margin:16px 0 4px}.terms p,.terms li{font-size:14.5px;color:var(--ink2);margin:6px 0}.terms ul{padding-inline-start:18px}
 bdi{unicode-bidi:isolate}
 .toast{width:max-content;border-radius:26px}
+.nmrow{display:flex;align-items:center;gap:10px;margin-top:14px;background:var(--bg);border-radius:12px;padding:8px 12px}.nmrow>div{flex:1;min-width:0}.nmrow small{display:block;font-size:12.5px;color:var(--ink3)}.nmrow b{font-size:16px;font-weight:800;overflow-wrap:anywhere}.nmrow button{min-height:44px;font-weight:700;font-size:14px;text-decoration:underline}
 `;

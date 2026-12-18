@@ -188,7 +188,7 @@
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
      ב-welcome.html, ויורד יחד עם המסך הצהוב (_hbRemoveSplash) או כשאין נתונים (_hbCoverIfNoData). -->
-<script src="splash-photo.js"></script>
+<script src="splash-photo.js?v=918"></script>
 <script>
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
   // ר' §431: המסך נצבע לפני שהמודול נטען (ב-PWA כמעט מיידית), ולכן onclick שקורא לפונקציה
@@ -249,7 +249,8 @@
     },
   });
 
-  window._hbSplashFirstEntry = !sessionStorage.getItem('hb_splash_shown');
+  // §918 - תמונת הפתיחה כבר ירדה בדף הקודם (welcome בחיבור איטי): לא מציגים אחריה מסך צהוב
+  window._hbSplashFirstEntry = !sessionStorage.getItem('hb_splash_shown') && sessionStorage.getItem('yz_splash_seen') !== '1';
   window._hbSplashReady = false;
   window._hbSplashPending = { cards: false, name: false };
 
@@ -1899,14 +1900,53 @@
     if (snapOk && !(h > 20 && h < 900)) h = 300;
     if (h > 20 && h < 900) {
       // §897 - הקוד של הכרטיס מתחיל לרדת כבר עכשיו, במקום שרשרת של הורדות אחרי הכניסה
-      ['predictions/home.js?v=917', 'predictions/api.js?v=857', 'predictions/yl.js?v=917', 'predictions/fan.js?v=917'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
+      ['predictions/home.js?v=918', 'predictions/api.js?v=857', 'predictions/yl.js?v=918', 'predictions/fan.js?v=918'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
       el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#0A2A66 0%,#0F3A85 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600">' + (localStorage.getItem('yz_pred_yl') ? '<span style="background:#FFD400;color:#0A2A66;font-weight:900;font-style:italic;line-height:1;font-size:18px;padding:7px 10px 8px;border-radius:4px 12px 4px 12px;transform:rotate(-4deg);text-align:center">Yellow<br>League</span>' : '<span>הניחוש הצהוב נטען...</span>') + '</div>';
       var ph = el.innerHTML;
       // §890 - הכרטיס כמו שנראה בפעם הקודמת (צילום של הכרטיס האמיתי) מוצג מיד, בלי "נטענת". הכרטיס החי מחליף אותו כשהוא מוכן
       if (snapOk) {
         el.innerHTML = ''; var sh = document.createElement('div'); sh.id = 'predWait'; sh.setAttribute('aria-busy', 'true');
         sh.attachShadow({ mode: 'open' }).innerHTML = snap.h; el.appendChild(sh);
-        sh.addEventListener('click', function () { window._yzYLTap = 1; }); // §896 לחיצה על הצילום - נפתח כשהכרטיס החי מוכן
+        // §918 (רמי: "למה זה לא ישר מגיב ונכנס?"): לחיצה על הכרטיס השמור פותחת מסך מיד. מסך הליגה מוצג מהפעם הקודמת,
+        // ובמסכים האחרים שלד עד שהחי מוכן. home.js מחליף את המסך הזה בחי (release/remove). path = מה שנלחץ, לפי הסדר
+        sh.addEventListener('click', function (e) { var b = hit(e); openShell(b ? b.getAttribute('data-a') : 'hub'); });
+        var hit = function (e) { return (e.composedPath ? e.composedPath() : []).filter(function (x) { return x && x.getAttribute && x.getAttribute('data-a'); })[0]; };
+        var T = { 'p:predict': 'הניחוש שלי', 'p:reveal': 'סיכום המשחק', 'p:league': 'הניחוש הצהוב', 'p:names': 'השמות שלי', 'p:leagues': 'הליגות שלי', 'p:join': 'הצטרפות', 'q:join': 'הצטרפות', 'q:ready': 'לפני החידון', 'q:resume': 'חידון המכביסטים', 'q:home': 'חידון המכביסטים', 'q:results': 'תוצאות החידון' };
+        var host = null, path = [], SK = '<div class="sk" style="height:96px"></div><div class="sk" style="height:220px"></div><div class="sk" style="height:56px;border-radius:99px"></div><p class="skw" role="status">טוען…</p>';
+        var $s = function (q) { return host.shadowRoot.querySelector(q); };
+        var draw = function () {
+          var a = path[path.length - 1], hub = a === 'hub' && snap.hub;
+          $s('#title').textContent = T[a] || 'Yellow League'; $s('#scr').innerHTML = hub ? snap.hub : SK; $s('.app').scrollTop = 0;
+        };
+        var onPop = function () { path.pop(); if (path.length) draw(); else api.remove(true); };
+        var openShell = function (a) {
+          if (/^(sheet|fb)/.test(a) && host) { api.extra = a; return; }
+          if (!host) {
+            host = document.createElement('div'); host.id = 'yzYLShell'; api.extra = null; api.failed = false;
+            host.attachShadow({ mode: 'open' }).innerHTML = (/<style>[\s\S]*?<\/style>/.exec(snap.h) || [''])[0] + '<style>.ylcd,.ylcap{display:none}.sk{background:#E9EBF0;border-radius:18px;margin-bottom:12px;animation:skp 1.1s ease-in-out infinite alternate}@keyframes skp{to{opacity:.5}}.skw{text-align:center;color:#3A4C7A;font-size:15px}@media(prefers-reduced-motion:reduce){.sk{animation:none}}</style><div class="w"><div class="app" style="z-index:4989"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title"></h1><button class="ico" data-a="exit" aria-label="מסך הבית"><svg viewBox="0 0 24 24" fill="none" stroke="#0A2A66" stroke-width="2.2" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></button></div><section class="scr" id="scr"></section></div></div>';
+            host.shadowRoot.addEventListener('click', function (e) {
+              var b = hit(e); if (!b) return; var k = b.getAttribute('data-a');
+              if (k === 'back') history.back(); else if (k === 'exit') api.close(); else if (k === 'reload') location.reload(); else { if (/^(sheet|fb)/.test(k)) b.style.opacity = '.55'; openShell(k); }
+            });
+            document.body.appendChild(host); document.documentElement.style.overflow = 'hidden'; window.addEventListener('popstate', onPop);
+          }
+          path.push(a); history.pushState({ yzShell: path.length }, ''); draw(); if (api.failed) api.fail();
+        };
+        var api = window._yzYLShell = {
+          isOpen: function () { return !!host; },
+          // החי מוכן: מחזירים את ההיסטוריה למקום, והמסך נשאר עד שהחי מעליו
+          release: function () {
+            window.removeEventListener('popstate', onPop);
+            var n = path.length, out = { path: path.concat(api.extra ? [api.extra] : []), y: path[n - 1] === 'hub' ? $s('.app').scrollTop : 0 };
+            return new Promise(function (ok) {
+              var fin = function () { clearTimeout(t2); window.removeEventListener('popstate', fin); setTimeout(function () { ok(out); }, 0); }, t2 = setTimeout(fin, 800);
+              window.addEventListener('popstate', fin); history.go(-n);
+            });
+          },
+          remove: function (unlock) { window.removeEventListener('popstate', onPop); if (host) host.remove(); host = null; path = []; if (unlock) document.documentElement.style.overflow = ''; },
+          close: function () { return host ? api.release().then(function () { api.remove(true); }) : Promise.resolve(); },
+          fail: function () { if (!host) return; api.failed = true; $s('#scr').innerHTML = '<div class="card" style="text-align:center"><b>הליגה עוד לא נטענה. כדאי לבדוק את החיבור.</b><button class="btn" data-a="reload">לנסות שוב</button></div>'; }
+        };
       }
       el.hidden = false;
       var w = el.firstChild, t = setTimeout(function () { // §887: 12 שניות = "עוד רגע", ורק אחרי 30 - "לנסות שוב"
@@ -1917,6 +1957,7 @@
         done: function () { clearTimeout(t); if (w) w.remove(); w = null; },
         // מחזיר true אם יש מקום להציג בו. טעינה שמצליחה אחרי זה עדיין מחליפה אותו בכרטיס
         fail: function () {
+          if (window._yzYLShell) window._yzYLShell.fail();
           clearTimeout(t); if (!w) return false;
           if (w.shadowRoot) { var d = document.createElement('div'); d.innerHTML = ph; d = d.firstChild; w.replaceWith(d); w = d; } // §890: הצילום מוחלף בהודעה
           w.innerHTML = '<span>הליגה עוד לא נטענה. כדאי לבדוק את החיבור.</span><button type="button" style="font:inherit;font-weight:700;background:#FFD400;color:#0A2A66;border:0;border-radius:14px;min-height:46px;padding:0 28px;cursor:pointer">לנסות שוב</button>';
@@ -6981,7 +7022,18 @@ const hbApiFetch = (path, opts) => {
     const memberId = auth.currentUser?.uid || localStorage.getItem('hb_memberId');
     // §516 — אורח (לינק תצוגה) אין לו רשומת חבר; השם כבר מוצג מ-hb_greeting_cache (demo.html).
     // §897 - Yellow League מתחילה להיטען עכשיו, במקביל לקריאת רשומת החבר (לא אחריה)
-    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=917').then((m) => m.warm?.({ db, uid: memberId })).catch(() => {});
+    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=918').then((m) => m.warm?.({ db, uid: memberId })).catch(() => {});
+    // §918 - מי שכבר ראה את הכרטיס (יש צילום) ואושר: Yellow League עולה עכשיו, בלי לחכות לרשומת החבר. הפרטים מתעדכנים כשהיא מגיעה
+    const ylArgs = (member) => ({ db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'), member });
+    const ylFail = (e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; };
+    let ylMember = null;
+    try {
+      const c = JSON.parse(localStorage.getItem('hb_profile_cache') || 'null');
+      if (window._yzYLShell && auth.currentUser && memberId === auth.currentUser.uid && c?.uid === memberId && c.status === 'approved') {
+        ylMember = { firstName: c.firstName || '', lastName: c.lastName || '', approved: true, birthDate: '', parentOk: false };
+        import('./predictions/home.js?v=918').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
+      }
+    } catch (e) { ylMember = null; }
     const snap = /^demo_/.test(memberId || '') ? null : await fetchMemberDocWithRetry(memberId);
     const ok = !!(snap && snap.exists());
     const data = ok ? snap.data() : {};
@@ -7003,12 +7055,11 @@ const hbApiFetch = (path, opts) => {
       try { localStorage.removeItem('hb_google_just_linked'); } catch (e) {}
     } catch (e) { console.error('google link init failed:', e); }
     // §857 - הניחוש הצהוב: בעצלתיים, ורק אחרי שרשומת החבר נקראה באמת. כשל = אין כרטיס, והדף לא נפגע.
-    if (!ok || !auth.currentUser) window._yzPredWait?.fail();
+    if ((!ok || !auth.currentUser) && !ylMember) window._yzPredWait?.fail();
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
-      import('./predictions/home.js?v=917').then((m) => m.start({
-        db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'),
-        member: { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true },
-      })).catch((e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; });
+      const member = { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true };
+      if (ylMember) { Object.assign(ylMember, member); window._yzYL?.redraw?.(); }
+      else import('./predictions/home.js?v=918').then((m) => m.start(ylArgs(member))).catch(ylFail);
     }
     const el = document.getElementById('heroUserName');
     // "חבר" הוא רק גיבוי לכשאין *שום* שם — הוא לא דורס שם אמיתי שכבר הוצג מה-cache המקומי
