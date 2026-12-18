@@ -50,8 +50,8 @@ export function createQuizClient(F, db, uid, { api, now = () => Date.now() } = {
   async function saveBirthDate(birthDate) { await F.updateDoc(F.doc(db, 'members', uid), { birthDate }); }
 
   /* ───── פעולות בוורקר ───── */
-  const call = async (body) => sync(await api(body));
-  const state = (matchId) => call({ action: 'state', ...(matchId ? { matchId } : {}) });
+  const call = async (body, o) => sync(await api(body, o));
+  const state = (matchId) => call({ action: 'state', ...(matchId ? { matchId } : {}) }, { ms: 4000 });
   const join = ({ nickname, parentOk }) => call({ action: 'join', nickname, terms: QUIZ_TERMS, parentOk: parentOk === true });
   // §912ג הרשמה אחת לשני האתגרים - בקשה אחת, השרת כותב את שניהם יחד
   const joinLeague = ({ nickname, pushOptIn, parentOk }) => call({ action: 'joinLeague', nickname, terms: QUIZ_TERMS, pushOptIn: pushOptIn === true, parentOk: parentOk === true });

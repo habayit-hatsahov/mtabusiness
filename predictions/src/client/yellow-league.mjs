@@ -82,11 +82,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         if (q.status === 'published') { if (!(q.matchId in S.res) || !S.res[q.matchId]) S.res[q.matchId] = (await qc.result(q.matchId)) || null; return; }
         if (!['open', 'locked'].includes(q.status)) return;
         if (memGet('done_' + q.matchId)) { S.att[q.matchId] = { done: true }; return; }
-        try {
-          const r = await qc.state(q.matchId);
-          S.att[q.matchId] = r.attempt || null;
-          if (r.attempt?.done) memSet('done_' + q.matchId, 1);
-        } catch (e) { if (e.code === 'closed') S.off = true; else S.att[q.matchId] = undefined; }
+        // §919: לא מעכב את הליגה מעבר ל-2.5 שניות. תשובה שמאחרת מעדכנת את המסך כשהיא מגיעה
+        const st = qc.state(q.matchId).then((r) => { S.att[q.matchId] = r.attempt || null; if (r.attempt?.done) memSet('done_' + q.matchId, 1); }, (e) => { if (e.code === 'closed') S.off = true; else S.att[q.matchId] ??= undefined; });
+        let late = false; await Promise.race([st, new Promise((r) => setTimeout(() => { late = true; r(); }, 2500))]);
+        if (late) st.then(() => { if (!dead) drawCard(); });
       })]);
     }
     await pmsP; // §918: פרטי המשחקים, המקום שלי ומצב החידון יוצאים יחד ולא אחד אחרי השני

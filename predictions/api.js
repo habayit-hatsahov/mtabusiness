@@ -5,10 +5,11 @@ export const NET_MSG = 'אין חיבור כרגע. אפשר לנסות שוב �
 
 export function makeApi({ hosts, path, getIdToken, timeoutMs = 12000 }) {
   let good = 0; // הכתובת שענתה אחרונה - ממנה מתחילים
-  return async function api(body) {
-    const idToken = await getIdToken();
+  // §919 ms = תקרה קצרה לבקשה שרק קוראת (מותר לשלוח שוב לכתובת הבאה). הטוקן עם תקרה - חידוש שנתקע לא משאיר מסך תלוי
+  return async function api(body, { ms = timeoutMs } = {}) {
+    const idToken = await Promise.race([getIdToken(), new Promise((_, no) => setTimeout(() => no(new TypeError(NET_MSG)), 8000))]);
     for (let k = 0; k < hosts.length; k++) {
-      const i = (good + k) % hosts.length, ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeoutMs);
+      const i = (good + k) % hosts.length, ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
       let res, data = null;
       try {
         res = await fetch(hosts[i] + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }), signal: ac.signal });
