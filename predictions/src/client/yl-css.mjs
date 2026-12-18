@@ -293,4 +293,22 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .lbl{font-size:13px;color:var(--ink3)}
 .stp button[aria-disabled]{opacity:.35}
 .fbk{display:block;width:100%;margin-top:10px;min-height:48px;border-radius:14px;background:transparent;border:2px dashed var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700}
+/* §920 מסך הליגה המוקטן */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:linear-gradient(160deg,#0A2A66,#0F3A85);color:#fff;border-radius:18px;padding:11px 14px}
+.strip .sx{flex:1;min-width:0}.strip .sx>b{display:block;font-size:18px;font-weight:900;line-height:1.2}.strip .sx>b i{font-style:normal;color:var(--y)}.strip small{display:block;font-size:13px;color:rgba(255,255,255,.88);line-height:1.35;margin-top:2px}.strip small svg{width:13px;height:13px;vertical-align:-2px}.strip .tag{flex:none;font-size:13px;padding:6px 8px 5px}
+.strip .scd{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px}.strip .ylcd{margin:0}.strip .ylcap{font-size:13px;text-align:start}
+.duo2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.duo2.one{grid-template-columns:1fr}
+.tl{display:flex;flex-direction:column;align-items:stretch;background:#fff;border-radius:18px;padding:12px;box-shadow:var(--sh);text-align:start;border:2px solid #E6C200;width:100%;min-width:0}.tl.q{border-color:#0A2A66}
+.tl .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#0A2A66;display:grid;place-items:center}.tl.q .ic{background:#FFD400}.tl .ic img,.tl .ic svg{width:26px;height:26px;object-fit:contain}
+.tl .hd2{display:flex;align-items:center;gap:8px}.tl .hd2 strong{font-size:15px;font-weight:900;line-height:1.1}
+.tl .s{font-size:16px;font-weight:800;line-height:1.2;margin-top:10px}.tl .d{font-size:13px;color:var(--ink2);line-height:1.3;margin-top:2px;min-height:34px}
+.tl .ylmt{max-width:none;margin-top:8px}.tl.q .ylmt i.f{background:#0A2A66;box-shadow:none}.tl .sp{flex:1}
+.tl .cta{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:99px;background:var(--y);font-weight:800;font-size:15px;margin-top:10px;box-shadow:inset 0 -3px 0 var(--yd)}.tl.q .cta{background:#0A2A66;color:#fff;box-shadow:none}.tl .cta.gh{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.tl .ft{font-size:13px;color:var(--ink2);text-align:center;margin-top:8px}.tl .ft b{color:var(--ink);font-weight:800}
+.duo2+.prz.sm{margin:10px 0 0;background:#fff;border:2px solid #F2D64B;box-shadow:none;padding:8px 12px}.strip~.ylsec{margin:12px 2px 0}.strip~.btn{margin-top:8px}
+.box{background:#fff;border-radius:18px;box-shadow:var(--sh);margin-top:10px;overflow:hidden}
+.fh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 2px}.fh b{font-size:16px;font-weight:900}.fh button{min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink2)}
+.rw{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 14px;text-align:start;font-size:15px;font-weight:600;border-top:1px solid var(--line)}.rw:first-child{border-top:0}.rw>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rw em{flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:13px;color:var(--ink2);font-weight:500}.rw u{text-decoration:none;color:var(--ink3);font-size:18px;font-weight:800}.rw .rk{width:32px;height:32px;font-size:15px;font-style:normal}.rw .rk.g{background:var(--y)}.rw.more{justify-content:center;font-size:14px;color:var(--ink2);text-decoration:underline}
+.box+.przall,.duo2+.przall{margin-top:10px;border-radius:18px;padding:10px 12px}.box+.przall .pah,.duo2+.przall .pah{margin-bottom:4px}.box+.przall .pah b,.duo2+.przall .pah b{font-size:16px}
+.nolg{padding:2px 14px 12px;font-size:14px;color:var(--ink2)}.tabs2.gm{background:#fff;border-radius:99px;padding:4px;box-shadow:var(--sh);gap:4px}.tabs2.gm button{border:0;font-size:14px}
 `;

@@ -29,7 +29,7 @@ const SVG = {
 };
 const CUP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h16v8a8 8 0 0 1-16 0z" fill="#fff" stroke="#0A2A66" stroke-width="2"/><path d="M12 9H7a5 5 0 0 0 5 7M28 9h5a5 5 0 0 1-5 7" fill="none" stroke="#0A2A66" stroke-width="2"/><path d="M20 22v6M14 34h12l-2-6h-8z" fill="#0A2A66"/></svg>';
 const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 10 44 6q6 8 12 0l12 4 22 16-10 16-10-6v56H30V36l-10 6L10 26z" fill="${fill}" stroke="#0A2A66" stroke-width="3" stroke-linejoin="round"/><text x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="36" font-weight="900" fill="${fill === '#FFD400' ? '#0A2A66' : '#fff'}" font-family="Rubik,Arial">${n}</text></svg>`;
-const QT = { next: 'הניחוש נשמר', home: 'חידון המכביסטים', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'הטבלאות', mine: 'החידונים שלי', contests: 'תחרויות' };
+const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
 export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null }) {
@@ -282,13 +282,14 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const top = () => nav[nav.length - 1] || null;
   function push(scr, replace) {
     if (replace && nav.length) { nav[nav.length - 1] = scr; history.replaceState({ yl: nav.length, run: RUN }, ''); } else { nav.push(scr); history.pushState({ yl: nav.length, run: RUN }, ''); }
+    if (scr.l === 'hub') HUB.$('.app').scrollTop = 0; // §920: בחזרה ממסך פנימי נשארים באותו מקום ברשימה
     render();
   }
   function render() {
     const c = top();
     if (!c) { showL(HUB, false); showL(QV, false); document.documentElement.style.overflow = ''; stopTick(); stopCd(); drawCard(); return; }
     document.documentElement.style.overflow = 'hidden';
-    if (c.l === 'hub') { pred?.warmLeagues?.(); showL(QV, false); showL(HUB, true); stopTick(); drawHub(); HUB.$('.app').scrollTop = 0; nudgeBoth(); return; }
+    if (c.l === 'hub') { pred?.warmLeagues?.(); showL(QV, false); showL(HUB, true); stopTick(); drawHub(); nudgeBoth(); return; }
     showL(HUB, nav.some((x) => x.l === 'hub')); showL(QV, true); stopCd();
     QV.$('#title').textContent = QT[c.id] || 'חידון המכביסטים'; QV.$('.app').scrollTop = 0;
     QV.$('.top .back').style.visibility = ''; QV.$('[data-a="exit"]').style.visibility = '';
@@ -314,6 +315,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     window.addEventListener('popstate', h); history.go(d - nav.length);
   });
   const openHub = () => { if (top()?.l === 'hub') return render(); const i = nav.findIndex((x) => x.l === 'hub'); if (i >= 0) return backTo(i + 1); push({ l: 'hub' }); };
+  // §920: סוף כל מסך של אתגר = מסך הליגה. אם הוא לא מתחת - הוא מחליף את המסך הנוכחי, ולא נערם מעליו
+  const home = () => (nav.length && !nav.some((x) => x.l === 'hub') ? push({ l: 'hub' }, true) : openHub());
   const openQ = (id, p = {}, replace) => push({ l: 'q', id, p }, replace);
 
   /* ───── בית Yellow League ───── */
@@ -327,39 +330,57 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   const cdOn = (cd) => !!cd && cd[0] - t0() < 864e5;
   let hubH = '';
+  // §920 (רמי): מסך הליגה מוקטן - שני ריבועים שנכנסים ישר לשחק, ליגות החברים, וכל השאר בשורות. אין יותר מסך ביניים לכל אתגר
+  const gotLast = (M) => { const l = M.p?.joined && M.p.P.last; return l && l.id !== M.m?.id ? l : null; }; // המשחק הקודם, כשהמסך כבר על המשחק הבא
+  function tileP(M) {
+    const p = M.p, m = M.m, off = member.approved === false, P = p.P;
+    const x = !p.joined ? ['8 ניחושים למשחק', 'תוצאה, כובשים ועוד', off || !M.q.joined ? '' : 'להצטרף ›', 'p:join']
+      : P.profile?.disqualified ? ['החשבון לא משתתף', 'לשאלות: "כתבו לנו"']
+      : P.offline && ['none', 'partial', 'full'].includes(p.state) ? ['נשמר במכשיר', 'יישלח לבד כשהחיבור יחזור', 'לניחוש', 'p:predict', 1]
+      : { none: ['עוד לא ניחשת', p.lockAt ? `אפשר לנחש עד ${till(p.lockAt)}` : '', 'לנחש ›', 'p:predict'], partial: [`מילאת ${p.n} מתוך ${p.total}`, p.lockAt ? `אפשר למלא עד ${till(p.lockAt)}` : '', 'להמשיך ›', 'p:predict'], full: [`ניחשת ${esc(P.guess)}`, p.lockAt ? `אפשר לשנות עד ${till(p.lockAt)}` : '', 'לשנות', 'p:predict', 1],
+        locked: [P.lastGuess ? `ניחשת ${esc(P.lastGuess)}` : 'הניחושים ננעלו', 'ננעל. הניקוד אחרי המשחק', 'מה חשבו כולם ›', 'p:reveal', 1], results: [`${P10(p.score?.total)} נקודות`, M.result ? `התוצאה: ${M.result.m}:${M.result.o}` : '', 'לסיכום ›', 'p:reveal'],
+        missed: ['הפעם לא ניחשת', 'נתראה במשחק הבא'], void: ['המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות'], cancelled: ['המשחק בוטל', 'הניחושים למשחק הזה לא נספרים'], soon: ['ייפתח בקרוב', m ? `מול ${esc(m.opponent)}` : ''], pause: ['אין משחק בקרוב', 'חוזרים יחד עם מכבי'] }[p.state] || ['', ''];
+    return tile('', ICO.ball, 'הניחוש<br>הצהוב', x, meterP(p), p.joined ? [p.me, P10(p.me?.total)] : null);
+  }
+  function tileQ(M) {
+    const q = M.q, L = q.lockAt, away = q.state === 'done' && M.m && memGet('qn_' + M.m.id) != null;
+    const x = !q.joined ? ['5 שאלות למשחק', L && q.qz?.status === 'open' ? quizClose(L) : 'על מכבי ועל היריבה', member.approved === false || (M.p && !M.p.joined) ? '' : 'להצטרף ›', 'q:join']
+      : { todo: ['5 שאלות מחכות', L ? quizClose(L) : '', 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? 'השאלה הבאה מחכה לך' : 'השעון של השאלה ממשיך לרוץ', 'להמשיך ›', 'q:resume'],
+        done: ['החידון הושלם', M.cycle === 'cancelled' ? 'החידון נספר. התוצאות למחרת ב-10:00' : away ? 'נגמר בזמן שיצאת' : '', away ? 'לסיכום ›' : '', 'q:resume'], results: [`${q.res?.points} מתוך ${MAX}`, q.res?.correct != null ? `${q.res.correct} תשובות נכונות` : '', 'לתוצאות ›', 'q:results'],
+        missed: ['החידון נסגר', 'נתראה בחידון הבא'], none: ['אין חידון הפעם', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['ייפתח בקרוב', M.m ? `מול ${esc(M.m.opponent)}` : ''], pause: ['אין חידון בקרוב', 'חוזרים יחד עם מכבי'] }[q.state] || ['', ''];
+    return tile('q', ICO.wreath, 'חידון<br>המכביסטים', x, meterQ(M), q.joined ? [q.me, q.me?.total] : null);
+  }
+  // x = [כותרת, שורת הסבר, כפתור, פעולה, כפתור לבן]. כל הריבוע לחיץ. בלי פעולה - ריבוע רגיל
+  function tile(cls, ico, name, x, meter, rank) {
+    const on = x[2] && x[3], T = on ? 'button' : 'div';
+    return `<${T} class="tl ${cls}" ${on ? `data-a="${x[3]}"` : ''}><span class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></span><span class="s">${x[0]}</span><span class="d">${x[1] || ''}</span>${meter}<span class="sp"></span>${on ? `<span class="cta ${x[4] ? 'gh' : ''}">${x[2]}</span>` : ''}${rank ? `<span class="ft">${rank[0]?.pos ? `<b>מקום ${rankTxt(rank[0])}</b> · ${rank[1]} נק׳ ${delta(rank[0].change)}` : 'עוד אין ניקוד'}</span>` : ''}</${T}>`;
+  }
+  const rw = (t, act, sub = '') => `<button class="rw" data-a="${act}"><span>${t}</span>${sub ? `<em>${sub}</em>` : ''}<u aria-hidden="true">‹</u></button>`;
+  function friendsBox(p) {
+    if (!p) return '';
+    if (!p.joined) return member.approved === false ? '' : `<div class="box">${rw('ליגה עם חברים', 'p:join', 'להצטרף ולפתוח')}</div>`;
+    const L = p.P.leagues, list = L?.list || [], few = S.lgAll ? list : list.slice(0, 4);
+    return `<div class="box"><div class="fh"><b>ליגות החברים שלי</b><button data-a="sheet:lg">פתיחה / הצטרפות</button></div>${few.map((l) => `<button class="rw" data-a="p:group:${l.id}"><i class="rk ${l.pos && l.pos <= 3 ? 'g' : ''}">${l.pos ? rankTxt(l) : '-'}</i><span><bdi>${esc(l.name)}</bdi></span><em>${l.n === 1 ? 'רק אתה בינתיים' : `${l.n} חברים`}</em><u aria-hidden="true">‹</u></button>`).join('')}${list.length > few.length ? `<button class="rw more" data-a="lgall"><span>עוד ${list.length - few.length === 1 ? 'ליגה אחת' : `${list.length - few.length} ליגות`}</span></button>` : ''}${list.length ? '' : `<p class="nolg">${L?.failed ? 'הליגות לא נטענו. ננסה שוב בכניסה הבאה.' : L?.loading ? 'טוען...' : 'טבלה משותפת עם החברים, לשני האתגרים ביחד.'}</p>`}</div>`;
+  }
   function hubView() {
-    const M = model(), m = M.m, p = M.p, q = M.q, cd = cdTarget(M), mk2 = movedKick(M);
-    const sub = M.cycle === 'cancelled' ? '<b class="pp">המשחק בוטל</b>' : mk2 && M.cycle !== 'results' ? movedLine(mk2) : m ? (M.cycle === 'results' && M.result ? `תוצאה סופית ${M.result.m}:${M.result.o}${m.competition ? ` · ${esc(m.competition)}` : ''}` : whereWhen(m)) : 'נתראה במחזור הבא';
-    // §886 (רמי: "לא מסתדר לי"): רצועה מסודרת - תווית קטנה ותגית Yellow League בשורה העליונה (התגית בצד השמאלי), המשחק בגדול, שורת מועד ומקום, ושעון רק ביממה האחרונה
-    const arena = `<div class="yl ylb"><div class="ylbt"><span>${m ? (M.cycle === 'results' ? 'המשחק האחרון' : 'המשחק הבא') : ''}</span><div class="tag">Yellow<br>League</div></div><b class="ylv">${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><div class="ylw">${sub}</div>${cdOn(cd) ? `<div class="ylcd" id="ylcd">${cdHtml(cd[0])}</div><div class="ylcap">${cd[1]}</div>` : ''}</div>`;
-    const info = M.cycle === 'cancelled' && q.qz && ['open', 'locked'].includes(q.qz.status)
+    const M = model(), m = M.m, p = M.p, q = M.q, cd = cdTarget(M), mk2 = movedKick(M), off = member.approved === false;
+    const sub = M.cycle === 'cancelled' ? '<b class="pp">המשחק בוטל</b>' : mk2 && M.cycle !== 'results' ? movedLine(mk2) : m ? (M.cycle === 'results' && M.result ? `תוצאה סופית ${M.result.m}:${M.result.o}` : whereWhen(m)) : 'נתראה במחזור הבא';
+    const arena = `<div class="strip"><div class="sx"><b>${m ? versus(m) : 'אין משחק בימים הקרובים'}</b><small>${sub}</small></div><div class="tag">Yellow<br>League</div>${cdOn(cd) ? `<div class="scd"><div class="ylcap">${cd[1]}</div><div class="ylcd" id="ylcd">${cdHtml(cd[0])}</div></div>` : ''}</div>`;
+    const last = gotLast(M);
+    const info = (M.cycle === 'cancelled' && q.qz && ['open', 'locked'].includes(q.qz.status)
       ? `<div class="ylinfo">${SVG.info}<span><b>המשחק בוטל, אבל החידון נשאר ונספר.</b> ${q.state === 'todo' || q.state === 'going' ? `${quizClose(q.lockAt)}. ` : ''}התוצאות למחרת ב-10:00.</span></div>`
-      : mk2 && M.cycle !== 'results' ? `<div class="ylinfo">${SVG.cal}<span><b>המשחק נדחה ל${wday(mk2)} ${dm(mk2)} ב-${hour(mk2)}.</b>${p ? ' הניחושים נשמרו ואפשר לשנות אותם עד המועד החדש.' : ''}${q.qz?.movedTo && q.lockAt ? ` החידון נשאר במועד המקורי: עד ${wday(ms(q.lockAt) - 1)} ${dm(ms(q.lockAt) - 1)} ב-23:59, ונספר כרגיל.` : ''}</span></div>` : '';
-    let predCard = '';
-    const hdA = (a) => (member.approved === false ? '' : `data-a="${a}" role="button" tabindex="0"`);
-    if (p) {
-      const ps = { none: ['עוד לא ניחשת', m && p.lockAt ? `ננעל ${lockWord(p.lockAt)} ב-${hour(p.lockAt)}` : '', 'לנחש ›', 'p:predict'], partial: [`מילאת ${p.n} מתוך ${p.total}`, p.lockAt ? `אפשר למלא עד ${till(p.lockAt)}` : '', 'להמשיך ›', 'p:predict'], full: [`ניחשת ${esc(p.P.guess)}`, p.lockAt ? `אפשר לשנות עד ${till(p.lockAt)}` : '', 'לשנות את הניחוש', 'p:predict', 1], locked: ['הניחושים ננעלו', 'הניקוד יופיע כשהתוצאה תאושר', 'מה הצהובים חשבו ›', 'p:reveal', 1], cancelled: ['המשחק בוטל', 'הניחושים למשחק הזה לא נספרים'], void: ['המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות'], missed: ['הפעם לא ניחשת', 'קורה לכולם. המחזור הבא כבר בדרך'], results: [`${P10(p.score?.total)} נקודות במשחק`, `מקום ${rankTxt(p.me)} בעונה ${delta(p.me?.change)}`, 'לסיכום המשחק ›', 'p:reveal'], soon: ['הניחושים ייפתחו בקרוב', m ? `מול ${esc(m.opponent)}, ${wday(m.kickoff)} ${hour(m.kickoff)}` : ''], pause: ['אין משחק בימים הקרובים', 'חוזרים יחד עם מכבי'] }[p.state] || [];
-      // §918 (רמי): כל ראש הכרטיס (האייקון והתגית) לחיץ ונכנס ישר לאתגר
-      predCard = `<div class="lgc pc"><div class="hd" ${hdA(p.joined ? (ps[2] ? ps[3] : 'p:league') : 'p:join')}><div class="li">${ICO.ball}</div><div><b class="gn p lg">הניחוש הצהוב</b><span>8 ניחושים · עד 10 נקודות במשחק</span></div>${p.joined ? '<button data-a="p:league">כניסה ›</button>' : ''}</div>
-        ${p.joined ? `<div class="st"><b>${ps[0]}</b>${ps[1] || ''}${meterP(p)}</div>${ps[2] ? `<button class="btn ${ps[4] ? 'ghost' : ''}" data-a="${ps[3]}">${ps[2]}</button>` : ''}
-        ${stat3([rankTxt(p.me), `מקום ${delta(p.me?.change)}`], [P10(p.me?.total), 'נקודות בעונה'], [p.me?.last ? P10(p.me.last.total) : '-', 'במשחק האחרון'])}`
-        : `<div class="st">${DESC_P}${p.lockAt && ['none', 'partial', 'full'].includes(p.state) ? `<br><b>ננעל ${lockWord(p.lockAt)} ב-${hour(p.lockAt)}</b>` : ''}</div>${q.joined ? '<button class="btn" data-a="p:join">להשלים את ההרשמה לליגה ›</button>' : ''}`}</div>`;
-    }
-    const qs = { todo: ['5 שאלות מחכות לך', `${q.lockAt ? quizClose(q.lockAt) : ''} · שעון לכל שאלה · ניסיון אחד`, 'לחידון ›', 'q:ready'], going: ['החידון באמצע', q.a?.waiting ? `השאלה הבאה מחכה לך. ${q.lockAt ? quizClose(q.lockAt) : ''}` : 'השעון של השאלה ממשיך לרוץ', 'חזרה לחידון ›', 'q:resume'], done: ['החידון הושלם', M.cycle === 'cancelled' ? 'המשחק בוטל, החידון נספר. התוצאות למחרת ב-10:00' : ''] /* §915 רמי: בלי "מחכים למכבי" */, missed: ['החידון נסגר', 'נתראה בחידון הבא'], results: [`${q.res?.points}/${MAX} בחידון`, `מקום ${rankTxt(q.me)} בעונה ${delta(q.me?.change)}`, 'לתוצאות החידון ›', 'q:results'], none: ['אין חידון במחזור הזה', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['החידון ייפתח בקרוב', ''], pause: ['אין חידון בימים הקרובים', ''] }[q.state] || [];
-    const quizCard = `<div class="lgc qc"><div class="hd" ${hdA(q.joined ? (qs[2] ? qs[3] : 'q:home') : 'q:join')}><div class="li q">${ICO.wreath}</div><div><b class="gn q lg">חידון המכביסטים</b><span>5 שאלות · 10 נקודות</span></div>${q.joined ? '<button data-a="q:home">כניסה ›</button>' : ''}</div>
-      ${q.joined ? `<div class="st"><b>${qs[0]}</b>${qs[1] || ''}${meterQ(M)}</div>${qs[2] ? `<button class="btn ink" data-a="${qs[3]}">${qs[2]}</button>` : ''}
-      ${stat3([rankTxt(q.me), `מקום ${delta(q.me?.change)}`], [q.me?.total ?? '-', 'נקודות בעונה'], [q.me?.last ? `${q.me.last.points}/${MAX}` : '-', 'בחידון האחרון'])}`
-      : `<div class="st">${DESC_Q}${q.lockAt && q.qz?.status === 'open' ? `<br><b>${quizClose(q.lockAt)}</b>` : ''}</div>${przJoin()}${member.approved === false ? '<button class="btn ink" disabled>להצטרף ›</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : (p && !p.joined ? '' : `<button class="btn ink" data-a="q:join">${p?.joined ? 'להשלים את ההרשמה לליגה ›' : 'להצטרף לחידון המכביסטים ›'}</button>`)}`}</div>`;
-    // מי שבתוך ליגה אחת: היא קודם. מי שבשתיהן: מה שנסגר קודם
-    // §901 (רמי): מה שעוד לא מולא (או שעוד לא הצטרף אליו) - למעלה. שניהם חסרים: מה שנסגר קודם
-    const nP = needP(M), nQ = needQ(M), lk = (x) => (x ? ms(x) : Infinity);
-    const order = !p ? [quizCard, predCard] : nP && nQ ? (lk(q.lockAt || q.qz?.lockAt) < lk(p.lockAt) ? [quizCard, predCard] : [predCard, quizCard]) : nQ ? [quizCard, predCard] : nP ? [predCard, quizCard] : q.joined && !p.joined ? [quizCard, predCard] : [predCard, quizCard];
-    const two = p && !p.joined && !q.joined ? '<div class="ylsec">הרשמה אחת ל-Yellow League פותחת לך את שני האתגרים: הניחוש הצהוב וחידון המכביסטים. תקנון אחד, ולכל אתגר כללים משלו.</div>' + (member.approved === false ? '' : '<button class="btn" data-a="p:join" style="margin:0 0 12px">להצטרף ל-Yellow League ›</button>') // §911 (רמי): ליגה אחת, 2 אתגרים
-      : p && !(p.joined && q.joined) ? '<div class="ylsec">ליגה אחת, 2 אתגרים לפני כל משחק</div>' : '';
-    // §901 (רמי): ליגה עם חברים - ישר מהמסך הראשי, טבלה אחת לשני המשחקים
-    const friends = p ? `<div class="lgc fr"><div class="hd"><div class="li q">${SVG.people}</div><div><b class="lg">ליגה עם חברים</b><span>טבלה אחת לשני האתגרים: הניחוש + החידון</span></div></div><button class="btn ghost" data-a="${p.joined ? 'p:leagues' : 'p:join'}">${p.joined ? 'לליגות שלי – לפתוח או להצטרף ›' : 'להצטרף ולפתוח ליגה ›'}</button></div>` : '';
-    const h = `${arena}${info}${two}${order.join('')}${friends}<div class="links">${p?.joined ? '<button data-a="p:names">השם שלי</button>' : ''}<button data-a="sheet:how">איך זה עובד</button><button data-a="sheet:terms">${pred ? 'התקנון של Yellow League' : 'תקנון חידון המכביסטים'}</button></div><button class="fbk" data-a="fb">משהו לא עובד? יש לכם רעיון? כתבו לנו ›</button>`;
-    return { h, cd };
+      : mk2 && M.cycle !== 'results' ? `<div class="ylinfo">${SVG.cal}<span><b>המשחק נדחה ל${wday(mk2)} ${dm(mk2)} ב-${hour(mk2)}.</b>${p ? ' הניחושים נשמרו ואפשר לשנות אותם עד המועד החדש.' : ''}${q.qz?.movedTo && q.lockAt ? ` החידון נשאר במועד המקורי: עד ${wday(ms(q.lockAt) - 1)} ${dm(ms(q.lockAt) - 1)} ב-23:59, ונספר כרגיל.` : ''}</span></div>` : '')
+      + (last?.status === 'void' && p.P.lastPred ? `<div class="ylinfo">${SVG.info}<span>המשחק מול ${esc(last.opponent)} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : '');
+    const none = !p?.joined && !q.joined; // לא רשום בכלל: כפתור הצטרפות אחד, מעל הריבועים
+    const join = none ? `<div class="ylsec">${p ? 'הרשמה אחת פותחת את שני האתגרים שלפני כל משחק.' : DESC_Q}</div>${off ? '<button class="btn" disabled>להצטרף ל-Yellow League ›</button><p class="note">אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</p>' : `<button class="btn" data-a="${p ? 'p:join' : 'q:join'}">להצטרף ${p ? 'ל-Yellow League' : 'לחידון המכביסטים'} ›</button>`}`
+      : p && !(p.joined && q.joined) ? `<div class="ylsec">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</div>` : '';
+    const tiles = `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M) : ''}${tileQ(M)}</div>`;
+    const nick = p?.P.profile?.nickname;
+    const rows = [last && last.status === 'published' && p.P.score ? rw(`הסיכום מול ${esc(last.opponent)}`, 'p:last', `${P10(p.P.score.total)} נק׳`) : '',
+      none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
+      p?.joined ? rw('השם שלי', 'p:names', `<bdi>${esc(nick)}</bdi>`) : '', p?.joined ? rw('התראות', 'sheet:me', p.P.profile?.pushOptIn ? 'פועלות' : 'כבויות') : '',
+      rw('איך זה עובד', 'sheet:how', p ? 'וחוקי הניקוד' : ''), rw('התקנון', 'sheet:terms'), rw('כתבו לנו', 'fb')].join('');
+    return { h: `${arena}${info}${join}${tiles}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
   }
   function drawHub(quiet) {
     const { h, cd } = hubView();
@@ -405,20 +426,6 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       ${quickOk() ? `<p class="empty" style="margin-top:10px">נכנסים עם אותו שם: <b>${esc(nickNow())}</b></p><div id="qage">${ageHtml()}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>${pred ? 'קראתי ואני מסכים לכללים של חידון המכביסטים' : 'קראתי ואני מסכים לתקנון חידון המכביסטים'}</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div><div class="err" id="err"></div><button class="btn" data-a="q:quick" style="margin-top:6px">להשלים את ההרשמה לליגה ›</button>`
         : `<button class="btn" data-a="q:join" style="margin-top:10px">להשלים את ההרשמה לליגה ›</button>`}</div><button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
   };
-  QR.home = () => {
-    const M = model(), q = M.q, me = S.me;
-    const box = q.state === 'todo' ? `<div class="card"><div class="h2">החידון מול ${esc(M.m.opponent)}</div><p class="empty">${quizClose(q.lockAt)}${lockMidnight(q.lockAt) ? ', היום שלפני המשחק' : ''}.</p><button class="btn" data-a="q:ready" style="margin-top:10px">לחידון ›</button></div>`
-      : q.state === 'going' ? `<div class="card"><div class="h2">החידון באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך. השעון שלה מתחיל רק כשלוחצים.' : 'השעון של השאלה הפתוחה ממשיך לרוץ גם כשיוצאים. השאלה הבאה תחכה לך.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`
-      : q.state === 'done' ? `<div class="card">${row(SVG.check, 'החידון הושלם', '')}</div>`
-      : q.state === 'results' ? `<div class="card">${row(SVG.check, `${q.res.points}/${MAX} מול ${esc(M.m.opponent)}`, `${q.res.correct} תשובות נכונות`)}<button class="btn" data-a="q:results" style="margin-top:10px">לתוצאות ›</button></div>`
-      : `<div class="card">${row(SVG.cal, q.state === 'missed' ? 'החידון נסגר' : q.state === 'none' || q.state === 'cancelled' ? 'אין חידון במחזור הזה' : 'החידון הבא עוד לא נפתח', 'נתראה בחידון הבא')}</div>`;
-    const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
-    qset(`<div class="qhero"><div class="qhh"><h2>כמה אתם מכירים<br>את מכבי?</h2><div class="tag">Yellow<br>League</div></div><p>5 שאלות על מכבי והיריבה הקרובה, לפני כל משחק.</p><div class="facts"><div><b>5</b><span>שאלות</span></div><div><b>10</b><span>נקודות</span></div><div><b>2</b><span>דקות</span></div><div><b>1</b><span>ניסיון</span></div></div></div>
-      ${box}
-      <div class="card"><div class="h2">הדירוג שלי<button data-a="q:table">לטבלאות</button></div>${me ? stat3([rankTxt(me), `בעונה ${delta(me.change)}`], [me.monthPos != null ? rankTxt({ pos: me.monthPos, shared: me.monthShared }) : '-', monthTxt], [me.total, 'נקודות בעונה']) : '<p class="empty">הנקודות והמקום הראשונים שלך יופיעו אחרי החידון הראשון.</p>'}</div>
-      ${przAll()}<div class="lks"><button data-a="q:mine">החידונים שלי</button><button data-a="q:table">טבלאות</button><button data-a="q:contests">תחרויות</button><button data-a="sheet:terms">תקנון</button>${M.p?.joined ? '<button data-a="p:names">השם שלי</button>' : ''}</div>`);
-  };
-
   /* ───── הצטרפות: כינוי, גיל 13+ (13-17 עם אישור הורה, §858), תקנון ───── */
   const jf = { nick: null, ok: false, birth: '', parent: false }; // §875: אישור הורה לא מסומן מראש
   const ageOf = (b) => { const [y, mo, d] = String(b || '').split('-').map(Number); if (!d) return null; const n = new Date(t0()); return n.getFullYear() - y - ((n.getMonth() + 1) * 100 + n.getDate() < mo * 100 + d ? 1 : 0); };
@@ -458,13 +465,13 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     Object.assign(jf, { nick: null, ok: false });
     await load().catch(() => {}); drawCard();
     const M = model(); toast('ברוך הבא לחידון המכביסטים', 2400);
-    openQ(M.q.state === 'todo' ? 'ready' : 'home', {}, true);
+    if (M.q.state === 'todo') openQ('ready', {}, true); else home();
   }
 
   /* ───── לפני החידון + 3-2-1 ───── */
   QR.ready = () => {
     const M = model();
-    if (M.q.state !== 'todo') return openQ('home', {}, true);
+    if (M.q.state !== 'todo') return home();
     qset(`<div class="qhero"><h2 style="margin-top:0">מוכנים?</h2><p>החידון מול ${esc(M.m.opponent)}. ${quizClose(M.q.lockAt)}.</p></div>
       <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b> · 2 נקודות לכל תשובה נכונה</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> · 13 עד 25 שניות</span></li><li><i>1</i><span><b>ניסיון אחד</b> · בוחרים ומאשרים, בלי חזרה</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון</b></span></li></ul></div>
       <button class="btn" data-a="q:start" style="margin-top:14px">יאללה, מתחילים</button><p class="note">בלי לחפש ובלי עזרה - כולם באותם תנאים. התשובות אחרי המשחק.</p>`);
@@ -665,11 +672,25 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (!rows.length) return `<div class="card"><p class="empty">${empty}</p></div>`;
     return rows.map((r) => trq(r, r.uid === uid)).join('') + (!inTop && myRow?.pos ? `<div class="dots">⋯</div>${trq({ ...myRow, nickname: S.profile?.nickname }, true)}` : '');
   };
-  QR.table = async ({ t = 'round', c } = {}) => {
+  const gameSeg = (g) => (model().p?.joined && S.profile ? `<div class="tabs2 gm">${[['p', 'הניחוש הצהוב'], ['q', 'חידון המכביסטים']].map(([k, l]) => `<button class="${g === k ? 'on' : ''}" data-a="q:game:${k}">${l}</button>`).join('')}</div>` : '');
+  async function predTable(t = 'season') {
+    const seg = gameSeg('p'), p = model().p, me = p?.me, per = pred.period(), last = p?.P.last;
+    const tabs = per ? `<div class="tabs2">${[['season', 'עונה'], ['month', esc(per.label || 'חודש')]].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-a="q:ptab:${k}">${l}</button>`).join('')}</div>` : '';
+    const sum = `<div class="card" style="margin:0 0 12px">${me?.pos ? stat3([rankTxt(me), `מקום ${delta(me.change)}`], [P10(me.total), 'נקודות בעונה'], [me.last ? P10(me.last.total) : '-', 'במשחק האחרון']) : '<p class="empty">הנקודות והמקום הראשונים שלך יופיעו אחרי המשחק הראשון שתנחש.</p>'}${last?.status === 'published' && p.P.score ? `<button class="btn ghost" data-a="p:last">הסיכום מול ${esc(last.opponent)}</button>` : ''}</div>`;
+    const now0 = top();
+    qset(`${seg}${sum}${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
+    const body = await pred.table(t); if (top() !== now0) return;
+    qset(`${seg}${sum}${tabs}${body}`);
+  }
+  QR.table = async ({ g, t, c } = {}) => {
+    const now0 = top(), P = model().p;
+    if ((g || (P?.joined && !S.profile ? 'p' : 'q')) === 'p' && P?.joined) return predTable(t);
+    t ||= 'round';
     const me = S.me, ym = me?.month || dayKey(t0()).slice(0, 7);
     const lastPub = me?.matchId || S.quizzes.filter((x) => x.status === 'published').pop()?.matchId;
     const tabs = `<div class="tabs2 four">${[['round', 'מחזור'], ['month', monthName(ym)], ['season', 'עונה'], ['contests', 'תחרויות']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-a="q:tab:${k}">${l}</button>`).join('')}</div>`;
-    qset(`${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
+    const seg = gameSeg('q') + (me?.pos ? `<div class="card" style="margin:0 0 12px">${stat3([rankTxt(me), `בעונה ${delta(me.change)}`], [me.monthPos != null ? rankTxt({ pos: me.monthPos, shared: me.monthShared }) : '-', me.month ? `ב${monthName(me.month)}` : 'בחודש'], [me.total, 'נקודות בעונה'])}</div>` : '');
+    qset(`${seg}${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
     let body = '';
     if (t === 'round') {
       const [tb, r] = lastPub ? await Promise.all([qc.roundTable(lastPub), qc.result(lastPub)]) : [null, null];
@@ -691,10 +712,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
           + `<div class="h2" style="margin:14px 0 8px">${esc(sel.name)}</div>${tableHtml(tb?.top, mine, sel.from > dayKey(t0()) ? `התחרות מתחילה ב-${dd(sel.from)}.` : 'הטבלה תתמלא אחרי החידון הראשון בתחרות.')}`;
       }
     }
-    if (top()?.id !== 'table') return;
-    qset(`${tabs}${body}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה.</p>`);
+    if (top() !== now0) return;
+    qset(`${seg}${tabs}${body}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה.</p>`);
   };
-  QR.contests = () => openQ('table', { t: 'contests' }, true);
+  QR.contests = () => openQ('table', { g: 'q', t: 'contests' }, true);
   QR.mine = async () => {
     qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
     const pub = (S.pub = (await qc.published(sid)).slice(0, 12)), res = await Promise.all(pub.map((x) => qc.result(x.matchId)));
@@ -704,11 +725,14 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
 
   /* ───── גיליונות קטנים ───── */
   const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter((b) => b && b !== '---' && !b.startsWith('&gt;')).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : b.startsWith('# ') ? `<h1>${b.slice(2)}</h1>` : b.startsWith('- ') ? `<ul>${b.split('\n').map((x) => `<li>${x.replace(/^- /, '')}</li>`).join('')}</ul>` : `<p>${b}</p>`)).join('');
-  function sheet(kind) {
+  function sheet(kind, ...a) {
+    if (['me', 'rules', 'report'].includes(kind)) return pred?.sheet(kind, ...a); // §920: התראות, חוקי הניקוד ודיווח על שם - של הניחוש הצהוב
     const L = shown(QV) ? QV : HUB;
     const body = {
       // §886 (רמי: "המון תוכן"): 3-4 שורות קצרות, אייקון לכל שורה, בלי פסקאות
-      how: `<b style="font-size:18px">איך זה עובד</b>${pred ? '<p class="empty" style="margin:4px 0 0">Yellow League היא ליגה אחת: הרשמה אחת, ו-2 אתגרים לפני כל משחק של מכבי.</p>' : ''}<div class="hw">${[pred && [ICO.ball, '', '<b>הניחוש הצהוב:</b> 8 ניחושים על המשחק. אפשר לשנות עד שריקת הפתיחה.'], [ICO.wreath, 'q', `<b>חידון המכביסטים:</b> 5 שאלות, שעון לכל שאלה. ${model().q?.lockAt ? quizClose(model().q.lockAt) + '.' : 'נסגר לפני המשחק.'}`], [SVG.check, 'n', pred ? 'לכל משחק ניקוד וטבלה משלו.' : 'טבלה למחזור, לחודש ולעונה.'], [SVG.cal, 'n', 'התוצאות מתפרסמות אחרי המשחק.']].filter(Boolean).map(([i, c, t]) => `<div><span class="li ${c}">${i}</span><p>${t}</p></div>`).join('')}</div>`,
+      how: `<b style="font-size:18px">איך זה עובד</b>${pred ? '<p class="empty" style="margin:4px 0 0">Yellow League היא ליגה אחת: הרשמה אחת, ו-2 אתגרים לפני כל משחק של מכבי.</p>' : ''}<div class="hw">${[pred && [ICO.ball, '', '<b>הניחוש הצהוב:</b> 8 ניחושים על המשחק. אפשר לשנות עד שריקת הפתיחה.'], [ICO.wreath, 'q', `<b>חידון המכביסטים:</b> 5 שאלות, שעון לכל שאלה. ${model().q?.lockAt ? quizClose(model().q.lockAt) + '.' : 'נסגר לפני המשחק.'}`], [SVG.check, 'n', pred ? 'לכל משחק ניקוד וטבלה משלו.' : 'טבלה למחזור, לחודש ולעונה.'], [SVG.cal, 'n', 'התוצאות מתפרסמות אחרי המשחק.']].filter(Boolean).map(([i, c, t]) => `<div><span class="li ${c}">${i}</span><p>${t}</p></div>`).join('')}</div>${pred ? '<button class="btn ghost" data-a="sheet:rules" data-x="1" style="margin-top:12px">איך מקבלים נקודות בניחוש ›</button>' : ''}`,
+      prizes: przAll().replace('class="przall"', 'class="przall" style="margin-top:4px;box-shadow:none;border:0;padding:0"').replace(/data-a="q:/g, 'data-x="1" data-a="q:'),
+      lg: '<b style="font-size:18px">ליגת חברים</b><p class="empty" style="margin:4px 0 0">טבלה משותפת לשני האתגרים, עד 50 חברים.</p><button class="btn" data-a="p:create" data-x="1" style="margin-top:12px">לפתוח ליגה חדשה</button><button class="btn ghost" data-a="p:code" data-x="1">להצטרף עם קוד</button>',
       terms: `${pred ? '<b style="font-size:18px">התקנון של Yellow League</b><p class="empty" style="margin:4px 0 8px">ליגה אחת ותקנון אחד. בליגה 2 אתגרים, ולכל אחד כללים משלו.</p>' : ''}<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div>`,
     }[kind];
     const ov = document.createElement('div');
@@ -739,12 +763,12 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // הבית של Yellow League נשאר מתחת: חזרה מהניחוש הצהוב מגיעה אליו
     const i = nav.findIndex((x) => x.l === 'hub'); await backTo(i >= 0 ? i + 1 : 0);
     if (i < 0) { nav = []; render(); }
-    if (k === 'predict') return pred.go('predict');
-    if (k === 'join') return pred.go('join');
-    if (k === 'league') return pred.go('league');
-    if (k === 'names') return pred.go('names');
-    if (k === 'leagues') return pred.go('league', { lg: 1 });
+    const [a, id] = k.split(':');
+    if (['predict', 'join', 'names', 'code', 'create'].includes(a)) return pred.go(a);
+    if (a === 'group') return pred.go('group', { id });
+    if (a === 'last') return pred.go('reveal', { id: M.p?.P.last?.id });
     if (k === 'reveal') return pred.go('reveal', { id: M.m?.id });
+    if (i < 0) openHub(); // p:league / p:leagues מצילום ישן
   }
   /* ───── §915 משוב מהאוהדים: כרטיס קטן בסוף החידון ובסוף הניחוש, לפני פרסום התוצאות. לא חוסם, לא משפיע על הניקוד ───── */
   const fbUI = {}, FB_T = { q: 'איך היה החידון?', p: 'איך היה הניחוש?' }, FB_L = ['', 'לא אהבתי', 'לא משהו', 'בסדר', 'טוב', 'מעולה'];
@@ -783,19 +807,22 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
     'q:retry': () => render(),
     // §910: אוהד שעוד לא באף משחק - גם מכפתור המבחן מגיע להרשמה המשותפת (לשני המשחקים), לא להרשמה למבחן לבד
-    'q:join': () => { const p = model().p; if (!S.profile && pred && p && !p.joined && member.approved !== false) return goPred('join'); return openQ(S.profile ? 'home' : 'join'); },
-    'q:home': () => openQ('home'),
+    'q:join': () => { const p = model().p; if (!S.profile && pred && p && !p.joined && member.approved !== false) return goPred('join'); return S.profile ? home() : openQ('join'); },
+    'q:home': () => home(),
     'q:ready': () => openQ(S.profile ? 'ready' : 'join'),
     'q:resume': () => { const M = model(); Qs = null; openQ('q'); return resumeQ(M.m?.id); },
     'q:start': () => startQuiz(),
     'q:results': () => openQ('results', { mid: model().m?.id }),
     'q:res': (mid) => openQ('results', { mid }),
-    'q:table': () => openQ('table', { t: 'round' }),
+    'q:table': () => openQ('table', { g: model().p?.joined ? 'p' : 'q' }),
     'q:mine': () => openQ('mine'),
-    'q:contests': () => openQ('table', { t: 'contests' }),
-    'q:season': () => openQ('table', { t: 'season' }),
-    'q:tab': (t) => { top().p = { t }; render(); },
-    'q:ct': (c) => { top().p = { t: 'contests', c }; render(); },
+    'q:contests': () => openQ('table', { g: 'q', t: 'contests' }),
+    'q:season': () => openQ('table', { g: 'q', t: 'season' }),
+    'q:tab': (t) => { nav[nav.length - 1] = { ...top(), p: { g: 'q', t } }; render(); },
+    'q:ptab': (t) => { nav[nav.length - 1] = { ...top(), p: { g: 'p', t } }; render(); },
+    'q:game': (g) => { nav[nav.length - 1] = { ...top(), p: { g } }; render(); },
+    lgall: () => { S.lgAll = true; drawHub(); },
+    'q:ct': (c) => { nav[nav.length - 1] = { ...top(), p: { g: 'q', t: 'contests', c } }; render(); },
     'q:share': (mid) => share(mid),
     'q:jok': () => { keepJ(); jf.ok = !jf.ok; QR[['next', 'both'].includes(top()?.id) ? top().id : 'join'](); },
     'q:jpar': () => { keepJ(); jf.parent = !jf.parent; QR[['next', 'both'].includes(top()?.id) ? top().id : 'join'](); },
@@ -803,7 +830,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:dojoin': () => doJoin(),
     'q:go': () => goNext(),
     'q:confirm': () => { if (Qs && sendable(Qs.q, Qs.val)) return advance(true); },
-    sheet: (k) => sheet(k),
+    sheet: (...x) => sheet(...x),
     zoom: () => { const z = document.createElement('div'); z.className = 'ov on'; z.style.cssText = 'z-index:5400;display:grid;place-items:center;padding:20px;opacity:1'; z.innerHTML = `<div class="zoomimg">${qimgTag(Qs?.q.image, Qs?.mid)}</div>`; QV.r.querySelector('.w').append(z); z.addEventListener('click', () => z.remove()); },
     v: (id) => { // בלי לצייר מחדש: התמונה לא נטענת שוב
       if (!Qs || Qs.busy) return; Qs.val = Number(id);
@@ -847,7 +874,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const onVis = () => {
     if (document.hidden) { if (Qs?.dirty) flushSel(); return; }
     if (Qs && top()?.id === 'q') { resumeQ(); return; }
-    if (Date.now() - loadedAt > 60000) load().then(() => { drawCard(); if (top()?.id === 'home') render(); }).catch(() => {});
+    if (Date.now() - loadedAt > 60000) load().then(() => { drawCard(); }).catch(() => {});
   };
   const onNet = () => { if (Qs && top()?.id === 'q' && navigator.onLine !== false) { resumeQ(); if (Qs?.dirty) flushSel(); } drawCard(); };
   document.addEventListener('visibilitychange', onVis); window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
@@ -861,7 +888,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // §901: אחרי ניחוש מלא - מחזיר פונקציה שפותחת את ההמשך (חידון שמחכה / הזמנה), או null
     afterPred: () => { const M = model(), f = M.m && S.fb[M.m.id]; return M.m && M.p?.joined && (needQ(M) || (f && f.pOffer && !f.p)) ? () => openQ('next') : null; }, // §915: גם כשמגיע משוב על הניחוש
     quizApi: { joined: () => !!S.profile || !!S.off, // §907: גם כשהמבחן עוד נטען - המתג 'להצטרף גם' מוצג (ההצטרפות בשרת בטוחה לחזרה)
-      termsUrl, openJoin: () => openQ(S.profile ? 'home' : 'join'), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); },
+      termsUrl, openJoin: () => (S.profile ? home() : openQ('join')), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); },
       // §912ג הרשמה אחת: השרת כותב את הניחוש ואת החידון יחד
       joinLeague: async (x) => { await qc.joinLeague(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
     // §918: לחיצה על הכרטיס מהזיכרון, לפני שהחי היה מוכן - אותה פעולה. הכפתור כבר לא קיים (המצב השתנה) = המסך של הליגה
@@ -872,6 +899,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       const b = [...(hub ? HUB : C).r.querySelectorAll('[data-a]')].find((x) => x.dataset.a === rest[0]); if (b) b.click(); else if (!hub) openHub();
     },
     hubShot: () => { try { return hubView().h; } catch { return ''; } }, // מסך הליגה לפתיחה הבאה (home.html)
+    home: async (msg) => { await ready; await openHub(); if (msg) toast(msg, 3000); }, // §920: סוף של מסך בניחוש הצהוב
     open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
     destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
