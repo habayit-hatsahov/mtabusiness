@@ -3,6 +3,7 @@ import { leagueAction, PredError, purgePlayer, sweepDeleted } from './leagues.mj
 import { adminAction } from './admin.mjs';
 import { runPredictions } from './cron.mjs';
 export { createStore } from './store.mjs';
+export { servePhoto } from './photos.mjs';
 export { runPredictions, purgePlayer, sweepDeleted };
 
 // deps: store, uidFromIdToken(idToken) → uid, verifyAdmin(idToken) → uid, limited(bucket, key, limit, windowSec) → bool
@@ -16,8 +17,8 @@ export async function handlePredictions(pathname, body, deps, now = new Date().t
   try { uid = await (admin ? deps.verifyAdmin : deps.uidFromIdToken)(body.idToken); } catch { return fail(401, 'not_signed_in', 'צריך להתחבר מחדש'); }
   // ניחוש קודים: 20 ניסיונות לרבע שעה לאוהד
   // §922: טבלת הליגה היא קריאה בלבד ונטענת בכל כניסה - מכסה משלה, כדי שלא תחסום פעולות
-  const kind = ['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : body.action === 'quizTable' ? 'read' : 'act';
-  if (!admin && deps.limited('pred_' + kind, uid, kind === 'read' ? 80 : 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
+  const kind = ['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : ['quizTable', 'roundTable'].includes(body.action) ? 'read' : body.action === 'photo' ? 'photo' : 'act';
+  if (!admin && deps.limited('pred_' + kind, uid, kind === 'read' ? 80 : kind === 'photo' ? 10 : 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
   try {
     const { alert, ...r } = (await (admin ? adminAction : leagueAction)(deps.store, uid, body, now)) || {};
     if (alert) await deps.alertAdmins?.(alert); // דיווח חדש על שם. כבר נשמר, ולכן כשל בהתראה לא מגיע לאוהד

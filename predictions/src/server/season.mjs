@@ -35,7 +35,7 @@ export async function withLease(store, name, now, fn) {
 export async function loadProfiles(store, uids) {
   const [m, blocked] = await Promise.all([store.getMany([...new Set(uids)].map((u) => `gameProfiles/${u}`)), loadBlocked(store)]);
   const out = {};
-  for (const d of m.values()) out[d.id] = { nickname: safeName(d.data.nickname, blocked), joinedAt: d.data.joinedAt, disqualified: d.data.disqualified === true };
+  for (const d of m.values()) out[d.id] = { nickname: safeName(d.data.nickname, blocked), joinedAt: d.data.joinedAt, disqualified: d.data.disqualified === true, ...(d.data.photo ? { photo: d.data.photo } : {}) };
   return out;
 }
 export const activeOnly = (map, profiles) => Object.fromEntries(Object.entries(map).filter(([u]) => profiles[u] && !profiles[u].disqualified));

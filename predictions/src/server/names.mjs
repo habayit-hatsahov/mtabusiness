@@ -4,6 +4,7 @@
 import { nicknameProblem, normalizeNickname } from '../client/pred-client.mjs';
 import { PredError, requirePlayer, cleanCode } from './leagues.mjs';
 import { withLease } from './season.mjs';
+import { isPhotoId } from './photos.mjs';
 
 export const ANON = 'אוהד', ANON_LEAGUE = 'ליגת חברים', BLOCKED = 'predSecrets/blockedNames';
 const bad = (code, msg) => { throw new PredError(code, msg); };
@@ -19,8 +20,9 @@ const auditRow = (t, action, by, now, after) => t.set(`predAudit/settings_${acti
 /* ───────── דיווח ─────────
    שלוש דרכים: { name } מהטבלה הכללית (אין בה מזהים), { leagueId, memberUid } או { leagueId, what:'league' } בליגת חברים,
    ו-{ code, what } ממסך ההזמנה. השם נלקח מהשרת ולא ממה שנשלח, חוץ מהטבלה הכללית - ושם בודקים שהוא באמת מופיע. */
-export async function reportName(store, uid, { leagueId, memberUid, code, what, name }, now) {
+export async function reportName(store, uid, { leagueId, memberUid, code, what, name, photo }, now) {
   const { settings } = await requirePlayer(store, uid, { joined: !code });
+  if (what === 'photo') return reportPhoto(store, uid, photo, now);
   const isLeague = what === 'league';
   let shown, uids, lg = null;
   if (leagueId || code) {
@@ -52,13 +54,28 @@ export async function reportName(store, uid, { leagueId, memberUid, code, what, 
   return { reported: true, ...(fresh ? { alert: { title: 'הניחוש הצהוב: דיווח על שם', line: `"${shown}" · ${isLeague ? 'שם של ליגת חברים' : 'שם של משתתף'}`, rows: [['השם', shown], ['סוג', isLeague ? 'ליגת חברים' : 'משתתף'], ['איפה מטפלים', 'מרכז הניהול, הניחוש הצהוב, הגדרות']] } } : {}) };
 }
 
+// §923: דיווח על תמונה. המזהה מספיק - של מי היא נלקח מהשרת. דיווח אחד לכל תמונה, עם מונה מדווחים
+async function reportPhoto(store, uid, photo, now) {
+  const p = isPhotoId(photo) ? (await store.get(`ylPhotos/${photo}`))?.data : null;
+  if (!p) bad('no_photo', 'התמונה הזאת כבר הוסרה');
+  if (p.uid === uid) bad('self', 'זו תמונה שהעלית. אפשר להחליף או להסיר אותה בעצמך');
+  const lg = p.leagueId ? (await store.get(`leagues/${p.leagueId}`))?.data : null;
+  const mine = !!(lg && p.member), name = (mine ? lg.members[p.uid]?.name : lg ? lg.name : (await store.get(`gameProfiles/${p.uid}`))?.data.nickname) || ANON, path = `predReports/p_${photo}`;
+  const fresh = await store.tx(async (t) => {
+    const cur = (await t.get(path))?.data;
+    if (!cur) { t.set(path, { kind: 'photo', photo, name, key: photo, leagueId: p.leagueId || null, ...(mine ? { member: true } : {}), uids: [p.uid], reporters: [uid], state: 'open', at: now }); return true; }
+    t.set(path, { reporters: [...new Set([...cur.reporters, uid])].slice(-200) }, { merge: true }); return false;
+  });
+  return { reported: true, ...(fresh ? { alert: { title: 'Yellow League: דיווח על תמונה', line: `"${name}" · ${lg && !mine ? 'תמונה של ליגת חברים' : 'תמונה של משתתף'}`, rows: [['של מי', name], ['סוג', lg && !mine ? 'ליגת חברים' : 'משתתף'], ['איפה מטפלים', 'מרכז הניהול, הניחוש הצהוב, הגדרות']] } } : {}) };
+}
+
 /* ───────── מרכז הניהול ───────── */
 export async function nameLists(store) {
   const [open, b] = await Promise.all([store.query('predReports', [['state', 'EQUAL', 'open']], { limit: 100 }), store.get(BLOCKED)]);
   const docs = await store.getMany([...new Set([...open.flatMap((d) => d.data.uids.slice(0, 5).map((u) => `members/${u}`)), ...open.filter((d) => d.data.leagueId).map((d) => `leagues/${d.data.leagueId}`)])]);
   const full = (u) => { const m = docs.get(`members/${u}`)?.data; return m ? `${m.firstName || ''} ${m.lastName || ''}`.trim() || 'ללא שם' : 'נמחק'; };
   return {
-    reports: open.map(({ id, data: d }) => ({ id, kind: d.kind, name: d.name, count: d.reporters.length, at: d.at, who: d.uids.slice(0, 5).map(full), more: Math.max(0, d.uids.length - 5), league: d.leagueId ? docs.get(`leagues/${d.leagueId}`)?.data.name || null : null })).sort((a, z) => (a.at < z.at ? 1 : -1)),
+    reports: open.map(({ id, data: d }) => ({ id, kind: d.kind, ...(d.photo ? { photo: d.photo, ...(d.member ? { member: true } : {}) } : {}), name: d.name, count: d.reporters.length, at: d.at, who: d.uids.slice(0, 5).map(full), more: Math.max(0, d.uids.length - 5), league: d.leagueId ? docs.get(`leagues/${d.leagueId}`)?.data.name || null : null })).sort((a, z) => (a.at < z.at ? 1 : -1)),
     blocked: (b?.data.names || []).map((x) => ({ key: x.key, name: x.name })).reverse(),
   };
 }
@@ -72,6 +89,7 @@ export async function keepName(store, by, { reportId }, now) {
 // מחזיר את העבודה שצריך להריץ: השם יורד מהטבלאות שכבר פורסמו בלי לגעת בניקוד
 export async function resetName(store, by, { reportId, uid }, now) {
   const r = reportId ? await openReport(store, reportId) : null;
+  if (r?.data.kind === 'photo') bad('bad_request', 'זה דיווח על תמונה');
   const name = r ? r.data.name : (await store.get(`gameProfiles/${okId(uid)}`))?.data.nickname || bad('no_player', 'האוהד לא בליגה');
   const key = nameKey(name), isLeague = r?.data.kind === 'league';
   if (!isLeague && name === ANON) bad('no_name', 'השם הזה כבר אופס');

@@ -190,6 +190,12 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
   const settings = () => read('settings', 'predictions');
   const isTester = async () => !!(await read('predTesters', uid));
   const match = (id) => read('predMatches', id);
+  // §923: הטבלה הכללית לפי מחזור - רשימת המשחקים שפורסמו, והטבלה + הציון שלי במשחק אחד
+  async function rounds(seasonId) {
+    const s = await F.getDocs(F.query(F.collection(db, 'predMatches'), F.where('seasonId', '==', seasonId), F.where('status', '==', 'published')));
+    return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.kickoff) - ms(a.kickoff));
+  }
+  const matchTable = async (seasonId, id) => { const [t, me] = await Promise.all([read('predStandings', `${seasonId}_m_${id}`), read('predScores', `${id}_${uid}`)]); return { t, me }; };
   const period = (seasonId, id) => read('predStandings', `${seasonId}_p_${id}`);
   // רק המשחקים שסביב היום (אינדקס אוטומטי על kickoff), לא כל העונה: הקריאה הזאת חוזרת בכל פתיחה של מסך הבית
   async function nearMatches(seasonId, backDays = 21) {
@@ -215,5 +221,5 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
     return Object.fromEntries(s.docs.map((d) => [d.data().uid, d.data().state]));
   }
   return { checkNickname, saveBirthDate, saveProfile, getProfile, currentMatch, myPrediction, createSaver, matchResults, season, leagueSnap,
-    settings, isTester, match, period, nearMatches, myLeagues, leagueStatus, ms };
+    settings, isTester, match, period, rounds, matchTable, nearMatches, myLeagues, leagueStatus, ms };
 }

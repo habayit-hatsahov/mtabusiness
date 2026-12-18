@@ -1,11 +1,12 @@
 // ליגת החברים ב-Yellow League (§922, רמי 18.12): כותרת נקייה, מה חסר לי, מי עוד לא השלים, טבלה אחת (ניחוש + חידון), והזמנה שמושכת
 // גם מי שעוד לא באפליקציה. fan-predictions.mjs מפעיל. בלי yl (הכרטיס הישן) נשאר המסך הקודם שם.
 // תזכורת והזמנה: קישור לוואטסאפ עם הודעה מוכנה. אנחנו לא שולחים כלום ולא מכירים מספרים - האוהד בוחר למי.
+import { photoIn } from './photos.mjs';
 const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
 const FRESH = 30000; // מצב החברים מתרענן לכל היותר פעם ב-30 שניות
 
 export function createFriends(c) {
-  const { S, uid, quiz, esc, P, people, nm, group, getGroup, lost, lgLink, set, shareBase } = c;
+  const { S, uid, quiz, esc, P, people, nm, av, group, getGroup, lost, lgLink, set, shareBase } = c;
   const at = {};
   const duo = () => (c.yl && quiz?.duo?.()) || null;
   const bdi = (t) => `<bdi>${esc(t)}</bdi>`;
@@ -15,6 +16,7 @@ export function createFriends(c) {
   /* ───── נתונים ───── */
   // הניקוד המלא של הניחוש בעונה מגיע מהשרת (pred, בעשיריות). בלי תשובה ממנו - מהטבלה ששמורה בליגה
   const pred = (l, u) => S.lq?.[l.id]?.[u]?.pred ?? l.snap?.members?.find((x) => x.uid === u)?.total ?? 0;
+  const pic = (l, u) => photoIn(l.members[u], u === uid ? S.profile?.photo : S.lq?.[l.id]?.[u]?.photo); // §923
   const qz = (l, u) => S.lq?.[l.id]?.[u]?.total || 0;
   async function rows(id, mid) {
     const r = await c.call({ action: 'quizTable', leagueId: id, ...(mid ? { matchId: mid } : {}) });
@@ -43,7 +45,7 @@ export function createFriends(c) {
     const all = u === 'all', name = all ? '' : l.members[u]?.name || '', all1 = (k) => l.memberUids.some((x) => x !== uid && lacks(l, x, d)?.includes(k)), miss = all ? ['p', 'q'].filter(all1) : lacks(l, u, d) || [], mq = miss.includes('q');
     const head = all ? `חבר׳ה, עוד לא כולם השלימו${miss.length === 1 ? ` את ${CH[miss[0]]}` : ''}` : `${name && name !== 'אוהד' ? name : 'היי'}, חסר לך עוד ${miss.map((k) => CH[k]).join(' וגם ')}`;
     const txt = `${head} לפני המשחק${d.opp ? ` מול ${d.opp}` : ''}.\n${mq ? d.qWhen : d.pWhen}. לא לתת לנו נקודות במתנה 💛\n${shareBase.replace(/league=$/, 'pred=yl')}`;
-    return `<div class="h2" style="font-size:20px;margin-bottom:2px"><span>${all ? 'תזכורת לקבוצה' : `תזכורת ל${bdi(name)}`}</span></div><p class="empty">וואטסאפ ייפתח עם ההודעה מוכנה, ואתה בוחר למי לשלוח.</p><div class="wmsg">${esc(txt)}</div>${wa('לפתוח בוואטסאפ', txt)}<button class="btn ghost" data-a="close">לא עכשיו</button>`;
+    return `<div class="h2" style="font-size:20px;margin-bottom:2px"><span>${all ? 'תזכורת אחת לכמה חברים' : `תזכורת ל${bdi(name)}`}</span></div><p class="empty">${all ? 'וואטסאפ ייפתח עם ההודעה מוכנה. בוחרים שם את כל החברים או את הקבוצה, ושולחים פעם אחת.' : 'וואטסאפ ייפתח עם ההודעה מוכנה, ואתה בוחר למי לשלוח.'}</p><div class="wmsg">${esc(txt)}</div>${wa('לפתוח בוואטסאפ', txt)}<button class="btn ghost" data-a="close">לא עכשיו</button>`;
   }
 
   /* ───── מסך הליגה ───── */
@@ -62,9 +64,34 @@ export function createFriends(c) {
     const sub = !open ? '' : miss.length ? 'הנקודות נספרות גם כאן, בליגה' : others ? 'אפשר להזכיר לחברים שעוד לא השלימו' : 'עכשיו מחכים למשחק';
     return `<div class="me2"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${d.rows.map(challenge).join('')}</div>`;
   }
-  function whoCard(l, n, no, ok, all) {
-    const few = all ? no : no.slice(0, 5), names = ok.map((u) => (u === uid ? 'אתה' : bdi(l.members[u]?.name)));
-    return `<div class="box"><div class="sech"><b>מי כבר השלים?</b><span>${ok.length} מתוך ${n}</span></div>${few.map(([u, m]) => `<div class="whr"><div><b>${bdi(l.members[u]?.name)}</b><small>${m.length === 2 ? 'חסרים שני האתגרים' : `חסר ${CH[m[0]]}`}</small></div><button data-a="sheet:rem:${l.id}:${u}">תזכורת בוואטסאפ</button></div>`).join('')}${no.length > few.length ? `<button class="rw more" data-a="whall"><span>עוד ${no.length - few.length} שלא השלימו</span></button>` : ''}${names.length ? `<div class="okl"><b>השלימו:</b> ${names.slice(0, 12).join(', ')}${names.length > 12 ? ` ועוד ${names.length - 12}` : ''}</div>` : ''}${no.length > 1 ? `<button class="rw more" data-a="sheet:rem:${l.id}:all"><span>תזכורת אחת לקבוצה</span></button>` : ''}</div>`;
+  // §923 (רמי): רק מי שעוד לא השלים. הרשימה של מי שכן השלים ירדה
+  function whoCard(l, n, no, okN, all) {
+    const few = all ? no : no.slice(0, 5);
+    if (!no.length) return `<div class="box"><div class="sech" style="padding-bottom:10px"><b>${okN === n ? 'כולם כבר השלימו' : 'כל החברים כבר השלימו'}</b></div></div>`;
+    return `<div class="box"><div class="sech"><b>מי עוד לא השלים?</b><span>${no.length} מתוך ${n}</span></div>${few.map(([u, m]) => `<div class="whr">${av(l.members[u]?.name, pic(l, u))}<div><b>${bdi(l.members[u]?.name)}</b><small>${m.length === 2 ? 'חסרים שני האתגרים' : `חסר ${CH[m[0]]}`}</small></div><button data-a="sheet:rem:${l.id}:${u}">תזכורת בוואטסאפ</button></div>`).join('')}${no.length > few.length ? `<button class="rw more" data-a="whall"><span>עוד ${no.length - few.length} שלא השלימו</span></button>` : ''}${no.length > 1 ? `<button class="rw more" data-a="sheet:rem:${l.id}:all"><span>לשלוח תזכורת אחת לכמה חברים בתפוצה</span></button>` : ''}</div>`;
+  }
+  // §923 (רמי): אותה טבלה, שתי דרכים לראות - כל העונה, או מחזור אחד. בכל אחת: ביחד / כל אתגר לבד
+  const seg2 = (w) => `<div class="sg3 two">${[['s', 'כל העונה'], ['r', 'לפי מחזור']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
+  const seg3 = (v) => `<div class="sg3 ch">${[['all', 'ביחד'], ['p', CH.p], ['q', CH.q]].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="gsub:${k}">${x}</button>`).join('')}</div>`;
+  const avOf = (l, u) => (u === uid ? av(l.members[u]?.name, pic(l, u), { cls: 'ed', act: `sheet:photo:m:${l.id}`, label: 'להחליף את התמונה שלי בליגה' }) : av(l.members[u]?.name, pic(l, u)));
+  const nameOf = (l, u) => (u === uid ? `${bdi(l.members[u]?.name)} (אני)` : nm(l.members[u]?.name, { leagueId: l.id, memberUid: u }, pic(l, u)));
+  const RD = (S.lr ||= {}); // { leagueId: { rounds, rows: { matchId: rows }, at } }
+  async function loadRound(l, mid) {
+    const r = await c.call({ action: 'roundTable', leagueId: l.id, ...(mid ? { matchId: mid } : {}) }), old = RD[l.id];
+    RD[l.id] = { at: Date.now(), rounds: r.rounds, rows: { ...(old?.rows || {}), ...(r.id ? { [r.id]: r.rows } : {}) } }; return r.id;
+  }
+  // המקום בעיגול הצהוב. משותף = לחיץ, עם הסבר
+  const rk = (inn, val, u, no) => { if (no) return '<i class="no"></i>'; const pos = inn.findIndex((w) => val(w) === val(u)) + 1, n = inn.filter((w) => val(w) === val(u)).length; return n > 1 ? `<button class="tie" data-a="tie:${pos}:${n}:" aria-label="מקום ${pos}, משותף. להסבר">${pos}</button>` : `<i>${pos}</i>`; };
+  function roundTable(l, v, rid, bad) {
+    const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
+    if (D && !r) return `${head}<div class="gtn">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</div></div>`;
+    const nav = r ? `<div class="rnav"><button data-a="ground:${D.rounds[i + 1]?.id || ''}" ${D.rounds[i + 1] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>מול ${esc(r.opponent)}</b><small>${c.when(r)}</small></div><button data-a="ground:${D.rounds[i - 1]?.id || ''}" ${D.rounds[i - 1] ? '' : 'disabled'} aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>` : '';
+    if (!rows) return `${head}${nav}<p class="nolg" style="min-height:${l.memberUids.length * 53 + (r ? 45 : 110)}px">${bad ? 'הטבלה לא נטענה. ננסה שוב בכניסה הבאה.' : 'טוען...'}</p></div>`;
+    if (v !== 'all' && !r[v]) return `${head}${nav}<div class="gtn">${CH[v]}: ${v === 'q' ? 'אין תוצאות של חידון במחזור הזה.' : 'התוצאות של המשחק הזה עוד לא פורסמו.'}</div></div>`;
+    const x = (u) => rows[u] || { p: null, q: null }, val = (u) => ({ all: (x(u).p || 0) + (x(u).q || 0) * 10, p: x(u).p || 0, q: (x(u).q || 0) * 10 })[v], out = (u) => (v === 'all' ? x(u).p == null && x(u).q == null : x(u)[v] == null);
+    const list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), inn = list.filter((u) => !out(u));
+    const part = (u, k) => (!r[k] ? '' : `${k === 'p' ? 'ניחוש' : 'חידון'} ${x(u)[k] == null ? '-' : k === 'p' ? P(x(u).p) : x(u).q}`);
+    return `${head}${nav}${list.map((u) => `<div class="gtr ${u === uid ? 'mine' : ''}">${rk(inn, val, u, out(u))}${avOf(l, u)}<div><b>${nameOf(l, u)}</b><small>${out(u) ? 'לא השתתף במחזור הזה' : v === 'all' ? [part(u, 'p'), part(u, 'q')].filter(Boolean).join(' · ') : ''}</small></div>${out(u) ? '' : `<strong>${P(val(u))}</strong>`}</div>`).join('')}<div class="gtn">${v === 'all' ? `הנקודות מהמשחק הזה בלבד${r.p && r.q ? ', משני האתגרים' : r.p ? ', מהניחוש הצהוב' : ', מחידון המכביסטים'}.` : 'הנקודות מהמשחק הזה בלבד.'}</div></div>`;
   }
   function table(l, v, bad) {
     const R = S.lq?.[l.id], inQ = (u) => R?.[u]?.joined !== false, out = (u) => v === 'q' && !inQ(u);
@@ -72,11 +99,15 @@ export function createFriends(c) {
     const list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), inn = list.filter((u) => !out(u)), any = !!R && inn.some((u) => val(u) > 0); // בלי תשובה מהשרת: רק שמות, לא "0" שנראה כמו ניקוד
     const line = (u) => {
       const sub = !R ? '' : v === 'all' ? `ניחוש ${P(pred(l, u))} · ${inQ(u) ? `חידון ${qz(l, u)}` : 'לא בחידון'}` : out(u) ? 'עוד לא בחידון המכביסטים' : '';
-      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? `<i${out(u) ? ' class="no"' : ''}>${out(u) ? '' : inn.findIndex((w) => val(w) === val(u)) + 1}</i>` : ''}<div><b>${u === uid ? `${bdi(l.members[u]?.name)} (אני)` : nm(l.members[u]?.name, { leagueId: l.id, memberUid: u })}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
+      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? rk(inn, val, u, out(u)) : ''}${avOf(l, u)}<div><b>${nameOf(l, u)}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
     };
     const note = { all: 'הציון = נקודות הניחוש + נקודות החידון.', p: 'רק הנקודות של הניחוש הצהוב.', q: 'רק הנקודות של חידון המכביסטים.' }[v];
-    return `<div class="box"><div class="sech"><b>טבלת העונה</b></div><div class="sg3">${[['all', 'ביחד'], ['p', 'ניחוש'], ['q', 'חידון']].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="gsub:${k}">${x}</button>`).join('')}</div>${!R && !bad ? '<p class="nolg">טוען...</p>' : list.map(line).join('')}<div class="gtn">${bad ? 'הניקוד לא התעדכן כרגע. ננסה שוב בכניסה הבאה.' : `${note} מי שמצטרף נכנס עם הנקודות שכבר צבר העונה.`}</div></div>`;
+    return `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('s')}${seg3(v)}${!R && !bad ? '<p class="nolg">טוען...</p>' : list.map(line).join('')}<div class="gtn">${bad ? 'הניקוד לא התעדכן כרגע. ננסה שוב בכניסה הבאה.' : `${note} מי שמצטרף נכנס עם הנקודות שכבר צבר העונה.`}</div></div>`;
   }
+  // §923 (רמי): שם הליגה בבאנר צהוב - העריכה למעלה מימין (כל חבר בליגה), הלוגו למעלה משמאל, השם למטה מימין ואחריו מספר החברים בקטן
+  const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  // התמונה היא הרקע של כל הבאנר. src = תצוגה מקדימה לפני שמירה
+  const banner = (l, n, edit, src) => `<div class="lgb ${l.photo || src ? 'ph' : ''}">${src ? `<img class="bg" src="${src}" alt="">` : c.bg(l.photo)}<div class="t">${edit ? `<button class="ed" data-a="sheet:photo:${l.id}">${PEN}${l.photo ? 'עריכת הרקע' : 'הוספת תמונת רקע'}</button>` : '<span></span>'}<img class="lo" src="${c.logo}" alt="Yellow Zone"></div><div class="b"><h2>${bdi(l.name)}</h2><span>${n}</span></div></div>`;
   async function screen({ id }, alive) {
     if (!group(id)) set('<p class="load">טוען...</p>');
     const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
@@ -85,18 +116,21 @@ export function createFriends(c) {
       c.resetReports();
       const st = c.cur().p || {}, d = duo(), n = l.memberUids.length, solo = n === 1, boss = l.managerUid === uid, open = d && (d.pOpen || d.qOpen);
       const who = open && !solo ? l.memberUids.map((u) => [u, lacks(l, u, d)]).filter((x) => x[1]) : [], known = who.length > 1;
-      const no = who.filter(([u, m]) => u !== uid && m.length), ok = who.filter(([, m]) => !m.length).map(([u]) => u);
+      const no = who.filter(([u, m]) => u !== uid && m.length), okN = who.filter(([, m]) => !m.length).length;
       const me = d ? myCard(d, lacks(l, uid, d), no.length) : '';
-      const inv = `<div class="box"><div class="call"><b>${solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?'}</b><span>${solo ? 'שולחים קישור אחד לקבוצה. גם מי שעוד לא באפליקציה יכול להצטרף.' : 'מזמינים גם מי שעוד לא באפליקציה.'}</span><button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button></div></div>`;
+      const inv = `<div class="box"><div class="call"><b>${solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?'}</b><span>${solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.'}</span><button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button></div></div>`;
       const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, `מול ${esc(S.last.opponent)}`) : '';
-      set(`<div class="lgh"><h2>${bdi(l.name)}</h2><span>${solo ? 'רק אתה בינתיים' : people(n)}</span></div>${solo ? inv + me : me + (known ? whoCard(l, n, no, ok, st.all) : '')}${table(l, st.v || 'all', bad)}${solo ? '' : inv}
-        <div class="box">${last}${rw('השם שלי בליגה', 'go:names', bdi(l.members[uid]?.name))}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss ? '' : lgLink(l.name, { leagueId: id, what: 'league' })}`);
+      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${solo ? '' : inv}
+        <div class="box">${last}${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
     draw();
+    // §923 לפי מחזור: נטען רק כשמבקשים. רשימת המחזורים מתרעננת אחרי 5 דקות
+    const st = c.cur().p || {}, D = RD[id];
+    if (st.w === 'r' && !(D && Date.now() - D.at < 3e5 && (!D.rounds.length || D.rows[st.r || D.rounds[0]?.id]))) (async () => { st.rbad = false; try { await loadRound(l, st.r); } catch { st.rbad = true; } if (alive()) { const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; } })();
     if (S.lq?.[id] && Date.now() - (at[id] || 0) < FRESH) return;
     try { await rows(id, duo()?.mid); } catch { bad = true; }
     if (!alive()) return;
     const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; c.onChange?.();
   }
-  return { duo, pred, rows, invite, inviteText, remind, screen };
+  return { duo, pred, rows, invite, inviteText, remind, screen, banner };
 }

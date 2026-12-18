@@ -1,6 +1,6 @@
 // ליגת הניחושים - החיבור של הוורקר לקוד הליגה (predictions/src/server). כאן רק הדבק: זהות, פוש, התראות.
 // מתג הכיבוי: settings/predictions. בלי המסמך או עם enabled:false - אוהד לא יכול לשחק, ונעילה/פרסום/הודעות לא רצים.
-import { handlePredictions, runPredictions, purgePlayer, sweepDeleted, createStore } from '../../predictions/src/server/index.mjs';
+import { handlePredictions, runPredictions, purgePlayer, sweepDeleted, createStore, servePhoto } from '../../predictions/src/server/index.mjs';
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestorePatch } from './firestore.js';
 import { sendFcmToMember } from './fcm.js';
@@ -33,6 +33,20 @@ export async function runPredCron(env, token) {
     },
     alertAdmins: (a) => alertAdmins(env, token, a),
   });
+}
+
+// §923 - GET /pred/img: תמונה של אוהד / ליגת חברים לפי מזהה אקראי. שעה במטמון של קלאודפלייר, כדי שהסרה תתפוס מהר
+export async function handlePredImage(url, env, ctx) {
+  const id = url.searchParams.get('i'), store = storeFor(env, await getGoogleAccessToken(env)), cache = caches.default;
+  const load = async () => {
+    const k = new Request(`https://yz-internal.invalid/pred-img/${id}`), hit = await cache.match(k);
+    if (hit) return hit.json();
+    const d = (await store.get(`ylPhotos/${id}`))?.data;
+    if (d) ctx.waitUntil(cache.put(k, new Response(JSON.stringify({ b64: d.b64 }), { headers: { 'Cache-Control': 'public, max-age=3600', 'Content-Type': 'application/json' } })));
+    return d;
+  };
+  const r = await servePhoto(store, id, { load }), headers = { 'Cache-Control': r.cache, 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' };
+  return r.status === 200 ? new Response(r.bytes, { status: 200, headers: { ...headers, 'Content-Type': r.type } }) : new Response(null, { status: r.status, headers });
 }
 
 export const purgePredPlayer = (env, token, uid) => purgePlayer(storeFor(env, token), uid);

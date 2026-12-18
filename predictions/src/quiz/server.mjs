@@ -77,12 +77,12 @@ async function join(store, uid, { nickname, terms, parentOk }, now) {
   ageCheck(member, parentOk === true, now);
   const minorOk = parentOk === true && ageProblem(member, false, now) === 'parent';
   const game = (await store.get(`gameProfiles/${uid}`))?.data;
-  const name = typeof nickname === 'string' && nickname.trim() ? nickname.trim() : game?.nickname;
+  const name = typeof nickname === 'string' && nickname.trim() ? nickname.trim() : game?.nickname, photo = game?.photo ? { photo: game.photo } : {}; // §923
   if (!name) bad('bad_name', 'צריך כינוי');
   const p = nicknameProblem(name);
   if (p) bad('bad_name', p);
   if (safeName(name, await loadBlocked(store)) !== name) bad('bad_name', 'השם הזה לא זמין');
-  await store.createOnce(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...(minorOk ? { parentOk: true } : {}) });
+  await store.createOnce(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...photo, ...(minorOk ? { parentOk: true } : {}) });
   return { joined: true };
 }
 
@@ -107,7 +107,7 @@ async function joinLeague(store, uid, { nickname, terms, pushOptIn, parentOk }, 
       if (g) t.set(`gameProfiles/${uid}`, { nickname: name, pushOptIn: pushOptIn === true, updatedAt: now }, { merge: true });
       else t.set(`gameProfiles/${uid}`, { nickname: name, pushOptIn: pushOptIn === true, updatedAt: now, joinedAt: now, ...minor });
     }
-    if (!q) t.set(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...minor });
+    if (!q) t.set(`quizProfiles/${uid}`, { uid, nickname: name, joinedAt: now, terms: QUIZ_TERMS, ...(g?.data.photo ? { photo: g.data.photo } : {}), ...minor });
     return { joined: true, pred: predOn, quiz: true };
   });
 }
@@ -399,7 +399,7 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     const totals = await loadTotals(store, published.map((q) => q.matchId));
     const everyone = new Set([...attempts.map((a) => a.uid), ...Object.values(totals).flatMap((t) => Object.keys(t))]);
     const [profDocs, blocked] = [await store.getMany([...everyone].map((u) => `quizProfiles/${u}`)), await loadBlocked(store)];
-    const prof = {}; for (const d of profDocs.values()) if (!d.data.disqualified) prof[d.id] = safeName(d.data.nickname, blocked);
+    const pic = picOf(profDocs), prof = {}; for (const d of profDocs.values()) if (!d.data.disqualified) prof[d.id] = safeName(d.data.nickname, blocked);
     const keep = (u) => Object.hasOwn(prof, u); // נמחק / נפסל = לא נספר בשום טבלה
 
     // המחזור הזה
@@ -426,9 +426,9 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     for (let i = 0; i === 0 || i * CHUNK < uids.length; i++) w.push({ path: `quizTotals/${matchId}_${i}`, data: { matchId, seasonId: qz.seasonId, s: JSON.stringify(Object.fromEntries(uids.slice(i * CHUNK, (i + 1) * CHUNK).map((u) => [u, mine[u]]))) } });
     for (let i = Math.max(1, Math.ceil(uids.length / CHUNK)); i < (qz.totalsChunks || 0); i++) w.push({ path: `quizTotals/${matchId}_${i}`, delete: true });
     w.push({ path: `quizCrowd/${matchId}`, data: { matchId, pct: JSON.stringify(crowdOf(qs, per, voided)), avg, n: round.length, calcRun: run } });
-    const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
+    const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
     // 4 סוגי טבלאות, כולן מאפס ובאותו סדר שוויון: מחזור, חודש קבוע, עונה, תחרויות
-    w.push({ path: `quizRoundTables/${matchId}`, data: { matchId, seasonId: qz.seasonId, n: round.length, top: round.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, time: r.time })), calcRun: run } });
+    w.push({ path: `quizRoundTables/${matchId}`, data: { matchId, seasonId: qz.seasonId, n: round.length, top: round.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, time: r.time })), calcRun: run } });
     w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season), calcRun: run } });
     const allQz = [...published, qz].sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt)), month = monthOf(qz.lockAt);
     let monthRank = [];
@@ -439,7 +439,7 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
       w.push({ path: `quizStandings/${qz.seasonId}_${m}`, data: { seasonId: qz.seasonId, month: m, matchId: inM[inM.length - 1].matchId, matchIds: inM.map((q) => q.matchId), n: rows.length, top: top(rows), calcRun: run } });
     }
     const monthBy = new Map(monthRank.map((r) => [r.uid, r]));
-    const cw = contestWrites(await loadContests(store, qz.seasonId), [...published, { ...qz, status: QSTATUS.PUBLISHED }], allTotals, keep, prof, now);
+    const cw = contestWrites(await loadContests(store, qz.seasonId), [...published, { ...qz, status: QSTATUS.PUBLISHED }], allTotals, keep, prof, now, pic);
     w.push(...cw.writes);
     for (const r of season) {
       const res = per[r.uid], b = before.get(r.uid), mr = monthBy.get(r.uid);
@@ -459,7 +459,8 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
 }
 /* ───── תחרויות: כל אחת טבלה משלה, נסכמת מאפס מ-quizTotals, באותו סדר שוויון. אפשר כמה במקביל ובחפיפה ───── */
 async function loadContests(store, seasonId) { return (await store.queryAll('quizContests', [['seasonId', 'EQUAL', seasonId]])).map((d) => d.data); }
-function contestWrites(contests, published, totals, keep, prof, now) {
+const picOf = (docs) => (u) => { const p = docs.get(`quizProfiles/${u}`)?.data.photo; return p ? { photo: p } : {}; }; // §923 התמונה ליד השם בטבלאות
+function contestWrites(contests, published, totals, keep, prof, now, pic) {
   const writes = [], mine = {}, tables = {};
   for (const c of contests) {
     const qs = published.filter((q) => inContest(c, q.lockAt)).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt));
@@ -469,7 +470,7 @@ function contestWrites(contests, published, totals, keep, prof, now) {
     // matchId = המחזור האחרון שנספר בה (החוקים מראים את הטבלה רק כשהוא פורסם). בלי מחזורים - null, ולכן מוסתרת
     writes.push({ path: `quizContestTables/${c.id}`, data: { contestId: c.id, seasonId: c.seasonId, name: c.name, from: c.from, to: c.to, prize: c.prize ?? null,
       matchId: qs.length ? qs[qs.length - 1].matchId : null, matchIds: qs.map((q) => q.matchId), n: rows.length,
-      top: rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played })), calcAt: now } });
+      top: rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played })), calcAt: now } });
   }
   return { writes, mine, tables };
 }
@@ -478,13 +479,13 @@ async function loadSeasonState(store, seasonId) {
   const totals = await loadTotals(store, published.map((q) => q.matchId));
   const everyone = new Set(Object.values(totals).flatMap((t) => Object.keys(t)));
   const [profDocs, blocked] = [await store.getMany([...everyone].map((u) => `quizProfiles/${u}`)), await loadBlocked(store)];
-  const prof = {}; for (const d of profDocs.values()) if (!d.data.disqualified) prof[d.id] = safeName(d.data.nickname, blocked);
-  return { published, totals, prof, keep: (u) => Object.hasOwn(prof, u) };
+  const pic = picOf(profDocs), prof = {}; for (const d of profDocs.values()) if (!d.data.disqualified) prof[d.id] = safeName(d.data.nickname, blocked);
+  return { published, totals, prof, pic, keep: (u) => Object.hasOwn(prof, u) };
 }
 /** אחרי יצירה / עריכה של תחרות: הטבלאות של כל התחרויות + השורה של כל אוהד ב-quizMe */
 async function recomputeContests(store, seasonId, now) {
-  const { published, totals, prof, keep } = await loadSeasonState(store, seasonId);
-  const cw = contestWrites(await loadContests(store, seasonId), published, totals, keep, prof, now);
+  const { published, totals, prof, pic, keep } = await loadSeasonState(store, seasonId);
+  const cw = contestWrites(await loadContests(store, seasonId), published, totals, keep, prof, now, pic);
   const me = await store.queryAll('quizMe', [['seasonId', 'EQUAL', seasonId]]);
   await store.commitAll([...cw.writes, ...me.map((d) => ({ path: d.path, data: { contests: cw.mine[d.data.uid] || [] }, merge: true }))]);
   return { tables: cw.tables };

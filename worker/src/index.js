@@ -30,7 +30,7 @@ import { handleBrevoWebhook, handleSetupBrevoWebhook } from './brevo-webhook.js'
 import { handleDemoSession } from './demo.js';
 import { syncBizPublic, handlePublicBizList } from './bizpublic.js';
 import { deleteMemberLikes, runLikesNightly } from './likesv2.js';   // §854
-import { handlePred, runPredCron, purgePredPlayer, sweepPredDeleted } from './predictions.js';   // §857 - ליגת הניחושים
+import { handlePred, handlePredImage, runPredCron, purgePredPlayer, sweepPredDeleted } from './predictions.js';   // §857 - ליגת הניחושים
 import { handleQuizRoute, runQuizCron, purgeQuizMember, handleQuizImage } from './quiz.js';   // §873 - Yellow League, ליגת הידע (שלב 1, settings/quiz)
 import { handleLinkBizOwner, handleBizShortTitle } from './bizowner.js';
 import { handleEvent } from './events.js';
@@ -376,6 +376,11 @@ export default {
       if (request.method === 'GET' && url.pathname === '/quiz/img') {
         if (memQuota('quizimg', clientIp(request, env), 300, 15 * 60)) return new Response(null, { status: 429 });
         return handleQuizImage(url, env, ctx);
+      }
+      // §923 - תמונות של אוהדים וליגות חברים (עד 100 בטבלה אחת)
+      if (request.method === 'GET' && url.pathname === '/pred/img') {
+        if (memQuota('predimg', clientIp(request, env), 2000, 15 * 60)) return new Response(null, { status: 429 });
+        return handlePredImage(url, env, ctx);
       }
       if (request.method === 'GET' && url.pathname === '/view-image') {
         return handleViewImage(request, env, ctx); // ctx — נדרש ל-cache.put, ר' §317

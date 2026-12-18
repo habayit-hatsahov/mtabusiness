@@ -171,13 +171,13 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
       pos: matchPos[u].pos, shared: matchPos[u].shared, of: uids.length, scoringRun: run, updated,
     } });
   }
-  const nick = (u) => profiles[u]?.nickname || 'אוהד';
+  const nick = (u) => profiles[u]?.nickname || 'אוהד', pic = (u) => (profiles[u]?.photo ? { photo: profiles[u].photo } : {}); // §923 תמונה ליד השם
   const joined = (u) => profiles[u]?.joinedAt;
   const periodRanks = periodStandings(periods, all, { ...kickoffs, [match.id]: match.kickoff });
-  writes.push(...seasonWrites(match.seasonId, seasonRank, nick, prevSeason, (u) => (scores[u] ? { matchId: match.id, total: scores[u].total } : undefined), run, at, periodRanks, joined));
+  writes.push(...seasonWrites(match.seasonId, seasonRank, nick, prevSeason, (u) => (scores[u] ? { matchId: match.id, total: scores[u].total } : undefined), run, at, periodRanks, joined, pic));
   writes.push({ path: `predStandings/${match.seasonId}_m_${match.id}`, data: {
     seasonId: match.seasonId, matchId: match.id, count: matchRank.length, scoringRun: run,
-    top: matchRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), total: r.total, pos: r.pos, shared: r.shared })),
+    top: matchRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, pos: r.pos, shared: r.shared })),
   } });
   // כמה צדקו בכל שאלה - לצד "מה הצהובים חושבים" (מיזוג למסמך הנעילה)
   const correctPct = {};
@@ -209,7 +209,7 @@ function strip2(r) { const o = { ...r }; delete o.published; delete o.enteredBy;
 
 // ── מסמכי העונה: predMe לכל אוהד + 100 המובילים. משותף לחישוב ולחישוב-עונה-מחדש ──
 // last(u) מחזיר undefined = "לא נוגעים בניקוד האחרון" (נשמר מהמסמך הקיים במיזוג).
-function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, periodRanks = [], joined = () => undefined) {
+function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, periodRanks = [], joined = () => undefined, pic = () => ({})) {
   const out = [];
   for (const r of seasonRank) {
     const prev = prevSeason[r.id]?.pos ?? null;
@@ -226,7 +226,7 @@ function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, per
   }
   out.push({ path: `predStandings/${seasonId}`, data: {
     seasonId, count: seasonRank.length, updatedAt: at, scoringRun: run, prizeLeader: prizeLeader(seasonRank, nick, joined),
-    top: seasonRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played,
+    top: seasonRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played,
       change: prevSeason[r.id]?.pos != null ? prevSeason[r.id].pos - r.pos : null })),
   } });
   // טבלת תקופה: predStandings/{season}_p_{periodId}. closed = התקופה נגמרה, המקום הראשון הוא הזוכה
@@ -234,7 +234,7 @@ function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, per
     out.push({ path: `predStandings/${seasonId}_p_${pr.period.id}`, data: {
       seasonId, periodId: pr.period.id, label: pr.period.label || null, from: pr.period.from, to: pr.period.to,
       matches: pr.matches, count: pr.rank.length, updatedAt: at, scoringRun: run, prizeLeader: prizeLeader(pr.rank, nick, joined), closed: !!at && Date.parse(at) >= Date.parse(pr.period.to),
-      top: pr.rank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played })),
+      top: pr.rank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played })),
     } });
   }
   return out;
@@ -265,8 +265,8 @@ export function periodStandings(periods, scoresByMatch, kickoffs) {
 export function recomputeSeason({ seasonId, scoresByMatch, profiles = {}, prevSeason = {}, periods = [], kickoffs = {}, by, now, reason, matchId }) {
   const at = iso(now);
   const seasonRank = rank(seasonTotals(Object.keys(scoresByMatch).sort().map((k) => scoresByMatch[k])));
-  const nick = (u) => profiles[u]?.nickname || 'אוהד';
-  const writes = seasonWrites(seasonId, seasonRank, nick, prevSeason, () => undefined, null, at, periodStandings(periods, scoresByMatch, kickoffs), (u) => profiles[u]?.joinedAt);
+  const nick = (u) => profiles[u]?.nickname || 'אוהד', pic = (u) => (profiles[u]?.photo ? { photo: profiles[u].photo } : {}); // §923 תמונה ליד השם
+  const writes = seasonWrites(seasonId, seasonRank, nick, prevSeason, () => undefined, null, at, periodStandings(periods, scoresByMatch, kickoffs), (u) => profiles[u]?.joinedAt, pic);
   const have = new Set(seasonRank.map((r) => r.id));
   for (const u of Object.keys(prevSeason).sort()) if (!have.has(u)) {
     writes.push({ path: `predMe/${seasonId}_${u}`, data: { uid: u, seasonId, total: 0, base: 0, played: 0, pos: null, shared: false, of: seasonRank.length, change: null, last: null, scoringRun: null } });

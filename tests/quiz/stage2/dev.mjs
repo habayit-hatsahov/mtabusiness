@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize, extname } from 'node:path';
-import { createStore, handlePredictions, runPredictions } from '../../../predictions/src/server/index.mjs';
+import { createStore, handlePredictions, runPredictions, servePhoto } from '../../../predictions/src/server/index.mjs';
 import { handleQuiz, runQuiz, serveQuizImage } from '../../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../../predictions/src/quiz/server.mjs';
 import { readQuizFolder, loadQuizFolder } from '../../../predictions/tools/quiz-load.mjs';
@@ -163,6 +163,7 @@ http.createServer(async (req, res) => {
       const r = await serveQuizImage(store, D.imgKey, u.searchParams, Date.now());
       res.writeHead(r.status, { 'Cache-Control': r.cache, ...(r.bytes ? { 'Content-Type': r.type } : {}) }); return res.end(r.bytes ? Buffer.from(r.bytes) : undefined);
     }
+    if (req.method === 'GET' && u.pathname === '/pred/img') { const r = await servePhoto(store, u.searchParams.get('i')); res.writeHead(r.status, { 'Cache-Control': 'no-store', ...(r.bytes ? { 'Content-Type': r.type } : {}) }); return res.end(r.bytes ? Buffer.from(r.bytes) : undefined); } // §923
     if (u.pathname === '/dev/emu') return send(res, 200, { host: EMU });
     const p = normalize(join(ROOT, decodeURIComponent(u.pathname)));
     if (!p.startsWith(ROOT) || !existsSync(p) || statSync(p).isDirectory()) { res.writeHead(404); return res.end('not found'); }

@@ -1,0 +1,124 @@
+// §923 תמונות של אוהדים וליגות חברים + טבלת ליגה לפי מחזור. הרצה: sh tests/quiz/run.sh (באותו אמולטור - מנקה בהתחלה)
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createStore } from '../../predictions/src/server/store.mjs';
+import { handlePredictions } from '../../predictions/src/server/index.mjs';
+import { purgePlayer } from '../../predictions/src/server/leagues.mjs';
+import { servePhoto } from '../../predictions/src/server/photos.mjs';
+import { nameLists } from '../../predictions/src/server/names.mjs';
+import { initials } from '../../predictions/src/client/photos.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
+const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
+const require = createRequire(pkg);
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const F = require('firebase/firestore'); F.setLogLevel('silent');
+let pass = 0, fail = 0;
+const ok = (n, c, x = '') => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + '  →  ' + (typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 400)); } };
+const env = await initializeTestEnvironment({ projectId: 'demo-yellowzone', firestore: { rules: readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\r\n/g, '\n') } });
+await env.clearFirestore();
+const store = createStore({ projectId: 'demo-yellowzone', token: 'owner', base: `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1` });
+const doc = async (p) => (await store.get(p))?.data, NOW = '2026-12-19T10:00:00.000Z', alerts = [];
+const D = { store, uidFromIdToken: async (t) => t, verifyAdmin: async (t) => { if (t !== 'ADMIN') throw new Error('x'); return t; }, limited: () => false, alertAdmins: async (a) => { alerts.push(a); } };
+const act = async (uid, b) => { const r = await handlePredictions('/pred/league', { idToken: uid, ...b }, D, NOW); return { s: r.status, ...r.body }; };
+const adm = async (b) => { const r = await handlePredictions('/pred/admin', { idToken: 'ADMIN', ...b }, D, NOW); return { s: r.status, ...r.body }; };
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).toString('base64');
+
+const names = { A: 'רמי בנטולילה', B: 'דני', C: 'יוסי לוי' }, w = [
+  { path: 'settings/predictions', data: { enabled: true, seasonId: 'S' } }, { path: 'settings/quiz', data: { enabled: true, seasonId: 'Q' } },
+  { path: 'leagues/L', data: { name: 'החברה מהשער', seasonId: 'S', managerUid: 'A', code: 'ABCDEF', createdAt: NOW, memberUids: ['A', 'B'], members: { A: { name: names.A, joinedAt: NOW }, B: { name: names.B, joinedAt: NOW } } } }, { path: 'leagueInvites/ABCDEF', data: { leagueId: 'L' } },
+  { path: 'predStandings/S', data: { seasonId: 'S', top: [{ nickname: names.C, total: 90, pos: 1, shared: false }, { nickname: names.A, total: 80, pos: 2, shared: false }] } },
+  { path: 'quizStandings/Q', data: { seasonId: 'Q', matchId: 'M1', top: [{ uid: 'A', nickname: names.A, total: 8, pos: 1 }, { uid: 'B', nickname: names.B, total: 4, pos: 2 }] } },
+  { path: 'predMe/S_A', data: { uid: 'A', seasonId: 'S', pos: 2, total: 80 } }];
+for (const [u, n] of Object.entries(names)) w.push({ path: `members/${u}`, data: { status: 'approved', firstName: n } }, { path: `gameProfiles/${u}`, data: { nickname: n, pushOptIn: false, joinedAt: NOW, leagueIds: u === 'C' ? [] : ['L'] } }, { path: `quizProfiles/${u}`, data: { uid: u, nickname: n } });
+await store.commitAll(w);
+
+console.log('\n── אותיות');
+ok('שתי מילים, מילה אחת, נקודה, אימוג׳י, ריק', [initials('רמי בנטולילה'), initials('רמי'), initials('אבי ל.'), initials('💛 דני כהן'), initials('')].join() === 'רב,ר,אל,דכ,?', [initials('רמי בנטולילה'), initials('רמי'), initials('אבי ל.'), initials('💛 דני כהן'), initials('')]);
+
+console.log('\n── התמונה שלי');
+const p1 = await act('A', { action: 'photo', data: JPG });
+ok('נשמרה בשני הפרופילים', p1.s === 200 && /^[0-9a-f]{32}$/.test(p1.photo) && (await doc('gameProfiles/A')).photo === p1.photo && (await doc('quizProfiles/A')).photo === p1.photo, p1);
+ok('שאר הפרופיל לא השתנה', (await doc('gameProfiles/A')).nickname === names.A && (await doc('gameProfiles/A')).leagueIds.join() === 'L');
+let T = await doc('predStandings/S'), QT = await doc('quizStandings/Q');
+ok('הופיעה מיד בטבלת הניחוש, רק אצלי', T.top[1].photo === p1.photo && !T.top[0].photo && T.top[1].total === 80, T.top);
+ok('הופיעה מיד בטבלת החידון, רק אצלי', QT.top[0].photo === p1.photo && !QT.top[1].photo, QT.top);
+const im = await servePhoto(store, p1.photo); ok('מוגשת לפי המזהה', im.status === 200 && im.type === 'image/jpeg' && im.bytes.length === 14, im.status);
+ok('מזהה לא תקין / לא קיים', (await servePhoto(store, '../x')).status === 400 && (await servePhoto(store, 'a'.repeat(32))).status === 404);
+const p2 = await act('A', { action: 'photo', data: JPG }); T = await doc('predStandings/S');
+ok('החלפה: הישנה נמחקה והטבלה על החדשה', p2.photo !== p1.photo && !(await doc(`ylPhotos/${p1.photo}`)) && T.top[1].photo === p2.photo, T.top);
+ok('קובץ שהוא לא תמונה נדחה', (await act('A', { action: 'photo', data: Buffer.from('<svg onload=1>hello').toString('base64') })).error === 'bad_photo' && (await act('A', { action: 'photo', data: '%%%' })).error === 'bad_photo' && (await act('A', { action: 'photo', data: 'A'.repeat(90000) })).error === 'bad_photo');
+ok('מי שלא חבר מאושר לא מעלה', (await act('Z', { action: 'photo', data: JPG })).error === 'not_approved');
+const lq = await act('B', { action: 'quizTable', leagueId: 'L' }); ok('החברים בליגה מקבלים את התמונה', lq.rows.A.photo === p2.photo && !('photo' in lq.rows.B), lq);
+
+console.log('\n── החוקים');
+const dbOf = (u) => env.authenticatedContext(u).firestore();
+ok('אי אפשר לקרוא או לכתוב תמונות ישירות', await Promise.all([assertFails(F.getDoc(F.doc(dbOf('B'), `ylPhotos/${p2.photo}`))), assertFails(F.setDoc(F.doc(dbOf('B'), 'ylPhotos/x'), { b64: 'a' })), assertFails(F.updateDoc(F.doc(dbOf('A'), 'gameProfiles/A'), { photo: 'x' }))]).then(() => true, () => false));
+ok('שינוי שם והתראות ממשיך לעבוד אחרי שיש תמונה', await assertSucceeds(F.updateDoc(F.doc(dbOf('A'), 'gameProfiles/A'), { nickname: names.A, pushOptIn: true, updatedAt: F.serverTimestamp() })).then(() => true, () => false));
+const cv = F.doc(F.collection(dbOf('A'), 'conversations')), st = F.serverTimestamp;
+ok('"כתבו לנו": שיחה ואז הודעה, בדיוק מה שהמסך שולח', await assertSucceeds(F.setDoc(cv, { memberId: 'A', status: 'open', subject: 'בנוגע ל: Yellow League', source: 'app', createdAt: st(), lastAt: st(), lastFrom: 'member', memberReadAt: st() })).then(() => assertSucceeds(F.setDoc(F.doc(F.collection(dbOf('A'), 'conversations', cv.id, 'messages')), { from: 'member', text: 'שלום', createdAt: st() }))).then(() => true, (e) => (console.log(e), false)));
+
+console.log('\n── התמונה של הליגה');
+const gB = await act('B', { action: 'photo', leagueId: 'L', data: JPG });
+ok('כל חבר בליגה יכול להחליף את הרקע, ומי שלא בליגה לא', gB.s === 200 && (await doc('leagues/L')).photo === gB.photo && (await doc('leagues/L')).managerUid === 'A' && (await act('C', { action: 'photo', leagueId: 'L', data: JPG })).error === 'not_member');
+const g = await act('A', { action: 'photo', leagueId: 'L', data: JPG });
+ok('נשמרה בליגה, והתמונה שלי לא השתנתה', (await doc('leagues/L')).photo === g.photo && (await doc('gameProfiles/A')).photo === p2.photo && (await doc('leagues/L')).memberUids.length === 2);
+
+const BIG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(80 * 1024)]).toString('base64'), g0 = (await doc('leagues/L')).photo;
+ok('רקע של ליגה עד 100KB, תמונה של אוהד עד 60KB', (await act('A', { action: 'photo', data: BIG })).error === 'bad_photo' && (await act('A', { action: 'photo', leagueId: 'L', mine: true, data: BIG })).error === 'bad_photo' && g0 === g.photo);
+const gb = await act('A', { action: 'photo', leagueId: 'L', data: BIG }); ok('רקע גדול נשמר והישן נמחק', gb.s === 200 && (await doc('leagues/L')).photo === gb.photo && !(await doc(`ylPhotos/${g0}`)), gb); g.photo = gb.photo;
+
+console.log('\n── תמונה אחרת בכל ליגה');
+await store.commitAll([{ path: 'leagues/L2', data: { ...(await doc('leagues/L')), name: 'שנייה', code: 'ZZZZZZ', photo: null } }, { path: 'leagueInvites/ZZZZZZ', data: { leagueId: 'L2' } }, { path: 'gameProfiles/A', data: { leagueIds: ['L', 'L2'] }, merge: true }, { path: 'gameProfiles/B', data: { leagueIds: ['L', 'L2'] }, merge: true }]);
+const inL = async (id) => (await act('B', { action: 'quizTable', leagueId: id })).rows.A.photo || null;
+const m1 = await act('A', { action: 'photo', leagueId: 'L', mine: true, data: JPG });
+ok('רק בליגה הזאת: הכללית, הליגה השנייה והטבלאות לא השתנו', m1.s === 200 && (await inL('L')) === m1.photo && (await inL('L2')) === p2.photo && (await doc('gameProfiles/A')).photo === p2.photo && (await doc('predStandings/S')).top[1].photo === p2.photo && (await doc('leagues/L')).photo === g.photo, m1);
+ok('שם התפקיד בליגה לא השתנו', (await doc('leagues/L')).members.A.name === names.A && (await doc('leagues/L')).members.A.joinedAt === NOW);
+await act('A', { action: 'photo', leagueId: 'L2', mine: true, data: null });
+ok('בלי תמונה בליגה אחת: אותיות רק שם', (await inL('L2')) === null && (await inL('L')) === m1.photo);
+await act('A', { action: 'myName', leagueId: 'L', name: 'רמי אחר' }); ok('החלפת שם בליגה שומרת על התמונה', (await inL('L')) === m1.photo && (await doc('leagues/L')).members.A.name === 'רמי אחר', await doc('leagues/L'));
+await act('A', { action: 'photo', leagueId: 'L', mine: true, data: null, general: true }); await act('A', { action: 'photo', leagueId: 'L2', mine: true, data: null, general: true });
+ok('חזרה לכללית: בשתי הליגות, והישנה נמחקה', (await inL('L')) === p2.photo && (await inL('L2')) === p2.photo && !(await doc(`ylPhotos/${m1.photo}`)));
+ok('מי שלא בליגה לא יכול', (await act('C', { action: 'photo', leagueId: 'L', mine: true, data: JPG })).error === 'not_member');
+const mb = await act('B', { action: 'photo', leagueId: 'L2', mine: true, data: JPG }); await act('A', { action: 'report', what: 'photo', photo: mb.photo });
+ok('דיווח על תמונה של חבר בליגה: השם שלו, לא של הליגה', (await nameLists(store)).reports[0]?.name === names.B && (await nameLists(store)).reports[0].member === true, await nameLists(store));
+await adm({ action: 'dropPhoto', reportId: `p_${mb.photo}` }); ok('הוסרה בליגה, והליגה עצמה תקינה', !('photo' in (await doc('leagues/L2')).members.B) && (await doc('leagues/L2')).memberUids.length === 2 && !(await doc(`ylPhotos/${mb.photo}`)));
+const mb2 = await act('B', { action: 'photo', leagueId: 'L2', mine: true, data: JPG }); await act('B', { action: 'leave', leagueId: 'L2' }); ok('עזיבת ליגה מוחקת את התמונה שלו בה', mb2.s === 200 && !(await doc(`ylPhotos/${mb2.photo}`)));
+alerts.length = 0;
+
+console.log('\n── דיווח והסרה');
+ok('אי אפשר לדווח על עצמי', (await act('A', { action: 'report', what: 'photo', photo: p2.photo })).error === 'self');
+const r1 = await act('B', { action: 'report', what: 'photo', photo: p2.photo }); await act('C', { action: 'report', what: 'photo', photo: p2.photo });
+const NL = await nameLists(store); ok('דיווח אחד עם 2 מדווחים, התראה אחת', r1.reported && NL.reports.length === 1 && NL.reports[0].kind === 'photo' && NL.reports[0].count === 2 && NL.reports[0].photo === p2.photo && alerts.length === 1, { NL, alerts });
+ok('איפוס שם לא פועל על דיווח תמונה', (await adm({ action: 'resetName', reportId: `p_${p2.photo}` })).s !== 200 && (await doc('gameProfiles/A')).nickname === names.A);
+const dr = await adm({ action: 'dropPhoto', reportId: `p_${p2.photo}` });
+ok('המנהל הסיר: נעלמה מכל מקום', dr.s === 200 && (await doc('gameProfiles/A')).photo === null && (await servePhoto(store, p2.photo)).status === 404 && (await nameLists(store)).reports.length === 0, dr);
+ok('התמונה של הליגה נשארה', (await doc('leagues/L')).photo === g.photo);
+await act('B', { action: 'report', what: 'photo', photo: g.photo }); await adm({ action: 'dropPhoto', reportId: `p_${g.photo}` });
+ok('אחרי 2 הסרות אי אפשר להעלות שוב', (await doc('leagues/L')).photo === null && (await act('A', { action: 'photo', data: JPG })).error === 'photo_off');
+await store.commit([{ path: 'gameProfiles/B', data: { photoStrikes: 0 }, merge: true }]);
+const b1 = await act('B', { action: 'photo', data: JPG }), b0 = await act('B', { action: 'photo', data: null });
+ok('הסרה עצמית מנקה גם את הטבלה', b1.s === 200 && b0.photo === null && !('photo' in (await doc('quizStandings/Q')).top[1]) && !(await doc(`ylPhotos/${b1.photo}`)));
+
+console.log('\n── טבלה לפי מחזור');
+ok('לפני שפורסם משהו: רשימה ריקה', (await act('A', { action: 'roundTable', leagueId: 'L' })).rounds?.length === 0);
+await store.commitAll([
+  { path: 'predMatches/M1', data: { id: 'M1', seasonId: 'S', status: 'published', opponent: 'חיפה', kickoff: '2026-12-01T18:00:00.000Z' } }, { path: 'predMatches/M2', data: { id: 'M2', seasonId: 'S', status: 'published', opponent: 'באר שבע', kickoff: '2026-12-08T18:00:00.000Z' } }, { path: 'predMatches/M3', data: { id: 'M3', seasonId: 'S', status: 'locked', opponent: 'סוד', kickoff: '2026-12-18T18:00:00.000Z' } },
+  { path: 'quizzes/M1', data: { matchId: 'M1', seasonId: 'Q', status: 'published', opponent: 'חיפה', kickoff: '2026-12-01T18:00:00.000Z' } },
+  { path: 'predScores/M1_A', data: { uid: 'A', matchId: 'M1', total: 45 } }, { path: 'predScores/M2_B', data: { uid: 'B', matchId: 'M2', total: 30 } }, { path: 'predScores/M3_A', data: { uid: 'A', matchId: 'M3', total: 99 } },
+  { path: 'quizResults/M1_A', data: { uid: 'A', matchId: 'M1', points: 8 } }, { path: 'quizResults/M1_B', data: { uid: 'B', matchId: 'M1', points: 6 } }, { path: 'quizResults/M2_B', data: { uid: 'B', matchId: 'M2', points: 10 } }]);
+const t0 = await act('A', { action: 'roundTable', leagueId: 'L' });
+ok('המחזור האחרון שפורסם, בלי משחק שעוד לא פורסם', t0.id === 'M2' && t0.rounds.map((r) => r.id).join() === 'M2,M1', t0);
+ok('חידון שלא פורסם במחזור לא נחשף', t0.rounds[0].q === false && t0.rows.B.q === null && t0.rows.B.p === 30 && t0.rows.A.p === null, t0.rows);
+const t1 = await act('A', { action: 'roundTable', leagueId: 'L', matchId: 'M1' }); ok('מחזור קודם: שני האתגרים', t1.rows.A.p === 45 && t1.rows.A.q === 8 && t1.rows.B.p === null && t1.rows.B.q === 6, t1.rows);
+const t3 = await act('A', { action: 'roundTable', leagueId: 'L', matchId: 'M3' }); ok('משחק שלא פורסם: בלי ניקוד', t3.id === null && Object.keys(t3.rows).length === 0, t3);
+ok('רק חברי הליגה', (await act('C', { action: 'roundTable', leagueId: 'L' })).error === 'not_member');
+
+console.log('\n── מחיקת חשבון');
+const c1 = await act('C', { action: 'photo', data: JPG }); await purgePlayer(store, 'C'); ok('התמונה נמחקת עם החשבון', c1.s === 200 && !(await doc(`ylPhotos/${c1.photo}`)));
+
+await env.cleanup();
+console.log(`\n${pass} עברו, ${fail} נכשלו`);
+process.exit(fail ? 1 : 0);

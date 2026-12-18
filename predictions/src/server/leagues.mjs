@@ -1,8 +1,9 @@
 // ליגות חברים - פתיחה, קוד, הצטרפות, הסרה ועזיבה. רק מכאן: החוקים סוגרים כתיבה מהמכשיר.
 // כל פעולה היא טרנזקציה אחת, כדי ששני אוהדים שמצטרפים באותו רגע לא יעברו את התקרה או ידרסו זה את זה.
 import { nicknameProblem, normalizeNickname, answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
-import { loadSettings } from './season.mjs';
+import { loadSettings, publishedMatches } from './season.mjs';
 import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
+import { setPhoto, purgePhotos, photoIn } from './photos.mjs';
 
 export const MAX_MEMBERS = 50, MAX_LEAGUES = 10;            // החלטה 28
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // בלי 0/O, 1/I/L
@@ -138,7 +139,8 @@ async function dropMember(t, leagueId, uid, { block = false } = {}) {
   const l = lg.data, inv = block ? await t.get(`leagueInvites/${l.code}`) : null;
   const left = l.memberUids.filter((u) => u !== uid);
   if (prof) t.set(`gameProfiles/${uid}`, { leagueIds: (prof.data.leagueIds || []).filter((x) => x !== leagueId) }, { merge: true });
-  if (!left.length) { t.del(`leagues/${leagueId}`); t.del(`leagueInvites/${l.code}`); return { deleted: true }; }
+  if (l.members[uid]?.photo) t.del(`ylPhotos/${l.members[uid].photo}`); // §923
+  if (!left.length) { t.del(`leagues/${leagueId}`); t.del(`leagueInvites/${l.code}`); if (l.photo) t.del(`ylPhotos/${l.photo}`); return { deleted: true }; }
   const members = { ...l.members }; delete members[uid];
   const managerUid = l.managerUid !== uid ? l.managerUid
     : [...left].sort((a, b) => Date.parse(members[a]?.joinedAt) - Date.parse(members[b]?.joinedAt) || (a < b ? -1 : 1))[0];
@@ -193,8 +195,23 @@ export async function leagueQuiz(store, uid, { leagueId, matchId }) {
   const docs = await store.getMany(l.memberUids.flatMap((u) => [`quizProfiles/${u}`, ...(sid ? [`quizMe/${sid}_${u}`] : []), ...(ps ? [`predMe/${ps}_${u}`, `gameProfiles/${u}`] : []), ...(mid ? [`predictions/${mid}_${u}`, `quizAttempts/${mid}_${u}`] : [])]));
   const now = (u) => { const n = answeredCount(docs.get(`predictions/${mid}_${u}`)?.data || {}), a = docs.get(`quizAttempts/${mid}_${u}`)?.data; return { p: n >= QUESTION_COUNT ? 'done' : n ? 'started' : 'none', q: !a ? 'none' : a.done || a.idx >= (a.order?.length || 5) ? 'done' : 'started' }; };
   const rows = {};
-  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data; rows[u] = { joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0, ...(mid ? { now: now(u) } : {}) }; }
+  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data, pic = photoIn(l.members[u], docs.get(`gameProfiles/${u}`)?.data?.photo); rows[u] = { ...(pic ? { photo: pic } : {}), joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0, ...(mid ? { now: now(u) } : {}) }; }
   return { rows };
+}
+// §923 (רמי): הטבלה של הליגה לפי מחזור. רק מה שכבר פורסם: הניקוד של הניחוש (בעשיריות) ושל החידון במשחק אחד, לכל חבר.
+// בלי matchId - המחזור האחרון. null = לא השתתף. p / q ברשימה = האתגר הזה פורסם במחזור הזה
+export async function leagueRound(store, uid, { leagueId, matchId }) {
+  const l = (await store.get(`leagues/${okId(leagueId)}`))?.data;
+  if (!l || !l.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
+  const set = await store.getMany(['settings/quiz', 'settings/predictions']), sid = set.get('settings/quiz')?.data?.seasonId, ps = set.get('settings/predictions')?.data?.seasonId;
+  const [pm, qz] = await Promise.all([ps ? publishedMatches(store, ps) : [], sid ? store.query('quizzes', [['seasonId', 'EQUAL', sid], ['status', 'EQUAL', 'published']], { limit: 300 }) : []]);
+  const by = {};
+  for (const m of pm) by[m.id] = { id: m.id, opponent: m.opponent, kickoff: m.kickoff, p: true, q: false };
+  for (const { data: q } of qz) by[q.matchId] = { ...(by[q.matchId] || { id: q.matchId, opponent: q.opponent, kickoff: q.kickoff, p: false }), q: true };
+  const rounds = Object.values(by).sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)), cur = matchId ? rounds.find((r) => r.id === okId(matchId)) : rounds[0];
+  if (!cur) return { rounds, id: null, rows: {} };
+  const docs = await store.getMany(l.memberUids.flatMap((u) => [`gameProfiles/${u}`, `quizProfiles/${u}`, ...(cur.p ? [`predScores/${cur.id}_${u}`] : []), ...(cur.q ? [`quizResults/${cur.id}_${u}`] : [])])), off = (p) => docs.get(p)?.data.disqualified === true;
+  return { rounds, id: cur.id, rows: Object.fromEntries(l.memberUids.map((u) => [u, { p: off(`gameProfiles/${u}`) ? null : docs.get(`predScores/${cur.id}_${u}`)?.data.total ?? null, q: off(`quizProfiles/${u}`) ? null : docs.get(`quizResults/${cur.id}_${u}`)?.data.points ?? null }])) };
 }
 // §905 (רמי): שם אחר בכל ליגה. name ריק = חזרה לשם הרגיל. own=true - syncName לא דורס
 export async function leagueNick(store, uid, { leagueId, name }) {
@@ -211,7 +228,7 @@ export async function leagueNick(store, uid, { leagueId, name }) {
     return { name: n, own };
   });
 }
-const USER_ACTIONS = { myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
+const USER_ACTIONS = { roundTable: leagueRound, photo: setPhoto, myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
@@ -223,7 +240,7 @@ export async function purgePlayer(store, uid) {
   const p = (await store.get(`gameProfiles/${uid}`))?.data;
   await forgetPlayer(store, uid, p); // קודם השם יורד מהטבלאות שפורסמו: אחרי שהניקוד נמחק אי אפשר לזהות את השורה
   for (const id of p?.leagueIds || []) await leaveLeague(store, uid, { leagueId: id }).catch((e) => { if (e.code !== 'not_member') throw e; });
-  let n = 0;
+  let n = await purgePhotos(store, uid); // §923
   for (const c of ['predictions', 'predScores', 'predMe']) {
     const rows = await store.queryAll(c, [['uid', 'EQUAL', uid]]);
     await store.commitAll(rows.map((r) => ({ path: r.path, delete: true }))); n += rows.length;
