@@ -783,7 +783,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       lg: '<b style="font-size:18px">ליגת חברים</b><p class="empty" style="margin:4px 0 0">טבלה משותפת לשני האתגרים, עד 50 חברים.</p><button class="btn" data-a="p:create" data-x="1" style="margin-top:12px">לפתוח ליגה חדשה</button><button class="btn ghost" data-a="p:code" data-x="1">להצטרף עם קוד</button>',
       // §932 (רמי): לחיצה על פרס לא מעבירה לטבלה - חלון עם המשחקים שנכללים
       ctm: `<div id="ctm"><p class="load">טוען...</p></div>`,
-      szp: SP() ? `<div class="pzh gold">${TICKET}<small>${esc(spName(SP()))}</small><b>${esc(SP().text)}</b></div>${SP().note ? `<p class="pzn">${esc(SP().note)}</p>` : ''}<p class="pzn">נספרים כל החידונים של העונה. הפרס הוא על חידון המכביסטים בלבד.</p>` : '',
+      szp: SP() ? `<div class="pzh gold">${TICKET}<small>${esc(spName(SP()))}</small><b>${esc(SP().text)}</b></div><ul class="pzl">${[...String(SP().note || '').split(' · '), 'נספרים כל החידונים של העונה', 'הפרס הוא על חידון המכביסטים בלבד'].filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '',
       terms: `${pred ? '<b style="font-size:18px">התקנון של Yellow League</b><p class="empty" style="margin:4px 0 8px">ליגה אחת ותקנון אחד. בליגה 2 אתגרים, ולכל אחד כללים משלו.</p>' : ''}<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div>`,
     }[kind];
     const ov = document.createElement('div');
