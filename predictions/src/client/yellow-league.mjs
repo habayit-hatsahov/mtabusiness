@@ -165,10 +165,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §880 (רמי 17.12): תיבה נמוכה - שורת כותרת ("פרס החודש הראשון בחידון המכביסטים" כשהתחרות נקראת "החודש…") ושורת הפרס, בלי שורת תאריכים
   // §886 (רמי): בבית חידון המכביסטים - תיבה אחת לכל הפרסים. התחרות הפעילה ("החודש הראשון") מודגשת בצהוב, השאר טקסט רגיל
   // §932 (רמי 20.12: "יותר חד וחגיגי, פחות מלל"): שני כרטיסים זה לצד זה, רק שם הפרס ומה זוכים. כל השאר בלחיצה
-  const spShort = (s) => s.short || /^כרטיס למשחק(?: חוץ)?/.exec(s.text)?.[0] || s.text;
+  // רמי: "בדרבי או בחיפה - זה כל השווה". short = שורה קטנה | שורה גדולה. טקסט פרס אחר בהגדרות - מוצג כמו שהוא
+  const spShort = (s) => { const [a, b] = String(s.short || (/^כרטיס למשחק חוץ/.test(s.text) && /חיפה/.test(s.text) && /דרבי/.test(s.text) ? 'כרטיס למשחק חוץ|בדרבי או בחיפה' : s.text)).split('|'); return b ? `<u>${esc(a)}</u>${esc(b)}` : esc(a); };
   const spName = (s) => String(s.title).replace(/^פרס\s+/, '');
-  const przCard = (cls, act, art, name, big, small) => `<button class="pzc ${cls}" data-a="sheet:${act}" aria-label="${name}: ${big}. לפרטים">${art}<i aria-hidden="true">i</i><small>${name}</small><b class="${small ? 't' : ''}">${big}</b></button>`;
-  const przAll = () => { const c = prizeContest(), s = SP(); if (!c && !s) return ''; const x = c && /^([\d,.]+\s?(?:₪|ש"ח))/.exec(String(c.prize).trim()); return `<div class="przall"><div class="pah"><b>הפרסים</b></div><div class="pzg ${c && s ? '' : 'one'}">${c ? przCard('', `ctm:${esc(c.id)}`, TROPHY, esc(c.name), esc(x ? x[1] : c.prize), !x) : ''}${s ? przCard('gold', 'szp', TICKET, esc(spName(s)), esc(spShort(s)), 1) : ''}</div></div>`; };
+  const przCard = (cls, act, art, name, big, small) => `<button class="pzc ${cls}" data-a="sheet:${act}" aria-label="${name}: ${big.replace(/<[^>]+>/g, ' ').trim()}. לפרטים">${art}<i aria-hidden="true">i</i><small>${name}</small><b class="${small ? 't' : ''}">${big}</b></button>`;
+  const przAll = () => { const c = prizeContest(), s = SP(); if (!c && !s) return ''; const x = c && /^([\d,.]+\s?(?:₪|ש"ח))/.exec(String(c.prize).trim()); return `<div class="przall"><div class="pah"><b>הפרסים</b></div><div class="pzg ${c && s ? '' : 'one'}">${c ? przCard('', `ctm:${esc(c.id)}`, TROPHY, esc(c.name), esc(x ? x[1] : c.prize), !x) : ''}${s ? przCard('gold', 'szp', TICKET, esc(spName(s)), spShort(s), 1) : ''}</div></div>`; };
   // §932 (רמי 20.12: "חגיגי קצת יותר, לא בלבן"): הסכום בגדול, והשאר בשורה קטנה. פרס בלי סכום - הטקסט עצמו בגדול
   const przIn = (c) => { const nm = String(c.name || '').trim(), x = /^([\d,.]+\s?(?:₪|ש"ח))\s*(.*)$/.exec(String(c.prize).trim()); return `${TROPHY}<div><small>פרס ${/^החודש/.test(nm) ? esc(nm) : 'החודש'}</small><b class="${x ? '' : 't'}">${esc(x ? x[1] : c.prize)}</b>${x?.[2] ? `<span>${esc(x[2])}</span>` : ''}</div>`; };
   const przJoin = () => { const c = prizeContest(); return c ? `<div class="pzf">${przIn(c)}</div>` : ''; };
