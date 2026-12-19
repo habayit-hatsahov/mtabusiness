@@ -175,7 +175,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §886 (רמי): בלי סלוגן ('בואו נראה כמה אתם באמת מכביסטים') - שורה פשוטה שאומרת מה זה, באותו קול לשני המשחקים
   const DESC_P = '8 ניחושים על המשחק הקרוב: תוצאה, כובשים ועוד. טבלה וליגות חברים.', DESC_Q = '5 שאלות על מכבי והיריבה לפני כל משחק. שעון לכל שאלה.';
   const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
-  const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · ${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}`;
+  const whereWhen = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)} · <span style="white-space:nowrap">${SVG.pin}${esc(m.home ? 'בלומפילד' : m.stadium || 'חוץ')}</span>`;
   // נדחה: לפני פתיחת החידון המועדים זזים (movedFrom), אחריה החידון נשאר בחלון המקורי (movedTo). בניחושים - movedFrom במשחק
   const movedKick = (M) => { const m = M.m, qz = M.q.qz; if (!m) return null; if (qz?.movedTo) return qz.movedTo; if (m.movedFrom && ms(m.movedFrom) !== ms(m.kickoff)) return m.kickoff; return null; };
   const movedLine = (k) => `<b class="pp">המשחק נדחה</b> עכשיו ב${wday(k)} ${dm(k)} · ${hour(k)}`;
