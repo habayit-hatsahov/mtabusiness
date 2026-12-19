@@ -59,11 +59,33 @@
   function natQuiet(method, opts) { nat(method, opts).catch(function () {}); }
   var natCurP = null; // §898 התמונה שהאפליקציה הציגה בפתיחה הזאת ('' אם אף אחת)
   function natCur() { return natCurP || (natCurP = nat('current').then(function (r) { return (r && r.url) || ''; }, function () { return ''; })); }
+  // §930 (רמי: "אחרי הפוסטר לפעמים יש מסך לבן") - האפליקציה מורידה את התמונה לבד אחרי 8 שניות, ומתחתיה חיכתה שכבה
+  // לבנה עד שהדף מוכן. עכשיו השכבה עצמה נראית כמו התמונה: עותק קטן ששמור במכשיר, ובלעדיו - צבע הרקע של התמונה
+  var LS_PREV = 'yz_splash_prev', SS_URL = 'yz_splash_url';
+  function backdrop(url) {
+    var p = null; try { p = JSON.parse(ls(LS_PREV) || 'null'); } catch (e) {}
+    var c = /yl-launch/.test(url) ? '#0A2A63' : '#ECC94B';
+    return p && p.url === url && /^data:image\//.test(p.data || '') ? c + ' url("' + p.data + '") center / cover no-repeat' : c;
+  }
+  function savePreview(url, im) {
+    try {
+      var p = JSON.parse(ls(LS_PREV) || 'null');
+      if (p && p.url === url) return;
+      var w = 360, h = Math.round(w * im.naturalHeight / im.naturalWidth);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      var d = c.toDataURL('image/jpeg', 0.7);
+      if (d.length < 120000) ls(LS_PREV, JSON.stringify({ url: url, data: d }));
+    } catch (e) {}   // תמונה מדומיין אחר / אין מקום - נשאר צבע הרקע
+  }
   function runNative() {
+    window.yzSplashNative = true;
     if (ss(SS_DONE) === '1') { natQuiet('hide'); return; }
     if (window.YZ_SPLASH_HOLD === true) {
-      // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) - התמונה של האפליקציה יורדת
-      window.yzSplashPhotoDone = function () { ss(SS_DONE, '1'); ss(SS_SEEN, '1'); natQuiet('hide'); };
+      // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) - התמונה של האפליקציה יורדת.
+      // §930: בלי SS_DONE - אם בסוף עוברים ל-home, הוא מכוסה באותה תמונה עד שהוא מוכן, ולא עולה ריק
+      natCur().then(function (u) { if (u) ss(SS_URL, u); });
+      window.yzSplashPhotoDone = function () { natQuiet('hide'); };
       return;
     }
     var el = document.createElement('div');
@@ -71,6 +93,7 @@
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;background:' + BG +
       ';transition:opacity .35s ease;pointer-events:auto';
+    if (ss(SS_URL)) el.style.background = backdrop(ss(SS_URL));
     var img = document.createElement('img');
     img.alt = '';
     img.style.cssText = IMG_CSS + ';opacity:0';
@@ -107,6 +130,7 @@
       // §918: shown=false עם כתובת = האפליקציה כבר הורידה את התמונה (8 שנ') והדף עוד נטען - ממשיכים אותה, לא צהוב
       if (!r || !r.url) { clearTimeout(timer); abort(); return; }
       shownAt = +r.shownAt || Date.now();
+      el.style.background = backdrop(r.url);
       img.onerror = function () { clearTimeout(timer); giveUp(); };
       img.onload = function () {
         var painted = function () {
@@ -119,6 +143,7 @@
               clearTimeout(timer); handed = true;
               natQuiet('hide');
               maybeFinish();
+              setTimeout(function () { savePreview(r.url, img); }, 0);
             }, 60);
           }); });
         };

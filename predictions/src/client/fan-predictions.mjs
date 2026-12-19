@@ -446,7 +446,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     return !rows.length ? gEmpty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => gLine(l)(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${P(x.total)}</b>` : '')).join('')}`;
   }
   // §922: ליגת החברים של Yellow League - friends.mjs. "המשחק האחרון" (מה כל אחד ניחש) הוא שורה ולא לשונית
-  const FR = createFriends({ names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
+  const FR = createFriends({ ms, names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
   R.glast = async ({ id }, alive) => {
     set('<p class="load">טוען...</p>'); const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
     const last = S.last, sn = last && await pc.leagueSnap(id, last.id); if (!alive()) return;

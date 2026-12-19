@@ -1287,7 +1287,7 @@ html.lp-checking .lp-splash { display: flex; }
      יורדת ב-yzSplashPhotoDone: אורח - ב-DOMContentLoaded; מחובר - כשהשער נפתח (ומעבר ל-home ממשיך אותה שם). -->
 <!-- §557ב — מחובר (lp-checking) = בדרך ל-home: לא מציגים כאן את התמונה, היא מופיעה פעם אחת ב-home. -->
 <script>if (document.documentElement.classList.contains('lp-checking')) window.YZ_SPLASH_HOLD = true;</script>
-<script src="splash-photo.js?v=918"></script>
+<script src="splash-photo.js?v=930"></script>
 <script>
   if (!document.documentElement.classList.contains('lp-checking')) {
     document.addEventListener('DOMContentLoaded', function () { window.yzSplashPhotoDone(); });
@@ -3636,15 +3636,19 @@ window.sendLoginHelp = async function () {
 const HERO_AUTH_GATE_MS = 3000;  // קצר בכוונה מ-8000 של §313, כדי שגם לחיצה שנכנסה לתור עוד תישחזר בזמן
 await new Promise(resolve => {
   let opened = false;
-  const openGate = () => {
+  const openGate = (byTime) => {
     if (opened) return;
     opened = true;
     document.documentElement.classList.remove('lp-checking');
     // §536 — הדף נחשף → תמונת הפתיחה יורדת. לא כשכבר בדרך ל-home: שם היא ממשיכה ויורדת עם המסך הצהוב.
-    if (!window._yzGoingHome) window.yzSplashPhotoDone();
+    // §930 — חיבור איטי (השער נפתח בפסק-זמן) ויש חבר שמור: התמונה נשארת עוד עד 5 שנ' כי כנראה עוברים ל-home. בלי הבזק באמצע
+    if (!window._yzGoingHome) {
+      if (window.yzSplashNative && byTime && localStorage.getItem('hb_memberId')) setTimeout(() => { if (!window._yzGoingHome) window.yzSplashPhotoDone(); }, 5000);
+      else window.yzSplashPhotoDone();
+    }
     resolve();
   };
-  setTimeout(openGate, HERO_AUTH_GATE_MS);
+  setTimeout(() => openGate(true), HERO_AUTH_GATE_MS);
   // בלי unsub: המאזין נשאר חי לכל אורך חיי הדף. זו גם רשת-הביטחון של הכניסה עצמה — ר' ההערה
   // ב-heroLogin על signInWithCustomToken שנתקע *אחרי* ש-auth כבר הצליח בפועל.
   onAuthStateChanged(auth, async user => {
