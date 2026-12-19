@@ -66,6 +66,32 @@ export async function getGoogleAccessToken(env) {
   return access_token;
 }
 
+// §933 - מתי החשבונות האלה התחברו בפועל ב-Firebase Auth: { uid: ms } (מי שלא התחבר מעולם - לא מופיע).
+// טוקן נפרד, בלי מטמון: ה-scope הזה לא נוסף לטוקן המשותף, ונקרא רק כשיש מישהו לבדוק.
+export async function firebaseLastLogins(env, uids) {
+  const { key, clientEmail } = await getServiceAccountKey(env);
+  const now = Math.floor(Date.now() / 1000);
+  const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/identitytoolkit' })
+    .setProtectedHeader({ alg: 'RS256' }).setIssuer(clientEmail).setAudience('https://oauth2.googleapis.com/token')
+    .setIssuedAt(now).setExpirationTime(now + 3600).sign(key);
+  const t = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${assertion}`,
+  });
+  if (!t.ok) throw new Error('identity_oauth_failed: ' + t.status);
+  const { access_token } = await t.json();
+  const out = {};
+  for (let i = 0; i < uids.length; i += 100) {
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/accounts:lookup`, {
+      method: 'POST', headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localId: uids.slice(i, i + 100) }),
+    });
+    if (!r.ok) throw new Error('identity_lookup_failed: ' + r.status);
+    for (const u of (await r.json()).users || []) out[u.localId] = Number(u.lastLoginAt) || 0;
+  }
+  return out;
+}
+
 // מאמת ID token אמיתי של Firebase Auth (client-side, מ-auth.currentUser.getIdToken()) ומוודא isAdmin===true
 // על members/{uid}. נדרש ל-endpoints שנקראים ישירות מדפדפן ודורשים admin אמיתי (למשל /send-broadcast-email) —
 // בניגוד ל-ADMIN_BACKFILL_SECRET/PUSH_TEST_SECRET (סוד סטטי), כאן הקוד הקורא (admin-dashboard.html)
