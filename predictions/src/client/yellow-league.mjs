@@ -8,6 +8,7 @@
 import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { UI_CSS, CUP, inviteBlock, nextBar, vsFan } from './ui.mjs';
+import { FIXTURES } from './fixtures.mjs';
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
 import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta } from './photos.mjs';
@@ -163,8 +164,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // פרס אלוף העונה לא מופיע בדף הבית בכלל - רק בפנים, באזור הפרסים ובטבלת העונה
   // §880 (רמי 17.12): תיבה נמוכה - שורת כותרת ("פרס החודש הראשון בחידון המכביסטים" כשהתחרות נקראת "החודש…") ושורת הפרס, בלי שורת תאריכים
   // §886 (רמי): בבית חידון המכביסטים - תיבה אחת לכל הפרסים. התחרות הפעילה ("החודש הראשון") מודגשת בצהוב, השאר טקסט רגיל
-  const przAll = () => { const c = prizeContest(), s = SP(); if (!c && !s) return ''; return `<div class="przall"><div class="pah">${CUP}<b>הפרסים</b></div>${c ? `<button class="pr hi" data-a="sheet:ctm:${esc(c.id)}"><b>${esc(c.name)}</b><span>${esc(c.prize)} · ${dates(c)}</span></button>` : ''}${s ? `<button class="pr" data-a="sheet:szp"><b>${esc(s.title)}</b><span>${esc(s.text)}</span>${s.note ? `<small>${esc(s.note)}</small>` : ''}</button>` : ''}${c ? '<small>התנאים מתפרסמים לפני שהתחרות מתחילה</small>' : ''}</div>`; };
-  const przJoin = () => { const c = prizeContest(); if (!c) return ''; const nm = String(c.name || '').trim(); return `<div class="prz sm">${CUP}<div><b>פרס ${/^החודש/.test(nm) ? esc(nm) : 'החודש'} בחידון המכביסטים</b><span>${esc(c.prize)}</span></div></div>`; };
+  const przAll = () => { const c = prizeContest(), s = SP(); if (!c && !s) return ''; return `<div class="przall"><div class="pah">${CUP}<b>הפרסים</b></div>${c ? `<button class="pzf" data-a="sheet:ctm:${esc(c.id)}">${przIn(c).replace(/<\/div>$/, `<span>${dates(c)} · <u>אילו משחקים נכללים?</u></span></div>`)}</button>` : ''}${s ? `<button class="pr" data-a="sheet:szp"><b>${esc(s.title)}</b><span>${esc(s.text)}</span>${s.note ? `<small>${esc(s.note)}</small>` : ''}</button>` : ''}${c ? '<small>התנאים מתפרסמים לפני שהתחרות מתחילה</small>' : ''}</div>`; };
+  // §932 (רמי 20.12: "חגיגי קצת יותר, לא בלבן"): הסכום בגדול, והשאר בשורה קטנה. פרס בלי סכום - הטקסט עצמו בגדול
+  const przIn = (c) => { const nm = String(c.name || '').trim(), x = /^([\d,.]+\s?(?:₪|ש"ח))\s*(.*)$/.exec(String(c.prize).trim()); return `${CUP}<div><small>פרס ${/^החודש/.test(nm) ? esc(nm) : 'החודש'}</small><b class="${x ? '' : 't'}">${esc(x ? x[1] : c.prize)}</b><span>${x?.[2] ? `${esc(x[2])} · ` : ''}על חידון המכביסטים</span></div>`; };
+  const przJoin = () => { const c = prizeContest(); return c ? `<div class="pzf">${przIn(c)}</div>` : ''; };
   // §886 (רמי): בלי סלוגן ('בואו נראה כמה אתם באמת מכביסטים') - שורה פשוטה שאומרת מה זה, באותו קול לשני המשחקים
   const DESC_P = '8 ניחושים על המשחק הקרוב: תוצאה, כובשים ועוד. טבלה וליגות חברים.', DESC_Q = '5 שאלות על מכבי והיריבה לפני כל משחק. שעון לכל שאלה.';
   const versus = (m) => `מכבי <i>נגד</i> ${esc(m.opponent)}`;
@@ -394,7 +397,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const quickOk = () => !!nickNow() && member.approved !== false && age() !== null && age() >= 13;
   QR.next = () => {
     const M = actM(), m = M.m, p = M.p, q = M.q;
-    const top2 = `<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:96px;width:auto"><h2>הניחוש נשמר!</h2><p>${p?.state === 'full' ? `ניחשת ${esc(p.P.guess)} מול ${esc(m.opponent)}. ` : ''}אפשר לשנות עד שריקת הפתיחה.</p></div>${roundHtml(M)}`;
+    const top2 = `<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:148px;width:auto"><h2>הניחוש נשמר!</h2><p>${p?.state === 'full' ? `ניחשת ${esc(p.P.guess)} מול ${esc(m.opponent)}. ` : ''}אפשר לשנות עד שריקת הפתיחה.</p></div>${roundHtml(M)}`;
     let box;
     if (q.joined && !needQ(M)) box = ''; // §915: החידון כבר הושלם/נסגר - נשאר רק המשוב
     else if (q.joined && q.state === 'going') box = `<div class="card nxt"><div class="h2">החידון לקראת המשחק נגד ${esc(m.opponent)} באמצע</div><p class="empty">${q.a?.waiting ? 'השאלה הבאה מחכה לך.' : 'השעון של השאלה ממשיך לרוץ.'}</p><button class="btn" data-a="q:resume" style="margin-top:10px">חזרה לחידון ›</button></div>`;
@@ -418,7 +421,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   QR.both = () => {
     const M = actM(), q = M.q, m = M.m;
-    qset(`<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:96px;width:auto"><h2>עוד צעד אחד</h2><p>ההרשמה שלך ל-Yellow League עוד לא שלמה. בליגה 2 אתגרים לפני כל משחק, וחידון המכביסטים עוד סגור בשבילך.</p></div>${roundHtml(M)}
+    qset(`<div class="qend" style="padding-bottom:6px"><img src="${BULL('welcome')}" alt="" style="height:148px;width:auto"><h2>עוד צעד אחד</h2><p>ההרשמה שלך ל-Yellow League עוד לא שלמה. בליגה 2 אתגרים לפני כל משחק, וחידון המכביסטים עוד סגור בשבילך.</p></div>${roundHtml(M)}
       <div class="card"><small class="gn q">חידון המכביסטים</small><div class="h2" style="margin-top:4px">5 שאלות על מכבי והיריבה</div><p class="empty">${DESC_Q}${m && q.lockAt && q.qz?.status === 'open' ? ` ${quizClose(q.lockAt)}.` : ''} הנקודות נספרות גם בליגות החברים.</p>${przJoin()}
       ${quickOk() ? `<p class="empty" style="margin-top:10px">נכנסים עם אותו שם: <b>${esc(nickNow())}</b></p><div id="qage">${ageHtml()}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="ck ${jf.ok ? 'on' : ''}" data-a="q:jok" role="checkbox" aria-checked="${jf.ok}" style="width:auto"><i>${jf.ok ? '✓' : ''}</i><span>${pred ? 'קראתי ואני מסכים לכללים של חידון המכביסטים' : 'קראתי ואני מסכים לתקנון חידון המכביסטים'}</span></button><button data-a="sheet:terms" style="text-decoration:underline;margin-top:12px;min-height:44px">לתקנון</button></div><div class="err" id="err"></div><button class="btn" data-a="q:quick" style="margin-top:6px">להשלים את ההרשמה לליגה ›</button>`
         : `<button class="btn" data-a="q:join" style="margin-top:10px">להשלים את ההרשמה לליגה ›</button>`}</div><button class="btn ghost" data-a="hub" style="margin-top:10px">אחר כך</button>`);
@@ -658,7 +661,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const monthTxt = me?.month ? `ב${monthName(me.month)}` : 'בחודש';
     qset(`<div class="card rev"><div class="res10"><div><div class="lbl">החידון מול ${esc(qz.opponent)}</div><div class="big" dir="ltr">${r.points}<small>/${MAX}</small></div><div class="lbl">${r.correct} תשובות נכונות מתוך 5</div><p style="font-weight:800;margin-top:6px">${high ? 'רואים שאתה חי את מכבי' : 'במחזור הבא חוזרים חזקים'}</p></div><img src="${BULL(high || up ? 'celebrate' : 'encourage')}" alt=""></div>
       ${standLine(r, cr)}<div class="rk3" style="grid-template-columns:1fr 1fr"><div><b>${rankTxt(me)} ${delta(me?.change)}</b><span>בעונה</span></div><div><b>${me?.monthPos != null ? rankTxt({ pos: me.monthPos, shared: me.monthShared }) : '-'}</b><span>${monthTxt}</span></div></div></div>
-      <div class="card"><div class="h2">שאלה אחרי שאלה</div><p class="qhint">לוחצים על שאלה להסבר קצר</p>${list}</div>
+      ${pred?.spoil?.(mid, 'p:') || ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div><p class="qhint">לוחצים על שאלה להסבר קצר</p>${list}</div>
       <div class="two"><button class="btn ghost" data-a="q:share:${esc(mid)}">שיתוף התוצאה</button><button class="btn ghost" data-a="q:table">לטבלאות</button></div><p class="note">בשיתוף: ניקוד ומקום. בלי התשובות.</p>${bar}`);
     if (high || up) confetti();
   };
@@ -794,7 +797,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const list = [...all.values()].filter((x) => ['approved', 'open', 'locked', 'published'].includes(x.status) && dayKey(x.lockAt) >= c.from && dayKey(x.lockAt) <= c.to).sort((a, b) => ms(a.lockAt) - ms(b.lockAt));
     const res = await Promise.all(list.map((x) => (x.status === 'published' && S.profile ? S.res[x.matchId] || qc.result(x.matchId) : null)));
     const st = (x, r) => (x.status === 'published' ? [r ? `${r.points} נק׳` : 'לא השתתפת'] : x.status === 'approved' ? ['ייפתח בקרוב'] : x.status === 'open' && ms(x.lockAt) > t0() ? (S.att[x.matchId]?.done ? ['השלמת'] : ['פתוח עכשיו', 1]) : ['התוצאות בקרוב']);
-    return `<b style="font-size:20px;font-weight:900">אילו משחקים נכללים?</b><p class="empty" style="margin:3px 0 8px">תחרות "${esc(c.name)}" · ${dates(c)}</p>${list.map((x, i) => { const [w, y] = st(x, res[i]), k = S.pm[x.matchId]?.kickoff || x.kickoff; return `<div class="cmr"><div><b>${esc(x.opponent)}</b><small>${wday(k)} ${dm(k)}</small></div><em class="${y ? 'y' : ''}">${w}</em></div>`; }).join('')}<p class="empty" style="margin-top:10px">כל חידון שנסגר בתאריכים האלה נספר. משחקים נוספים יופיעו כאן כשייקבע להם מועד.${c.prize ? '<br>הפרס הוא על חידון המכביסטים בלבד.' : ''}</p>`;
+    // §932 (רמי): גם המשחקים שעוד אין להם חידון. משחק שכבר יש לו - מגיע מהחידון עצמו. הנעילה היא בלילה שלפני המשחק
+    const day = (d) => Date.parse(d + 'T12:00:00Z'), soon = (Array.isArray(settings.fixtures) ? settings.fixtures : FIXTURES).filter((f) => { const lock = dayKey(day(f.date) - 864e5); return lock >= c.from && lock <= c.to && f.date >= dayKey(t0()) && ![...all.values()].some((x) => Math.abs(ms(S.pm[x.matchId]?.kickoff || x.kickoff || x.lockAt) - day(f.date)) < (x.opponent === f.opponent ? 4 : 1.5) * 864e5); });
+    const later = soon.map((f) => `<div class="cmr"><div><b>${esc(f.opponent)}</b><small>${f.soft ? `${dm(day(f.date))} בערך, המועד לא סופי` : `${wday(day(f.date))} ${dm(day(f.date))}`}${f.comp && f.comp !== 'ליגת העל' ? ` · ${esc(f.comp)}` : ''}</small></div><em>בהמשך</em></div>`).join('');
+    return `<b style="font-size:20px;font-weight:900">אילו משחקים נכללים?</b><p class="empty" style="margin:3px 0 8px">תחרות "${esc(c.name)}" · ${dates(c)}</p>${list.map((x, i) => { const [w, y] = st(x, res[i]), k = S.pm[x.matchId]?.kickoff || x.kickoff; return `<div class="cmr"><div><b>${esc(x.opponent)}</b><small>${wday(k)} ${dm(k)}</small></div><em class="${y ? 'y' : ''}">${w}</em></div>`; }).join('')}${later}<p class="empty" style="margin-top:10px">כל חידון שנסגר בתאריכים האלה נספר. המועדים יכולים להשתנות.${c.prize ? '<br>הפרס הוא על חידון המכביסטים בלבד.' : ''}</p>`;
   }
 
   // §923: הודעה לצוות. קודם השיחה ואז ההודעה (החוקים דורשים שהשיחה קיימת). ניסיון חוזר ממשיך מאותה נקודה ולא פותח שיחה שנייה

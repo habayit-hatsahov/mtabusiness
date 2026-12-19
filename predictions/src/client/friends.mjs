@@ -165,5 +165,5 @@ export function createFriends(c) {
     if (!alive()) return;
     const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; c.onChange?.();
   }
-  return { champLine, champText, duo, pred, rows, invite, inviteText, remind, screen, banner };
+  return { champ, champLine, champText, duo, pred, rows, invite, inviteText, remind, screen, banner };
 }

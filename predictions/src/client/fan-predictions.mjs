@@ -293,6 +293,17 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const v = (u) => FR.pred(l, u) + (S.lq[l.id]?.[u]?.total || 0) * 10, all = l.memberUids.map(v), mine = v(uid);
     return l.memberUids.length < 2 || !all.some((x) => x > 0) ? null : { pos: all.filter((x) => x > mine).length + 1, shared: all.filter((x) => x === mine).length > 1 };
   }
+  // §932 (רמי 20.12): הפס הכחול בסיכום של המשחק האחרון - "ספוילר" למה שמחכה בליגה. אלוף המחזור בליגת חברים; אחרת המקום שלי והשינוי. pre = 'p:' כשהוא מוצג ב-yl.js (תוצאות החידון)
+  function spoil(mid, pre = '') {
+    if (!yl || !mid || S.last?.id !== mid || S.last.status !== 'published') return '';
+    const cs = (S.leagues || []).map((l) => [l, FR.champ(l)]).filter(([, x]) => x?.id === mid), [l, x] = cs.find((c) => c[1].me) || cs[0] || [];
+    const me = S.me?.last?.matchId === mid && S.me.pos ? S.me : null, all = me && !pre ? `מקום ${rankTxt(me)} בטבלת הניחוש${delta(me.change)}` : '', to = `data-a="${pre}${l ? `group:${l.id}` : 'go:table'}"`;
+    if (x?.me) return `<button class="spl win" ${to}>${CUP}<div><small>${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'} בליגת "<bdi>${esc(l.name)}</bdi>"</small><b>המחזור הזה שלך!</b><p>${P(x.pts)} נקודות בשני האתגרים${all ? `<br>${all}` : ''}</p></div><i aria-hidden="true">‹</i></button>`;
+    const g = l && lgPos(l);
+    if (!me && !g) return '';
+    if (pre && !g) return ''; // בתוצאות החידון המקום הכללי כבר מופיע בכרטיס
+    return `<button class="spl" ${to}><em>${g && (pre || !me) ? g.pos : me.pos}</em><div>${me && !pre ? `<small>המקום שלך בטבלת הניחוש</small><b>${me.change ? `${me.change > 0 ? 'עלית' : 'ירדת'} ${Math.abs(me.change) === 1 ? 'מקום אחד' : `${Math.abs(me.change)} מקומות`}` : 'בלי שינוי מהמחזור הקודם'}</b>${g ? `<p>מקום ${g.pos} בליגת "<bdi>${esc(l.name)}</bdi>"<br>${FR.champLine(l)}</p>` : '<p>לטבלה המלאה</p>'}` : `<small>המקום שלך בליגת "<bdi>${esc(l.name)}</bdi>"</small><b>${FR.champLine(l)}</b>`}</div><i aria-hidden="true">‹</i></button>`;
+  }
   // הניקוד של החידון בליגות שמוצגות (עד 4), פעם אחת בכל פתיחה. גם הטבלה עצמה נפתחת אחר כך בלי המתנה
   async function lgQuiz() {
     for (const l of (S.leagues || []).slice(0, 4)) { if (S.lq?.[l.id] || l.memberUids.length < 2) continue; try { await FR.rows(l.id); } catch { return; } }
@@ -385,10 +396,11 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
         const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
         return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${P(x.got)}${x.bonus ? ` +${P(x.bonus)}` : ''} <small>/ ${P(x.max)}</small></em>`}</div>`;
       }).join('');
-      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
-      ${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
+      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine && !yl ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
+      <div id="spl">${spoil(id)}</div>${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
       if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
-      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
+      if (yl && S.profile?.leagueIds?.length && !S.leagues?.every((l) => S.lq?.[l.id])) (S.leagues ? lgQuiz() : loadLeagues().then(() => lgQuiz())).then(() => { const el = alive() && $('#spl'); if (el) el.innerHTML = spoil(id); }).catch(() => {}); // נכנסו ישר לסיכום לפני שהליגות נטענו
+      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch && !yl) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
     }
     requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
   };
@@ -801,7 +813,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ready = load().then(drawCard).catch((e) => { console.error('pred load', e); return e; }); // מוחזר ל-home.js: אם הוצג "הליגה נטענת" הוא הופך ל"לנסות שוב", אחרת הכרטיס פשוט לא מופיע
   return {
     ready, refresh, open,
-    warmLeagues: () => { if (S.profile?.leagueIds?.length && Date.now() - lgAt > 60000) loadLeagues(); }, // §918: הליגות נטענות כבר כשנכנסים ל-Yellow League
+    spoil, warmLeagues: () => { if (S.profile?.leagueIds?.length && Date.now() - lgAt > 60000) loadLeagues(); }, // §918: הליגות נטענות כבר כשנכנסים ל-Yellow League
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     // §920 למסך הליגה: גיליון (התראות / חוקי ניקוד / דיווח), הטבלה הכללית והתקופה
