@@ -6,13 +6,20 @@ const check = (n, ok, x) => { if (ok) { pass++; console.log('  ✓ ' + n); } els
 
 const NOW = Date.parse('2026-11-11T12:00:00Z');
 const iso = (minAgo) => new Date(NOW - minAgo * 60e3).toISOString();
-let members = {}, created = [], patches = [];
+let members = {}, created = [], patches = [], views = [], failViews = false;
 const toV = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : /^\d{4}-\d\d-\d\dT/.test(v) ? { timestampValue: v } : { stringValue: v };
 const fromV = (v) => 'stringValue' in v ? v.stringValue : 'timestampValue' in v ? v.timestampValue : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : v;
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(url);
   if (u.pathname.endsWith(':runQuery')) {
-    const q = JSON.parse(opts.body).structuredQuery; const from = Date.parse(q.where.fieldFilter.value.timestampValue);
+    const q = JSON.parse(opts.body).structuredQuery;
+    if (q.from[0].collectionId === 'events') {   // §933 - צפיות בדף הבית
+      if (failViews) return new Response('no', { status: 500 });
+      const since = Date.parse(q.where.compositeFilter.filters[1].fieldFilter.value.timestampValue);
+      const rows = views.filter(v => Date.parse(v.createdAt) >= since).map(v => ({ document: { name: 'p/documents/events/x', fields: { memberId: { stringValue: v.memberId }, path: { stringValue: v.path }, createdAt: { timestampValue: v.createdAt } } } }));
+      return new Response(JSON.stringify(rows.length ? rows : [{}]));
+    }
+    const from = Date.parse(q.where.fieldFilter.value.timestampValue);
     const docs = Object.entries(members).filter(([, f]) => f.tokenAt && Date.parse(f.tokenAt) >= from)
       .map(([id, f]) => ({ document: { name: 'p/documents/members/' + id, fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, toV(v)])) } }));
     return new Response(JSON.stringify(docs.length ? docs : [{}]));
@@ -54,6 +61,36 @@ members.stuck.tokenAt = new Date(NOW + 2 * 60e3).toISOString();
 r = await runStuckLogins(env, 'tok', NOW + 15 * 60e3);
 check('מפתח חדש שנתקע שוב → שורה חדשה (וה"טרי" מקודם – עכשיו 20 דקות → גם הוא)', created.length === 2 && created.some(c => c.fields.memberId === 'stuck' && c.fields.createdAt === new Date(NOW + 15 * 60e3).toISOString()) && created.some(c => c.fields.memberId === 'fresh'), created);
 
+console.log('§933 - מי שנכנס לא מסומן, ומי שהתחבר מסומן בנפרד');
+created = []; patches = [];
+members = {
+  home:    { status: 'approved', tokenAt: iso(30), tokenVia: 'code' },
+  welcome: { status: 'approved', tokenAt: iso(30), tokenVia: 'code' },
+  before:  { status: 'approved', tokenAt: iso(30), tokenVia: 'code' },
+  signed:  { status: 'approved', tokenAt: iso(30), tokenVia: 'regTicket' },
+  oldAuth: { status: 'approved', tokenAt: iso(30), tokenVia: 'code' },
+};
+views = [{ memberId: 'home', path: '/home.html', createdAt: iso(29) }, { memberId: 'welcome', path: '/welcome.html', createdAt: iso(29) }, { memberId: 'before', path: '/home.html', createdAt: iso(300) }];
+const asked = [];
+const auth = async (_e, ids) => { asked.push(...ids); return { signed: NOW - 30 * 60e3 + 600, oldAuth: NOW - 5 * 864e5 }; };
+r = await runStuckLogins(env, 'tok', NOW, auth);
+check('צפייה בדף הבית → בלי שורה, lastSeenAt מושלם לזמן הצפייה', !ev('home') && members.home.lastSeenAt === iso(29) && !members.home.stuckFor, members.home);
+check('צפייה במסך הכניסה בלבד → עדיין "נתקע"', ev('welcome')?.fields.channel === 'stuck');
+check('דף הבית לפני המפתח → עדיין "נתקע"', ev('before')?.fields.channel === 'stuck');
+check('התחבר אחרי המפתח ולא הגיע → signedIn', ev('signed')?.fields.channel === 'signedIn');
+check('התחבר רק בעבר → "נתקע"', ev('oldAuth')?.fields.channel === 'stuck');
+check('מי שנכנס לא נשאל מול Auth; ספירות', !asked.includes('home') && r.wrote === 4 && r.signedIn === 1 && r.entered === 1, r);
+created = [];
+r = await runStuckLogins(env, 'tok', NOW + 60e3, auth);
+check('ריצה שנייה → כלום', created.length === 0 && r.entered === 0, r);
+members = { a: { status: 'approved', tokenAt: iso(30), tokenVia: 'code' } };
+r = await runStuckLogins(env, 'tok', NOW, async () => { throw new Error('auth down'); });
+check('בדיקת Auth נכשלה → "נתקע", לא נעלם', ev('a')?.fields.channel === 'stuck');
+members = { b: { status: 'approved', tokenAt: iso(30), tokenVia: 'code' } }; created = []; failViews = true;
+let threwQ = false; try { await runStuckLogins(env, 'tok', NOW, auth); } catch (e3) { threwQ = true; }
+check('קריאת הצפיות נכשלה → לא מסמנים, ינסה שוב', threwQ && created.length === 0 && !members.b.stuckFor);
+failViews = false;
+
 console.log('noteMemberToken');
 patches = [];
 await noteMemberToken(env, 'abc', 'code', 'tok');
@@ -62,4 +99,5 @@ globalThis.fetch = async () => { throw new Error('network'); };
 let threw = false; try { await noteMemberToken(env, 'abc', 'code', 'tok'); } catch (e2) { threw = true; }
 check('כשל ברישום לא זורק (הכניסה לא נופלת)', !threw);
 
+if (fail) process.exitCode = 1;
 console.log(fail ? `❌ ${pass}/${pass + fail}` : `✅ ${pass}/${pass}`);

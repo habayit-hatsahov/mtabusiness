@@ -461,7 +461,7 @@ export default {
     // §769 - "תקועים": קיבל מפתח כניסה לפני 10 דק'+ ולא הגיע לדף הבית → שורה ב"תקלות כניסה". כל 10 דק' (דקה 3, 13, …).
     if (minute !== null && minute % 10 === 3) {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStuckLogins(env, t))
-        .then((r) => { if (r.wrote) console.log('stuckLogins', JSON.stringify(r)); })
+        .then((r) => { if (r.wrote || r.entered) console.log('stuckLogins', JSON.stringify(r)); })
         .catch((e) => console.error('stuckLogins failed', String(e))));
     }
     // §860 - פודקאסטים: פרקים חדשים מה-RSS + התראות למי שעוקב. כל 5 דק' (דקה 2, 7, …).

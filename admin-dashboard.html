@@ -21963,6 +21963,7 @@ function loginIssueGuide(x) {
   if (x.cat === 'otherMail') return [`רשום אצלנו, אבל ניסה עם חשבון ${p.apple ? 'Apple' : 'Google'} אחר${x.fan && x.fan.email ? ' (הרשומה עם ' + x.fan.email + ')' : ''}.`, 'לכתוב לו: להיכנס עם החשבון שאיתו נרשם - או עם הטלפון והקוד.', DONE];
   if (x.cat === 'resend') return ['ביקש שנשלח לו את הקוד למייל - ואולי המייל לא הגיע.', 'הכי מהיר: 📲 וואטסאפ - הקוד שלו כבר בתוך ההודעה.', DONE];
   if (x.cat === 'badCode') return ['הקליד קוד או טלפון לא נכונים - הוא רשום, רק לא מדויק.', 'לבדוק שהוא מקליד את הטלפון שאיתו נרשם' + (x.fan && x.fan.phone ? ' (' + x.fan.phone + ')' : '') + '.', WA, DONE];
+  if (x.cat === 'signedIn') return ['ההתחברות שלו הצליחה, אבל לא נרשמה הגעה לדף הבית. לרוב הוא פשוט סגר את האפליקציה מהר.', 'אין מה לעשות מיד: בפתיחה הבאה הוא אמור להיכנס לבד, והשורה תתעדכן ל"✅ נכנס בסוף".', 'עברו כמה ימים ולא חזר? ' + WA];
   if (base === 'stuck' && via === 'existing') return ['חבר שכבר היה בפנים, נותק (טלפון חדש / עדכון / ניקוי), ונתקע במסך הכניסה.', WA, 'לרוב מספיק הטלפון + הקוד. אם לא - לנסות את צעדי ה-VPN שבהודעה.', DONE];
   if (base === 'stuck' || base === 'authTimeout' || base === 'authError' || base === 'lateAuthTimeout' || base === 'lateAuthError') return [
     'השרת אישר אותו - הטלפון שלו לא מצליח להשלים את הכניסה (כמו איתמר).', WA,
@@ -21985,6 +21986,7 @@ function loginIssueWaText(x) {
   const code = f ? (MEMBER_CODES[f.id] || f.loginCode || '') : '';
   const stuck = hbLoginFailBase(x.reason) === 'stuck' || hbLoginFailBase(x.reason) === 'authTimeout';
   const how = code ? `נכנסים עם מספר הטלפון שלך והקוד: *${code}*` : 'נכנסים עם מספר הטלפון שלך והקוד שקיבלת במייל';
+  if (hbLoginFailBase(x.reason) === 'signedIn') return `היי${first ? ' ' + first : ''}, כאן רמי מ-Yellow Zone 💛\nההרשמה שלך אושרה וההתחברות הצליחה. פשוט פותחים שוב את האפליקציה ומחכים כמה שניות לדף הבית.\nלא נפתח? ${how}, או עונים לי כאן 🙏`;   // §933
   return `היי${first ? ' ' + first : ''}, כאן רמי מ-Yellow Zone 💛\n` + (stuck
     ? `ראיתי שניסית להיכנס לאפליקציה וזה לא עבד - תיקנו משהו שאמור לעזור:\n1. אם יש VPN דלוק - לכבות.\n2. לפתוח את Yellow Zone, לחכות כ-20 שניות ולסגור לגמרי. לעשות את זה פעמיים.\n3. בפעם השלישית: ${how}\nלא הסתדר? פשוט עונים לי כאן 🙏`
     : `ראיתי שניסית להיכנס ל-Yellow Zone וזה לא הסתדר.\n${how}\nאין לך את האפליקציה? https://yellowzone.co.il/download\nלא הסתדר? פשוט עונים לי כאן ואני אעזור 🙏`);   // §771 - + קישור הורדה
@@ -22303,6 +22305,8 @@ const LOGIN_FAIL_LABELS = {
   authTimeout:     '⚠️ הטוקן הונפק - Firebase Auth לא סגר בזמן במכשיר',
   // §769 - נכתב ע"י השרת, לא ע"י הדף: אצל מי שנתקע באמת שום דבר מהמכשיר לא מגיע (§766-§767)
   stuck:           '🆘 מאושר, קיבל מפתח כניסה - ולא הגיע לדף הבית (תקוע)',
+  // §933 - השרת בדק מול Firebase Auth: ההתחברות הצליחה, אבל אין צפייה בדף הבית. לרוב סגר את האפליקציה מהר
+  signedIn:        'התחבר בהצלחה - אבל לא הגיע לדף הבית',
   // §771 - נכתב ידנית (סקריפט): מאושר שלא נכנס אף פעם, ויש סימן שניסה - פנייה, או לחיצה על הקישור במייל
   tried:           '🟠 מאושר, ניסה (פנייה / לחיצה על המייל) - ולא נכנס',
   moduleTimeout:   '⚠️ הדף לא נטען - הבקשה כלל לא יצאה',
@@ -23071,6 +23075,7 @@ function hbLoginOutcomeIndex() {
   const src = issueEvs();   // §586
   if (_hbOutcomeSrc === src && _hbOutcomeIdx) return _hbOutcomeIdx;
   const bySess = new Map(), byMember = new Map();
+  const homeBy = new Map();   // §933 - צפיות בדף הבית לפי חבר
   // §586 — מזהה-המכשיר של האפליקציה (`d_…` ב-blockId של visit/appCheck/engaged) שורד סגירה
   // ופתיחה מחדש, בניגוד ל-sessionId. נמדד 21.10: רוב שורות "ממתין לאישור" ו"Apple הסתירה
   // את המייל" נגמרו בכניסה **מסשן אחר באותו מכשיר** - ובלי ההצלבה הזאת נראו "לא נכנס".
@@ -23091,6 +23096,7 @@ function hbLoginOutcomeIndex() {
     const t = e.at.getTime();
     if (e.sessionId) (bySess.get(e.sessionId) || bySess.set(e.sessionId, []).get(e.sessionId)).push({ t, m: e.memberId });
     (byMember.get(e.memberId) || byMember.set(e.memberId, []).get(e.memberId)).push(t);
+    if (e.type === 'pageView' && /home/.test(e.path || '')) (homeBy.get(e.memberId) || homeBy.set(e.memberId, []).get(e.memberId)).push(t);
     const d = e.sessionId ? sessDev.get(e.sessionId) : null;
     if (d) (byDev.get(d) || byDev.set(d, []).get(d)).push({ t, m: e.memberId });
   }
@@ -23098,7 +23104,7 @@ function hbLoginOutcomeIndex() {
   for (const a of byMember.values()) a.sort((x, y) => x - y);
   for (const a of byDev.values()) a.sort((x, y) => x.t - y.t);
   _hbOutcomeSrc = src;
-  _hbOutcomeIdx = { bySess, byMember, sessDev, byDev };
+  _hbOutcomeIdx = { bySess, byMember, sessDev, byDev, homeBy };
   return _hbOutcomeIdx;
 }
 // ⚠️ הסף הזה קיים כדי לא להכריז "לא נכנס" על כשל שקרה **לפני רגע**: האוהד אולי מקליד
@@ -23123,6 +23129,9 @@ function hbLoginOutcome(fail) {
   // (נכתב בכל טעינת דף הבית, §367) כן - ב-17.11 נמצאו כך 9 אנשים שנכנסו ונשארו ברשימה.
   const seen = fail.fan && fail.fan.lastSeenAt instanceof Date ? fail.fan.lastSeenAt.getTime() : 0;
   if (seen > t) return { kind: 'seen', secs: Math.round((seen - t) / 1000), memberId: fail.fan.id };
+  // §933 - שורת "נתקע" נכתבת 10-20 דק' אחרי מפתח הכניסה. צפייה בדף הבית בין המפתח לשורה = נכנס, והסימון היה שגוי
+  const tok = hbLoginFailBase(fail.reason) === 'stuck' && fail.fan && fail.fan.tokenAt instanceof Date ? fail.fan.tokenAt.getTime() : 0;
+  if (tok && tok < t && (idx.homeBy.get(fail.fan.id) || []).some(x => x >= tok - 60000 && x <= t)) return { kind: 'seen', secs: 0, memberId: fail.fan.id };
   if (Date.now() - t < HB_OUTCOME_GRACE_MS) return { kind: 'fresh' };
   return { kind: 'none', weak: !fail.fan };
 }
@@ -23249,6 +23258,7 @@ function loginFailList() {
 const HB_LOGIN_CATS = [
   { key: 'tech',      label: '⚠️ תקלה שלנו',              needs: true },
   { key: 'other',     label: 'סיבה לא מוכרת',             needs: true },
+  { key: 'signedIn',  label: 'התחבר, לא הגיע לדף הבית',   needs: false },   // §933
   { key: 'badCode',   label: 'קוד/טלפון שגוי - רשום',     needs: false },
   { key: 'otherMail', label: 'רשום - ניסה מייל אחר',      needs: false },
   { key: 'apple',     label: 'Apple הסתירה את המייל',     needs: false },
@@ -23266,6 +23276,7 @@ function hbLoginCat(x) {
   // רשומה שעדיין לא אושרה (או נדחתה) - זה ההסבר לכשל, מה שלא יהיה הערוץ. התור הוא באישור.
   if (x.fan && x.fan.status && x.fan.status !== 'approved') return 'pending';
   const p = hbLoginFailParts(x.reason);
+  if (p.base === 'signedIn') return 'signedIn';   // §933
   if (p.base === 'native' && /^canceled(:|$)/.test(p.code)) return 'closed';
   // §586ג — 'timeout' בחלון הנייטיב = 3 דקות (SIGNIN_TIMEOUT_MS) שבהן בורר-החשבונות נשאר פתוח
   // בלי בחירה. האדם עזב את החלון - זה "סגר", לא תקלה.
