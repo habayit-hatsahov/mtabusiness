@@ -1,7 +1,7 @@
 // ליגת החברים ב-Yellow League (§922, רמי 18.12): כותרת נקייה, מה חסר לי, מי עוד לא השלים, טבלה אחת (ניחוש + חידון), והזמנה שמושכת
 // גם מי שעוד לא באפליקציה. fan-predictions.mjs מפעיל. בלי yl (הכרטיס הישן) נשאר המסך הקודם שם.
 // תזכורת והזמנה: קישור לוואטסאפ עם הודעה מוכנה. אנחנו לא שולחים כלום ולא מכירים מספרים - האוהד בוחר למי.
-import { photoIn } from './photos.mjs';
+import { photoIn, guessText } from './photos.mjs';
 const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
 const FRESH = 30000; // מצב החברים מתרענן לכל היותר פעם ב-30 שניות
 
@@ -91,7 +91,7 @@ export function createFriends(c) {
     const x = (u) => rows[u] || { p: null, q: null }, val = (u) => ({ all: (x(u).p || 0) + (x(u).q || 0) * 10, p: x(u).p || 0, q: (x(u).q || 0) * 10 })[v], out = (u) => (v === 'all' ? x(u).p == null && x(u).q == null : x(u)[v] == null);
     const list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), inn = list.filter((u) => !out(u));
     const part = (u, k) => (!r[k] ? '' : `${k === 'p' ? 'ניחוש' : 'חידון'} ${x(u)[k] == null ? '-' : k === 'p' ? P(x(u).p) : x(u).q}`);
-    return `${head}${nav}${list.map((u) => `<div class="gtr ${u === uid ? 'mine' : ''}">${rk(inn, val, u, out(u))}${avOf(l, u)}<div><b>${nameOf(l, u)}</b><small>${out(u) ? 'לא השתתף במחזור הזה' : v === 'all' ? [part(u, 'p'), part(u, 'q')].filter(Boolean).join(' · ') : ''}</small></div>${out(u) ? '' : `<strong>${P(val(u))}</strong>`}</div>`).join('')}<div class="gtn">${v === 'all' ? `הנקודות מהמשחק הזה בלבד${r.p && r.q ? ', משני האתגרים' : r.p ? ', מהניחוש הצהוב' : ', מחידון המכביסטים'}.` : 'הנקודות מהמשחק הזה בלבד.'}</div></div>`;
+    return `${head}${nav}${list.map((u) => `<div class="gtr ${u === uid ? 'mine' : ''}">${rk(inn, val, u, out(u))}${avOf(l, u)}<div><b>${nameOf(l, u)}</b><small>${out(u) ? 'לא השתתף במחזור הזה' : v === 'all' ? [part(u, 'p'), part(u, 'q')].filter(Boolean).join(' · ') : ''}</small>${v !== 'q' && guessText(x(u).g) ? `<small class="gs">${guessText(x(u).g)}</small>` : ''}</div>${out(u) ? '' : `<strong>${P(val(u))}</strong>`}</div>`).join('')}<div class="gtn">${v === 'all' ? `הנקודות מהמשחק הזה בלבד${r.p && r.q ? ', משני האתגרים' : r.p ? ', מהניחוש הצהוב' : ', מחידון המכביסטים'}.` : 'הנקודות מהמשחק הזה בלבד.'}</div></div>`;
   }
   function table(l, v, bad) {
     const R = S.lq?.[l.id], inQ = (u) => R?.[u]?.joined !== false, out = (u) => v === 'q' && !inQ(u);

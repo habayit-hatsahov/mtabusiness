@@ -4,6 +4,8 @@ import { nicknameProblem, normalizeNickname, answeredCount, QUESTION_COUNT } fro
 import { loadSettings, publishedMatches } from './season.mjs';
 import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
 import { setPhoto, purgePhotos, photoIn } from './photos.mjs';
+import { insideList } from './inside.mjs';
+import { guessOf } from '../engine/pipeline.mjs';
 
 export const MAX_MEMBERS = 50, MAX_LEAGUES = 10;            // החלטה 28
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // בלי 0/O, 1/I/L
@@ -210,8 +212,9 @@ export async function leagueRound(store, uid, { leagueId, matchId }) {
   for (const { data: q } of qz) by[q.matchId] = { ...(by[q.matchId] || { id: q.matchId, opponent: q.opponent, kickoff: q.kickoff, p: false }), q: true };
   const rounds = Object.values(by).sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)), cur = matchId ? rounds.find((r) => r.id === okId(matchId)) : rounds[0];
   if (!cur) return { rounds, id: null, rows: {} };
-  const docs = await store.getMany(l.memberUids.flatMap((u) => [`gameProfiles/${u}`, `quizProfiles/${u}`, ...(cur.p ? [`predScores/${cur.id}_${u}`] : []), ...(cur.q ? [`quizResults/${cur.id}_${u}`] : [])])), off = (p) => docs.get(p)?.data.disqualified === true;
-  return { rounds, id: cur.id, rows: Object.fromEntries(l.memberUids.map((u) => [u, { p: off(`gameProfiles/${u}`) ? null : docs.get(`predScores/${cur.id}_${u}`)?.data.total ?? null, q: off(`quizProfiles/${u}`) ? null : docs.get(`quizResults/${cur.id}_${u}`)?.data.points ?? null }])) };
+  const docs = await store.getMany(l.memberUids.flatMap((u) => [`gameProfiles/${u}`, `quizProfiles/${u}`, ...(cur.p ? [`predScores/${cur.id}_${u}`, `predictions/${cur.id}_${u}`] : []), ...(cur.q ? [`quizResults/${cur.id}_${u}`] : [])])), off = (p) => docs.get(p)?.data.disqualified === true;
+  return { rounds, id: cur.id, rows: Object.fromEntries(l.memberUids.map((u) => [u, { p: off(`gameProfiles/${u}`) ? null : docs.get(`predScores/${cur.id}_${u}`)?.data.total ?? null, q: off(`quizProfiles/${u}`) ? null : docs.get(`quizResults/${cur.id}_${u}`)?.data.points ?? null,
+    ...(cur.p && !off(`gameProfiles/${u}`) && guessOf(docs.get(`predictions/${cur.id}_${u}`)?.data) ? { g: guessOf(docs.get(`predictions/${cur.id}_${u}`).data) } : {}) }])) };
 }
 // §905 (רמי): שם אחר בכל ליגה. name ריק = חזרה לשם הרגיל. own=true - syncName לא דורס
 export async function leagueNick(store, uid, { leagueId, name }) {
@@ -228,7 +231,7 @@ export async function leagueNick(store, uid, { leagueId, name }) {
     return { name: n, own };
   });
 }
-const USER_ACTIONS = { roundTable: leagueRound, photo: setPhoto, myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
+const USER_ACTIONS = { inside: insideList, roundTable: leagueRound, photo: setPhoto, myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
@@ -245,7 +248,7 @@ export async function purgePlayer(store, uid) {
     const rows = await store.queryAll(c, [['uid', 'EQUAL', uid]]);
     await store.commitAll(rows.map((r) => ({ path: r.path, delete: true }))); n += rows.length;
   }
-  await store.commit([{ path: `gameProfiles/${uid}`, delete: true }, { path: `predTesters/${uid}`, delete: true }]);
+  await store.commit([{ path: `gameProfiles/${uid}`, delete: true }, { path: `predTesters/${uid}`, delete: true }, { path: 'ylInside/list', delete: true }]);
   return { deleted: n + 1 };
 }
 

@@ -13,6 +13,9 @@ export const tieText = (pos, n, cut) => `מקום ${pos} משותף ל${cut ? '�
 export function tieOf(rows, pos) { const n = (rows || []).filter((r) => r.pos === pos).length; return { n, cut: !n || (rows.length >= 100 && rows.at(-1).pos === pos) }; }
 export const rkHtml = (r, rows, txt, g) => { if (!r?.shared || r.pos == null) return `<i class="rk ${g ? 'g' : ''}" style="font-style:normal">${txt}</i>`; const t = tieOf(rows, r.pos); return `<button class="rk ${g ? 'g' : ''}" data-a="tie:${r.pos}:${t.n}:${t.cut ? 1 : ''}" aria-label="מקום ${r.pos}, משותף. להסבר">${txt}</button>`; };
 
+// §925 (רמי): "ניחש 2:1" מתחת לשם. g = '2:1', או W/D/L כשנבחר רק כיוון
+export const guessText = (g) => (/^\d+:\d+$/.test(g || '') ? `ניחש ${g}` : { W: 'ניחש ניצחון', D: 'ניחש תיקו', L: 'ניחש הפסד' }[g] || '');
+
 export function createAvatars(hosts) {
   const names = {}; // §924 מזהה תמונה -> השם שלידה, לחלון התמונה הגדולה
   const path = (id) => `/pred/img?i=${id}`, ok = (id) => /^[0-9a-f]{32}$/.test(id || '') && hosts.length;

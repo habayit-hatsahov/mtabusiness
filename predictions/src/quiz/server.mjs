@@ -594,6 +594,6 @@ export async function purgeQuizPlayer(store, uid) {
     const rows = await store.queryAll(c, [['uid', 'EQUAL', uid]]);
     await store.commitAll(rows.map((r) => ({ path: r.path, delete: true }))); n += rows.length;
   }
-  await store.commit([{ path: `quizProfiles/${uid}`, delete: true }]);
+  await store.commit([{ path: `quizProfiles/${uid}`, delete: true }, { path: 'ylInside/list', delete: true }]);
   return { deleted: n + 1 };
 }

@@ -17,7 +17,7 @@ export async function handlePredictions(pathname, body, deps, now = new Date().t
   try { uid = await (admin ? deps.verifyAdmin : deps.uidFromIdToken)(body.idToken); } catch { return fail(401, 'not_signed_in', 'צריך להתחבר מחדש'); }
   // ניחוש קודים: 20 ניסיונות לרבע שעה לאוהד
   // §922: טבלת הליגה היא קריאה בלבד ונטענת בכל כניסה - מכסה משלה, כדי שלא תחסום פעולות
-  const kind = ['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : ['quizTable', 'roundTable'].includes(body.action) ? 'read' : body.action === 'photo' ? 'photo' : 'act';
+  const kind = ['peek', 'join', 'testerJoin'].includes(body.action) ? 'code' : ['quizTable', 'roundTable', 'inside'].includes(body.action) ? 'read' : body.action === 'photo' ? 'photo' : 'act';
   if (!admin && deps.limited('pred_' + kind, uid, kind === 'read' ? 80 : kind === 'photo' ? 10 : 20, 900)) return fail(429, 'too_many', 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות');
   try {
     const { alert, ...r } = (await (admin ? adminAction : leagueAction)(deps.store, uid, body, now)) || {};

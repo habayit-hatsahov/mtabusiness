@@ -195,7 +195,7 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
     const s = await F.getDocs(F.query(F.collection(db, 'predMatches'), F.where('seasonId', '==', seasonId), F.where('status', '==', 'published')));
     return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.kickoff) - ms(a.kickoff));
   }
-  const matchTable = async (seasonId, id) => { const [t, me] = await Promise.all([read('predStandings', `${seasonId}_m_${id}`), read('predScores', `${id}_${uid}`)]); return { t, me }; };
+  const matchTable = async (seasonId, id) => { const [t, me, crowd] = await Promise.all([read('predStandings', `${seasonId}_m_${id}`), read('predScores', `${id}_${uid}`), read('predCrowd', id).catch(() => null)]); return { t, me, crowd }; };
   const period = (seasonId, id) => read('predStandings', `${seasonId}_p_${id}`);
   // רק המשחקים שסביב היום (אינדקס אוטומטי על kickoff), לא כל העונה: הקריאה הזאת חוזרת בכל פתיחה של מסך הבית
   async function nearMatches(seasonId, backDays = 21) {

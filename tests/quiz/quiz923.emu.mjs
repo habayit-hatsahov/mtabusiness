@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
 import { handlePredictions } from '../../predictions/src/server/index.mjs';
+import { purgeQuizPlayer } from '../../predictions/src/quiz/index.mjs';
 import { purgePlayer } from '../../predictions/src/server/leagues.mjs';
 import { servePhoto } from '../../predictions/src/server/photos.mjs';
 import { nameLists } from '../../predictions/src/server/names.mjs';
-import { initials } from '../../predictions/src/client/photos.mjs';
+import { initials, guessText } from '../../predictions/src/client/photos.mjs';
+import { buildScoringRun } from '../../predictions/src/engine/pipeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const pkg = existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG;
@@ -116,8 +118,29 @@ const t1 = await act('A', { action: 'roundTable', leagueId: 'L', matchId: 'M1' }
 const t3 = await act('A', { action: 'roundTable', leagueId: 'L', matchId: 'M3' }); ok('משחק שלא פורסם: בלי ניקוד', t3.id === null && Object.keys(t3.rows).length === 0, t3);
 ok('רק חברי הליגה', (await act('C', { action: 'roundTable', leagueId: 'L' })).error === 'not_member');
 
+console.log('\n── §925 ניחש 2:1');
+await store.commitAll([{ path: 'predictions/M1_A', data: { uid: 'A', matchId: 'M1', m: 2, o: 1, dir: 'W', scorers: ['x'] } }, { path: 'predictions/M1_B', data: { uid: 'B', matchId: 'M1', dir: 'D' } }, { path: 'predictions/M3_A', data: { uid: 'A', matchId: 'M3', m: 5, o: 0 } }]);
+const g1 = await act('B', { action: 'roundTable', leagueId: 'L', matchId: 'M1' }); ok('בליגה: רק התוצאה, או הכיוון. בלי שאר הניחוש', g1.rows.A.g === '2:1' && g1.rows.B.g === 'D' && !JSON.stringify(g1).includes('scorers'), g1.rows);
+ok('משחק שלא פורסם: הניחוש לא נחשף', !JSON.stringify(await act('B', { action: 'roundTable', leagueId: 'L', matchId: 'M3' })).includes('5:0'));
+const runOf = (openedAt) => buildScoringRun({ match: { id: 'Z', seasonId: 'S', status: 'pending', opponent: 'חיפה', kickoff: '2026-12-27T18:00:00.000Z', lockAt: '2026-12-27T18:00:00.000Z', squad: [], openedAt }, result: { m: 0, o: 1, ht: { m: 0, o: 0 }, scorers: [], assists: [], firstSubs: [], subScored: false }, predictions: { A: { m: 2, o: 1 }, B: { dir: 'W' }, C: { cs: 'Y' } }, profiles: { A: { nickname: 'א' }, B: { nickname: 'ב' }, C: { nickname: 'ג' } }, by: 'x', now: NOW }).writes.find((x) => x.path === 'predStandings/S_m_Z').data.top;
+const n1 = runOf('2026-12-22T10:00:00.000Z'), n0 = runOf('2026-12-18T10:00:00.000Z'), gBy = (r) => Object.fromEntries(r.map((x) => [x.nickname, x.g ?? null]));
+ok('בכללית: ממשחק שנפתח אחרי עדכון התקנון', gBy(n1)['א'] === '2:1' && gBy(n1)['ב'] === 'W' && gBy(n1)['ג'] === null && n1.every((r) => !('uid' in r)), n1);
+ok('בכללית: משחק שנפתח לפני העדכון, או בלי תאריך - בלי ניחושים', [...n0, ...runOf(undefined)].every((r) => !('g' in r)), n0);
+ok('הנוסח', [guessText('2:1'), guessText('W'), guessText('<b>'), guessText(undefined)].join('|') === 'ניחש 2:1|ניחש ניצחון||');
+
+console.log('\n── §925 כבר בפנים');
+await store.commitAll([{ path: 'quizProfiles/Q1', data: { uid: 'Q1', nickname: 'רק חידון', joinedAt: NOW } }, { path: 'members/Q1', data: { status: 'approved' } }, { path: 'members/N1', data: { status: 'approved' } }, { path: 'gameProfiles/X1', data: { nickname: 'נפסל', disqualified: true, joinedAt: NOW } }]);
+const i1 = await act('A', { action: 'inside' }), nm1 = i1.list?.map((x) => x.name) || [];
+ok('כולם פעם אחת, גם מי שרק בחידון, בלי מי שנפסל', i1.n === 4 && nm1.length === 4 && new Set(nm1).size === 4 && nm1.includes('רק חידון') && !nm1.includes('נפסל'), i1);
+ok('רק שם ותמונה', i1.list.every((x) => Object.keys(x).every((k) => ['name', 'photo'].includes(k))), i1.list);
+ok('מי שרק בחידון רואה, מי שלא הצטרף לא', (await act('Q1', { action: 'inside' })).n === 4 && (await act('N1', { action: 'inside' })).error === 'not_joined');
+await store.commit([{ path: 'gameProfiles/Y1', data: { nickname: 'חדשה', joinedAt: NOW } }]);
+const at = async (iso) => (await handlePredictions('/pred/league', { idToken: 'A', action: 'inside' }, D, iso)).body;
+ok('לא נבנה מחדש בכל כניסה, וכן אחרי 10 דקות אם נוסף מישהו', (await at(NOW)).n === 4 && (await at('2026-12-19T10:11:00.000Z')).n === 5);
+ok('הרשימה סגורה לקריאה ישירה', await assertFails(F.getDoc(F.doc(dbOf('A'), 'ylInside/list'))).then(() => true, () => false));
+
 console.log('\n── מחיקת חשבון');
-const c1 = await act('C', { action: 'photo', data: JPG }); await purgePlayer(store, 'C'); ok('התמונה נמחקת עם החשבון', c1.s === 200 && !(await doc(`ylPhotos/${c1.photo}`)));
+const c1 = await act('C', { action: 'photo', data: JPG }); await purgePlayer(store, 'C'); await purgeQuizPlayer(store, 'C'); ok('מי שמחק חשבון יורד מיד מ"כבר בפנים"', !(await at('2026-12-19T10:12:00.000Z')).list.some((x) => x.name === names.C)); ok('התמונה נמחקת עם החשבון', c1.s === 200 && !(await doc(`ylPhotos/${c1.photo}`)));
 
 await env.cleanup();
 console.log(`\n${pass} עברו, ${fail} נכשלו`);

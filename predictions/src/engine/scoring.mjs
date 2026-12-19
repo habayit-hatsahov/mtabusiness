@@ -10,6 +10,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   minAnswers: 30,
 });
 
+// §925: התקנון (8.2) עודכן ב-19.12.2026. מי שניחש במשחק שנפתח לפני כן הובטח לו שרק חברי הליגה שלו יראו את הניחוש
+export const GUESS_PUBLIC_FROM = Date.parse('2026-12-19T22:00:00Z');
 export const QUESTION_ORDER = ['dir', 'exact', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ'];
 export const OG = 'OG';        // "שער עצמי של היריבה" - נבחר ונספר ככובש רגיל
 export const NONE = 'NONE';    // "אף אחד לא יבשל"

@@ -713,10 +713,13 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (up && up.total > me.total) f.push(`עוד ${num((up.total - me.total) / div)} נק׳ למקום ${up.pos}`);
     return `<details class="wh tl ${cls}" data-wh="${cls || 'p'}" ${S.wo?.[cls || 'p'] ? 'open' : ''}><summary>${hd}<div class="wpl"><b>מקום ${me.pos}</b> מתוך ${of} ${delta(me.change)}<u>פירוט <i aria-hidden="true">⌄</i></u></div>${of > 1 ? `<div class="br" aria-hidden="true"><i style="width:${Math.max(4, Math.round(((of - me.pos) / (of - 1)) * 100))}%"></i></div>` : ''}</summary>${f.length ? `<p>${f.join(' · ')}</p>` : ''}${last || extra ? `<div class="ls"><span>${last}</span>${extra}</div>` : ''}</details>`;
   }
+  // §925 (רמי): "כבר בפנים" במקום רשימה של אפסים - כמה הצטרפו וכמה תמונות, ולחיצה פותחת את כל השמות
+  const insRow = () => { const d = S.ins; return d?.n > 1 ? `<button class="card insr" data-a="inside"><span class="st">${d.list.slice(0, 5).map((x) => av(x.name, x.photo)).join('')}</span><b>כבר בפנים: ${d.n} צהובים</b><u aria-hidden="true">‹</u></button>` : ''; };
   async function standCard() {
     if (S.stand && Date.now() - S.stand.at < 60000) return S.stand.h();
-    const p = model().p, pj = !!p?.joined, [ps, qt, qa] = await Promise.all([pj ? pred.rank().catch(() => null) : null, S.profile ? qc.seasonTable(sid).catch(() => null) : null, S.profile && S.me?.last ? qc.crowd(S.me.last.matchId).catch(() => null) : null]), last = p?.P.last, pm = ps?.me || p?.me, q = S.me;
-    const h = () => `<div class="card whc"><div class="h2">איפה אני מול כולם</div>${pj ? standRow('', ICO.ball, 'הניחוש הצהוב', pm, pm?.of || ps?.standings?.count, ps?.standings?.top, 10, pm?.last ? `במשחק האחרון: ${P10(pm.last.total)} נק׳` : '', last?.status === 'published' && p.P.score ? `<button class="lk" data-a="p:last">לסיכום המשחק</button>` : '') : ''}${S.profile ? standRow('q', ICO.wreath, 'חידון המכביסטים', q, qt?.n, qt?.top, 1, q?.last ? `בחידון האחרון: ${q.last.points} מתוך ${MAX}${qa?.avg != null && qa.n > 1 ? `, הממוצע של כולם ${num(qa.avg)}` : ''}` : '') : ''}</div>`;
+    const insP = !pred ? null : S.ins && Date.now() - S.ins.at < 3e5 ? S.ins : pred.inside().then((d) => (S.ins = { ...d, at: Date.now() })).catch(() => S.ins || null);
+    const p = model().p, pj = !!p?.joined, [ps, qt, qa] = await Promise.all([pj ? pred.rank().catch(() => null) : null, S.profile ? qc.seasonTable(sid).catch(() => null) : null, S.profile && S.me?.last ? qc.crowd(S.me.last.matchId).catch(() => null) : null]), last = p?.P.last, pm = ps?.me || p?.me, q = S.me; await insP;
+    const h = () => `<div class="card whc"><div class="h2">איפה אני מול כולם</div>${pj ? standRow('', ICO.ball, 'הניחוש הצהוב', pm, pm?.of || ps?.standings?.count, ps?.standings?.top, 10, pm?.last ? `במשחק האחרון: ${P10(pm.last.total)} נק׳` : '', last?.status === 'published' && p.P.score ? `<button class="lk" data-a="p:last">לסיכום המשחק</button>` : '') : ''}${S.profile ? standRow('q', ICO.wreath, 'חידון המכביסטים', q, qt?.n, qt?.top, 1, q?.last ? `בחידון האחרון: ${q.last.points} מתוך ${MAX}${qa?.avg != null && qa.n > 1 ? `, הממוצע של כולם ${num(qa.avg)}` : ''}` : '') : ''}</div>${insRow()}`;
     if ((!pj || ps) && (!S.profile || qt)) S.stand = { at: Date.now(), h }; return h();
   }
   const standNow = () => (S.stand ? S.stand.h() : '<div class="card whc"><div class="h2">איפה אני מול כולם</div><p class="empty">טוען...</p></div>');
@@ -777,7 +780,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   function sheet(kind, ...a) {
     const mine = kind === 'inv' ? pred?.snap?.().leagues?.list || [] : [];
     if (kind === 'inv' && mine.length < 2) return mine.length ? pred.sheet('invite', mine[0].id) : goPred('create'); // §922: ליגה אחת - ישר להזמנה
-    if (['me', 'rules', 'report', 'photo', 'pic'].includes(kind)) return pred?.sheet(kind, ...a); // §920: התראות, חוקי הניקוד ודיווח על שם - של הניחוש הצהוב
+    if (['me', 'rules', 'report', 'photo', 'pic', 'inside'].includes(kind)) return pred?.sheet(kind, ...a); // §920: התראות, חוקי הניקוד ודיווח על שם - של הניחוש הצהוב
     const L = shown(QV) ? QV : HUB;
     const body = {
       // §886 (רמי: "המון תוכן"): 3-4 שורות קצרות, אייקון לכל שורה, בלי פסקאות
@@ -794,7 +797,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     L.r.querySelector('.w').append(ov);
     ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || e.target.classList.contains('ov')) ov.remove(); });
     const get = (u) => fetch(u).then((x) => (x.ok ? x.text() : Promise.reject(x.status)));
-    if (kind === 'terms') (pred ? Promise.all([get(assets + 'terms.md?v=880'), get(termsUrl)]).then(([a, b]) => `<h3>אתגר 1 – הניחוש הצהוב</h3>${md(a)}<h3>אתגר 2 – חידון המכביסטים</h3>${md(b)}`) : get(termsUrl).then(md)).then((h) => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = h; }).catch(() => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; });
+    if (kind === 'terms') (pred ? Promise.all([get(assets + 'terms.md?v=925'), get(termsUrl)]).then(([a, b]) => `<h3>אתגר 1 – הניחוש הצהוב</h3>${md(a)}<h3>אתגר 2 – חידון המכביסטים</h3>${md(b)}`) : get(termsUrl).then(md)).then((h) => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = h; }).catch(() => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; });
   }
 
   // §923: הודעה לצוות. קודם השיחה ואז ההודעה (החוקים דורשים שהשיחה קיימת). ניסיון חוזר ממשיך מאותה נקודה ולא פותח שיחה שנייה
@@ -874,7 +877,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // §915 משוב: fbk:star:g:mid:n / fbk:send:g:mid / fbk:edit:g:mid
     fbk: (op, g, mid, n) => fbAct(op, g, mid, n),
     hub: () => openHub(),
-    fb: () => sheet('write'), fwsend: () => sendWrite(), pic: (id) => pred?.sheet('pic', id, avNames[id]), // §923
+    fb: () => sheet('write'), fwsend: () => sendWrite(), inside: () => S.ins && pred?.sheet('inside', S.ins), pic: (id) => pred?.sheet('pic', id, avNames[id]), // §923
     back: () => history.back(),
     exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
     'q:retry': () => render(),

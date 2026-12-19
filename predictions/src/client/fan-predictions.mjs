@@ -5,10 +5,10 @@
 //   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
 // אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
 import { createFriends } from './friends.mjs';
-import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText } from './photos.mjs';
+import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, guessText } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
-import { isMinute } from '../engine/scoring.mjs';
+import { isMinute, GUESS_PUBLIC_FROM } from '../engine/scoring.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TZ = 'Asia/Jerusalem';
@@ -306,6 +306,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   // one = עריכה של שאלה אחת מהסיכום. owed = מה שהיה מלא לפני העריכה: אם השינוי רוקן אותו (תוצאה חדשה = כובשים חדשים), משלימים רק אותו
   let qi = 0, sum = false, one = null;
   const owedNext = () => qs(S.open).find((k) => one.owed.has(k) && !has(k));
+  const pubGuess = (m) => ms(m?.openedAt) >= GUESS_PUBLIC_FROM;
   R.predict = ({ fresh } = {}) => {
     const m = S.open; if (!m || S.profile.disqualified) { go('league', {}, true); return; }
     const L = qs(m);
@@ -314,7 +315,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (sum) {
       // §916 (רמי: "הכל במסך אחד"): ריבועים בשתי עמודות, כותרת משחק בשורה אחת, והכפתור צף בתחתית - בלי לגלול
       let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody sumv"><div class="mhead sm"><b>${versus(m)}</b><span>${when(m)}</span></div><div class="sumg">${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumt${f ? ' fx' : ''}"${f ? '' : ` data-a="edit:${i}" aria-label="${esc(short(k, m))}: ${esc(v || 'לא מולא')}. לשנות"`}><span class="l"><i>${f ? '·' : ++no}</i>${esc(short(k, m))}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '<small>לפי התוצאה שניחשת</small>' : `<em aria-hidden="true">${ICO.pen}</em>`}</${el}>`; }).join('')}</div>${zeroNote()}</div>
-      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר עד שריקת הפתיחה</div></div><div class="sv" id="sv"></div>`);
+      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר עד שריקת הפתיחה</div>${pubGuess(S.open) ? '<div class="sumi">אחרי המשחק, התוצאה שניחשת תופיע בטבלאות ליד השם שלך</div>' : ''}</div><div class="sv" id="sv"></div>`);
       showSave(); return;
     }
     const k = L[qi];
@@ -402,6 +403,13 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const h = await tableBody(t); if (alive()) set(tabs + h);
   };
   const meAv = () => av(S.profile.nickname, S.profile.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); // §923
+  // §925: מה כולם ניחשו, מעל הטבלה של המחזור. פחות מ-5 משתתפים - לא אומר כלום
+  function crowdLine(c) {
+    if (!c?.dir || c.count < 5) return '';
+    const [d, n] = Object.entries(c.dir).sort((a, b) => b[1] - a[1])[0], ex = (c.exact || []).filter((x) => x.pct === c.exact[0].pct && x.pct > 0).map((x) => x.v.replace('-', ':'));
+    return `<div class="card crw"><b>${n}% ניחשו ${{ W: 'ניצחון של מכבי', D: 'תיקו', L: 'הפסד' }[d]}</b>${ex.length === 1 ? `<span>התוצאה הכי נפוצה: ${ex[0]}</span>` : ex.length ? `<span>התוצאות הכי נפוצות: ${ex.join(', ')}</span>` : ''}</div>`;
+  }
+  const gs = (r) => (guessText(r?.g) ? `<small>${guessText(r.g)}</small>` : '');
   async function tableBody(t, rid) {
     const per = S.settings.periods?.[0], rnd = t === 'round', month = t === 'month' || rnd; // month = בלי חץ שינוי מקום
     if (rnd && !rid) return '<div class="card"><p class="empty">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</p></div>';
@@ -409,7 +417,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const T = rnd ? s.t : month ? doc : s.standings, me = rnd ? s.me : month ? s.me?.periods?.[per.id] : s.me; rep = [];
     // §885: הטבלה הציבורית בלי uid - "אני" = הכינוי שלי באותו מקום. אם אני כבר ברשימה: מסומן שם "(אני)", בלי שורה כפולה אחרי ⋯
     const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
-    return `${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
+    return `${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
   }
 
   /* ───── ליגות חברים ───── */
@@ -524,6 +532,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     },
     // §924 (רמי): התמונה של האוהד בגדול. הדיווח כאן, במקום בלחיצה על העיגול
     pic: (id, n) => { if (n) avNames[id] = n; const name = avNames[id] || 'אוהד'; return `<div class="pic">${av(name, id, { cls: 'full' })}<h3><bdi>${esc(name)}</bdi></h3></div><button class="btn" data-a="close">סגירה</button>${joined() ? `<button class="lk" data-a="sheet:repimg:${id}">לדווח על התמונה</button>` : ''}`; },
+    // §925 (רמי): כל מי שהצטרף. בלי מקום ובלי ניקוד
+    inside: (d) => { rep = []; return `${H('כבר בפנים')}<p class="empty">${d.n === 1 ? 'צהוב אחד כבר' : `${d.n} צהובים כבר`} ב-Yellow League.${d.n > d.list.length ? ` כאן ${d.list.length} מהם.` : ''}</p><div class="ins">${d.list.map((x) => `<div>${av(x.name, x.photo, { view: true })}${nm(x.name, { name: x.name }, x.photo)}</div>`).join('')}</div><p class="note">${REPORT_TIP}</p><button class="btn" data-a="close">סגירה</button>`; },
     repimg: (id, n = avNames[id] || 'אוהד') => { repNow = { name: n, photo: id, body: { what: 'photo', photo: id } }; return repPhoto(); },
     terms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
     qterms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
@@ -783,7 +793,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     // §920 למסך הליגה: גיליון (התראות / חוקי ניקוד / דיווח), הטבלה הכללית והתקופה
-    sheet: async (k, ...a) => { await ready; if (!S.on || (k === 'invite' && !(await getGroup(a[0])))) return; sheet(k, ...a); }, table: (t, rid) => tableBody(t, rid), rounds: () => pc.rounds(S.settings.seasonId), rank: () => pc.season(S.settings.seasonId), when, period: () => S.settings?.periods?.[0] || null,
+    sheet: async (k, ...a) => { await ready; if (!S.on || (k === 'invite' && !(await getGroup(a[0])))) return; sheet(k, ...a); }, table: (t, rid) => tableBody(t, rid), rounds: () => pc.rounds(S.settings.seasonId), inside: () => call({ action: 'inside' }), avatar: av, rank: () => pc.season(S.settings.seasonId), when, period: () => S.settings?.periods?.[0] || null,
     snap: () => ({ leagues: S.profile ? lgView() : null, on: S.on, ready: S.ready, joined: joined(), profile: S.profile, open: S.open, last: S.last, next: S.next, me: S.me, score: S.score, lastRes: S.lastRes, lastPred: S.lastPred,
       n: S.open && S.profile ? done() : 0, total: S.open ? steps().length : 7, guess: S.open ? guess(ans, S.open) : '', lastGuess: S.last ? guess(S.lastPred, S.last) : '', offline: unsaved() && offline() }),
     destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },
