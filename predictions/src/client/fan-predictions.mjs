@@ -5,7 +5,7 @@
 //   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
 // אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
 import { createFriends } from './friends.mjs';
-import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine } from './photos.mjs';
+import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine, delta, MOVE_NOTE } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
 import { guessOf } from '../engine/guess.mjs';
@@ -35,7 +35,6 @@ const yn = (v) => (v === 'Y' || v === true ? 'כן' : v === 'N' || v === false ?
 const dirOf = (m, o) => (m > o ? 'W' : m < o ? 'L' : 'D');
 // §885: "=1" בשוויון נשאר צמוד ובסדר הנכון גם בשורה עברית (בלי bdi הסימן קפץ לשורה אחרת / לצד השני)
 const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${r.pos}</bdi>`);
-const delta = (c) => (c > 0 ? `<em class="up" style="font-style:normal">▲${c}</em>` : c < 0 ? `<em class="dn" style="font-style:normal">▼${-c}</em>` : '');
 const people = (n) => (n === 1 ? 'חבר אחד' : `${n} חברים`);
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 const points = (n) => (n === 10 ? 'נקודה אחת' : `${P(n)} נקודות`);
@@ -420,7 +419,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
     const z = zeroRows(ins, month ? 't' : 'p', T?.top?.length || 0, !!me?.pos), zMe = z.rows.some((x) => x.me); // §926 כולם עם 0 עד הניקוד הראשון
     const zero = z.rows.map((x) => `<div class="tr3${x.me ? ' me' : ''}">${rkHtml(null, null, '-')}${x.me ? meAv() : av(x.name, x.photo, { view: true })}<span>${x.me ? `<bdi>${esc(x.name)}</bdi> (אני)` : nm(x.name, { name: x.name }, x.photo)}</span><b>0</b></div>`).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '');
-    return `${month ? placeLine(me, Math.max(ins?.n || 0, T?.count || 0), P(me?.total ?? 0), rnd ? 'במחזור הזה' : 'בחודש הזה') : ''}${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : zero ? '' : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${zero}${myIdx >= 0 || zMe ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">${zero ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
+    return `${month ? placeLine(me, Math.max(ins?.n || 0, T?.count || 0), P(me?.total ?? 0), rnd ? 'במחזור הזה' : 'בחודש הזה') : ''}${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)` : nm(r.nickname, { name: r.nickname }, r.photo)}${month ? '' : ' ' + delta(i === myIdx ? me.change : r.change)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : zero ? '' : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${zero}${myIdx >= 0 || zMe ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">${zero ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${!month && (me?.change || T?.top?.some((r) => r.change)) ? MOVE_NOTE : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
   }
 
   /* ───── ליגות חברים ───── */

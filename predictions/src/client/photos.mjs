@@ -21,6 +21,16 @@ export const guessText = (g) => (/^\d+:\d+$/.test(g || '') ? `ניחש ${g}` : {
 export const ZERO_MAX = 300;
 export function zeroRows(ins, g, scored, scoredMe) { if (!ins?.list || scored >= 100) return { rows: [], more: false }; const all = ins.list.filter((x) => !x[g] && !(x.me && scoredMe)), rows = all.slice(0, ZERO_MAX), me = all.find((x) => x.me); if (me && !rows.includes(me)) rows.push(me); return { rows, more: ins.n > ins.list.length || all.length > rows.length }; }
 
+// §928 (רמי): כמה מקומות עלה / ירד מהמחזור הקודם. תמיד כחול, ורק כשיש שינוי
+export const delta = (c) => (c ? `<em class="mv${c > 0 ? '' : ' d'}" aria-label="${c > 0 ? 'עלה' : 'ירד'} ${Math.abs(c) === 1 ? 'מקום אחד' : `${Math.abs(c)} מקומות`}">${c > 0 ? '▲' : '▼'}${Math.abs(c)}</em>` : '');
+export const MOVE_NOTE = ' ▲▼ = כמה מקומות עלה או ירד מהמחזור הקודם.';
+// השינוי בתוך ליגת חברים: המקום עכשיו מול המקום בלי המחזור האחרון. was(u) = הניקוד בלעדיו. אין מחזור קודם = אין שינוי
+export function moves(list, val, was) {
+  if (!list.some((u) => was(u) > 0)) return {};
+  const pos = (f, u) => list.filter((w) => f(w) > f(u)).length;
+  return Object.fromEntries(list.map((u) => [u, pos(was, u) - pos(val, u)]));
+}
+
 // §927 (רמי): המקום שלי מעל הטבלה של המחזור / החודש, מתוך כל מי שהצטרף (גם מי שעם 0)
 export const placeLine = (me, of, total, where) => (me?.pos ? `<div class="card plm"><b>מקום ${me.pos}</b> מתוך ${Math.max(of || 0, me.pos)} · <span>${total} נק׳</span></div>` : of > 1 ? `<div class="card plm off">עוד אין לך ניקוד ${where}. בטבלה ${of} מכביסטים</div>` : '');
 

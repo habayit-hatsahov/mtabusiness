@@ -195,14 +195,19 @@ export async function leagueQuiz(store, uid, { leagueId, matchId }) {
   if (!l || !l.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
   const mid = matchId ? okId(matchId) : null, set = await store.getMany(['settings/quiz', 'settings/predictions']);
   const sid = set.get('settings/quiz')?.data?.seasonId, ps = set.get('settings/predictions')?.data?.seasonId;
-  const docs = await store.getMany(l.memberUids.flatMap((u) => [`quizProfiles/${u}`, ...(sid ? [`quizMe/${sid}_${u}`] : []), ...(ps ? [`predMe/${ps}_${u}`, `gameProfiles/${u}`] : []), ...(mid ? [`predictions/${mid}_${u}`, `quizAttempts/${mid}_${u}`] : [])]).concat(mid ? [`predMatches/${mid}`] : []));
+  // §928 (רמי): הנקודות במחזור האחרון שפורסם בכל אתגר (lp / lq), כדי להראות כמה מקומות כל חבר עלה או ירד. last.all = המאוחר מביניהם
+  const [pm, qm] = await Promise.all([ps ? publishedMatches(store, ps) : [], sid ? store.query('quizzes', [['seasonId', 'EQUAL', sid], ['status', 'EQUAL', 'published']], { limit: 300 }) : []]);
+  const newest = (a) => a.reduce((x, m) => (!x || Date.parse(m.kickoff) > Date.parse(x.kickoff) ? m : x), null), lp = newest(pm.map((m) => ({ id: m.id, kickoff: m.kickoff }))), lq = newest(qm.map(({ data: q }) => ({ id: q.matchId, kickoff: q.kickoff }))), all = newest([lp, lq].filter(Boolean));
+  const last = { p: lp?.id || null, q: lq?.id || null, all: all?.id || null };
+  const docs = await store.getMany(l.memberUids.flatMap((u) => [...(lp ? [`predScores/${lp.id}_${u}`] : []), ...(lq ? [`quizResults/${lq.id}_${u}`] : []), `quizProfiles/${u}`, ...(sid ? [`quizMe/${sid}_${u}`] : []), ...(ps ? [`predMe/${ps}_${u}`, `gameProfiles/${u}`] : []), ...(mid ? [`predictions/${mid}_${u}`, `quizAttempts/${mid}_${u}`] : [])]).concat(mid ? [`predMatches/${mid}`] : []));
   // §927 (רמי: "לא אכפת לי שיעתיקו"): מה כל חבר ניחש, גם לפני הנעילה. התוצאה (או הכיוון) והכובשים בלבד. בחידון אין תשובות לפני הפרסום
   const open = Date.parse(docs.get(`predMatches/${mid}`)?.data.openedAt) >= GUESS_FRIENDS_FROM;
   const said = (u) => { const d = docs.get(`predictions/${mid}_${u}`)?.data; return open && d && guessOf(d) && !docs.get(`gameProfiles/${u}`)?.data?.disqualified ? { guess: { g: guessOf(d), s: Array.isArray(d.scorers) ? d.scorers : [] } } : {}; };
   const now = (u) => { const n = answeredCount(docs.get(`predictions/${mid}_${u}`)?.data || {}), a = docs.get(`quizAttempts/${mid}_${u}`)?.data; return { p: n >= QUESTION_COUNT ? 'done' : n ? 'started' : 'none', q: !a ? 'none' : a.done || a.idx >= (a.order?.length || 5) ? 'done' : 'started' }; };
   const rows = {};
-  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data, pic = photoIn(l.members[u], docs.get(`gameProfiles/${u}`)?.data?.photo); rows[u] = { ...(pic ? { photo: pic } : {}), joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0, ...(mid ? { now: now(u), ...said(u) } : {}) }; }
-  return { rows };
+  for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data, pic = photoIn(l.members[u], docs.get(`gameProfiles/${u}`)?.data?.photo); rows[u] = { ...(pic ? { photo: pic } : {}), joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0,
+    lp: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predScores/${last.p}_${u}`)?.data.total || 0, lq: docs.get(`quizResults/${last.q}_${u}`)?.data.points || 0, ...(mid ? { now: now(u), ...said(u) } : {}) }; }
+  return { rows, last };
 }
 // §923 (רמי): הטבלה של הליגה לפי מחזור. רק מה שכבר פורסם: הניקוד של הניחוש (בעשיריות) ושל החידון במשחק אחד, לכל חבר.
 // בלי matchId - המחזור האחרון. null = לא השתתף. p / q ברשימה = האתגר הזה פורסם במחזור הזה

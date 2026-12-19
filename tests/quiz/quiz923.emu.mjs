@@ -9,7 +9,7 @@ import { purgeQuizPlayer } from '../../predictions/src/quiz/index.mjs';
 import { purgePlayer } from '../../predictions/src/server/leagues.mjs';
 import { servePhoto } from '../../predictions/src/server/photos.mjs';
 import { nameLists } from '../../predictions/src/server/names.mjs';
-import { initials, guessText, zeroRows } from '../../predictions/src/client/photos.mjs';
+import { initials, guessText, zeroRows, moves, delta } from '../../predictions/src/client/photos.mjs';
 import { buildScoringRun } from '../../predictions/src/engine/pipeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
@@ -159,6 +159,13 @@ console.log('\n── §927 כולם גם במחזור ובחודש, ניחוש�
   ok('חבר בליגה רואה תוצאה וכובשים לפני הנעילה, ולא את השאר', g1.rows.B.guess?.g === '3:1' && g1.rows.B.guess.s.join() === 'x' && !g1.rows.A.guess && !JSON.stringify(g1).includes('סוד'), g1.rows);
   ok('משחק שנפתח לפני עדכון התקנון: רק מצב, בלי ניחוש', !g0.rows.B.guess && g0.rows.B.now.p === 'started', g0.rows);
   ok('מי שלא בליגה לא רואה', (await q('C', 'N1')).error === 'not_member'); }
+console.log('\n── §928 שינוי מקום מהמחזור הקודם');
+{ const r = await act('A', { action: 'quizTable', leagueId: 'L' });
+  ok('המחזור האחרון בכל אתגר והנקודות בו', r.last.p === 'M2' && r.last.q === 'M1' && r.last.all === 'M2' && r.rows.B.lp === 30 && r.rows.A.lp === 0 && r.rows.A.lq === 8 && r.rows.B.lq === 6, r);
+  const now = { a: 50, b: 60, c: 10 }, was = { a: 50, b: 20, c: 10 }, mv = moves(['a', 'b', 'c'], (u) => now[u], (u) => was[u]);
+  ok('עלה, ירד, ללא שינוי', mv.a === -1 && mv.b === 1 && mv.c === 0, mv);
+  ok('אין מחזור קודם: אין חצים', Object.keys(moves(['a', 'b'], (u) => now[u], () => 0)).length === 0);
+  ok('חץ רק כשיש שינוי, אותו צבע', delta(0) === '' && delta(null) === '' && delta(2).includes('▲2') && delta(-1).includes('▼1')); }
 ok('הרשימה סגורה לקריאה ישירה', await assertFails(F.getDoc(F.doc(dbOf('A'), 'ylInside/list'))).then(() => true, () => false));
 
 console.log('\n── מחיקת חשבון');

@@ -410,12 +410,15 @@ async function expected() {
   const sum = (filter) => { const acc = {}; for (const x of rows.filter(filter)) { const o = (acc[x.uid] ||= { uid: x.uid, total: 0, perfects: 0, time: 0, played: 0 }); o.total += x.points; o.perfects += x.perfect ? 1 : 0; o.time += x.time; o.played++; } return E.rankRows(Object.values(acc)); };
   const cs = Object.fromEntries((await store.queryAll('quizContests')).map((d) => [d.id, sum((x) => day[x.matchId] >= d.data.from && day[x.matchId] <= d.data.to)]));
   const mon = { M1: '2026-12', M2: '2026-12', M3: '2027-01' };
-  return { season: sum(() => true), cs, dec: sum((x) => mon[x.matchId] === '2026-12'), jan: sum((x) => mon[x.matchId] === '2027-01') };
+  return { season: sum(() => true), before: sum((x) => x.matchId !== 'M3'), cs, dec: sum((x) => mon[x.matchId] === '2026-12'), jan: sum((x) => mon[x.matchId] === '2027-01') };
 }
 const tbl = async (id) => (await doc('quizContestTables/' + id)).top.map((r) => [r.uid, r.total, r.pos]);
 const exT = (ex, id) => ex.cs[id].map((r) => [r.uid, r.total, r.pos]);
 let ex = await expected(), stS = await doc('quizStandings/s1');
 eq('טבלה עונתית = סכום 3 המחזורים', stS.top.map((r) => [r.uid, r.total, r.pos]), ex.season.map((r) => [r.uid, r.total, r.pos]));
+// §928 השינוי = מול הטבלה בלי המחזור האחרון (M3). מי שלא היה בה - null
+const mvOf = (ex) => ex.season.map((r) => { const b = ex.before.find((x) => x.uid === r.uid); return [r.uid, b ? b.pos - r.pos : null]; });
+eq('שינוי מקום מהמחזור הקודם בטבלה העונתית', stS.top.map((r) => [r.uid, r.change]), mvOf(ex));
 const mt = async (m) => (await doc('quizStandings/s1_' + m)).top.map((r) => [r.uid, r.total, r.pos]);
 eq('טבלה חודשית קבועה - דצמבר (M1+M2)', await mt('2026-12'), ex.dec.map((r) => [r.uid, r.total, r.pos]));
 eq('טבלה חודשית קבועה - ינואר (M3)', await mt('2027-01'), ex.jan.map((r) => [r.uid, r.total, r.pos]));
@@ -456,6 +459,7 @@ ok('אחרי פסילה: U1 נשאר 10 (לא 12)', res1b.U1.points === 10);
 ok('אחרי פסילה: מי שטעה בה ועבר את השאר - מושלם', Object.values(res1b).every((x) => x.points <= 10));
 ex = await expected(); stS = await doc('quizStandings/s1');
 eq('אחרי פסילה: הטבלה העונתית = סכום מאפס (בלי כפל)', stS.top.map((r) => [r.uid, r.total, r.pos]), ex.season.map((r) => [r.uid, r.total, r.pos]));
+eq('תיקון של מחזור ישן: השינוי עדיין מול המחזור הקודם לאחרון', stS.top.map((r) => [r.uid, r.change]), mvOf(ex));
 eq('פסילה בתוך תחרות: A עודכנה', await tbl('A'), exT(ex, 'A'));
 eq('פסילה בתוך תחרות: C עודכנה', await tbl('C'), exT(ex, 'C'));
 eq('פסילה מחוץ לתחרות: B לא השתנתה', await tbl('B'), exT(ex, 'B'));

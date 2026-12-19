@@ -410,7 +410,8 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     const allTotals = { ...totals, [matchId]: mine };
     const allIds = [...published.map((q) => q.matchId), matchId];
     const season = rankRows(sumTotals(allTotals, allIds, keep));
-    const before = new Map(rankRows(sumTotals(allTotals, allIds.filter((x) => x !== matchId), keep)).map((r) => [r.uid, r.pos]));
+    const latest = [...published, qz].reduce((a, b) => (Date.parse(b.lockAt) > Date.parse(a.lockAt) ? b : a)).matchId; // §928 גם בתיקון של מחזור ישן: מול המחזור הקודם לאחרון
+    const before = new Map(rankRows(sumTotals(allTotals, allIds.filter((x) => x !== latest), keep)).map((r) => [r.uid, r.pos]));
     const roundBy = new Map(round.map((r) => [r.uid, r]));
     const avg = round.length ? Math.round((round.reduce((s, r) => s + r.total, 0) / round.length) * 10) / 10 : null;
     const run = (qz.calcRun || 0) + 1;
@@ -429,7 +430,7 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
     // 4 סוגי טבלאות, כולן מאפס ובאותו סדר שוויון: מחזור, חודש קבוע, עונה, תחרויות
     w.push({ path: `quizRoundTables/${matchId}`, data: { matchId, seasonId: qz.seasonId, n: round.length, top: round.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, time: r.time })), calcRun: run } });
-    w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season), calcRun: run } });
+    w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season).map((r) => ({ ...r, change: before.has(r.uid) ? before.get(r.uid) - r.pos : null })), calcRun: run } });
     const allQz = [...published, qz].sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt)), month = monthOf(qz.lockAt);
     let monthRank = [];
     for (const m of [...new Set(allQz.map((q) => monthOf(q.lockAt)))]) {

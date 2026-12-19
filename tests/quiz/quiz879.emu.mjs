@@ -215,7 +215,7 @@ await store.commit([{ path: `predMe/${ps922}_PZ`, data: { total: 385 } }, { path
 const L922 = (await leagueQuiz(store, 'U2', { leagueId: 'LQ', matchId: 'M922' })).rows;
 ok('§922 ליגה: הניקוד המלא של הניחוש לכל חבר', L922.PZ.pred === 385 && L922.U2.pred === ((await doc(`predMe/${ps922}_U2`))?.total || 0), L922);
 ok('§922 ליגה: מי השלים ומי באמצע', L922.PZ.now.p === 'done' && L922.PZ.now.q === 'started' && L922.U2.now.p === 'started' && L922.U2.now.q === 'done', L922);
-ok('§922 ליגה: בלי תשובות וניחושים בתשובה', Object.values(L922).every((r) => Object.keys(r).sort().join() === 'joined,now,played,pred,total' && Object.keys(r.now).join() === 'p,q'), L922);
+ok('§922 ליגה: בלי תשובות וניחושים בתשובה', Object.values(L922).every((r) => Object.keys(r).sort().join() === 'joined,lp,lq,now,played,pred,total' && Object.keys(r.now).join() === 'p,q'), L922);
 ok('§922 ליגה: בלי משחק אין מצב השלמה', LQ.rows.U2.now === undefined);
 let badM = null; try { await leagueQuiz(store, 'U2', { leagueId: 'LQ', matchId: '../x' }); } catch (e) { badM = e.code; }
 ok('§922 ליגה: מזהה משחק לא תקין נחסם', !!badM, badM);
