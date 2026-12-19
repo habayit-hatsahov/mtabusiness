@@ -231,6 +231,17 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const invBlock = (ico, cls, name, what, act, extra = '') => `<div class="ylinv"><div class="ih"><div class="li ${cls}">${ico}</div><div><small>חסר לך אתגר בליגה</small><b class="gn ${cls || 'p'}">${name}</b><span>${what}</span></div></div>${extra}${member.approved === false ? '' : `<button class="btn" data-a="${act}">להשלים את ההרשמה לליגה ›</button>`}</div>`;
   const invite = (p, q) => (p?.joined && !q.joined && q.state !== 'pause' ? invBlock(ICO.wreath, 'q', 'חידון המכביסטים', DESC_Q, 'q:join', przJoin())
     : q.joined && p && !p.joined && ['none', 'partial', 'full', 'soon', 'locked'].includes(p.state) ? invBlock(ICO.ball, '', 'הניחוש הצהוב', DESC_P, 'p:join') : '');
+  // §931 (רמי): המשחק הבא כבר נפתח, והסיכום של המחזור האחרון נשאר בהישג יד. 24 שעות מהפרסום - כפתור בבית ובמסך הליגה,
+  // ואחר כך שורה במסך הליגה, מתחת לשני האתגרים. מי שרק בחידון מגיע לתוצאות החידון
+  function lastSum(M) {
+    if (M.cycle === 'results') return null; // התוצאות עצמן על המסך
+    const l = gotLast(M), P = l?.status === 'published' && M.p.P.score, H24 = 24 * 36e5;
+    const qs = S.quizzes.filter((x) => x.status === 'published' && x.matchId !== M.m?.id && S.res[x.matchId]).sort((x, y) => ms(x.lockAt) - ms(y.lockAt));
+    const z = P ? qs.find((x) => x.matchId === l.id) : qs.pop(); // שני האתגרים של אותו משחק
+    const items = [P && { n: 'הניחוש הצהוב', k: 'סיכום הניחושים', pts: `${P10(P.total)} נק׳`, act: 'p:last' }, z && { n: 'חידון המכביסטים', k: 'תוצאות החידון', pts: `${S.res[z.matchId].points} מתוך ${MAX}`, act: `q:res:${z.matchId}` }].filter(Boolean);
+    return items.length ? { opp: P ? l.opponent : z.opponent, items, fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
+  }
+  const sumBtn = (s) => (s?.fresh ? `<div class="ylsum"><b>סיכום המחזור מול ${esc(s.opp)}</b><div class="${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => `<button data-a="${i.act}"><span>${i.k}</span><small>${i.pts}</small></button>`).join('')}</div></div>` : '');
   function cardHtml() {
     const M = model(), m = M.m, p = M.p, q = M.q;
     const mk2 = movedKick(M);
@@ -257,7 +268,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const rows = order.map((k, i) => (k === 'p' ? predRow(M, i === 0 && (pTodo || qTodo)) : quizRow(M, i === 0 && (pTodo || qTodo)))).join('');
     const sub = M.cycle === 'cancelled' ? (q.state === 'done' || q.state === 'todo' || q.state === 'going' ? 'המשחק בוטל · החידון נשאר ונספר' : 'המשחק בוטל') : mk2 ? movedLine(mk2) : null;
     const inv = invite(p, q), invTop = inv && !(pTodo || qTodo);
-    return `<div class="yl">${head(sub)}${invTop ? inv : ''}${rows}${invTop ? '' : inv}</div>`;
+    return `<div class="yl">${head(sub)}${invTop ? inv : ''}${rows}${sumBtn(lastSum(M))}${invTop ? '' : inv}</div>`;
   }
   function drawCard() {
     if (dead || !S.ready) return;
@@ -393,11 +404,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       : p && !(p.joined && q.joined) ? `<div class="ylsec">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</div>` : '';
     const tiles = `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M) : ''}${tileQ(M)}</div>`;
     const nick = p?.P.profile?.nickname;
-    const rows = [last && last.status === 'published' && p.P.score ? rw(`הסיכום מול ${esc(last.opponent)}`, 'p:last', `${P10(p.P.score.total)} נק׳`) : '',
-      none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
+    const ls = lastSum(M), sum = !ls ? '' : ls.fresh ? sumBtn(ls) : `<div class="box"><div class="fh"><b>הסיכום מול ${esc(ls.opp)}</b></div>${ls.items.map((i) => rw(i.n, i.act, i.pts)).join('')}</div>`;
+    const rows = [none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
       p?.joined ? rw('השם והתמונה שלי', 'p:names', `<bdi>${esc(nick)}</bdi>`) : '', p?.joined ? rw('התראות', 'sheet:me', p.P.profile?.pushOptIn ? 'פועלות' : 'כבויות') : '',
       rw('איך זה עובד', 'sheet:how', p ? 'וחוקי הניקוד' : ''), rw('התקנון', 'sheet:terms'), rw('כתבו לנו', 'sheet:write')].join('');
-    return { h: `${arena}${info}${join}${tiles}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
+    return { h: `${arena}${info}${join}${tiles}${sum}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
   }
   function drawHub(quiet) {
     const { h, cd } = hubView();

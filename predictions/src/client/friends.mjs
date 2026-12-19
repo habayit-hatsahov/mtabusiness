@@ -120,7 +120,7 @@ export function createFriends(c) {
   const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   // התמונה היא הרקע של כל הבאנר. src = תצוגה מקדימה לפני שמירה (placer מוסיף את התמונה)
   const banner = (l, n, edit, src) => `<div class="lgb ${l.photo || src ? 'ph' : ''}">${src ? '' : c.bg(l.photo)}<div class="t">${edit ? `<button class="ed" data-a="sheet:photo:${l.id}">${PEN}${l.photo ? 'עריכת הרקע' : 'הוספת תמונת רקע'}</button>` : '<span></span>'}<img class="lo" src="${c.logo}" alt="Yellow Zone"></div><div class="b"><h2>${bdi(l.name)}</h2><span>${n}</span></div></div>`;
-  // §930 (רמי): מי הצטרף אחרון, מתחת לבאנר
+  // §930 (רמי): מי הצטרף אחרון, מתחת לטבלה
   function newest(l) {
     const t = (u) => c.ms(l.members[u]?.joinedAt) || 0, u = [...l.memberUids].sort((a, b) => t(b) - t(a))[0];
     if (l.memberUids.length < 2 || !t(u)) return '';
@@ -140,7 +140,7 @@ export function createFriends(c) {
       const me = d ? myCard(d, lacks(l, uid, d), no.length) : '';
       const inv = `<div class="box"><div class="call"><b>${solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?'}</b><span>${solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.'}</span><button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button></div></div>`;
       const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, `מול ${esc(S.last.opponent)}`) : '';
-      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${newest(l)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${solo ? '' : inv}
+      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
         <div class="box">${last}${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
     draw();
