@@ -7,7 +7,7 @@
 // שום זמן או ניקוד לא מחושב כאן: השעון מציג את הדדליין של השרת, והניקוד מגיע מוכן אחרי הפרסום.
 import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
-import { UI_CSS, CUP, inviteBlock, nextBar } from './ui.mjs';
+import { UI_CSS, CUP, inviteBlock, nextBar, vsFan } from './ui.mjs';
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
 import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta } from './photos.mjs';
@@ -216,7 +216,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     return items.length ? { opp: P || !z ? l.opponent : z.opponent, items, res, up: (P && M.p.me?.change > 0) || (z && (M.q.me?.change > 0 || S.res[z.matchId].points >= 8)), fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
   }
   // הסיכום במסך הליגה (§932): כחול, התוצאה בצהוב, ושתי כניסות. השור - רק כשיש סיבה לחגוג (כמו בכרטיס של הבית)
-  const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b>סיכום המחזור <br>מול ${esc(s.opp)}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}">${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
+  const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}">${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
   // §932 (רמי): גם בדף הבית המחזור הבא תמיד למעלה, שני האתגרים זה ליד זה, והתוצאות מתחתיהם. אותם ריבועים, מצבים ופעולות כמו במסך הליגה
   function cardHtml() {
     const M = model(true), m = M.m, p = M.p, q = M.q, mk2 = movedKick(M);

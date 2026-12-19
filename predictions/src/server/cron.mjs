@@ -8,7 +8,7 @@ import { scrubName } from './names.mjs';
 
 export const WAVE = 150;                 // נמענים בהרצה אחת. עד 3 בקשות רשת לנמען, 2 גלים בהרצה - מתחת ל-1,000 בקשות
 const H = 3600000, SEND = 6;             // 6 חיבורים במקביל - התקרה של Cloudflare
-const AUTO_OPEN_AFTER = 2.5 * H;         // משחק בלי תוצאה נחשב "נגמר" לצורך פתיחת הבא
+const AUTO_OPEN_AFTER = 3 * H;           // §932 (רמי): המחזור הבא נפתח כשעה אחרי סיום המשחק (משחק = כשעתיים מהשריקה)
 const FAIL_ALERT_AT = 3;
 
 async function pool(items, n, fn) {
@@ -142,11 +142,12 @@ async function openedWave(store, deps, match, settings, now) {
 }
 
 /* ───────── פתיחת המשחק הבא ───────── */
-// נפתח כשאין משחק פתוח שעוד לא ננעל, והקודם נגמר. רק טיוטה שהמנהל סימן ready.
+// נפתח כשאין משחק פתוח שעוד לא ננעל, והקודם נגמר לפני כשעה. פורסמו התוצאות קודם - נפתח מיד איתן, שתמיד יהיה לאן להמשיך.
+// רק טיוטה שהמנהל סימן ready. חידון המכביסטים של אותו משחק נפתח באותה הרצה (quiz/server.mjs).
 async function autoOpen(store, matches, now) {
   const t = Date.parse(now);
   if (matches.some((m) => m.status === STATUS.OPEN && Date.parse(m.lockAt) > t)) return null;
-  if (matches.some((m) => [STATUS.OPEN, STATUS.LOCKED].includes(m.status) && t - Date.parse(m.kickoff) < AUTO_OPEN_AFTER)) return null;
+  if (matches.some((m) => [STATUS.OPEN, STATUS.LOCKED, STATUS.PENDING].includes(m.status) && t - Date.parse(m.kickoff) < AUTO_OPEN_AFTER)) return null;
   const next = matches.filter((m) => m.status === STATUS.DRAFT && m.ready === true && Date.parse(m.lockAt) > t).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))[0];
   if (!next) return null;
   await store.tx(async (tx) => {

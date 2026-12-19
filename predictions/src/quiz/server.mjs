@@ -550,7 +550,9 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
   }));
   quizzes = await load();
   // 4. פתיחה: מאושר, הגיע מועד הפתיחה, ואין חידון פתוח שננעל לפניו (שני משחקים צמודים - החלטה 4)
-  for (const q of quizzes.filter((x) => x.status === QSTATUS.APPROVED && t >= Date.parse(x.opensAt || x.approvedAt) && t < Date.parse(x.lockAt)).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))) {
+  // §932 (רמי): הניחוש והחידון תמיד עולים יחד. כל עוד הניחוש של אותו משחק לא נפתח - החידון המאושר מחכה לו (הניחושים רצים לפניו באותו cron)
+  const predOn = (await store.get('settings/predictions'))?.data?.enabled === true, waits = (q) => predOn && pm(q)?.status === 'draft';
+  for (const q of quizzes.filter((x) => x.status === QSTATUS.APPROVED && !waits(x) && t >= Date.parse(x.opensAt || x.approvedAt) && t < Date.parse(x.lockAt)).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))) {
     if (quizzes.some((o) => o.status === QSTATUS.OPEN && o.matchId !== q.matchId)) break;
     const r = await guard('open', q.matchId, () => store.tx(async (tx) => {
       const cur = (await tx.get(`quizzes/${q.matchId}`))?.data;
