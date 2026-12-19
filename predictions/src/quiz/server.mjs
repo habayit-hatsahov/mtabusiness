@@ -430,7 +430,7 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
     const top = (rows) => rows.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, perfects: r.perfects, played: r.played }));
     // 4 סוגי טבלאות, כולן מאפס ובאותו סדר שוויון: מחזור, חודש קבוע, עונה, תחרויות
     w.push({ path: `quizRoundTables/${matchId}`, data: { matchId, seasonId: qz.seasonId, n: round.length, top: round.slice(0, TOP_N).map((r) => ({ uid: r.uid, nickname: prof[r.uid], ...pic(r.uid), pos: r.pos, shared: r.shared, total: r.total, time: r.time })), calcRun: run } });
-    w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season).map((r) => ({ ...r, change: before.has(r.uid) ? before.get(r.uid) - r.pos : null })), calcRun: run } });
+    w.push({ path: `quizStandings/${qz.seasonId}`, data: { seasonId: qz.seasonId, matchId, n: season.length, top: top(season), calcRun: run } });
     const allQz = [...published, qz].sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt)), month = monthOf(qz.lockAt);
     let monthRank = [];
     for (const m of [...new Set(allQz.map((q) => monthOf(q.lockAt)))]) {

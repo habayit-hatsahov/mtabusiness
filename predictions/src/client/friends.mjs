@@ -1,7 +1,7 @@
 // ליגת החברים ב-Yellow League (§922, רמי 18.12): כותרת נקייה, מה חסר לי, מי עוד לא השלים, טבלה אחת (ניחוש + חידון), והזמנה שמושכת
 // גם מי שעוד לא באפליקציה. fan-predictions.mjs מפעיל. בלי yl (הכרטיס הישן) נשאר המסך הקודם שם.
 // תזכורת והזמנה: קישור לוואטסאפ עם הודעה מוכנה. אנחנו לא שולחים כלום ולא מכירים מספרים - האוהד בוחר למי.
-import { photoIn, guessText, delta, moves, MOVE_NOTE } from './photos.mjs';
+import { photoIn, guessText, moves } from './photos.mjs';
 const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
 const FRESH = 30000; // מצב החברים מתרענן לכל היותר פעם ב-30 שניות
 
@@ -106,12 +106,15 @@ export function createFriends(c) {
     // §928 המקום מול המחזור הקודם: בלי הנקודות של המחזור האחרון (בכל אתגר לבד - המחזור האחרון שלו)
     const L = S.lql?.[l.id] || {}, pts = { p: (u) => R?.[u]?.lp || 0, q: (u) => (R?.[u]?.lq || 0) * 10 }, off = (u) => (v === 'all' ? (L.p && L.p === L.all ? pts.p(u) : 0) + (L.q && L.q === L.all ? pts.q(u) : 0) : pts[v](u));
     const mv = any ? moves(inn, val, (u) => val(u) - off(u)) : {};
+    // רמי: בלי חצים בשורות. שורה אחת סגורה מעל הטבלה, ובלחיצה נפתח מי עלה ומי ירד
+    const place = (u) => 1 + inn.filter((w) => val(w) > val(u)).length, ch = list.filter((u) => mv[u]).sort((a, b) => Math.abs(mv[b]) - Math.abs(mv[a])), op = !!c.cur().p?.mv;
+    const chg = ch.length ? `<div class="gmv"><button data-a="gmv" aria-expanded="${op}"><b>מה השתנה מהמחזור הקודם</b><i aria-hidden="true">${op ? '⌃' : '⌄'}</i></button>${op ? ch.map((u) => `<div class="${u === uid ? 'me' : ''}"><i aria-hidden="true">${mv[u] > 0 ? '▲' : '▼'}</i><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><span>ממקום ${place(u) + mv[u]} ל-${place(u)}</span></div>`).join('') : ''}</div>` : '';
     const line = (u) => {
       const sub = !R ? '' : v === 'all' ? `ניחוש ${P(pred(l, u))} · ${inQ(u) ? `חידון ${qz(l, u)}` : 'לא בחידון'}` : out(u) ? 'עוד לא בחידון המכביסטים' : '';
-      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? rk(inn, val, u, out(u)) : ''}${avOf(l, u)}<div><b>${nameOf(l, u)} ${delta(mv[u])}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
+      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? rk(inn, val, u, out(u)) : ''}${avOf(l, u)}<div><b>${nameOf(l, u)}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
     };
     const note = { all: 'הציון = נקודות הניחוש + נקודות החידון.', p: 'רק הנקודות של הניחוש הצהוב.', q: 'רק הנקודות של חידון המכביסטים.' }[v];
-    return `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('s')}${seg3(v)}${!R && !bad ? '<p class="nolg">טוען...</p>' : list.map(line).join('')}<div class="gtn">${bad ? 'הניקוד לא התעדכן כרגע. ננסה שוב בכניסה הבאה.' : `${note} מי שמצטרף נכנס עם הנקודות שכבר צבר העונה.${Object.values(mv).some(Boolean) ? MOVE_NOTE : ''}`}</div></div>`;
+    return `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('s')}${seg3(v)}${!R && !bad ? '<p class="nolg">טוען...</p>' : chg + list.map(line).join('')}<div class="gtn">${bad ? 'הניקוד לא התעדכן כרגע. ננסה שוב בכניסה הבאה.' : `${note} מי שמצטרף נכנס עם הנקודות שכבר צבר העונה.`}</div></div>`;
   }
   // §923 (רמי): שם הליגה בבאנר צהוב - העריכה למעלה מימין (כל חבר בליגה), הלוגו למעלה משמאל, השם למטה מימין ואחריו מספר החברים בקטן
   const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';

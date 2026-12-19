@@ -9,7 +9,7 @@ import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
-import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta, MOVE_NOTE } from './photos.mjs';
+import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta } from './photos.mjs';
 
 const TZ = 'Asia/Jerusalem';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -685,12 +685,12 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   /* ───── 4 טבלאות: מחזור, חודש (קבועה, בלי פרס), עונה, תחרויות ───── */
   // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר נפתחת בגדול (§924). בלי תמונה - אותיות
   const tAv = (r, mine) => { const me = mine && pred?.snap?.().profile; if (me) return av(r.nickname, me.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); return av(r.nickname || 'אוהד', r.photo, { view: !!pred }); };
-  const trq = (r, mine, rows, mv) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), r.pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}${mv ? ' ' + delta(r.change) : ''}</span><b>${r.total}</b></div>`;
+  const trq = (r, mine, rows) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), r.pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
   const tableHtml = (top100, myRow, empty, ins, g = 'q') => {
     const rows = (top100 || []).slice(0, 100), inTop = rows.some((r) => r.uid === uid);
     const z = zeroRows(ins, g, rows.length, inTop || !!myRow?.pos); // §926 כולם עם 0 עד הניקוד הראשון
     if (!rows.length && !z.rows.length) return `<div class="card"><p class="empty">${empty}</p></div>`;
-    return rows.map((r) => trq(r.uid === uid && g === 'q' ? { ...r, change: myRow?.change } : r, r.uid === uid, rows, g === 'q')).join('') + z.rows.map((x) => trq({ nickname: x.name, photo: x.photo, total: 0 }, !!x.me, rows)).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '') + (!inTop && myRow?.pos ? `<div class="dots">⋯</div>${trq({ ...myRow, nickname: S.profile?.nickname }, true, rows, g === 'q')}` : '');
+    return rows.map((r) => trq(r, r.uid === uid, rows)).join('') + z.rows.map((x) => trq({ nickname: x.name, photo: x.photo, total: 0 }, !!x.me, rows)).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '') + (!inTop && myRow?.pos ? `<div class="dots">⋯</div>${trq({ ...myRow, nickname: S.profile?.nickname }, true, rows)}` : '');
   };
   const gameSeg = (g) => (model().p?.joined && S.profile ? `<div class="tabs2 gm">${[['p', 'הניחוש הצהוב'], ['q', 'חידון המכביסטים']].map(([k, l]) => `<button class="${g === k ? 'on' : ''}" data-a="q:game:${k}">${l}</button>`).join('')}</div>` : '');
   // §923 (רמי): באנר גם לטבלה הכללית - של כולם: הלוגו של הליגה מימין, של Yellow Zone משמאל. והמעבר בין מחזורים, בשני האתגרים
@@ -755,7 +755,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       body = `${placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'בחודש הזה')}${tableHtml(tb?.top, mine, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.', it, 't')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
     } else if (t === 'season') {
       const tb = await qc.seasonTable(sid);
-      body = seasonPrz() + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.', (await sc, S.ins)); zs = !!S.ins;
+      await sc; body = seasonPrz() + placeLine(me, Math.max(S.ins?.n || 0, tb?.n || 0), me?.total, 'העונה', me?.change) + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.', S.ins); zs = !!S.ins;
     } else {
       const list = S.contests;
       if (!list.length) body = '<div class="card"><p class="empty">כרגע אין תחרות. כשתיפתח תחרות, התאריכים והתנאים יתפרסמו כאן מראש.</p></div>';
@@ -767,7 +767,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       }
     }
     const sh = await sc; if (top() !== now0) return;
-    tset(`${allBanner()}${sh}${seg}${tabs}${body}<p class="note">${t === 'season' && body.includes('class="mv') ? MOVE_NOTE.trim() + ' ' : ''}${zs ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה. מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.</p>`);
+    tset(`${allBanner()}${sh}${seg}${tabs}${body}<p class="note">${zs ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה. מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.</p>`);
   };
   QR.contests = () => openQ('table', { g: 'q', t: 'contests' }, true);
   QR.mine = async () => {
