@@ -5,7 +5,7 @@
 //   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
 // אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
 import { createFriends } from './friends.mjs';
-import { createAvatars, shrink, photoIn, rkHtml, tieText } from './photos.mjs';
+import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
 import { isMinute } from '../engine/scoring.mjs';
@@ -55,7 +55,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
 
   /* ───── מארחים: הכרטיס במסך הבית, והליגה עצמה במסך מלא מעל הדף ───── */
   const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="w">${html}</div>`; parent.append(h); return { h, r, $: (q) => r.querySelector(q) }; };
-  const { av, onErr, bg } = createAvatars(hosts); // §923
+  const { av, names: avNames, onErr, bg } = createAvatars(hosts); // §923
   const C = mk(card, '<div class="hcard" id="card"></div>');
   const A = mk(document.body, `<div class="app" id="app" style="display:none"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title"></h1><button class="ico" data-a="exit" aria-label="מסך הבית">${ICO.home}</button></div><section class="scr" id="scr"></section></div><div class="ov" id="ov" style="z-index:5010"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" style="z-index:5020"></div>`);
   const $ = A.$, set = (h) => { $('#scr').innerHTML = h; };
@@ -409,7 +409,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const T = rnd ? s.t : month ? doc : s.standings, me = rnd ? s.me : month ? s.me?.periods?.[per.id] : s.me; rep = [];
     // §885: הטבלה הציבורית בלי uid - "אני" = הכינוי שלי באותו מקום. אם אני כבר ברשימה: מסומן שם "(אני)", בלי שורה כפולה אחרי ⋯
     const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
-    return `${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo)}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
+    return `${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
   }
 
   /* ───── ליגות חברים ───── */
@@ -473,7 +473,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const boss = l.managerUid === uid, at = (u) => ms(l.members[u].joinedAt), list = [...l.memberUids].sort((a, b) => (b === l.managerUid) - (a === l.managerUid) || at(a) - at(b));
     set(`<div class="card" style="margin-top:0"><div class="h2">${boss ? 'ניהול הליגה' : esc(l.name)}<span style="font-size:13px;color:var(--ink3);font-weight:500">${l.memberUids.length} מתוך 50</span></div>${boss ? `<div class="fld" style="margin-top:0"><label for="lgRen">שם הליגה</label><input type="text" id="lgRen" value="${esc(l.name)}" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn ghost" data-a="rename:${id}">לשמור את שם הליגה</button>` : ''}<div class="nmrow">${av(l.name, l.photo, { cls: 'lg' })}<div><b style="font-size:15px">תמונת הרקע של הליגה</b></div><button data-a="sheet:photo:${id}">${l.photo ? 'להחליף' : 'להוסיף'}</button></div>
     <div class="nmrow"><div><small>השם שלי בליגה הזאת</small><b><bdi>${esc(l.members[uid].name)}</bdi></b></div><button data-a="go:names">לשינוי השם</button></div>
-    <div style="margin-top:12px">${list.map((u) => `<div class="mem">${av(l.members[u].name, photoIn(l.members[u], u === uid ? S.profile.photo : S.lq?.[id]?.[u]?.photo))}<div><b><bdi>${esc(l.members[u].name)}</bdi>${u === uid ? ' (אני)' : ''}</b><span>${u === l.managerUid ? 'מנהל' : `הצטרף ב-${dm(l.members[u].joinedAt)}`}</span></div>${boss && u !== uid ? `<button data-a="sheet:remove:${id}:${u}">להסיר</button>` : ''}</div>`).join('')}</div>
+    <div style="margin-top:12px">${list.map((u) => `<div class="mem">${av(l.members[u].name, photoIn(l.members[u], u === uid ? S.profile.photo : S.lq?.[id]?.[u]?.photo), { view: true })}<div><b><bdi>${esc(l.members[u].name)}</bdi>${u === uid ? ' (אני)' : ''}</b><span>${u === l.managerUid ? 'מנהל' : `הצטרף ב-${dm(l.members[u].joinedAt)}`}</span></div>${boss && u !== uid ? `<button data-a="sheet:remove:${id}:${u}">להסיר</button>` : ''}</div>`).join('')}</div>
     ${l.memberUids.length === 1 ? `<button class="btn ghost" data-a="sheet:leave:${id}">למחוק את הליגה</button><p class="note">אין עוד חברים בליגה, אז היא תימחק. הניקוד שלך בטבלה הכללית נשאר.</p>` : `<button class="btn ghost" data-a="sheet:leave:${id}">לצאת מהליגה</button><p class="note">${boss ? 'מנהל שיוצא - הניהול עובר לחבר הוותיק ביותר, והליגה ממשיכה בלעדיך.' : 'הליגה ממשיכה בלעדיך.'} ניקוד וחוקים לא משתנים.</p>`}</div>`);
   };
 
@@ -492,8 +492,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   async function pickPhoto(f) {
     if (!f) return; const me = ph; $('#serr').style.display = 'none';
     try {
-      const ban = ph.lid && !ph.mine, d = await (ban ? shrink(f, 960, 500, 130000) : shrink(f)); if (me !== ph || !$('#phv')) return;
-      ph.data = d; $('#phv').innerHTML = ban ? FR.banner(group(ph.lid), people(group(ph.lid).memberUids.length), false, d) : `<span class="avt huge"><img src="${d}" alt=""></span>`; $('#phs').hidden = false; $('#phl').classList.add('ghost'); $('#phl span').textContent = 'לבחור תמונה אחרת';
+      const ban = ph.lid && !ph.mine, d = await (ban ? openPhoto(f) : shrink(f)); if (me !== ph || !$('#phv')) return;
+      if (ban) { ph.cv = d; ph.pos = { x: 0.5, y: 0.4, z: 1 }; $('#phv').innerHTML = `${FR.banner(group(ph.lid), people(group(ph.lid).memberUids.length), false, true)}<div class="plc"><b>גוררים את התמונה כדי להזיז אותה</b><label><span>הגדלה</span><input type="range" id="phz" min="1" max="3" step="0.01" value="1"></label></div>`; placer($('#phv .lgb'), d, ph.pos, $('#phz')); }
+      else { ph.data = d; $('#phv').innerHTML = `<span class="avt huge"><img src="${d}" alt=""></span>`; }
+      $('#phs').hidden = false; $('#phl').classList.add('ghost'); $('#phl span').textContent = 'לבחור תמונה אחרת';
     } catch (e) { fail(e.message, '#serr'); }
   }
   async function savePhoto(data, general) {
@@ -520,7 +522,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const off = !mine ? (cur ? `<button class="lk" data-a="phdel">${l ? 'להסיר את התמונה ולחזור לרקע צהוב' : 'להסיר את התמונה ולחזור לאותיות'}</button>` : '') : `${typeof me.photo === 'string' && S.profile.photo ? '<button class="btn ghost" data-a="phgen">להשתמש בתמונה הכללית שלי</button>' : ''}${cur ? '<button class="lk" data-a="phdel">בלי תמונה בליגה הזאת, רק אותיות</button>' : ''}`;
       return `${H(mine ? 'התמונה שלי בליגה' : l ? 'תמונת הרקע של הליגה' : 'התמונה הכללית שלי')}<div class="phv ${l && !mine ? 'wide' : ''}" id="phv">${l && !mine ? FR.banner(l, people(l.memberUids.length), false) : av(n, cur, { cls: 'huge' })}</div><p class="empty" style="text-align:center">${mine ? `רק בליגה "<bdi>${esc(l.name)}</bdi>". בשאר המקומות מופיעה התמונה הכללית.` : l ? 'ממלאת את כל הבאנר, ומופיעה גם בעיגול ליד שם הליגה. כדאי תמונה לרוחב. כל חבר בליגה רואה אותה ויכול להחליף אותה.' : 'מופיעה בטבלאות הכלליות, וכל המשתתפים רואים אותה. גם בליגות החברים, אם לא בחרת שם תמונה אחרת.'} תמונה פוגענית תוסר.</p><div class="err" id="serr"></div><label class="btn ${cur ? 'ghost' : ''}" id="phl" style="display:grid;place-items:center;cursor:pointer"><span>${cur ? 'לבחור תמונה אחרת' : 'לבחור תמונה'}</span><input type="file" id="phf" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="btn" id="phs" data-a="phsave" hidden>לשמור</button>${off}`;
     },
-    repimg: (id, n) => { repNow = { name: n, photo: id, body: { what: 'photo', photo: id } }; return repPhoto(); },
+    // §924 (רמי): התמונה של האוהד בגדול. הדיווח כאן, במקום בלחיצה על העיגול
+    pic: (id, n) => { if (n) avNames[id] = n; const name = avNames[id] || 'אוהד'; return `<div class="pic">${av(name, id, { cls: 'full' })}<h3><bdi>${esc(name)}</bdi></h3></div><button class="btn" data-a="close">סגירה</button>${joined() ? `<button class="lk" data-a="sheet:repimg:${id}">לדווח על התמונה</button>` : ''}`; },
+    repimg: (id, n = avNames[id] || 'אוהד') => { repNow = { name: n, photo: id, body: { what: 'photo', photo: id } }; return repPhoto(); },
     terms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
     qterms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
   };
@@ -725,7 +729,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     rename: async (id) => { try { await call({ action: 'rename', leagueId: id, name: $('#lgRen').value.trim() }); await regroup(); show(true); toast('השם נשמר'); } catch (e) { fail(e.message); } },
     remove: async (id, u) => { try { await call({ action: 'remove', leagueId: id, memberUid: u }); await regroup(); await closeSheet(); show(true); toast('הוסר מהליגה. הניקוד שלו נשאר בטבלה הכללית', 2600); } catch (e) { fail(e.message, '#serr'); } },
     leave: async (id) => { const n = group(id).name, solo = group(id).memberUids.length === 1; try { await call({ action: 'leave', leagueId: id }); await regroup(); await closeSheet(); go('league', {}, true); toast(solo ? `הליגה "${n}" נמחקה` : `יצאת מ"${n}"`); } catch (e) { fail(e.message, '#serr'); } },
-    phsave: () => ph.data && savePhoto(ph.data.split(',')[1]), phdel: () => savePhoto(null), phgen: () => savePhoto(null, true), tie: (p, n, cut) => toast(tieText(p, n, cut), 3500),
+    pic: (id) => sheet('pic', id),
+    phsave: () => { if (ph.cv) try { ph.data = cropPhoto(ph.cv, 960, 500, 130000, ph.pos); } catch (e) { return fail(e.message, '#serr'); } return ph.data && savePhoto(ph.data.split(',')[1]); }, phdel: () => savePhoto(null), phgen: () => savePhoto(null, true), tie: (p, n, cut) => toast(tieText(p, n, cut), 3500),
     report: async (x) => { try { await call({ action: 'report', ...(x === 'img' ? { what: 'photo', photo: repNow.photo } : repNow.body) }); await closeSheet(); toast('תודה, נבדוק ונטפל', 3000); } catch (e) { fail(e.message, '#serr'); } },
     share: async (id) => {
       const l = group(id), url = shareBase + l.code, text = FR.inviteText(l); // §904 (רמי): בלי הקוד - הקישור מספיק

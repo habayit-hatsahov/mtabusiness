@@ -68,12 +68,12 @@ export function createFriends(c) {
   function whoCard(l, n, no, okN, all) {
     const few = all ? no : no.slice(0, 5);
     if (!no.length) return `<div class="box"><div class="sech" style="padding-bottom:10px"><b>${okN === n ? 'כולם כבר השלימו' : 'כל החברים כבר השלימו'}</b></div></div>`;
-    return `<div class="box"><div class="sech"><b>מי עוד לא השלים?</b><span>${no.length} מתוך ${n}</span></div>${few.map(([u, m]) => `<div class="whr">${av(l.members[u]?.name, pic(l, u))}<div><b>${bdi(l.members[u]?.name)}</b><small>${m.length === 2 ? 'חסרים שני האתגרים' : `חסר ${CH[m[0]]}`}</small></div><button data-a="sheet:rem:${l.id}:${u}">תזכורת בוואטסאפ</button></div>`).join('')}${no.length > few.length ? `<button class="rw more" data-a="whall"><span>עוד ${no.length - few.length} שלא השלימו</span></button>` : ''}${no.length > 1 ? `<button class="rw more" data-a="sheet:rem:${l.id}:all"><span>לשלוח תזכורת אחת לכמה חברים בתפוצה</span></button>` : ''}</div>`;
+    return `<div class="box"><div class="sech"><b>מי עוד לא השלים?</b><span>${no.length} מתוך ${n}</span></div>${few.map(([u, m]) => `<div class="whr">${av(l.members[u]?.name, pic(l, u), { view: true })}<div><b>${bdi(l.members[u]?.name)}</b><small>${m.length === 2 ? 'חסרים שני האתגרים' : `חסר ${CH[m[0]]}`}</small></div><button data-a="sheet:rem:${l.id}:${u}">תזכורת בוואטסאפ</button></div>`).join('')}${no.length > few.length ? `<button class="rw more" data-a="whall"><span>עוד ${no.length - few.length} שלא השלימו</span></button>` : ''}${no.length > 1 ? `<button class="rw more" data-a="sheet:rem:${l.id}:all"><span>לשלוח תזכורת אחת לכמה חברים בתפוצה</span></button>` : ''}</div>`;
   }
   // §923 (רמי): אותה טבלה, שתי דרכים לראות - כל העונה, או מחזור אחד. בכל אחת: ביחד / כל אתגר לבד
   const seg2 = (w) => `<div class="sg3 two">${[['s', 'כל העונה'], ['r', 'לפי מחזור']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
   const seg3 = (v) => `<div class="sg3 ch">${[['all', 'ביחד'], ['p', CH.p], ['q', CH.q]].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="gsub:${k}">${x}</button>`).join('')}</div>`;
-  const avOf = (l, u) => (u === uid ? av(l.members[u]?.name, pic(l, u), { cls: 'ed', act: `sheet:photo:m:${l.id}`, label: 'להחליף את התמונה שלי בליגה' }) : av(l.members[u]?.name, pic(l, u)));
+  const avOf = (l, u) => (u === uid ? av(l.members[u]?.name, pic(l, u), { cls: 'ed', act: `sheet:photo:m:${l.id}`, label: 'להחליף את התמונה שלי בליגה' }) : av(l.members[u]?.name, pic(l, u), { view: true }));
   const nameOf = (l, u) => (u === uid ? `${bdi(l.members[u]?.name)} (אני)` : nm(l.members[u]?.name, { leagueId: l.id, memberUid: u }, pic(l, u)));
   const RD = (S.lr ||= {}); // { leagueId: { rounds, rows: { matchId: rows }, at } }
   async function loadRound(l, mid) {
@@ -106,8 +106,8 @@ export function createFriends(c) {
   }
   // §923 (רמי): שם הליגה בבאנר צהוב - העריכה למעלה מימין (כל חבר בליגה), הלוגו למעלה משמאל, השם למטה מימין ואחריו מספר החברים בקטן
   const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-  // התמונה היא הרקע של כל הבאנר. src = תצוגה מקדימה לפני שמירה
-  const banner = (l, n, edit, src) => `<div class="lgb ${l.photo || src ? 'ph' : ''}">${src ? `<img class="bg" src="${src}" alt="">` : c.bg(l.photo)}<div class="t">${edit ? `<button class="ed" data-a="sheet:photo:${l.id}">${PEN}${l.photo ? 'עריכת הרקע' : 'הוספת תמונת רקע'}</button>` : '<span></span>'}<img class="lo" src="${c.logo}" alt="Yellow Zone"></div><div class="b"><h2>${bdi(l.name)}</h2><span>${n}</span></div></div>`;
+  // התמונה היא הרקע של כל הבאנר. src = תצוגה מקדימה לפני שמירה (placer מוסיף את התמונה)
+  const banner = (l, n, edit, src) => `<div class="lgb ${l.photo || src ? 'ph' : ''}">${src ? '' : c.bg(l.photo)}<div class="t">${edit ? `<button class="ed" data-a="sheet:photo:${l.id}">${PEN}${l.photo ? 'עריכת הרקע' : 'הוספת תמונת רקע'}</button>` : '<span></span>'}<img class="lo" src="${c.logo}" alt="Yellow Zone"></div><div class="b"><h2>${bdi(l.name)}</h2><span>${n}</span></div></div>`;
   async function screen({ id }, alive) {
     if (!group(id)) set('<p class="load">טוען...</p>');
     const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }

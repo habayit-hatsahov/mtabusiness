@@ -191,7 +191,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const needQ = (M) => (M.q.joined ? ['todo', 'going'].includes(M.q.state) : M.q.state !== 'pause' && !!M.q.qz && ['open', 'approved'].includes(M.q.qz.status) && ms(M.q.qz.lockAt) > M.t);
 
   /* ───── הכרטיס במסך הבית ───── */
-  const { av, onErr: onAvErr } = createAvatars(hosts); // §923 עיגול עם תמונה או אותיות
+  const { av, names: avNames, onErr: onAvErr } = createAvatars(hosts); // §923 עיגול עם תמונה או אותיות
   const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}${YL_CSS}</style><div class="w">${html}</div>`; r.addEventListener('error', onImgErr, true); r.addEventListener('error', onAvErr, true); parent.append(h); return { h, r, $: (s) => r.querySelector(s) }; };
   const C = mk(card, '<div class="ylwrap" id="card"></div>');
   function predRow(M, first) {
@@ -684,9 +684,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   };
 
   /* ───── 4 טבלאות: מחזור, חודש (קבועה, בלי פרס), עונה, תחרויות ───── */
-  // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר לחיצה (דיווח). בלי תמונה - אותיות
-  const avN = {};
-  const tAv = (r, mine) => { const me = mine && pred?.snap?.().profile; if (me) return av(r.nickname, me.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); if (r.photo && pred?.snap?.().joined) { avN[r.photo] = r.nickname; return av(r.nickname, r.photo, { act: `rimg:${r.photo}`, label: `${r.nickname}, לדווח על התמונה` }); } return av(r.nickname || 'אוהד', r.photo); };
+  // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר נפתחת בגדול (§924). בלי תמונה - אותיות
+  const tAv = (r, mine) => { const me = mine && pred?.snap?.().profile; if (me) return av(r.nickname, me.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); return av(r.nickname || 'אוהד', r.photo, { view: !!pred }); };
   const trq = (r, mine, rows) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), r.pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
   const tableHtml = (top100, myRow, empty) => {
     const rows = (top100 || []).slice(0, 100), inTop = rows.some((r) => r.uid === uid);
@@ -778,7 +777,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   function sheet(kind, ...a) {
     const mine = kind === 'inv' ? pred?.snap?.().leagues?.list || [] : [];
     if (kind === 'inv' && mine.length < 2) return mine.length ? pred.sheet('invite', mine[0].id) : goPred('create'); // §922: ליגה אחת - ישר להזמנה
-    if (['me', 'rules', 'report', 'photo', 'repimg'].includes(kind)) return pred?.sheet(kind, ...a); // §920: התראות, חוקי הניקוד ודיווח על שם - של הניחוש הצהוב
+    if (['me', 'rules', 'report', 'photo', 'pic'].includes(kind)) return pred?.sheet(kind, ...a); // §920: התראות, חוקי הניקוד ודיווח על שם - של הניחוש הצהוב
     const L = shown(QV) ? QV : HUB;
     const body = {
       // §886 (רמי: "המון תוכן"): 3-4 שורות קצרות, אייקון לכל שורה, בלי פסקאות
@@ -875,7 +874,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // §915 משוב: fbk:star:g:mid:n / fbk:send:g:mid / fbk:edit:g:mid
     fbk: (op, g, mid, n) => fbAct(op, g, mid, n),
     hub: () => openHub(),
-    fb: () => sheet('write'), fwsend: () => sendWrite(), rimg: (id) => pred?.sheet('repimg', id, avN[id] || 'אוהד'), // §923
+    fb: () => sheet('write'), fwsend: () => sendWrite(), pic: (id) => pred?.sheet('pic', id, avNames[id]), // §923
     back: () => history.back(),
     exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
     'q:retry': () => render(),
