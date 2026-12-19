@@ -157,6 +157,15 @@ export function mount(root, { api, searchMembers }) {
     if (O.waiting.length) h += '<div class="pz-alert"><span>חישוב מחדש ממתין להשלמה. הטבלאות יתעדכנו תוך כמה דקות.</span></div>';
     return h;
   }
+  // §932 (רמי): מי שבא לראות תוצאות תמיד מקבל את המחזור הבא. המשחק והחידון נפתחים לבד רק אם הוכנו - לכן מתריעים מראש
+  function nextAlert(Y) {
+    const t = now(), n = O.matches.filter((m) => m.status === 'draft' && Date.parse(m.lockAt || m.kickoff) > t).sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff))[0];
+    const op = O.matches.find((m) => m.status === 'open' && Date.parse(m.lockAt) > t), oq = op && Y && !Y.quizOff ? Y.quizzes[op.id]?.status : 'x';
+    const now2 = !oq || oq === 'draft' ? `<div class="pz-alert"><span><b>החידון לא פתוח:</b> ${esc(vs(op))}. נשאר ${oq ? 'לאשר את החידון' : 'להכין חידון'}.</span><button data-a="match" data-id="${esc(op.id)}">למשחק</button></div>` : '';
+    if (!n) return now2 + '<div class="pz-alert"><span><b>המחזור הבא לא מוכן:</b> אין משחק הבא במערכת. אחרי התוצאות לא יהיה לאוהדים מה למלא.</span><button data-a="new">להוסיף</button></div>';
+    const q = Y && !Y.quizOff ? Y.quizzes[n.id]?.status : 'x', miss = [n.ready === false && 'לסמן במשחק "לפתוח לבד"', !q && 'להכין חידון', q === 'draft' && 'לאשר את החידון'].filter(Boolean);
+    return now2 + (miss.length ? `<div class="pz-alert"><span><b>המחזור הבא לא מוכן:</b> ${esc(vs(n))}. נשאר ${miss.join(' ו')}.</span><button data-a="match" data-id="${esc(n.id)}">למשחק</button></div>` : '');
+  }
   const meta = (m) => `${esc(m.competition)} · ${esc(m.home ? HOME_STADIUM : m.stadium)} · ${fmt(m.kickoff)}`;
   // §901 שני המשחקים באותה שורה: כמה ניחשו, ומה מצב חידון המכביסטים של אותו משחק
   const pzLine = (p, m) => (p ? `${p.n} ניחשו${p.elig ? ` מתוך ${p.elig}` : ''}` : m.predictions != null ? `${m.predictions} ניחשו` : m.status === 'draft' ? 'עוד לא נפתח' : '-');
@@ -169,7 +178,7 @@ export function mount(root, { api, searchMembers }) {
     const live = O.matches.filter((m) => ['draft', 'open', 'locked', 'pending'].includes(m.status)).reverse(), past = O.matches.filter((m) => !live.includes(m));
     const row = (m) => `<div class="pz-card"><button class="pz-m" data-a="match" data-id="${esc(m.id)}"><span><b>${esc(vs(m))}</b><span class="pz-note">${meta(m)}</span>${twoGames(m)}</span>${pill(m)}</button></div>`;
     const Y = D && !D.failed ? D : null;
-    return alerts() + `<div class="pz-k" style="grid-template-columns:repeat(2,1fr)"><div><b>${O.players}</b><span>הצטרפו לניחוש הצהוב</span></div><div><b>${Y ? Y.joined.quiz : '-'}</b><span>הצטרפו לחידון המכביסטים</span></div><div><b>${O.leagues}</b><span>ליגות חברים</span></div><div><b>${O.matches.filter((m) => m.status === 'published').length}</b><span>משחקים שפורסמו</span></div></div>`
+    return alerts() + nextAlert(Y) + `<div class="pz-k" style="grid-template-columns:repeat(2,1fr)"><div><b>${O.players}</b><span>הצטרפו לניחוש הצהוב</span></div><div><b>${Y ? Y.joined.quiz : '-'}</b><span>הצטרפו לחידון המכביסטים</span></div><div><b>${O.leagues}</b><span>ליגות חברים</span></div><div><b>${O.matches.filter((m) => m.status === 'published').length}</b><span>משחקים שפורסמו</span></div></div>`
       + (Y && !Y.quizOff && !Y.quizEnabled ? '<div class="pz-alert"><span>חידון המכביסטים כבוי.</span></div>' : Y?.quizTestersOnly ? '<div class="pz-alert"><span>חידון המכביסטים פתוח רק לבודקים.</span></div>' : '')
       + btn('new', '+ משחק חדש', 'main') + '<div style="height:14px"></div>'
       + (live.length ? live.map(row).join('') : '<div class="pz-card pz-note">אין משחקים פעילים. יוצרים משחק, והוא נפתח לאוהדים לבד או בלחיצה.</div>')
