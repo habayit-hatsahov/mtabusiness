@@ -974,6 +974,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     afterPred: () => { const M = model(), f = M.m && S.fb[M.m.id]; return M.m && M.p?.joined && (needQ(M) || (f && f.pOffer && !f.p)) ? () => openQ('next') : null; }, // §915: גם כשמגיע משוב על הניחוש
     quizApi: { // §932 אלוף המחזור: opp = היריבה, half = החידון של המחזור הזה עוד לא פורסם, אז מוקדם להכריז
       opp: (id) => quizOf(id)?.opponent || '', half: (id) => ['open', 'locked'].includes(quizOf(id)?.status),
+      // §932 (רמי): "הפרסים השווים" במסך ההצטרפות. ריק = אין פרסים, והסעיף לא מוצג
+      prizes: () => { const c = prizeContest(), s = SP(), j = [c && `${c.prize} לאלוף ${/^(ה|תחרות)/.test(c.name) ? c.name : `תחרות ${c.name}`}`, s && `${spShort(s).replace(/<u>(.*?)<\/u>/, '$1 ')} לאלוף העונה`].filter(Boolean); return j.length ? `${j.join(', ו')}. בחידון המכביסטים.` : ''; },
       joined: () => !!S.profile || !!S.off, // §907: גם כשהמבחן עוד נטען - המתג 'להצטרף גם' מוצג (ההצטרפות בשרת בטוחה לחזרה)
       duo: () => duoNow(), play: async (act, id) => { await openHub(); fromLg = id; return ACT[act]?.(); }, // §922 ממסך ליגת החברים ישר לחידון
       termsUrl, openJoin: () => (S.profile ? home() : openQ('join')), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); },

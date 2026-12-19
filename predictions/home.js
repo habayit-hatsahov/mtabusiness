@@ -126,7 +126,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
     pred = fan.mountPredictions({ card: hidden, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=932', api, hosts, yl: true, onChange: (w) => yl?.redraw(w),
       // §901 הצטרפות אחת לשני המשחקים + אחרי ניחוש: החידון שמחכה / הזמנה לחידון המכביסטים
-      onSent: () => yl?.afterPred?.() || null, onHome: () => yl?.home?.(), quiz: { joined: () => !yl?.quizApi || yl.quizApi.joined(), join: (x) => yl.quizApi.join(x), joinLeague: (x) => yl.quizApi.joinLeague(x), openJoin: () => yl?.quizApi?.openJoin(), duo: () => yl?.quizApi?.duo?.() || null, play: (a, id) => yl?.quizApi?.play(a, id), get termsUrl() { return yl?.quizApi?.termsUrl; } } });
+      onSent: () => yl?.afterPred?.() || null, onHome: () => yl?.home?.(), quiz: { joined: () => !yl?.quizApi || yl.quizApi.joined(), join: (x) => yl.quizApi.join(x), joinLeague: (x) => yl.quizApi.joinLeague(x), openJoin: () => yl?.quizApi?.openJoin(), prizes: () => yl?.quizApi?.prizes?.() || '', duo: () => yl?.quizApi?.duo?.() || null, play: (a, id) => yl?.quizApi?.play(a, id), get termsUrl() { return yl?.quizApi?.termsUrl; } } });
     pReady = pred.ready; // §889: במקביל לחידון המכביסטים, לא לפניו
   }
   card.hidden = false;
