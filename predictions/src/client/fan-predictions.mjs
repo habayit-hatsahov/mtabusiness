@@ -8,6 +8,7 @@ import { createFriends } from './friends.mjs';
 import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine, delta } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
+import { UI_CSS, inviteCard, nextBar } from './ui.mjs';
 import { guessOf } from '../engine/guess.mjs';
 import { isMinute, GUESS_PUBLIC_FROM, GUESS_FRIENDS_FROM } from '../engine/scoring.mjs';
 
@@ -54,7 +55,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ms = pc.ms, joined = () => !!S.profile;
 
   /* ───── מארחים: הכרטיס במסך הבית, והליגה עצמה במסך מלא מעל הדף ───── */
-  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="w">${html}</div>`; parent.append(h); return { h, r, $: (q) => r.querySelector(q) }; };
+  const mk = (parent, html) => { const h = document.createElement('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}${UI_CSS}</style><div class="w">${html}</div>`; parent.append(h); return { h, r, $: (q) => r.querySelector(q) }; };
   const { av, names: avNames, onErr, bg } = createAvatars(hosts); // §923
   const C = mk(card, '<div class="hcard" id="card"></div>');
   const A = mk(document.body, `<div class="app" id="app" style="display:none"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title"></h1><button class="ico" data-a="exit" aria-label="מסך הבית">${ICO.home}</button></div><section class="scr" id="scr"></section></div><div class="ov" id="ov" style="z-index:5010"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" style="z-index:5020"></div>`);
@@ -287,7 +288,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (cur().p?.lg) requestAnimationFrame(() => $('#lgs')?.closest('.card')?.scrollIntoView({ block: 'start' }));
   };
   let lgAt = 0, lgBad = false;
-  const lgView = () => { const saved = mem.get('lgpos') || {}, list = S.leagues || lgSaved(), ids = S.profile?.leagueIds || []; return { loading: !S.leagues && ids.length > 0, failed: lgBad, list: list.map((l) => ({ id: l.id, name: l.name, photo: l.photo || null, n: l.memberUids.length, ...(S.lq?.[l.id] ? lgPos(l) : l.memberUids.length > 1 ? saved[l.id] : null) })) }; };
+  const lgView = () => { const saved = mem.get('lgpos') || {}, list = S.leagues || lgSaved(), ids = S.profile?.leagueIds || []; return { loading: !S.leagues && ids.length > 0, failed: lgBad, list: list.map((l) => ({ id: l.id, name: l.name, photo: l.photo || null, n: l.memberUids.length, ...(S.lq?.[l.id] ? { ...lgPos(l), ch: FR.champLine(l) } : l.memberUids.length > 1 ? saved[l.id] : null) })) }; };
   function lgPos(l) {
     const v = (u) => FR.pred(l, u) + (S.lq[l.id]?.[u]?.total || 0) * 10, all = l.memberUids.map(v), mine = v(uid);
     return l.memberUids.length < 2 || !all.some((x) => x > 0) ? null : { pos: all.filter((x) => x > mine).length + 1, shared: all.filter((x) => x === mine).length > 1 };
@@ -295,7 +296,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   // הניקוד של החידון בליגות שמוצגות (עד 4), פעם אחת בכל פתיחה. גם הטבלה עצמה נפתחת אחר כך בלי המתנה
   async function lgQuiz() {
     for (const l of (S.leagues || []).slice(0, 4)) { if (S.lq?.[l.id] || l.memberUids.length < 2) continue; try { await FR.rows(l.id); } catch { return; } }
-    mem.set('lgpos', Object.fromEntries((S.leagues || []).filter((l) => S.lq?.[l.id]).map((l) => [l.id, lgPos(l)])));
+    mem.set('lgpos', Object.fromEntries((S.leagues || []).filter((l) => S.lq?.[l.id]).map((l) => [l.id, { ...lgPos(l), ch: FR.champLine(l) }])));
   }
   async function loadLeagues() {
     try { S.leagues = await pc.myLeagues(S.profile.leagueIds); lgBad = false; lgAt = Date.now(); if (yl) { onChange?.(); lgQuiz().then(() => onChange?.()); } mem.set('lgs', S.leagues.map((l) => ({ id: l.id, name: l.name, photo: l.photo || null, memberUids: l.memberUids, snap: l.snap && { members: (l.snap.members || []).map(({ uid: u, pos, shared, total, change, played }) => ({ uid: u, pos, shared, total, change, played })) } }))); const el = $('#lgs'); if (el) el.innerHTML = leaguesHtml(); }
@@ -369,7 +370,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (!alive()) return;
     const sc = r.score, res = r.result, cr = r.crowd, voided = m.status === 'void';
     const head = `<div class="mhead"><b>${res && !voided ? `מכבי ${res.m}:${res.o} <i>${esc(m.opponent)}</i>` : versus(m)}</b><span>${esc(m.competition)}${res?.ht && !voided ? ` · מחצית ${res.ht.m}:${res.ht.o}` : ` · ${when(m)}`}</span></div>`;
-    const next = S.open && S.open.id !== id ? `<button class="btn" data-a="go:predict">לנחש את המשחק מול ${esc(S.open.opponent)}</button>` : `<button class="btn ghost" data-a="go:league">${yl ? 'חזרה ל-Yellow League' : 'לניחוש הצהוב'}</button>`;
+    // §932 (רמי): מי שנכנס לראות תוצאות ממשיך לאתגר הבא. פס קבוע למטה, רק כשנשאר לו משהו פתוח
+    const bar = yl && quiz ? nextBar(quiz.duo?.(), 'p', { p: 'go:predict', q: 'qplay' }, esc) : '';
+    const next = bar || (!yl || !quiz) && S.open && S.open.id !== id ? bar || `<button class="btn" data-a="go:predict">לנחש את המשחק מול ${esc(S.open.opponent)}</button>` : `<button class="btn ghost" data-a="go:league">${yl ? 'חזרה ל-Yellow League' : 'לניחוש הצהוב'}</button>`;
     const dir = res ? dirOf(res.m, res.o) : null;
     const meter = !cr ? '' : `<div class="card"><div class="h2">מה הצהובים חשבו</div><div class="meter">${[['ניצחון', 'W'], ['תיקו', 'D'], ['הפסד', 'L']].map(([l, d]) => `<div class="mrow ${d === dir ? 'me' : ''}"><span>${l}</span><div class="tr"><i data-w="${cr.dir[d]}"></i></div><b>${cr.dir[d]}%</b></div>`).join('')}</div>${cr.exact?.length ? `<p class="empty" style="margin-top:8px">התוצאות הכי נפוצות: ${cr.exact.map((x) => `${x.v.replace('-', ':')} (${x.pct}%)`).join(', ')}</p>` : ''}</div>`;
     if (!sc || voided) {
@@ -428,7 +431,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const v = S.invite, wait = member.approved === false;
     if (v) {
       rep = [];
-      set(`<div class="hero"><img src="${bull('welcome')}" alt=""><h3>${esc(v.manager)} מזמין אותך<br>לליגה "${esc(v.name)}"</h3><p>${people(v.count)} · נכנסים עם הנקודות שכבר צברת העונה.</p></div>${yl && quiz ? `<div class="card"><div class="h2" style="margin-bottom:2px">בליגה הזאת 2 אתגרים</div>${row(ICO.check, 'הניחוש הצהוב', '8 ניחושים על המשחק של מכבי')}${row(ICO.check, 'חידון המכביסטים', '5 שאלות על מכבי והיריבה')}<p class="empty" style="margin-top:6px">הטבלה של הליגה סופרת את שניהם יחד.${joined() ? '' : ' בהצטרפות אפשר להיכנס לשניהם בבת אחת.'}</p></div>` : ''}${v.full ? `<div class="info">${ICO.info}הקבוצה מלאה. אפשר לבקש מהחבר לפתוח עוד אחת.</div>` : `<button class="btn" data-a="joinlg" ${wait ? 'disabled' : ''}>להצטרף לליגה</button><p class="note">${wait ? 'אפשר להצטרף מיד אחרי שהחשבון שלך יאושר. ההזמנה תחכה כאן.' : joined() ? 'אפשר לעזוב בכל רגע.' : 'עוד לא הצטרפת לניחוש הצהוב, אז קודם נמלא שם ונאשר תקנון, ומשם ישר לליגה של החברים.'}</p>`}<div class="err" id="err"></div><button class="btn ghost" data-a="othercode">קוד אחר</button>${lgLink(v.name, { code: v.code, what: 'league' })}`);
+      set(`${inviteCard(bull('welcome'), `<bdi>${esc(v.manager)}</bdi>`, `<bdi>${esc(v.name)}</bdi>`, `${people(v.count)} · נכנסים עם הנקודות שכבר צברת העונה`)}${yl && quiz ? `<div class="card"><div class="h2" style="margin-bottom:2px">בליגה הזאת 2 אתגרים</div><div class="ivr">${row(`<img src="${assets}ball-yellow.webp" alt="">`, 'הניחוש הצהוב', '8 ניחושים על המשחק של מכבי')}${row(`<img src="${assets}wreath-navy.webp" alt="">`, 'חידון המכביסטים', '5 שאלות על מכבי והיריבה')}</div><p class="empty" style="margin-top:6px">הטבלה של הליגה סופרת את שניהם יחד.${joined() ? '' : ' בהצטרפות אפשר להיכנס לשניהם בבת אחת.'}</p></div>` : ''}${v.full ? `<div class="info">${ICO.info}הקבוצה מלאה. אפשר לבקש מהחבר לפתוח עוד אחת.</div>` : `<button class="btn" data-a="joinlg" ${wait ? 'disabled' : ''}>להצטרף לליגה</button><p class="note">${wait ? 'אפשר להצטרף מיד אחרי שהחשבון שלך יאושר. ההזמנה תחכה כאן.' : joined() ? 'אפשר לעזוב בכל רגע.' : 'עוד לא הצטרפת לניחוש הצהוב, אז קודם נמלא שם ונאשר תקנון, ומשם ישר לליגה של החברים.'}</p>`}<div class="err" id="err"></div><button class="btn ghost" data-a="othercode">קוד אחר</button>${lgLink(v.name, { code: v.code, what: 'league' })}`);
       return;
     }
     set(`<div class="card" style="margin-top:0"><div class="h2">הצטרפות לקבוצה</div><p class="empty">קיבלת קוד מחבר? מקלידים אותו כאן. מי שקיבל קישור פשוט לוחץ עליו, בלי קוד.</p><div class="fld"><label for="cdIn">קוד הקבוצה</label><input class="codein" id="cdIn" type="text" maxlength="6" placeholder="K7WMQ3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><small>6 תווים, אותיות באנגלית ומספרים</small></div><div class="err" id="err"></div><button class="btn" data-a="peek">המשך</button></div>${joined() ? '<button class="btn ghost" data-a="go:create">אין לי קוד, לפתוח ליגה חדשה</button>' : ''}`);
@@ -446,7 +449,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     return !rows.length ? gEmpty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => gLine(l)(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${P(x.total)}</b>` : '')).join('')}`;
   }
   // §922: ליגת החברים של Yellow League - friends.mjs. "המשחק האחרון" (מה כל אחד ניחש) הוא שורה ולא לשונית
-  const FR = createFriends({ ms, names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
+  const FR = createFriends({ bull, ms, names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
   R.glast = async ({ id }, alive) => {
     set('<p class="load">טוען...</p>'); const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
     const last = S.last, sn = last && await pc.leagueSnap(id, last.id); if (!alive()) return;
@@ -704,6 +707,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     },
     // §922: מליגת החברים לאתגר. הניחוש והסיכום נפתחים מעל הליגה; החידון בשכבה שלו, וממנו חוזרים לליגה
     duo: async (g, what) => { const id = cur().p?.id; if (g === 'q') { await leaveStack(); return quiz.play(`q:${what}`, id); } return what === 'reveal' ? go('reveal', { id: S.last?.id }) : go(what); },
+    qplay: async () => { const a = quiz.duo()?.rows.find((x) => x.k === 'q')?.x[3]; await leaveStack(); return quiz.play(a, null); }, // §932 מהסיכום ישר לחידון
+    champ: async (id) => { const text = FR.champText(group(id)), url = shareBase.replace(/league=$/, 'pred=yl'); if (!text) return; try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הועתק'); } } catch (e) { if (e.name !== 'AbortError') toast(text, 4000); } }, // §932
     saidall: () => { cur().p = { ...cur().p, said: 1 }; show(true); },
     whall: () => { cur().p = { ...cur().p, all: 1 }; show(true); },
     peek: async () => {

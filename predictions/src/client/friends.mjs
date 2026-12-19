@@ -2,6 +2,7 @@
 // גם מי שעוד לא באפליקציה. fan-predictions.mjs מפעיל. בלי yl (הכרטיס הישן) נשאר המסך הקודם שם.
 // תזכורת והזמנה: קישור לוואטסאפ עם הודעה מוכנה. אנחנו לא שולחים כלום ולא מכירים מספרים - האוהד בוחר למי.
 import { photoIn, guessText, moves } from './photos.mjs';
+import { CUP, inviteBlock, inviteCard } from './ui.mjs';
 const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
 const FRESH = 30000; // מצב החברים מתרענן לכל היותר פעם ב-30 שניות
 
@@ -35,11 +36,12 @@ export function createFriends(c) {
     ? `פתחנו ליגה על המשחקים של מכבי: "${l.name}".\nמנחשים את המשחק, עונים על חידון קצר ורואים מי באמת מבין.${duo()?.prizes ? ' יש גם פרסים למובילים ב-Yellow League.' : ''}\nנכנסים מכאן:`
     : `בוא לליגה שלנו בניחוש הצהוב, "${l.name}". נכנסים מהקישור:`);
   const short = (u) => u.replace(/^https?:\/\//, '');
-  const invite = (l) => `<div class="h2" style="font-size:20px;margin-bottom:2px">להזמין חברים לליגה</div><p class="empty">קישור אחד לכולם. ככה זה ייראה אצלם:</p>
-    <div class="wmsg">${esc(inviteText(l))} ${esc(short(shareBase) + l.code)}</div>
+  const invite = (l) => `<div class="h2" style="font-size:20px;margin-bottom:2px">להזמין חברים לליגה</div><p class="empty" style="margin-bottom:10px">קישור אחד לכולם. ככה זה ייראה אצלם:</p>
+    ${inviteCard(c.bull('welcome'), bdi(l.members[uid]?.name), bdi(l.name), `${people(l.memberUids.length)} · נכנסים עם הנקודות שכבר צברת העונה`)}
+    <p class="empty" style="margin:12px 0 -6px">ההודעה שתישלח:</p><div class="wmsg">${esc(inviteText(l))} ${esc(short(shareBase) + l.code)}</div>
     <p class="hwto"><b>כבר באפליקציה?</b> הקישור פותח ישר את ההזמנה.<br><b>עוד לא?</b> מורידים, נרשמים, ואחרי האישור לוחצים שוב על הקישור.</p>
     ${wa('שליחה בוואטסאפ', `${inviteText(l)} ${shareBase + l.code}`)}<button class="btn ghost" data-a="copylink:${l.code}">העתקת הקישור</button>
-    <p class="note" style="margin-top:8px"><button class="lk" data-a="share:${l.id}">שיתוף באפליקציה אחרת</button> · קוד הליגה: <button class="lk" data-a="copy:${l.code}" style="font-weight:700;letter-spacing:2px;direction:ltr">${esc(l.code)}</button><br>${l.memberUids.length} מתוך 50 חברים</p>`;
+    <p class="note lks" style="margin-top:8px"><button class="lk" data-a="share:${l.id}">שיתוף באפליקציה אחרת</button><br>קוד הליגה: <button class="lk" data-a="copy:${l.code}" style="font-weight:700;letter-spacing:2px;direction:ltr">${esc(l.code)}</button> · ${l.memberUids.length} מתוך 50 חברים</p>`;
   function remind(l, u) {
     const d = duo(); if (!d || !(d.pOpen || d.qOpen)) return '<p class="empty">אין כרגע אתגר פתוח.</p><button class="btn" data-a="close">סגירה</button>';
     const all = u === 'all', name = all ? '' : l.members[u]?.name || '', all1 = (k) => l.memberUids.some((x) => x !== uid && lacks(l, x, d)?.includes(k)), miss = all ? ['p', 'q'].filter(all1) : lacks(l, u, d) || [], mq = miss.includes('q');
@@ -49,21 +51,32 @@ export function createFriends(c) {
   }
 
   /* ───── מסך הליגה ───── */
-  // שורה לכל אתגר: אותם מצבים, מועדים ופעולות כמו בריבועים של מסך הליגה (dataP / dataQ ב-yellow-league.mjs)
-  function challenge({ k, ico, n, x, fin }) {
-    const on = x[2] && x[3], T = on ? 'button' : 'div';
-    return `<${T} class="chl ${k === 'q' ? 'q' : ''} ${fin ? 'fin' : ''}" ${on ? `data-a="duo:${x[3]}"` : ''}><span class="ic">${ico}</span><span class="n"><b>${n}</b><small>${[x[0], x[1]].filter(Boolean).join(' · ')}</small></span>${on ? `<em class="${x[4] ? 'gh' : ''}">${x[2]}</em>` : fin ? '<em>✓ נשמר</em>' : ''}</${T}>`;
+  // §932 (רמי): אותם שני ריבועים כמו במסך הליגה, זה לצד זה (d.tiles מוכן מ-yellow-league.mjs). מה חסר לי רואים בתוכם
+  const myCard = (d) => `${!d.qJoined && d.qOpen ? '<div class="ylsec" style="margin:12px 2px 0;font-size:15px;font-weight:700">ההרשמה שלך עוד לא שלמה: חסר לך חידון המכביסטים</div>' : ''}${d.tiles}`;
+
+  /* ───── §932 אלוף המחזור (רמי) ───── */
+  // הנקודות של שני האתגרים במחזור האחרון שפורסם (lp / lq, מגיעים עם הטבלה). שוויון = חולקים. null = אין מחזור, אף אחד לא צבר, או שאתגר אחד עוד לא פורסם
+  function champ(l) {
+    const R = S.lq?.[l.id], L = S.lql?.[l.id], id = L?.all;
+    if (!R || !id || l.memberUids.length < 2) return null;
+    if (L.q !== id && quiz?.half?.(id) || L.p !== id && S.last?.id === id && ['open', 'locked', 'pending'].includes(S.last.status)) return null;
+    const v = (u) => (L.p === id ? R[u]?.lp || 0 : 0) + (L.q === id && R[u]?.joined !== false ? (R[u]?.lq || 0) * 10 : 0), max = Math.max(...l.memberUids.map(v));
+    if (max <= 0) return null;
+    const win = l.memberUids.filter((u) => v(u) === max).sort((a, b) => (b === uid) - (a === uid));
+    return { id, win, me: win[0] === uid, pts: max, opp: (S.last?.id === id ? S.last.opponent : quiz?.opp?.(id)) || '' };
   }
-  function myCard(d, miss, others) {
-    const open = d.pOpen || d.qOpen, full = d.pDone && d.qDone;
-    const title = !d.qJoined && d.qOpen ? 'ההרשמה שלך עוד לא שלמה: חסר לך חידון המכביסטים'
-      : !open ? (d.opp ? `האתגרים מול ${esc(d.opp)}` : 'שני האתגרים')
-      : miss.length === 2 ? 'חסרים לך עוד שני האתגרים'
-      : miss.length ? `חסר לך ${(miss[0] === 'p' ? d.qDone : d.pDone) ? 'רק ' : ''}${CH[miss[0]]}`
-      : full ? 'השלמת את שני האתגרים' : 'השלמת את מה שפתוח עכשיו';
-    const sub = !open ? '' : miss.length ? 'הנקודות נספרות גם כאן, בליגה' : others ? 'אפשר להזכיר לחברים שעוד לא השלימו' : 'עכשיו מחכים למשחק';
-    return `<div class="me2"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${d.rows.map(challenge).join('')}</div>`;
+  const others = (l, w) => (w.length === 1 ? bdi(l.members[w[0]]?.name) : `עוד ${w.length} חברים`);
+  const trio = (l, w) => (w.length === 1 ? bdi(l.members[w[0]]?.name) : w.length === 2 ? w.map((u) => bdi(l.members[u]?.name)).join(' ו-') : `${bdi(l.members[w[0]]?.name)} ועוד ${w.length - 1} חברים`);
+  // שורה קצרה מתחת לשם הליגה במסך הליגה
+  const champLine = (l) => { const x = champ(l); return !x ? '' : x.me ? `המחזור הזה שלך${x.win.length > 1 ? `, במשותף עם ${others(l, x.win.slice(1))}` : ''}` : `${trio(l, x.win)} ${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}`; };
+  function champCard(l) {
+    const x = champ(l); if (!x) return '';
+    const vs = x.opp ? `מול ${esc(x.opp)}` : '', n = P(x.pts);
+    if (x.me) return `<div class="ch1 mine"><img src="${c.bull('celebrate')}" alt=""><div class="g"><small>${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}</small><b>המחזור הזה שלך!</b><p>${n} נקודות ${vs}${x.win.length > 1 ? `, במשותף עם ${others(l, x.win.slice(1))}` : ''}</p><button class="btn" data-a="champ:${l.id}">לשתף עם החברים</button></div></div>`;
+    const u = x.win[0];
+    return `<div class="ch1"><div class="cw">${av(l.members[u]?.name, pic(l, u), { view: true })}${CUP}</div><div class="g"><small>${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}</small><b class="${x.win.length > 1 ? 'two' : ''}">${trio(l, x.win)}</b><p>${vs}</p></div><strong>${n}<small>נקודות</small></strong></div>`;
   }
+  const champText = (l) => { const x = champ(l); return x?.me ? `המחזור${x.opp ? ` מול ${x.opp}` : ''} שלי: ${P(x.pts)} נקודות, מקום ראשון${x.win.length > 1 ? ' (במשותף)' : ''} בליגה "${l.name}" ב-Yellow League.` : ''; };
   // §923 (רמי): רק מי שעוד לא השלים. הרשימה של מי שכן השלים ירדה
   function whoCard(l, n, no, okN, all) {
     const few = all ? no : no.slice(0, 5);
@@ -134,13 +147,13 @@ export function createFriends(c) {
     let bad = false;
     const draw = () => {
       c.resetReports();
-      const st = c.cur().p || {}, d = duo(), n = l.memberUids.length, solo = n === 1, boss = l.managerUid === uid, open = d && (d.pOpen || d.qOpen);
+      const st = c.cur().p || {}, d = duo(), n = l.memberUids.length, solo = n === 1, boss = l.managerUid === uid, open = d && d.who && (d.pOpen || d.qOpen); // d.who: §932 לא ב-48 השעות שאחרי המשחק הקודם
       const who = open && !solo ? l.memberUids.map((u) => [u, lacks(l, u, d)]).filter((x) => x[1]) : [], known = who.length > 1;
       const no = who.filter(([u, m]) => u !== uid && m.length), okN = who.filter(([, m]) => !m.length).length;
-      const me = d ? myCard(d, lacks(l, uid, d), no.length) : '';
-      const inv = `<div class="box"><div class="call"><b>${solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?'}</b><span>${solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.'}</span><button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button></div></div>`;
+      const me = d ? myCard(d) : '';
+      const inv = inviteBlock(c.bull('welcome'), solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?', solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.', ['להזמין חברים', `sheet:invite:${id}`], 'r');
       const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, `מול ${esc(S.last.opponent)}`) : '';
-      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
+      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + champCard(l) + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
         <div class="box">${last}${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
     draw();
@@ -152,5 +165,5 @@ export function createFriends(c) {
     if (!alive()) return;
     const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; c.onChange?.();
   }
-  return { duo, pred, rows, invite, inviteText, remind, screen, banner };
+  return { champLine, champText, duo, pred, rows, invite, inviteText, remind, screen, banner };
 }
