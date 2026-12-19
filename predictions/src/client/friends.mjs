@@ -70,6 +70,12 @@ export function createFriends(c) {
     if (!no.length) return `<div class="box"><div class="sech" style="padding-bottom:10px"><b>${okN === n ? 'כולם כבר השלימו' : 'כל החברים כבר השלימו'}</b></div></div>`;
     return `<div class="box"><div class="sech"><b>מי עוד לא השלים?</b><span>${no.length} מתוך ${n}</span></div>${few.map(([u, m]) => `<div class="whr">${av(l.members[u]?.name, pic(l, u), { view: true })}<div><b>${bdi(l.members[u]?.name)}</b><small>${m.length === 2 ? 'חסרים שני האתגרים' : `חסר ${CH[m[0]]}`}</small></div><button data-a="sheet:rem:${l.id}:${u}">תזכורת בוואטסאפ</button></div>`).join('')}${no.length > few.length ? `<button class="rw more" data-a="whall"><span>עוד ${no.length - few.length} שלא השלימו</span></button>` : ''}${no.length > 1 ? `<button class="rw more" data-a="sheet:rem:${l.id}:all"><span>לשלוח תזכורת אחת לכמה חברים בתפוצה</span></button>` : ''}</div>`;
   }
+  // §927 (רמי): מה כל חבר ניחש למשחק הפתוח, גם לפני הנעילה. אני - ישר מהמכשיר
+  function saidCard(l, all) {
+    const G = (u) => (u === uid ? c.mine() : S.lq?.[l.id]?.[u]?.guess), list = l.memberUids.filter((u) => G(u)).sort((a, b) => (b === uid) - (a === uid)), few = all ? list : list.slice(0, 5);
+    if (!list.some((u) => u !== uid)) return '';
+    return `<div class="box"><div class="sech"><b>מה ניחשו מול ${esc(S.open.opponent)}?</b></div>${few.map((u) => { const g = G(u); return `<div class="whr">${avOf(l, u)}<div><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><small>${guessText(g.g)}${g.s.length ? ` · כובשים: ${esc(c.names(g.s))}` : ''}</small></div></div>`; }).join('')}${list.length > few.length ? `<button class="rw more" data-a="saidall"><span>עוד ${list.length - few.length} ניחושים</span></button>` : ''}</div>`;
+  }
   // §923 (רמי): אותה טבלה, שתי דרכים לראות - כל העונה, או מחזור אחד. בכל אחת: ביחד / כל אתגר לבד
   const seg2 = (w) => `<div class="sg3 two">${[['s', 'כל העונה'], ['r', 'לפי מחזור']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
   const seg3 = (v) => `<div class="sg3 ch">${[['all', 'ביחד'], ['p', CH.p], ['q', CH.q]].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="gsub:${k}">${x}</button>`).join('')}</div>`;
@@ -120,7 +126,7 @@ export function createFriends(c) {
       const me = d ? myCard(d, lacks(l, uid, d), no.length) : '';
       const inv = `<div class="box"><div class="call"><b>${solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?'}</b><span>${solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.'}</span><button class="btn" data-a="sheet:invite:${id}">להזמין חברים</button></div></div>`;
       const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, `מול ${esc(S.last.opponent)}`) : '';
-      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${solo ? '' : inv}
+      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${solo ? '' : inv}
         <div class="box">${last}${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
     draw();

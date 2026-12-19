@@ -9,7 +9,7 @@ import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
-import { createAvatars, rkHtml, tieText, zeroRows } from './photos.mjs';
+import { createAvatars, rkHtml, tieText, zeroRows, placeLine } from './photos.mjs';
 
 const TZ = 'Asia/Jerusalem';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -687,9 +687,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר נפתחת בגדול (§924). בלי תמונה - אותיות
   const tAv = (r, mine) => { const me = mine && pred?.snap?.().profile; if (me) return av(r.nickname, me.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); return av(r.nickname || 'אוהד', r.photo, { view: !!pred }); };
   const trq = (r, mine, rows) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), r.pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
-  const tableHtml = (top100, myRow, empty, ins) => {
+  const tableHtml = (top100, myRow, empty, ins, g = 'q') => {
     const rows = (top100 || []).slice(0, 100), inTop = rows.some((r) => r.uid === uid);
-    const z = zeroRows(ins, 'q', rows.length, inTop || !!myRow?.pos); // §926 כולם עם 0 עד הניקוד הראשון
+    const z = zeroRows(ins, g, rows.length, inTop || !!myRow?.pos); // §926 כולם עם 0 עד הניקוד הראשון
     if (!rows.length && !z.rows.length) return `<div class="card"><p class="empty">${empty}</p></div>`;
     return rows.map((r) => trq(r, r.uid === uid, rows)).join('') + z.rows.map((x) => trq({ nickname: x.name, photo: x.photo, total: 0 }, !!x.me, rows)).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '') + (!inTop && myRow?.pos ? `<div class="dots">⋯</div>${trq({ ...myRow, nickname: S.profile?.nickname }, true, rows)}` : '');
   };
@@ -703,10 +703,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §923 (רמי: "מקום 1 ניקוד 1 לא אומר כלום, תראה ביחס לאנשים איפה אתה"): שני האתגרים יחד, כל אחד עם הניקוד שלו, מתוך כמה, ומה חסר למקום הבא.
   // אין טבלה כללית משותפת: הפרסים הם של החידון בלבד, ולא כולם משחקים בשניהם
   const num = (n) => String(Math.round(n * 10) / 10);
-  function standRow(cls, ico, name, me, of, rows, div, last, extra = '') {
+  function standRow(cls, ico, name, me, cnt, rows, div, last, extra = '') {
     const hd = `<div class="hd2"><span class="ic">${ico}</span><strong>${name}</strong>${me?.pos ? `<em>${num(me.total / div)} נק׳</em>` : ''}</div>`;
     if (!me?.pos) return `<div class="wh tl ${cls}">${hd}<p class="empty">עוד אין לך ניקוד. המקום יופיע אחרי המשחק הראשון שתשחק.</p></div>`;
-    of = Math.max(of || 0, me.pos); const list = rows || [], same = list.filter((r) => r.pos === me.pos).length, cut = !same || list.at(-1)?.pos === me.pos && of > list.length; // cut = לא כל השווים לי ברשימה של 100
+    const of = Math.max(cnt || 0, S.ins?.n || 0, me.pos), list = rows || [], same = list.filter((r) => r.pos === me.pos).length, cut = !same || list.at(-1)?.pos === me.pos && cnt > list.length; // of = כל מי שהצטרף (§927), cnt = מי שצבר ניקוד. // cut = לא כל השווים לי ברשימה של 100
     const below = cut ? (me.shared ? null : of - me.pos) : of - me.pos - same + 1, up = list.filter((r) => r.pos < me.pos).at(-1), down = list.find((r) => r.pos > me.pos), f = [];
     if (me.pos === 1 && of > 1) f.push(same > 1 ? `בפסגה ביחד עם עוד ${same - 1 === 1 ? 'משתתף אחד' : `${same - 1} משתתפים`}` : down && me.total > down.total ? `בפסגה, ${num((me.total - down.total) / div)} נק׳ לפני מקום ${down.pos}` : 'בפסגה');
     else if (same > 1) f.push(`ביחד עם עוד ${same - 1 === 1 ? 'משתתף אחד' : `${same - 1} משתתפים`}`);
@@ -716,6 +716,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   // §925 (רמי): כמה תמונות של מי שהצטרף, ולחיצה פותחת את כל השמות. §926: בלי המספר
   const insRow = () => { const d = S.ins; return d?.n > 1 ? `<button class="card insr" data-a="inside"><span class="st">${d.list.slice(0, 5).map((x) => av(x.name, x.photo)).join('')}</span><b>לכל המכביסטים שהצטרפו</b><u aria-hidden="true">‹</u></button>` : ''; };
+  // §927 מי כבר מופיע בטבלה של מחזור / חודש אחד, כדי להוסיף את כל השאר עם 0. לא נטען = הטבלה בלי האפסים
+  const insT = (g, t, id) => { if (!pred || !id) return null; const k = [g, t, id].join('|'), M = (S.it ||= {}), o = M[k]; return o && Date.now() - o.at < 3e5 ? o : pred.inside({ g, t, id }).then((d) => (M[k] = { ...d, at: Date.now() })).catch(() => o || null); };
   async function standCard() {
     if (S.stand && Date.now() - S.stand.at < 60000) return S.stand.h();
     const insP = !pred ? null : S.ins && Date.now() - S.ins.at < 3e5 ? S.ins : pred.inside().then((d) => (S.ins = { ...d, at: Date.now() })).catch(() => S.ins || null);
@@ -731,7 +733,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     qset(`${top1()}${seg}${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
     let nv = '';
     if (t === 'round') { const list = (S.prd ||= (await pred.rounds()).map((m) => ({ id: m.id, opponent: m.opponent, sub: pred.when(m) }))), i = Math.max(0, list.findIndex((x) => x.id === rid)); if (!list.length) S.prd = null; rid = list[i]?.id; nv = rnav(list, i, 'q:prd'); }
-    const [body, sh] = await Promise.all([pred.table(t, rid, sc.then(() => S.ins)), sc]); if (top() !== now0) return;
+    const [body, sh] = await Promise.all([pred.table(t, rid, t === 'season' ? sc.then(() => S.ins) : insT('p', t, t === 'round' ? rid : per?.id)), sc]); if (top() !== now0) return;
     tset(`${allBanner()}${sh}${seg}${tabs}${nv}${body}`);
   }
   QR.table = async ({ g, t, c, r: rid } = {}) => {
@@ -744,17 +746,17 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const seg = gameSeg('q');
     const sc = standCard();
     qset(`${allBanner()}${standNow()}${seg}${tabs}<p class="empty" style="text-align:center;margin-top:20px">טוען...</p>`);
-    let body = '';
+    let body = '', zs = false; // zs = הטבלה כוללת גם את מי שעם 0
     if (t === 'round') {
       const all = await qc.published(sid), i = Math.max(0, all.findIndex((x) => x.matchId === (rid || lastPub))), mid = all[i]?.matchId;
-      const [tb, r] = mid ? await Promise.all([qc.roundTable(mid), qc.result(mid)]) : [null, null];
-      body = `${rnav(all.map((x) => ({ id: x.matchId, opponent: x.opponent, sub: x.matchId === mid && tb?.n != null ? `${dm(x.kickoff)} · ${tb.n === 1 ? 'משתתף אחד' : `${tb.n} משתתפים`}` : dm(x.kickoff) })), i, 'q:qrd')}${tableHtml(tb?.top, r && { pos: r.roundPos, shared: r.roundShared, total: r.points }, 'הטבלה של המחזור תופיע אחרי פרסום החידון.')}`;
+      const [tb, r, it] = mid ? await Promise.all([qc.roundTable(mid), qc.result(mid), insT('q', 'round', mid)]) : [null, null, null], mine = r && { pos: r.roundPos, shared: r.roundShared, total: r.points };
+      body = `${rnav(all.map((x) => ({ id: x.matchId, opponent: x.opponent, sub: x.matchId === mid && tb?.n != null ? `${dm(x.kickoff)} · ${tb.n === 1 ? 'אחד שיחק' : `${tb.n} שיחקו`}` : dm(x.kickoff) })), i, 'q:qrd')}${mid ? placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'במחזור הזה') : ''}${tableHtml(tb?.top, mine, 'הטבלה של המחזור תופיע אחרי פרסום החידון.', it, 't')}`; zs = !!it;
     } else if (t === 'month') {
-      const tb = await qc.monthTable(sid, ym);
-      body = `${tableHtml(tb?.top, me?.month === ym && { pos: me.monthPos, shared: me.monthShared, total: me.monthTotal }, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
+      const [tb, it] = await Promise.all([qc.monthTable(sid, ym), insT('q', 'month', ym)]), mine = me?.month === ym && me.monthPos ? { pos: me.monthPos, shared: me.monthShared, total: me.monthTotal } : null; zs = !!it;
+      body = `${placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'בחודש הזה')}${tableHtml(tb?.top, mine, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.', it, 't')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
     } else if (t === 'season') {
       const tb = await qc.seasonTable(sid);
-      body = seasonPrz() + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.', (await sc, S.ins));
+      body = seasonPrz() + tableHtml(tb?.top, me, 'הטבלה תתמלא אחרי החידון הראשון.', (await sc, S.ins)); zs = !!S.ins;
     } else {
       const list = S.contests;
       if (!list.length) body = '<div class="card"><p class="empty">כרגע אין תחרות. כשתיפתח תחרות, התאריכים והתנאים יתפרסמו כאן מראש.</p></div>';
@@ -766,7 +768,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       }
     }
     const sh = await sc; if (top() !== now0) return;
-    tset(`${allBanner()}${sh}${seg}${tabs}${body}<p class="note">${t === 'season' && S.ins ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה. מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.</p>`);
+    tset(`${allBanner()}${sh}${seg}${tabs}${body}<p class="note">${zs ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: יותר חידונים מושלמים (10 מתוך 10), ואז זמן כולל קצר יותר בתשובות הנכונות. אין הגרלה. מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.</p>`);
   };
   QR.contests = () => openQ('table', { g: 'q', t: 'contests' }, true);
   QR.mine = async () => {
@@ -798,7 +800,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     L.r.querySelector('.w').append(ov);
     ov.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || e.target.classList.contains('ov')) ov.remove(); });
     const get = (u) => fetch(u).then((x) => (x.ok ? x.text() : Promise.reject(x.status)));
-    if (kind === 'terms') (pred ? Promise.all([get(assets + 'terms.md?v=926'), get(termsUrl)]).then(([a, b]) => `<h3>אתגר 1 – הניחוש הצהוב</h3>${md(a)}<h3>אתגר 2 – חידון המכביסטים</h3>${md(b)}`) : get(termsUrl).then(md)).then((h) => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = h; }).catch(() => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; });
+    if (kind === 'terms') (pred ? Promise.all([get(assets + 'terms.md?v=927'), get(termsUrl)]).then(([a, b]) => `<h3>אתגר 1 – הניחוש הצהוב</h3>${md(a)}<h3>אתגר 2 – חידון המכביסטים</h3>${md(b)}`) : get(termsUrl).then(md)).then((h) => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = h; }).catch(() => { const el = ov.querySelector('#terms'); if (el) el.innerHTML = '<p>התקנון לא נטען. אפשר לנסות שוב.</p>'; });
   }
 
   // §923: הודעה לצוות. קודם השיחה ואז ההודעה (החוקים דורשים שהשיחה קיימת). ניסיון חוזר ממשיך מאותה נקודה ולא פותח שיחה שנייה

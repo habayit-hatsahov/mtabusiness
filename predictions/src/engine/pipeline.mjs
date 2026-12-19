@@ -1,6 +1,7 @@
 // הניחוש הצהוב - שלב 4: מחזור החיים של משחק + מה הוורקר כותב.
 // טהור לגמרי: מקבל מצב, מחזיר מסמכים לכתיבה. בלי רשת, בלי שעון (now מועבר מבחוץ).
 // הוורקר רק קורא את הקלט, קורא לפונקציות כאן וכותב את הפלט בדריסה.
+import { guessOf } from './guess.mjs';
 import { scoreMatchAll, rank, seasonTotals, validateResult, DEFAULT_CONFIG, QUESTION_ORDER, isMinute, GUESS_PUBLIC_FROM } from './scoring.mjs';
 
 export const STATUS = Object.freeze({
@@ -144,7 +145,7 @@ export function enterResult(match, result, { by, now, publishNow = false }) {
 // idempotent: אותו קלט → אותם מסמכים בדיוק. דריסה, לא תוספת; העונה מחושבת מסכום כל המשחקים.
 // §925 (רמי 19.12): "ניחש 2:1" בטבלאות לפי מחזור. רק התוצאה (או הכיוון, אם לא מולאה תוצאה), ורק אחרי הפרסום.
 // בטבלה הכללית - רק ממשחק שנפתח אחרי GUESS_PUBLIC_FROM
-export const guessOf = (p) => (p?.m != null ? `${p.m}:${p.o}` : ['W', 'D', 'L'].includes(p?.dir) ? p.dir : null);
+export { guessOf };
 export function buildScoringRun({ match, result, predictions, profiles = {}, leagues = [], otherScores = {}, prevScores = null, prevSeason = {}, periods = [], kickoffs = {}, by, now, reason = null, config = DEFAULT_CONFIG }) {
   const hash = inputHash({ result: strip2(result), predictions: Object.fromEntries(Object.keys(predictions).sort().map((u) => [u, strip(predictions[u])])), bonusQ: match.bonusQ, voided: match.voided || [], config });
   if (match.scoredHash === hash) return { noop: true, hash, writes: [] }; // חישוב כפול על אותו קלט - לא נוגעים

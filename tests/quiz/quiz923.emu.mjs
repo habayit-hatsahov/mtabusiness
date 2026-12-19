@@ -143,6 +143,22 @@ ok('לא נבנה מחדש בכל כניסה, וכן אחרי 10 דקות אם �
   ok('§926: ניקוד חדש מסמן מיד מי כבר בטבלה, ומי שאופס נשאר עם 0', !!get(names.B).p && !get(names.A).p && l.n === 5, [b, l]);
   const z = zeroRows(l, 'p', 1, false); ok('§926: שורות האפס - בלי מי שכבר צבר, ואני פעם אחת', z.rows.length === 4 && !z.rows.some((x) => x.name === names.B) && z.rows.filter((x) => x.me).length === 1 && !z.more && zeroRows(l, 'p', 1, true).rows.length === 3, z);
   const big = { n: 500, list: Array.from({ length: 500 }, (_, i) => ({ name: 'x' + i, ...(i === 450 ? { me: 1 } : {}) })) }, zb = zeroRows(big, 'p', 0, false); ok('§926: רשימה ארוכה נחתכת ב-300 ואני תמיד בפנים; טבלה של 100 - בלי אפסים', zb.rows.length === 301 && zb.more && zb.rows.at(-1).me === 1 && zeroRows(big, 'p', 100, false).rows.length === 0 && zeroRows(null, 'p', 0).rows.length === 0); }
+console.log('\n── §927 כולם גם במחזור ובחודש, ניחושים לפני הנעילה');
+{ const T = (b) => act('A', { action: 'inside', ...b }), by = (r, n) => r.list.find((x) => x.name === n);
+  const r1 = await T({ g: 'p', t: 'round', id: 'M1' }), r2 = await T({ g: 'q', t: 'round', id: 'M1' }), r3 = await T({ g: 'p', t: 'round', id: 'M1' });
+  ok('מחזור: מסומן רק מי שמופיע בטבלה שלו', by(r1, names.A).t === 1 && !by(r1, names.B).t && by(r2, names.A).t === 1 && by(r2, names.B).t === 1 && !by(r2, 'רק חידון').t && JSON.stringify(r1.list) === JSON.stringify(r3.list), [r1, r2]);
+  ok('שורות האפס של המחזור: כל השאר, פעם אחת', zeroRows(r1, 't', 1, true).rows.length === r1.n - 1);
+  ok('משחק שלא פורסם או קלט לא תקין: שגיאה', (await T({ g: 'p', t: 'round', id: 'M3' })).error === 'bad_request' && (await T({ g: 'p', t: 'round', id: '../x' })).error === 'bad_request' && (await T({ g: 'z', t: 'round', id: 'M1' })).error === 'bad_request');
+  const ps = (await doc('settings/predictions')).seasonId, qs = (await doc('settings/quiz')).seasonId;
+  await store.commitAll([{ path: `predMe/${ps}_B`, data: { periods: { m1: { pos: 1, total: 30 } } }, merge: true }, { path: `quizMe/${qs}_A`, data: { uid: 'A', seasonId: qs, month: '2026-12', monthPos: 1 }, merge: true }]);
+  const m1 = await T({ g: 'p', t: 'month', id: 'm1' }), m2 = await T({ g: 'q', t: 'month', id: '2026-12' });
+  ok('חודש: בשני האתגרים', by(m1, names.B).t === 1 && !by(m1, names.A).t && by(m2, names.A).t === 1 && !by(m2, 'רק חידון').t, [m1, m2]);
+  await store.commitAll([{ path: 'predMatches/N1', data: { id: 'N1', seasonId: ps, status: 'open', opponent: 'חדש', openedAt: '2026-12-21T10:00:00.000Z' } }, { path: 'predMatches/N0', data: { id: 'N0', seasonId: ps, status: 'open', opponent: 'ישן', openedAt: '2026-12-18T10:00:00.000Z' } },
+    { path: 'predictions/N1_B', data: { uid: 'B', matchId: 'N1', m: 3, o: 1, dir: 'W', scorers: ['x'], ast: 'סוד' } }, { path: 'predictions/N0_B', data: { uid: 'B', matchId: 'N0', m: 3, o: 1 } }]);
+  const q = (u, m) => act(u, { action: 'quizTable', leagueId: 'L', matchId: m }), g1 = await q('A', 'N1'), g0 = await q('A', 'N0');
+  ok('חבר בליגה רואה תוצאה וכובשים לפני הנעילה, ולא את השאר', g1.rows.B.guess?.g === '3:1' && g1.rows.B.guess.s.join() === 'x' && !g1.rows.A.guess && !JSON.stringify(g1).includes('סוד'), g1.rows);
+  ok('משחק שנפתח לפני עדכון התקנון: רק מצב, בלי ניחוש', !g0.rows.B.guess && g0.rows.B.now.p === 'started', g0.rows);
+  ok('מי שלא בליגה לא רואה', (await q('C', 'N1')).error === 'not_member'); }
 ok('הרשימה סגורה לקריאה ישירה', await assertFails(F.getDoc(F.doc(dbOf('A'), 'ylInside/list'))).then(() => true, () => false));
 
 console.log('\n── מחיקת חשבון');
