@@ -33,7 +33,8 @@ export function moves(list, val, was) {
 // §927 (רמי): המקום שלי מעל הטבלה של המחזור / החודש, מתוך כל מי שהצטרף (גם מי שעם 0)
 // change (§928, רק בעונה): השינוי שלי מהמחזור הקודם, במילים. בשורות של הטבלה הכללית אין חצים (רמי: "יותר מדי")
 const moved = (c) => (c ? `<small>${c > 0 ? '▲ עלית' : '▼ ירדת'} ${Math.abs(c) === 1 ? 'מקום אחד' : `${Math.abs(c)} מקומות`} מהמחזור הקודם</small>` : '');
-export const placeLine = (me, of, total, where, change) => (me?.pos ? `<div class="card plm"><b>מקום ${me.pos}</b> מתוך ${Math.max(of || 0, me.pos)} · <span>${total} נק׳</span>${moved(change)}</div>` : of > 1 ? `<div class="card plm off">עוד אין לך ניקוד ${where}. בטבלה ${of} מכביסטים</div>` : '');
+// §929 (רמי: "אל תציג את המספר"): בלי כמה משתתפים יש, רק המקום שלי והשינוי
+export const placeLine = (me, of, total, where, change) => (me?.pos ? `<div class="card plm"><b>מקום ${me.pos}</b> · <span>${total} נק׳</span>${moved(change)}</div>` : of > 1 ? `<div class="card plm off">עוד אין לך ניקוד ${where}</div>` : '');
 
 export function createAvatars(hosts) {
   const names = {}; // §924 מזהה תמונה -> השם שלידה, לחלון התמונה הגדולה

@@ -653,7 +653,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §886 (רמי: "איפה הוא ביחס לאחרים"): שורה אחת מהדירוג של המחזור. "יותר טוב מ-X%" רק כשאין שוויון (בשוויון אין לנו כמה חולקים את המקום)
   // §889 (רמי: "כמה צדק ביחס לכולם"): שורה שנייה מהממוצע של המחזור (quizCrowd.avg, בנקודות - כבר מחושב בשרת)
   const avgLine = (r, cr) => (cr?.avg == null ? '' : `<span class="sav">הממוצע של כולם: <b>${String(cr.avg)}</b> נק׳ · ${r.points > cr.avg ? 'היית מעל הממוצע' : r.points === cr.avg ? 'בדיוק בממוצע' : 'הפעם מתחת לממוצע'}</span>`);
-  const standLine = (r, cr) => { if (r.roundPos == null || !r.roundN) return cr?.avg != null ? `<div class="stand">${avgLine(r, cr)}</div>` : ''; const better = !r.roundShared && r.roundN > 1 ? Math.round(((r.roundN - r.roundPos) / (r.roundN - 1)) * 100) : null; return `<div class="stand"><b>מקום <bdi dir="ltr">${r.roundPos}</bdi> מתוך ${r.roundN}</b>${better != null && better > 0 ? `<span>יותר טוב מ-${better}% מהמשתתפים</span>` : r.roundShared ? '<span>בשוויון עם אחרים</span>' : ''}${avgLine(r, cr)}</div>`; };
+  const standLine = (r, cr) => { if (r.roundPos == null || !r.roundN) return cr?.avg != null ? `<div class="stand">${avgLine(r, cr)}</div>` : ''; const better = !r.roundShared && r.roundN > 1 ? Math.round(((r.roundN - r.roundPos) / (r.roundN - 1)) * 100) : null; return `<div class="stand"><b>מקום <bdi dir="ltr">${r.roundPos}</bdi></b>${better != null && better > 0 ? `<span>יותר טוב מ-${better}% מהמשתתפים</span>` : r.roundShared ? '<span>בשוויון עם אחרים</span>' : ''}${avgLine(r, cr)}</div>`; };
   QR.results = async ({ mid }) => {
     mid ||= curM()?.id;
     qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
@@ -709,9 +709,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const below = cut ? (me.shared ? null : of - me.pos) : of - me.pos - same + 1, up = list.filter((r) => r.pos < me.pos).at(-1), down = list.find((r) => r.pos > me.pos), f = [];
     if (me.pos === 1 && of > 1) f.push(same > 1 ? `בפסגה ביחד עם עוד ${same - 1 === 1 ? 'משתתף אחד' : `${same - 1} משתתפים`}` : down && me.total > down.total ? `בפסגה, ${num((me.total - down.total) / div)} נק׳ לפני מקום ${down.pos}` : 'בפסגה');
     else if (same > 1) f.push(`ביחד עם עוד ${same - 1 === 1 ? 'משתתף אחד' : `${same - 1} משתתפים`}`);
-    if (below > 0) f.push(of >= 20 ? `לפני ${Math.round((below / of) * 100)}% מהמשתתפים` : `לפני ${below === 1 ? 'משתתף אחד' : `${below} משתתפים`}`);
+    if (below > 0 && of >= 20) f.push(`לפני ${Math.round((below / of) * 100)}% מהמשתתפים`); // §929 בלי מספר המשתתפים
     if (up && up.total > me.total) f.push(`עוד ${num((up.total - me.total) / div)} נק׳ למקום ${up.pos}`);
-    return `<details class="wh tl ${cls}" data-wh="${cls || 'p'}" ${S.wo?.[cls || 'p'] ? 'open' : ''}><summary>${hd}<div class="wpl"><b>מקום ${me.pos}</b> מתוך ${of} ${delta(me.change)}<u>פירוט <i aria-hidden="true">⌄</i></u></div>${of > 1 ? `<div class="br" aria-hidden="true"><i style="width:${Math.max(4, Math.round(((of - me.pos) / (of - 1)) * 100))}%"></i></div>` : ''}</summary>${f.length ? `<p>${f.join(' · ')}</p>` : ''}${last || extra ? `<div class="ls"><span>${last}</span>${extra}</div>` : ''}</details>`;
+    return `<details class="wh tl ${cls}" data-wh="${cls || 'p'}" ${S.wo?.[cls || 'p'] ? 'open' : ''}><summary>${hd}<div class="wpl"><b>מקום ${me.pos}</b> ${delta(me.change)}<u>פירוט <i aria-hidden="true">⌄</i></u></div>${of > 1 ? `<div class="br" aria-hidden="true"><i style="width:${Math.max(4, Math.round(((of - me.pos) / (of - 1)) * 100))}%"></i></div>` : ''}</summary>${f.length ? `<p>${f.join(' · ')}</p>` : ''}${last || extra ? `<div class="ls"><span>${last}</span>${extra}</div>` : ''}</details>`;
   }
   // §925 (רמי): כמה תמונות של מי שהצטרף, ולחיצה פותחת את כל השמות. §926: בלי המספר
   const insRow = () => { const d = S.ins; return d?.n > 1 ? `<button class="card insr" data-a="inside"><span class="st">${d.list.slice(0, 5).map((x) => av(x.name, x.photo)).join('')}</span><b>לכל המכביסטים שהצטרפו</b><u aria-hidden="true">‹</u></button>` : ''; };
@@ -749,7 +749,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (t === 'round') {
       const all = await qc.published(sid), i = Math.max(0, all.findIndex((x) => x.matchId === (rid || lastPub))), mid = all[i]?.matchId;
       const [tb, r, it] = mid ? await Promise.all([qc.roundTable(mid), qc.result(mid), insT('q', 'round', mid)]) : [null, null, null], mine = r && { pos: r.roundPos, shared: r.roundShared, total: r.points };
-      body = `${rnav(all.map((x) => ({ id: x.matchId, opponent: x.opponent, sub: x.matchId === mid && tb?.n != null ? `${dm(x.kickoff)} · ${tb.n === 1 ? 'אחד שיחק' : `${tb.n} שיחקו`}` : dm(x.kickoff) })), i, 'q:qrd')}${mid ? placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'במחזור הזה') : ''}${tableHtml(tb?.top, mine, 'הטבלה של המחזור תופיע אחרי פרסום החידון.', it, 't')}`; zs = !!it;
+      body = `${rnav(all.map((x) => ({ id: x.matchId, opponent: x.opponent, sub: dm(x.kickoff) })), i, 'q:qrd')}${mid ? placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'במחזור הזה') : ''}${tableHtml(tb?.top, mine, 'הטבלה של המחזור תופיע אחרי פרסום החידון.', it, 't')}`; zs = !!it;
     } else if (t === 'month') {
       const [tb, it] = await Promise.all([qc.monthTable(sid, ym), insT('q', 'month', ym)]), mine = me?.month === ym && me.monthPos ? { pos: me.monthPos, shared: me.monthShared, total: me.monthTotal } : null; zs = !!it;
       body = `${placeLine(mine, Math.max(it?.n || 0, tb?.n || 0), mine?.total, 'בחודש הזה')}${tableHtml(tb?.top, mine, 'הטבלה החודשית תתמלא אחרי החידון הראשון בחודש.', it, 't')}<p class="note">טבלה חודשית קבועה. כל חודש מתחיל מאפס.</p>`;
