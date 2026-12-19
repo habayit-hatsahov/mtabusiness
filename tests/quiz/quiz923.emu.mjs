@@ -9,7 +9,7 @@ import { purgeQuizPlayer } from '../../predictions/src/quiz/index.mjs';
 import { purgePlayer } from '../../predictions/src/server/leagues.mjs';
 import { servePhoto } from '../../predictions/src/server/photos.mjs';
 import { nameLists } from '../../predictions/src/server/names.mjs';
-import { initials, guessText } from '../../predictions/src/client/photos.mjs';
+import { initials, guessText, zeroRows } from '../../predictions/src/client/photos.mjs';
 import { buildScoringRun } from '../../predictions/src/engine/pipeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
@@ -132,11 +132,17 @@ console.log('\n── §925 כבר בפנים');
 await store.commitAll([{ path: 'quizProfiles/Q1', data: { uid: 'Q1', nickname: 'רק חידון', joinedAt: NOW } }, { path: 'members/Q1', data: { status: 'approved' } }, { path: 'members/N1', data: { status: 'approved' } }, { path: 'gameProfiles/X1', data: { nickname: 'נפסל', disqualified: true, joinedAt: NOW } }]);
 const i1 = await act('A', { action: 'inside' }), nm1 = i1.list?.map((x) => x.name) || [];
 ok('כולם פעם אחת, גם מי שרק בחידון, בלי מי שנפסל', i1.n === 4 && nm1.length === 4 && new Set(nm1).size === 4 && nm1.includes('רק חידון') && !nm1.includes('נפסל'), i1);
-ok('רק שם ותמונה', i1.list.every((x) => Object.keys(x).every((k) => ['name', 'photo'].includes(k))), i1.list);
+ok('רק שם ותמונה', i1.list.every((x) => Object.keys(x).every((k) => ['name', 'photo', 'p', 'q', 'me'].includes(k))) && i1.list.filter((x) => x.me).length === 1, i1.list);
 ok('מי שרק בחידון רואה, מי שלא הצטרף לא', (await act('Q1', { action: 'inside' })).n === 4 && (await act('N1', { action: 'inside' })).error === 'not_joined');
 await store.commit([{ path: 'gameProfiles/Y1', data: { nickname: 'חדשה', joinedAt: NOW } }]);
 const at = async (iso) => (await handlePredictions('/pred/league', { idToken: 'A', action: 'inside' }, D, iso)).body;
 ok('לא נבנה מחדש בכל כניסה, וכן אחרי 10 דקות אם נוסף מישהו', (await at(NOW)).n === 4 && (await at('2026-12-19T10:11:00.000Z')).n === 5);
+{ const sids = (await store.getMany(['settings/predictions', 'settings/quiz'])), ps = sids.get('settings/predictions').data.seasonId, b = (await at('2026-12-19T10:11:10.000Z')).list.find((x) => x.name === names.B);
+  await store.commitAll([{ path: `predMe/${ps}_B`, data: { uid: 'B', seasonId: ps, pos: 1, total: 100 } }, { path: `predMe/${ps}_A`, data: { uid: 'A', seasonId: ps, pos: null, total: 0 } }, { path: `predStandings/${ps}`, data: { seasonId: ps, scoringRun: 77, updatedAt: '2026-12-19T10:11:15.000Z', count: 1, top: [] } }]);
+  const l = await at('2026-12-19T10:11:20.000Z'), get = (n) => l.list.find((x) => x.name === n);
+  ok('§926: ניקוד חדש מסמן מיד מי כבר בטבלה, ומי שאופס נשאר עם 0', !!get(names.B).p && !get(names.A).p && l.n === 5, [b, l]);
+  const z = zeroRows(l, 'p', 1, false); ok('§926: שורות האפס - בלי מי שכבר צבר, ואני פעם אחת', z.rows.length === 4 && !z.rows.some((x) => x.name === names.B) && z.rows.filter((x) => x.me).length === 1 && !z.more && zeroRows(l, 'p', 1, true).rows.length === 3, z);
+  const big = { n: 500, list: Array.from({ length: 500 }, (_, i) => ({ name: 'x' + i, ...(i === 450 ? { me: 1 } : {}) })) }, zb = zeroRows(big, 'p', 0, false); ok('§926: רשימה ארוכה נחתכת ב-300 ואני תמיד בפנים; טבלה של 100 - בלי אפסים', zb.rows.length === 301 && zb.more && zb.rows.at(-1).me === 1 && zeroRows(big, 'p', 100, false).rows.length === 0 && zeroRows(null, 'p', 0).rows.length === 0); }
 ok('הרשימה סגורה לקריאה ישירה', await assertFails(F.getDoc(F.doc(dbOf('A'), 'ylInside/list'))).then(() => true, () => false));
 
 console.log('\n── מחיקת חשבון');

@@ -16,6 +16,11 @@ export const rkHtml = (r, rows, txt, g) => { if (!r?.shared || r.pos == null) re
 // §925 (רמי): "ניחש 2:1" מתחת לשם. g = '2:1', או W/D/L כשנבחר רק כיוון
 export const guessText = (g) => (/^\d+:\d+$/.test(g || '') ? `ניחש ${g}` : { W: 'ניחש ניצחון', D: 'ניחש תיקו', L: 'ניחש הפסד' }[g] || '');
 
+// §926 (רמי): כל מי שהצטרף מופיע בטבלה של העונה עם 0, עד הניקוד הראשון שלו. g = 'p' / 'q'.
+// scored = אורך הטבלה. 100 = הטבלה נחתכה, ואז לא מוסיפים אחריה אפסים. עד 300 שורות, והשאר בחלון השמות
+export const ZERO_MAX = 300;
+export function zeroRows(ins, g, scored, scoredMe) { if (!ins?.list || scored >= 100) return { rows: [], more: false }; const all = ins.list.filter((x) => !x[g] && !(x.me && scoredMe)), rows = all.slice(0, ZERO_MAX), me = all.find((x) => x.me); if (me && !rows.includes(me)) rows.push(me); return { rows, more: ins.n > ins.list.length || all.length > rows.length }; }
+
 export function createAvatars(hosts) {
   const names = {}; // §924 מזהה תמונה -> השם שלידה, לחלון התמונה הגדולה
   const path = (id) => `/pred/img?i=${id}`, ok = (id) => /^[0-9a-f]{32}$/.test(id || '') && hosts.length;

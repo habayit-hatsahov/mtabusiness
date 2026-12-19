@@ -5,7 +5,7 @@
 //   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
 // אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
 import { createFriends } from './friends.mjs';
-import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, guessText } from './photos.mjs';
+import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, guessText, zeroRows } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
 import { isMinute, GUESS_PUBLIC_FROM } from '../engine/scoring.mjs';
@@ -410,14 +410,16 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     return `<div class="card crw"><b>${n}% ניחשו ${{ W: 'ניצחון של מכבי', D: 'תיקו', L: 'הפסד' }[d]}</b>${ex.length === 1 ? `<span>התוצאה הכי נפוצה: ${ex[0]}</span>` : ex.length ? `<span>התוצאות הכי נפוצות: ${ex.join(', ')}</span>` : ''}</div>`;
   }
   const gs = (r) => (guessText(r?.g) ? `<small>${guessText(r.g)}</small>` : '');
-  async function tableBody(t, rid) {
+  async function tableBody(t, rid, insP) {
     const per = S.settings.periods?.[0], rnd = t === 'round', month = t === 'month' || rnd; // month = בלי חץ שינוי מקום
     if (rnd && !rid) return '<div class="card"><p class="empty">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</p></div>';
-    const sid = S.settings.seasonId, [s, doc] = await Promise.all([rnd ? pc.matchTable(sid, rid) : pc.season(sid), t === 'month' ? pc.period(sid, per.id) : null]);
+    const sid = S.settings.seasonId, [s, doc, ins] = await Promise.all([rnd ? pc.matchTable(sid, rid) : pc.season(sid), t === 'month' ? pc.period(sid, per.id) : null, month ? null : insP]);
     const T = rnd ? s.t : month ? doc : s.standings, me = rnd ? s.me : month ? s.me?.periods?.[per.id] : s.me; rep = [];
     // §885: הטבלה הציבורית בלי uid - "אני" = הכינוי שלי באותו מקום. אם אני כבר ברשימה: מסומן שם "(אני)", בלי שורה כפולה אחרי ⋯
     const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
-    return `${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${myIdx >= 0 ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">100 המובילים. השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
+    const z = zeroRows(ins, 'p', T?.top?.length || 0, !!me?.pos), zMe = z.rows.some((x) => x.me); // §926 כולם עם 0 עד הניקוד הראשון
+    const zero = z.rows.map((x) => `<div class="tr3${x.me ? ' me' : ''}">${rkHtml(null, null, '-')}${x.me ? meAv() : av(x.name, x.photo, { view: true })}<span>${x.me ? `<bdi>${esc(x.name)}</bdi> (אני)` : nm(x.name, { name: x.name }, x.photo)}</span><b>0</b></div>`).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '');
+    return `${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)${month ? '' : ' ' + delta(me.change)}` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : zero ? '' : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${zero}${myIdx >= 0 || zMe ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? (month ? '' : delta(me.change)) : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">${zero ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
   }
 
   /* ───── ליגות חברים ───── */
@@ -533,7 +535,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     // §924 (רמי): התמונה של האוהד בגדול. הדיווח כאן, במקום בלחיצה על העיגול
     pic: (id, n) => { if (n) avNames[id] = n; const name = avNames[id] || 'אוהד'; return `<div class="pic">${av(name, id, { cls: 'full' })}<h3><bdi>${esc(name)}</bdi></h3></div><button class="btn" data-a="close">סגירה</button>${joined() ? `<button class="lk" data-a="sheet:repimg:${id}">לדווח על התמונה</button>` : ''}`; },
     // §925 (רמי): כל מי שהצטרף. בלי מקום ובלי ניקוד
-    inside: (d) => { rep = []; return `${H('כבר בפנים')}<p class="empty">${d.n === 1 ? 'צהוב אחד כבר' : `${d.n} צהובים כבר`} ב-Yellow League.${d.n > d.list.length ? ` כאן ${d.list.length} מהם.` : ''}</p><div class="ins">${d.list.map((x) => `<div>${av(x.name, x.photo, { view: true })}${nm(x.name, { name: x.name }, x.photo)}</div>`).join('')}</div><p class="note">${REPORT_TIP}</p><button class="btn" data-a="close">סגירה</button>`; },
+    inside: (d) => { rep = []; return `${H('כל המכביסטים שהצטרפו')}<div class="ins">${d.list.map((x) => `<div>${av(x.name, x.photo, { view: true })}${nm(x.name, { name: x.name }, x.photo)}</div>`).join('')}</div><p class="note">${REPORT_TIP}</p><button class="btn" data-a="close">סגירה</button>`; },
     repimg: (id, n = avNames[id] || 'אוהד') => { repNow = { name: n, photo: id, body: { what: 'photo', photo: id } }; return repPhoto(); },
     terms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
     qterms: () => '<div class="terms" id="terms"><p class="load">טוען את התקנון...</p></div><button class="btn" data-a="close">סגירה</button>',
@@ -793,7 +795,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     // §920 למסך הליגה: גיליון (התראות / חוקי ניקוד / דיווח), הטבלה הכללית והתקופה
-    sheet: async (k, ...a) => { await ready; if (!S.on || (k === 'invite' && !(await getGroup(a[0])))) return; sheet(k, ...a); }, table: (t, rid) => tableBody(t, rid), rounds: () => pc.rounds(S.settings.seasonId), inside: () => call({ action: 'inside' }), avatar: av, rank: () => pc.season(S.settings.seasonId), when, period: () => S.settings?.periods?.[0] || null,
+    sheet: async (k, ...a) => { await ready; if (!S.on || (k === 'invite' && !(await getGroup(a[0])))) return; sheet(k, ...a); }, table: (t, rid, insP) => tableBody(t, rid, insP), rounds: () => pc.rounds(S.settings.seasonId), inside: () => call({ action: 'inside' }), avatar: av, rank: () => pc.season(S.settings.seasonId), when, period: () => S.settings?.periods?.[0] || null,
     snap: () => ({ leagues: S.profile ? lgView() : null, on: S.on, ready: S.ready, joined: joined(), profile: S.profile, open: S.open, last: S.last, next: S.next, me: S.me, score: S.score, lastRes: S.lastRes, lastPred: S.lastPred,
       n: S.open && S.profile ? done() : 0, total: S.open ? steps().length : 7, guess: S.open ? guess(ans, S.open) : '', lastGuess: S.last ? guess(S.lastPred, S.last) : '', offline: unsaved() && offline() }),
     destroy() { dead = true; saver?.s.flush(); clearInterval(clock); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); A.h.remove(); C.h.remove(); document.documentElement.style.overflow = ''; },
