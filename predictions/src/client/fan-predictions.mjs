@@ -353,7 +353,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const a = ans[k] || {}, cd = (s, l) => `<div class="jer"><div class="crd ${k}" id="c${s}">${a[s] ?? '-'}</div><div class="nm">${esc(l)}</div><div class="stp"><button data-a="cd:${s}+" aria-label="עוד כרטיס ל${esc(l)}" ${a[s] >= 9 ? 'aria-disabled="true"' : ''}>+</button><button data-a="cd:${s}-" aria-label="פחות כרטיס ל${esc(l)}" ${!a[s] ? 'aria-disabled="true"' : ''}>−</button></div></div>`;
       h += `<div class="qs">${k === 'yc' ? '0.8 נקודות על שתי הקבוצות, חצי על אחת מהן.' : '0.7 נקודות על שתי הקבוצות. צהוב שני נחשב כאן אדום.'} רק כרטיסים לשחקנים.</div><div class="jers">${cd('m', 'מכבי')}<div class="colon">:</div>${cd('o', m.opponent)}</div><button class="opt ${a.m === 0 && a.o === 0 ? 'on' : ''}" style="margin-top:14px" aria-pressed="${a.m === 0 && a.o === 0}" data-a="cd0">בלי כרטיסים ${k === 'yc' ? 'צהובים' : 'אדומים'}</button>`;
     } else if (k === 'bonusQ' && isAdd(m)) {
-      h += `<div class="qs">המספר שהשופט יכריז. פגיעה בול: נקודה אחת. עד 2 דקות הפרש: חצי נקודה.</div><div class="n30">${Array.from({ length: 30 }, (_, i) => `<button class="${ans.bonusQ === String(i + 1) ? 'on' : ''}" aria-pressed="${ans.bonusQ === String(i + 1)}" data-a="num:${i + 1}">${i + 1}</button>`).join('')}</div>`;
+      h += `<div class="qs">המספר שהשופט יכריז. פגיעה בול: נקודה אחת. עד 2 דקות הפרש: חצי נקודה.</div><div class="brd"><div class="brdf"><span class="brdt">תוספת זמן</span><b id="bn" aria-live="polite">${ans.bonusQ ? `+${ans.bonusQ}` : '?'}</b><span class="brdt">דקות</span></div><div class="stp"><button data-a="num:+" aria-label="עוד דקה" ${+ans.bonusQ >= 30 ? 'aria-disabled="true"' : ''}>+</button><button data-a="num:-" aria-label="פחות דקה" ${!ans.bonusQ ? 'aria-disabled="true"' : ''}>−</button></div></div>`; // §945 (רמי): לוח כמו במגרש, לא רשת מספרים
     } else if (k === 'bonusQ' && isMin(m)) {
       h += `<div class="qs">כותבים דקה בין 1 ל-90. תוספת זמן נחשבת 45 או 90. פגיעה בול: נקודה אחת. עד 5 דקות הפרש: חצי נקודה.</div><div class="min"><input id="mn" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="דקה" aria-label="דקה, בין 1 ל-90" value="${esc(ans.bonusQ || '')}"></div><div class="err" id="err" style="text-align:center"></div>`;
     } else {
@@ -715,7 +715,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       a[s] = Math.max(0, Math.min(9, a[s] + (x[1] === '+' ? 1 : -1))); ans[k] = a; change(); draw(); $(s === 'm' ? '#cm' : '#co').classList.add('bump');
     },
     cd0: () => { const k = qs(S.open)[qi]; ans[k] = { m: 0, o: 0 }; change(); draw(); autoNext(k); },
-    num: (n) => { if (ans.bonusQ === n) delete ans.bonusQ; else ans.bonusQ = n; change(); draw(); },
+    num: (x) => { const v = Math.min(30, (+ans.bonusQ || 0) + (x === '+' ? 1 : -1)); if (v < 1) delete ans.bonusQ; else ans.bonusQ = String(v); change(); draw(); $('#bn').classList.add('bump'); },
     pick1: (i) => {
       const k = qs(S.open)[qi], v = k === 'bonusQ' ? S.open.bonusQ.options[i] : 'YN'[i], on = ans[k] === v;
       if (on) delete ans[k]; else ans[k] = v;
