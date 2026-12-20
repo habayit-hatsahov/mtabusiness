@@ -42,7 +42,7 @@ const FULL = { dir: 'H', m: 0, ht: 'x', cs: 'x', ast: 'x', sub1: 'x', subsc: 'x'
 // A: כלום · B: ניחש, במבחן ולא ענה · C: לא ניחש, סיים מבחן · D: סיים שניהם · E: ניחש, לא במבחן · F: ניחש חלקית, באמצע המבחן
 const fans = { A: [null, false, null], B: [FULL, true, null], C: [null, true, { done: true, idx: 5, order: [1, 2, 3, 4, 5] }], D: [FULL, true, { done: true, idx: 5, order: [1, 2, 3, 4, 5] }], E: [FULL, false, null], F: [{ dir: 'H' }, true, { done: false, idx: 2, order: [1, 2, 3, 4, 5] }] };
 await store.commitAll([
-  { path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false } },
+  { path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false, autoPush: true } },
   { path: 'settings/quiz', data: { enabled: true, testersOnly: false, seasonId: '2026-27' } },
   { path: 'predMatches/M', data: M },
   { path: 'quizzes/M', data: { matchId: 'M', status: 'open', lockAt: '2026-12-21T14:00:00.000Z' } },
@@ -56,6 +56,13 @@ await store.commitAll([
 ]);
 const sent = {};
 const deps = { sendPush: async (uid, t, m) => { sent[uid] = m; return { sent: 1 }; }, alertAdmins: async () => {} };
+// §934 (רמי): בלי autoPush בהגדרות (או כבוי) - שום פוש, שום פריט בתיבה, והתזכורת לא מסומנת כבוצעה
+for (const v of [null, false]) {
+  await store.commit([{ path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false, resultsPush: true, ...(v === null ? {} : { autoPush: v }) } }]);
+  const r = await runPredictions(store, deps, '2026-12-20T18:31:00.000Z');
+  eq(`פושים אוטומטיים ${v === null ? 'בלי הגדרה' : 'כבויים'}: לא נשלח כלום`, [Object.keys(sent), r.did.some((x) => x.step === 'remind'), r.errors], [[], false, []]);
+}
+await store.commit([{ path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false, autoPush: true } }]);
 await runPredictions(store, deps, '2026-12-20T18:00:00.000Z');
 eq('לפני הזמן (ראשון 20:00): לא נשלח כלום', Object.keys(sent), []);
 await runPredictions(store, deps, '2026-12-20T18:31:00.000Z');
@@ -76,7 +83,7 @@ eq('הרצה נוספת: אף אחד לא מקבל פעמיים', Object.keys(se
 section('ד. מבחן כבוי - חוזר בדיוק להתנהגות הקודמת');
 await env.clearFirestore();
 await store.commitAll([
-  { path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false } },
+  { path: 'settings/predictions', data: { enabled: true, seasonId: 's27', autoOpen: false, autoPush: true } },
   { path: 'settings/quiz', data: { enabled: false } },
   { path: 'predMatches/M', data: M },
   { path: 'quizzes/M', data: { matchId: 'M', status: 'open', lockAt: '2026-12-21T14:00:00.000Z' } },

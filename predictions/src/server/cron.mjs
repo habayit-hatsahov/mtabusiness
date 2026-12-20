@@ -115,7 +115,7 @@ async function resultsWave(store, deps, jobDoc, settings, now) {
   await pool(page, SEND, async ({ data: s }) => {
     const m = docs.get(`members/${s.uid}`)?.data, p = docs.get(`gameProfiles/${s.uid}`)?.data;
     if (!m || m.status !== 'approved' || !p || p.disqualified || (only && !only.has(s.uid))) return bump('not_player');
-    const push = settings.resultsPush === true && p.pushOptIn === true && wantsFootball(m) && hasTokens(m);
+    const push = settings.autoPush === true && settings.resultsPush === true && p.pushOptIn === true && wantsFootball(m) && hasTokens(m);
     bump(await deliver(store, deps, { uid: s.uid, itemId, text: resultsText({ match, score: s, me: docs.get(`predMe/${job.seasonId}_${s.uid}`)?.data }), link: `/home.html?pred=${job.matchId}`, push, tokens: m.nativePushTokens }, now));
   });
   const done = page.length < size;
@@ -190,7 +190,8 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   if (settings.autoOpen !== false) { await guard('open', 'next', () => autoOpen(store, matches, now)); matches = await load(); }
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('opened', m.id, () => openedWave(store, deps, m, settings, now));
   // §910: התזכורת לפי מה שנסגר קודם - הניחוש או חידון המכביסטים של אותו משחק
-  for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt) - 10 * 60000)) {
+  // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי
+  if (settings.autoPush === true) for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt) - 10 * 60000)) {
     const qz = await openQuizOf(store, m, now);
     if (Date.parse(now) >= remindTime(m, qz)) await guard('remind', m.id, () => reminderWave(store, deps, m, settings, now, qz));
   }

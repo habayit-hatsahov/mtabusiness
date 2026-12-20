@@ -114,7 +114,7 @@ export async function setup(store, by, { seasonId = 's27', name = 'עונת 2026
   ]);
   return { seasonId };
 }
-const FLAGS = ['enabled', 'testersOnly', 'autoOpen', 'resultsPush'];
+const FLAGS = ['enabled', 'testersOnly', 'autoOpen', 'autoPush', 'resultsPush'];
 export async function saveSettings(store, by, { patch = {} }, now) {
   return store.tx(async (t) => {
     const cur = (await t.get('settings/predictions')).data, p = {};
