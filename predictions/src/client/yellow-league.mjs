@@ -226,13 +226,12 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // הסיכום במסך הליגה (§932): כחול, התוצאה בצהוב, ושתי כניסות. השור - רק כשיש סיבה לחגוג (כמו בכרטיס של הבית)
   const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}">${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
   const shutTxt = (M, x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`);
-  // §942 (רמי): למי שרשום וחסר לו אתגר פתוח - פס בולט עם כפתור, בדף הבית ובמסך הליגה, בכל כניסה עד שמשלימים. החידון קודם כי הוא נסגר ראשון
+  // §942 (רמי): למי שרשום וחסר לו אתגר פתוח - פס דק לחיץ, בדף הבית ובמסך הליגה, בכל כניסה עד שמשלימים.
+  // קודם מה שהתחיל ולא סיים (חידון, ניחוש), ורק אחר כך אתגר שעוד לא נפתח (החידון קודם, כי הוא נסגר ראשון)
   function todoBar(M) {
-    const p = M.p, q = M.q, x = q.joined && ['todo', 'going'].includes(q.state) ? dataQ(M) : p?.joined && !p.P.profile?.disqualified && ['none', 'partial'].includes(p.state) ? dataP(M) : null;
-    if (!x || !x[2] || M.cycle === 'cancelled' && x[3][0] === 'p') return '';
-    const isQ = x[3][0] === 'q', lock = isQ ? q.lockAt : p.lockAt;
-    const t = isQ ? (q.state === 'going' ? 'התחלת את חידון המכביסטים ועוד לא סיימת.' : 'עדיין לא ענית על חידון המכביסטים.') : p.state === 'partial' ? `מילאת ${p.n} מתוך ${p.total} בניחוש הצהוב.` : 'עדיין לא מילאת את הניחוש הצהוב.';
-    return `<div class="tdo"><div><b>מי הכי מכביסט?</b><span>${t}${lock ? ` ${shutTxt(M, isQ ? quizClose(lock) : `אפשר לנחש עד ${till(lock)}`)}.` : ''}</span></div><button class="btn" data-a="${x[3]}">${x[2]}</button></div>`;
+    const p = M.p, q = M.q, Q2 = (s) => (q.joined && q.state === s ? dataQ(M) : null), P2 = (s) => (p?.joined && !p.P.profile?.disqualified && p.state === s && M.cycle !== 'cancelled' ? dataP(M) : null);
+    const [t, x] = [['לא סיימת את החידון', Q2('going')], ['לא סיימת את הניחוש', P2('partial')], ['עדיין לא ענית על החידון', Q2('todo')], ['עדיין לא מילאת את הניחוש', P2('none')]].find(([, d]) => d?.[2]) || [];
+    return x ? `<button class="tdo" data-a="${x[3]}"><span><b>מי הכי מכביסט?</b> ${t}</span><i>${x[2]}</i></button>` : '';
   }
   // §932 (רמי): גם בדף הבית המחזור הבא תמיד למעלה, שני האתגרים זה ליד זה, והתוצאות מתחתיהם. אותם ריבועים, מצבים ופעולות כמו במסך הליגה
   function cardHtml() {

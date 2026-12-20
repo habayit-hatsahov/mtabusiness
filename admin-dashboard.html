@@ -24771,12 +24771,13 @@ function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=941'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=943'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));
     m.mount(el, {
       api: a.makeApi({ hosts: HB_API_HOSTS, path: '/pred/admin', getIdToken: () => auth.currentUser.getIdToken(), timeoutMs: 30000 }),
+      quizApi: a.makeApi({ hosts: HB_API_HOSTS, path: '/quiz/admin', getIdToken: () => auth.currentUser.getIdToken(), timeoutMs: 30000 }), // §943 הכנת החידון ולוח המשחקים
       // מאושרים בלבד, לפי שם או טלפון, מהרשימה שכבר טעונה
       searchMembers: async (q) => {
         const t = String(q).trim().toLowerCase(), d = t.replace(/\D/g, '');

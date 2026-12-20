@@ -360,7 +360,18 @@ async function contest(store, by, { contest: raw }, now) {
   return { contest: c, tables: r.busy ? 'busy' : r.tables };
 }
 const image = (store, by, { data }, now) => putQuizImage(store, by, data, now);
-export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest, image };
+/** §943 לוח המשחקים הבאים (מ-365Scores, נשלח ממסך הניהול) ← settings/quiz.fixtures: הרשימה "אילו משחקים נכללים?" אצל האוהד. תצוגה בלבד, לא פותח כלום */
+async function fixtures(store, by, { list }, now) {
+  const txt = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 40;
+  if (!Array.isArray(list) || !list.length || list.length > 60 || !list.every((f) => f && /^\d{4}-\d{2}-\d{2}$/.test(f.date) && !isNaN(Date.parse(f.date)) && txt(f.opponent) && txt(f.comp))) bad('bad_request', 'לוח המשחקים לא תקין');
+  const s = await loadQuizSettings(store);
+  if (!s) bad('closed', 'חידון המכביסטים עוד לא הוקם');
+  const row = (f) => ({ date: f.date, opponent: f.opponent.trim(), comp: f.comp.trim(), ...(f.soft === true ? { soft: true } : {}) }), next = list.map(row);
+  if (JSON.stringify(next) === JSON.stringify((Array.isArray(s.fixtures) ? s.fixtures : []).map(row))) return { changed: false };
+  await store.commit([{ path: 'settings/quiz', data: { fixtures: next }, merge: true }, audit('fixtures', 'sync', by, now, { n: next.length })]);
+  return { changed: true, n: next.length };
+}
+export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest, image, fixtures };
 export async function quizAdminAction(store, by, body, now) {
   const fn = Object.hasOwn(ADMIN_ACTIONS, body.action) ? ADMIN_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, by, body, now);

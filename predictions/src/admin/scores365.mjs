@@ -1,10 +1,12 @@
 /* §941 מילוי טופס התוצאה מ-365Scores. רץ בדפדפן של המנהל בלבד, רק בלחיצה, ורק ממלא את הטופס: שום דבר לא נשמר ולא מתפרסם בלי אישור.
    ⚠️ לא ממשק רשמי. אם הוא משתנה או נחסם - הודעה, וממלאים ידנית כמו קודם. */
-const MTA = 566, GOAL = 1, OWN = 2, SUB = 1000, HALF = 7, FULL = 9; // FULL = סוף 90 דקות. הארכה ופנדלים לא נספרים (כמו בתקנון)
-const API = 'https://webws.365scores.com/web', Q = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6';
-const clean = (x) => String(x || '').replace(/["'״׳`.-]/g, '').replace(/\s+/g, ' ').trim();
+export const MTA = 566;
+const GOAL = 1, OWN = 2, SUB = 1000, HALF = 7, FULL = 9; // FULL = סוף 90 דקות. הארכה ופנדלים לא נספרים (כמו בתקנון)
+const API = 'https://webws.365scores.com/web';
+export const Q = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6';
+export const clean = (x) => String(x || '').replace(/["'״׳`.-]/g, '').replace(/\s+/g, ' ').trim();
 // אותו שם בכתיב אחר (קמארה/קאמארה, טברנייר/טאברנייר): משווים בלי אותיות א ו י
-const bones = (x) => clean(x).split(' ').map((w) => w.replace(/[אוי]/g, '')).filter(Boolean);
+export const bones = (x) => clean(x).split(' ').map((w) => w.replace(/[אוי]/g, '')).filter(Boolean);
 
 // שם אצלנו לפי שם ומספר אצלם. לא בטוח = null, והמנהל בוחר. לא מנחשים
 export function findPlayer(p, names, info = () => null) {
@@ -40,7 +42,7 @@ export function parseGame(game, names, info) {
   };
 }
 
-const get = async (path) => {
+export const get = async (path) => {
   let r; try { r = await fetch(`${API}/${path}&_=${Date.now()}`, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12000) }); } catch { r = null; }
   if (!r?.ok) throw new Error('365Scores לא ענו. אפשר לנסות שוב, או למלא ידנית');
   return r.json();
