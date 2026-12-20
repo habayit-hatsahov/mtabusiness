@@ -5,6 +5,8 @@
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
        העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
+  <!-- §936 - במעבר בין דפים בזמן הפתיחה: תמונת הפתיחה כבר מהציור הראשון, בלי הבזק לבן (רק באפליקציה; splash-photo.js מסיר) -->
+  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'&&sessionStorage.getItem('yz_splash_bg')){window._yzEarlyBg=1;document.documentElement.style.minHeight='100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')}}catch(e){}</script>
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
 <script>
@@ -1282,12 +1284,13 @@ html.lp-checking .lp-splash { display: flex; }
      מסך לבן, יש את מסך הכניסה להסתיר את זה"). visibility:visible כאן דורס במפורש את
      visibility:hidden שיורש מ-html.lp-checking body, כדי שהאלמנט הזה יישאר גלוי מעל התוכן
      המוסתר מתחתיו. -->
+<!-- §936 - הסקריפט לפני המסך הצהוב: באפליקציה הוא נצבע כבר כתמונת הפתיחה, לא בצהוב -->
+<script>if (document.documentElement.classList.contains('lp-checking')) window.YZ_SPLASH_HOLD = true;</script>
+<script src="splash-photo.js?v=936"></script>
 <div class="lp-splash"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד). סינכרוני בכוונה: השכבה היא הציור הראשון.
      יורדת ב-yzSplashPhotoDone: אורח - ב-DOMContentLoaded; מחובר - כשהשער נפתח (ומעבר ל-home ממשיך אותה שם). -->
 <!-- §557ב — מחובר (lp-checking) = בדרך ל-home: לא מציגים כאן את התמונה, היא מופיעה פעם אחת ב-home. -->
-<script>if (document.documentElement.classList.contains('lp-checking')) window.YZ_SPLASH_HOLD = true;</script>
-<script src="splash-photo.js?v=935"></script>
 <script>
   if (!document.documentElement.classList.contains('lp-checking')) {
     document.addEventListener('DOMContentLoaded', function () { window.yzSplashPhotoDone(); });

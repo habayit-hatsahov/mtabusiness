@@ -29,6 +29,8 @@
   var IMG_CSS = 'position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center';
   var preview = typeof window.YZ_SPLASH_PREVIEW === 'string' ? window.YZ_SPLASH_PREVIEW : '';
   var inApp = /YellowZoneApp/i.test(navigator.userAgent || '') || /[?&]splashtest=1/.test(location.search);
+  // §936 - הרקע הזמני מה-head (welcome/home) מפנה מקום לשכבה שנבנית כאן, באותו ציור
+  if (window._yzEarlyBg) { document.documentElement.style.background = ''; document.documentElement.style.minHeight = ''; }
   function unboot() { document.documentElement.classList.remove('yz-app-boot'); }
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
@@ -41,7 +43,46 @@
       return c && c.enabled !== false && Array.isArray(c.urls) ? c.urls.filter(function (u) { return typeof u === 'string' && u; }) : [];
     } catch (e) { return []; }
   }
-  function preload(url) { if (url) { var im = new Image(); im.decoding = 'async'; im.src = url; } }
+  function preload(url) { if (url) { var im = new Image(); im.decoding = 'async'; im.onload = function () { savePreview(url, im); }; im.src = url; } }
+
+  // §930 (רמי: "אחרי הפוסטר לפעמים יש מסך לבן") - השכבה של האתר נראית כמו התמונה עצמה: עותק קטן ששמור במכשיר, ובלעדיו
+  // צבע הרקע של התמונה. §936: נשמרים שני עותקים (הנוכחית והבאה בתור), והתמונה המלאה מצוירת מעל העותק ברגע שנטענה
+  var LS_PREV = 'yz_splash_prev', SS_URL = 'yz_splash_url';
+  function previews() {
+    try {
+      var p = JSON.parse(ls(LS_PREV) || '[]');
+      return (Array.isArray(p) ? p : [p]).filter(function (x) { return x && x.url && /^data:image\//.test(x.data || ''); });
+    } catch (e) { return []; }
+  }
+  function backdrop(url) {
+    var c = /yl-launch/.test(url) ? '#0A2A63' : '#ECC94B';
+    var p = previews().filter(function (x) { return x.url === url; })[0];
+    var full = 'url("' + String(url).replace(/["\\\n]/g, '') + '") center / cover no-repeat';
+    return full + (p ? ', url("' + p.data + '") center / cover no-repeat' : '') + ' ' + c;
+  }
+  function savePreview(url, im) {
+    try {
+      var list = previews();
+      if (list.some(function (x) { return x.url === url; })) return;
+      var w = 360, h = Math.round(w * im.naturalHeight / im.naturalWidth);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      var d = c.toDataURL('image/jpeg', 0.7);
+      if (d.length < 120000) ls(LS_PREV, JSON.stringify([{ url: url, data: d }].concat(list).slice(0, 2)));
+    } catch (e) {}   // תמונה מדומיין אחר / אין מקום - נשאר צבע הרקע
+  }
+  // §936 (רמי: "תמיד יהיה במסך הכניסה, בלי מסך לבן, בלי מסכים צהובים קודמים, כל עוד זה נטען הוא מופיע") - באפליקציה
+  // גם המסכים הצהובים עצמם (.lp-splash ב-welcome, .hb-splash ב-home) נראים כמו תמונת הפתיחה. בדפדפן לא משתנה כלום
+  function dress(url) {
+    if (!url) return;
+    ss(SS_URL, url); ss('yz_splash_bg', backdrop(url));   // נקרא ב-head של welcome/home, עוד לפני שהקובץ הזה נטען
+    var st = document.getElementById('yzSplashDress');
+    if (!st) { st = document.createElement('style'); st.id = 'yzSplashDress'; (document.head || document.documentElement).appendChild(st); }
+    st.textContent = '.lp-splash,.hb-splash{background:' + backdrop(url) + '!important}' +
+      '.lp-splash>img,.hb-splash>img{display:none!important}' +
+      '.hb-splash-note{bottom:3%!important;left:20px!important;right:20px!important;padding:12px 16px!important;background:#fff;border-radius:16px}';
+  }
+  function known() { return ss(SS_URL) || ss(SS_PICK) || readCfg()[0] || ''; }
 
   // ══ §559 — בנייה עם תמונה נייטיב (UA "YZPhoto/1": iOS 1.0.1+, Android 1.3+) ══════════════════
   // רמי: "אין אופציה לבטל את המסך הלבן ושיהיה ישר את התמונות?". האפליקציה מציגה את התמונה הבאה
@@ -59,33 +100,22 @@
   function natQuiet(method, opts) { nat(method, opts).catch(function () {}); }
   var natCurP = null; // §898 התמונה שהאפליקציה הציגה בפתיחה הזאת ('' אם אף אחת)
   function natCur() { return natCurP || (natCurP = nat('current').then(function (r) { return (r && r.url) || ''; }, function () { return ''; })); }
-  // §930 (רמי: "אחרי הפוסטר לפעמים יש מסך לבן") - האפליקציה מורידה את התמונה לבד אחרי 8 שניות, ומתחתיה חיכתה שכבה
-  // לבנה עד שהדף מוכן. עכשיו השכבה עצמה נראית כמו התמונה: עותק קטן ששמור במכשיר, ובלעדיו - צבע הרקע של התמונה
-  var LS_PREV = 'yz_splash_prev', SS_URL = 'yz_splash_url';
-  function backdrop(url) {
-    var p = null; try { p = JSON.parse(ls(LS_PREV) || 'null'); } catch (e) {}
-    var c = /yl-launch/.test(url) ? '#0A2A63' : '#ECC94B';
-    return p && p.url === url && /^data:image\//.test(p.data || '') ? c + ' url("' + p.data + '") center / cover no-repeat' : c;
-  }
-  function savePreview(url, im) {
-    try {
-      var p = JSON.parse(ls(LS_PREV) || 'null');
-      if (p && p.url === url) return;
-      var w = 360, h = Math.round(w * im.naturalHeight / im.naturalWidth);
-      var c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(im, 0, 0, w, h);
-      var d = c.toDataURL('image/jpeg', 0.7);
-      if (d.length < 120000) ls(LS_PREV, JSON.stringify({ url: url, data: d }));
-    } catch (e) {}   // תמונה מדומיין אחר / אין מקום - נשאר צבע הרקע
-  }
   function runNative() {
     window.yzSplashNative = true;
     if (ss(SS_DONE) === '1') { natQuiet('hide'); return; }
     if (window.YZ_SPLASH_HOLD === true) {
       // דף-מעבר. אם בכל זאת נחשף (welcome שהתברר שהוא אורח) - התמונה של האפליקציה יורדת.
       // §930: בלי SS_DONE - אם בסוף עוברים ל-home, הוא מכוסה באותה תמונה עד שהוא מוכן, ולא עולה ריק
-      natCur().then(function (u) { if (u) ss(SS_URL, u); });
-      window.yzSplashPhotoDone = function () { natQuiet('hide'); };
+      // §936: ומתחתיה אותה תמונה גם בדף עצמו - האפליקציה מורידה את שלה אחרי 8 שנ', ובחיבור איטי נחשף דף לבן / המסך הצהוב
+      var cover = document.createElement('div');
+      cover.id = 'yzSplashPhoto';
+      cover.setAttribute('aria-hidden', 'true');
+      cover.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;pointer-events:auto;background:' + (known() ? backdrop(known()) : BG);
+      (document.body || document.documentElement).appendChild(cover);
+      natCur().then(function (u) { if (u) { dress(u); cover.style.background = backdrop(u); } });
+      var uncover = function () { if (cover.parentNode) cover.parentNode.removeChild(cover); };
+      window.yzSplashPhotoDone = function () { uncover(); natQuiet('hide'); };
+      if (window.YZ_SPLASH_STAY !== true) setTimeout(uncover, 15000);   // רשת ביטחון; index הוא דף ריק - אין מה לחשוף
       return;
     }
     var el = document.createElement('div');
@@ -93,7 +123,7 @@
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;background:' + BG +
       ';transition:opacity .35s ease;pointer-events:auto';
-    if (ss(SS_URL)) el.style.background = backdrop(ss(SS_URL));
+    if (known()) el.style.background = backdrop(known());
     var img = document.createElement('img');
     img.alt = '';
     img.style.cssText = IMG_CSS + ';opacity:0';
@@ -128,9 +158,12 @@
     nat('current').then(function (r) {
       if (gone) return;
       // §918: shown=false עם כתובת = האפליקציה כבר הורידה את התמונה (8 שנ') והדף עוד נטען - ממשיכים אותה, לא צהוב
-      if (!r || !r.url) { clearTimeout(timer); abort(); return; }
-      shownAt = +r.shownAt || Date.now();
-      el.style.background = backdrop(r.url);
+      // §936: האפליקציה בלי תמונה (הקובץ עוד לא ירד) - מציגים את זו שהאתר מכיר, לא מסך צהוב
+      var url = (r && r.url) || known();
+      if (!url) { clearTimeout(timer); abort(); return; }
+      shownAt = +(r && r.shownAt) || Date.now();
+      dress(url);
+      el.style.background = backdrop(url);
       img.onerror = function () { clearTimeout(timer); giveUp(); };
       img.onload = function () {
         var painted = function () {
@@ -143,13 +176,13 @@
               clearTimeout(timer); handed = true;
               natQuiet('hide');
               maybeFinish();
-              setTimeout(function () { savePreview(r.url, img); }, 0);
+              setTimeout(function () { savePreview(url, img); }, 0);
             }, 60);
           }); });
         };
         if (img.decode) img.decode().then(painted, painted); else painted();
       };
-      img.src = r.url;
+      img.src = url;
     }, function () { clearTimeout(timer); abort(); });
   }
 
@@ -186,6 +219,7 @@
 
   window.yzSplashPhotoInApp = inApp;   // הדפים קוראים את settings/splashScreen רק כשזה true
   window.yzSplashPhotoDone = function () {};
+  if (inApp && !preview) dress(known());   // §936
   if (nativeMode && !preview) { runNative(); return; }
   if (!preview && (!inApp || ss(SS_DONE) === '1')) { unboot(); return; }
 
@@ -204,13 +238,14 @@
     ss(SS_PICK, pick);
   }
   if (!pick) { ss(SS_DONE, '1'); unboot(); return; }
+  if (!preview) dress(pick);
 
   // ── השכבה ──
   // visibility:visible - דורס את visibility:hidden של body ב-lp-checking/hb-checking (כמו .lp-splash)
   var el = document.createElement('div');
   el.id = 'yzSplashPhoto';
   el.setAttribute('aria-hidden', 'true');
-  el.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;background:' + BG +
+  el.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;background:' + (preview ? BG : backdrop(pick)) +
     ';transition:opacity .35s ease;pointer-events:auto';
   var img = document.createElement('img');
   img.alt = '';
@@ -243,14 +278,14 @@
   }
   if (shownAt) {
     var thumb = ss(SS_THUMB);
-    if (thumb) el.style.background = BG + ' url("' + thumb + '") center / cover no-repeat';
+    if (thumb && !previews().some(function (x) { return x.url === pick; })) el.style.background = backdrop(pick).replace(/ (#\w+)$/, ', url("' + thumb + '") center / cover no-repeat $1');
     img.decoding = 'sync';                   // אם התמונה כבר בזיכרון - לצייר אותה כבר בציור הראשון
   }
   function show() {
     if (hold || gone || ready && !shownAt) return;   // הדף כבר מוכן והתמונה עוד לא הופיעה - לא מציגים לרגע
     if (!shownAt) {
       shownAt = Date.now(); ss(SS_T0, String(shownAt)); img.style.transition = 'opacity .25s ease';
-      saveThumb();
+      saveThumb(); savePreview(pick, img);
     }
     else img.style.transition = 'none';      // ממשיכים מהדף הקודם - מיד, בלי עמעום שני
     img.style.opacity = '1';
@@ -279,5 +314,5 @@
     if (left > 0) setTimeout(hide, left); else hide();
   };
   // רשת ביטחון - לעולם לא נשארים תקועים על התמונה
-  setTimeout(hide, MAX_MS);
+  if (window.YZ_SPLASH_STAY !== true) setTimeout(hide, MAX_MS);
 })();
