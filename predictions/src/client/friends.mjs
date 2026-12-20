@@ -37,7 +37,7 @@ export function createFriends(c) {
     : `בוא לליגה שלנו בניחוש הצהוב, "${l.name}". נכנסים מהקישור:`);
   const short = (u) => u.replace(/^https?:\/\//, '');
   const invite = (l) => `<div class="h2" style="font-size:20px;margin-bottom:2px">להזמין חברים לליגה</div><p class="empty" style="margin-bottom:10px">קישור אחד לכולם. ככה זה ייראה אצלם:</p>
-    ${inviteCard(c.bull('welcome'), bdi(l.members[uid]?.name), bdi(l.name), `${people(l.memberUids.length)} · נכנסים עם הנקודות שכבר צברת העונה`)}
+    ${inviteCard(c.bull('welcome'), bdi(l.members[uid]?.name), bdi(l.name), `${l.memberUids.length >= 3 ? `${people(l.memberUids.length)} · ` : ''}נכנסים עם הנקודות שכבר צברת העונה`)}
     <p class="empty" style="margin:12px 0 -6px">ההודעה שתישלח:</p><div class="wmsg">${esc(inviteText(l))} ${esc(short(shareBase) + l.code)}</div>
     <p class="hwto"><b>כבר באפליקציה?</b> הקישור פותח ישר את ההזמנה.<br><b>עוד לא?</b> מורידים, נרשמים, ואחרי האישור לוחצים שוב על הקישור.</p>
     ${wa('שליחה בוואטסאפ', `${inviteText(l)} ${shareBase + l.code}`)}<button class="btn ghost" data-a="copylink:${l.code}">העתקת הקישור</button>
