@@ -1,5 +1,5 @@
 // §914 מסך "לפי מחזור" במרכז הנתונים - החישובים מתוך שורות ylPeople (בלי אמולטור). הרצה: node tests/quiz/rounds914.mjs
-import { createYlRounds } from '../../predictions/src/admin/admin-yl-rounds.mjs';
+import { createYlRounds, groupOf } from '../../predictions/src/admin/admin-yl-rounds.mjs';
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + '  →  ' + JSON.stringify(x).slice(0, 300)); } };
 const esc = (s) => String(s), dayOf = (x) => x.slice(5, 10), go = (k, v, h) => `<a data-k="${k}">${h}</a>`;
@@ -7,14 +7,21 @@ const esc = (s) => String(s), dayOf = (x) => x.slice(5, 10), go = (k, v, h) => `
 const D = { now: '2026-12-20T00:00:00Z', matches: [
   { id: 'm1', opponent: 'א', kickoff: '2026-12-01T18:00:00Z' }, { id: 'm2', opponent: 'ב', kickoff: '2026-12-10T18:00:00Z' }, { id: 'm3', opponent: 'ג', kickoff: '2026-12-21T18:00:00Z' }],
   users: [{ uid: 'A', p: '222', q: '222' }, { uid: 'B', p: '222', q: '020' }, { uid: 'C', p: '-10', q: 'xxx' }, { uid: 'D', p: '202', q: '201' }] };
-const r = createYlRounds({ esc, dayOf, go });
+const r0 = createYlRounds({ esc, dayOf, go }), r = { ...r0, view: (d, g) => r0.view(d, g) + r0.after(d) };
 const h3 = r.view(D);
 ok('ברירת מחדל: המחזור הקרוב (ג), פתוח', h3.includes('מכבי נגד ג') && h3.includes('פתוח'), h3.slice(0, 200));
-ok('ניחוש במחזור ג: 4 רשומים, 3 שיחקו (A,B,D)', /רשומים<\/span><b>4<\/b>/.test(h3) && /שיחקו<\/span><b>3<\/b>/.test(h3));
-ok('השלימו את שניהם בג: 1 (A)', /<b>1<\/b> <span[^>]*>· 25% מהליגה/.test(h3), h3.match(/ylr-both.{0,200}/)?.[0]);
+const txt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+ok('ניחוש בג: 3 השלימו, 0 באמצע, 1 לא נכנס = 4', /הניחוש הצהוב 4 אוהדים השלימו .*?3 התחילו ולא סיימו 0 לא נכנסו 1/.test(txt(h3)), txt(h3).slice(0, 700));
+ok('חידון בג: 1 + 1 + 1 = 3 (C לא רשום)', /חידון המכביסטים 3 אוהדים השלימו .*?1 התחילו ולא סיימו 1 לא נכנסו 1/.test(txt(h3)), txt(h3).slice(0, 700));
+const g3 = r0.counts(D);
+ok('§937 הקבוצות בג: סיימו 1, חסר 2, לא התחילו 1 = 4', JSON.stringify([g3.done, g3.part, g3.none, g3.all]) === '[1,2,1,4]', g3);
+ok('§937 מה חסר מתחבר לקבוצה', g3.missP + g3.missQ + g3.missB === g3.part && g3.missQ === 2, g3);
+ok('§937 כל אוהד בקבוצה אחת, והמספר בכרטיס = השמות ברשימה', ['done', 'part', 'none'].every((k) => D.users.filter((u) => groupOf(u, 2) === k).length === g3[k]));
+ok('§937 מי שעוד לא הצטרף במחזור לא נספר', groupOf(D.users[2], 0) === null && groupOf(D.users[2], 1) === 'part');
+ok('סיימו הכל בג: 25% מהליגה', txt(h3).includes('סיימו הכל 1 25% מהליגה'), txt(h3).slice(0, 400));
 ok('יש השוואה מול ב', h3.includes('מול המחזור הקודם (נגד ב)'));
 r.click.yrSel({ v: '0' }, () => {}); const h1 = r.view(D);
-ok('מחזור ראשון: בלי ▲▼', !/▲|▼/.test(h1) && h1.includes('זה המחזור הראשון'));
+ok('מחזור ראשון: בלי ▲▼', !/▲|▼/.test(h1) && !h1.includes('מול המחזור הקודם'));
 r.click.yrSel({ v: '1' }, () => {}); r.click.yrMode({ v: 'trend' }, () => {}); const t = r.view(D);
 const mvB = r.moved(D, 'q.back.1'), mvG = r.moved(D, 'p.gone.1'), mvK = r.moved(D, 'p.kept.1');
 ok('חידון, ב מול א: B חזר', JSON.stringify(mvB.uids) === '["B"]', mvB.uids);

@@ -7,7 +7,7 @@ export const ROUNDS_CSS = `
 .ylr-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ylr-cols>*{min-width:0}.ylr-cols h4{margin:0 0 8px;font-size:14.5px}
 .ylr-t{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ylr-t>div{background:var(--soft);border-radius:12px;padding:10px;min-width:0}.ylr-t.q>div{background:#FFF8D6}
 .ylr-t span{display:block;font-size:12.5px;color:var(--ink3)}.ylr-t b{display:block;font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.ylr-t small{display:block;font-size:12px;color:var(--ink2)}
-.ylr-d{font-size:12px;font-weight:700;white-space:nowrap}.ylr-d.up{color:#1E7A4C}.ylr-d.dn{color:var(--ink3)}.ylr-d.eq{color:var(--ink3);font-weight:500}
+.ylr-d{font-size:12px;font-weight:700;white-space:nowrap}.ylr-d.up{color:var(--ink)}.ylr-d.dn{color:var(--ink3)}.ylr-d.eq{color:var(--ink3);font-weight:500}
 .ylr-both{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;margin-top:10px}.ylr-both b{font-size:24px}.ylr-both .ylr-d{color:#C9D3EA}.ylr-both .ylr-d.up{color:#9BE3BC}
 .ylr-bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:6px;overflow-x:auto}
 .ylr-bars>button{flex:1 0 34px;max-width:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font:inherit;font-size:11.5px;color:var(--ink3);background:none;border:0;padding:0;cursor:pointer}
@@ -23,12 +23,27 @@ export const ROUNDS_CSS = `
 .ylr-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.ylr-seg button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer}.ylr-seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .ylr-cm{display:block}.ylr-cm small{color:var(--ink3);font-size:12px;margin-inline-start:6px}.ylr-cm p{font-size:14px;margin-top:3px;line-height:1.45;white-space:pre-line;color:var(--ink)}.ylr-st{color:var(--yd);letter-spacing:1px}.ylr-st u{color:#C9CFDB;text-decoration:none}
 .ylr-qq{display:grid;grid-template-columns:1fr 120px 44px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}.ylr-qq .b{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.ylr-qq .b i{display:block;height:100%;background:var(--y)}.ylr-qq b{text-align:left}
+.ylg-n{font-size:15px;color:var(--ink2);margin:-4px 0 10px}.ylg-n b{font-size:30px;font-weight:800;color:var(--ink);margin-inline-end:4px;vertical-align:-3px}
+.ylg-bar{display:flex;gap:3px;height:16px;border-radius:8px;overflow:hidden;background:#fff}.ylg-bar i{display:block;min-width:3px}.ylg-a{background:var(--ink)}.ylg-b{background:var(--y)}.ylg-c{background:#C9D0DB}
+.ylg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.pz .ylg-3 button{text-align:right;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;align-items:stretch;background:#fff}.pz .ylg-3 button.on{border:2px solid var(--ink);padding:11px 13px}
+.ylg-3 b{font-size:32px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}.ylg-3 span{font-size:15px;font-weight:700}.ylg-3 small{font-size:13px;color:var(--ink2);line-height:1.5}.ylg-3 em{font-style:normal;font-size:13px;font-weight:700;text-decoration:underline;margin-top:auto;padding-top:8px}
+.ylg-dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.ylg-l{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:15px}.ylg-l b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.ylg-bar+.ylg-l{margin-top:8px}
+.ylg-more summary{cursor:pointer;font-size:13px;font-weight:700;text-decoration:underline;margin-top:8px;min-height:32px}
+@media(max-width:560px){.ylg-3{grid-template-columns:1fr}}
 @media(max-width:560px){.ylr-cols{grid-template-columns:1fr}}
 @media(min-width:1100px){.ylr-grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);gap:12px;align-items:start}.ylr-grid>.pz-card{margin-bottom:12px}.ylr-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.ylr-t{grid-template-columns:repeat(4,1fr)}.ylr-t b{font-size:28px}.ylr-bars{height:190px}.ylr-bars>button{max-width:150px}.ylr-bars .w{height:150px}}`;
 
 const el = (c) => c === '0' || c === '1' || c === '2';
 const did = (c) => c === '1' || c === '2';
 const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+// §937 הקבוצה של אוהד במחזור i, רק אחת מכל שלוש: done סיים כל מה שהוא רשום אליו · part התחיל או סיים רק חלק · none לא נכנס. null = לא היה בליגה במחזור
+// אותה הגדרה בכרטיסים, ברשימת השמות ובמספרים, כדי שהכל יתחבר לאותו סכום
+export function groupOf(u, i) {
+  const x = [u.p[i], u.q[i]].filter(el);
+  return !x.length ? null : x.every((c) => c === '2') ? 'done' : x.some(did) ? 'part' : 'none';
+}
+export const GROUPS = { done: 'סיימו הכל', part: 'חסר להם משהו', none: 'לא התחילו' };
 const TREND = 13; // ~3 חודשים של משחקים
 
 export function createYlRounds({ esc, dayOf, go, nm = null }) {
@@ -53,14 +68,6 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
     return x === 0 ? '<span class="ylr-d eq">כמו הקודם</span>' : `<span class="ylr-d ${(x > 0) !== bad ? 'up' : 'dn'}">${x > 0 ? '▲' : '▼'} <bdi dir="ltr">${x > 0 ? '+' : ''}${x}${unit}</bdi></span>`;
   };
   const tile = (l, v, sub, d) => `<div><span>${l}</span><b>${v}</b><small>${sub}</small>${d}</div>`;
-  function col(k, s, ps, open) {
-    const x = s[k], y = ps?.[k];
-    return `<div><h4><i class="ylr-dot ${k}"></i>${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'}</h4><div class="ylr-t ${k === 'q' ? 'q' : ''}">
-      ${tile('רשומים', x.reg, open ? 'עד עכשיו' : 'עד הנעילה', dl(x.reg, y?.reg))}
-      ${tile('שיחקו', x.pl, `${pc(x.pl, x.reg)}% מהרשומים · ${x.reg - x.pl} לא נכנסו`, dl(pc(x.pl, x.reg), y && pc(y.pl, y.reg), '%'))}
-      ${tile('השלימו', x.cp, `${pc(x.cp, x.pl)}% ממי ששיחק`, dl(pc(x.cp, x.pl), y && pc(y.cp, y.pl), '%'))}
-      ${tile('התחילו ולא סיימו', x.st, 'לא כולל מי שלא נכנסו', dl(x.st, y?.st, '', true))}</div></div>`;
-  }
   const vs = (m) => `מכבי נגד ${esc(m.opponent)}`;
 
   /* ───── §915 משוב מהאוהדים ───── */
@@ -95,29 +102,47 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
     const when = (x) => { const d = new Date(x); return `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const nick = (u) => (nm ? nm(u) : esc(D.users.find((x) => x.uid === u)?.nick || 'אוהד'));
     const qq = D.qq?.[m.id];
-    return `<div class="pz-card"><div class="pz-h">משוב מהאוהדים <small>נשלח לפני פרסום התוצאות · לא משפיע על הניקוד</small></div><div class="ylr-cols">${fbCol(D, i, 'p')}${fbCol(D, i, 'q')}</div>
-        <div class="pz-note" style="margin-top:8px">בניחוש המשוב מוצג במחזור הראשון של כל אוהד ואחר כך פעם ב-3 מחזורים שבהם השתתף.${i > 0 ? " ▲▼ מול המחזור הקודם." : ""}</div></div>
-      <div class="ylr-grid"><div class="pz-card"><div class="pz-h">מה כתבו <small>החדש למעלה · לוחצים לפרופיל</small></div><div class="ylr-seg">${seg}</div>
+    const sum = (g, t) => { const a = agg(D, i, g); return `<div class="ylg-l"><span>${t}</span><span>${a.n ? `<b>${a.avg} ★</b> <span class="pz-note">${a.n} דירגו</span>` : '<span class="pz-note">עוד אין דירוג</span>'}</span></div>`; };
+    return `<div class="ylr-grid"><div class="pz-card"><div class="pz-h">מה האוהדים אמרו</div>${sum('p', 'הניחוש הצהוב')}${sum('q', 'חידון המכביסטים')}
+        <details class="ylg-more"><summary>פירוט הדירוגים</summary><div class="ylr-cols" style="margin-top:8px">${fbCol(D, i, 'p')}${fbCol(D, i, 'q')}</div>
+        <div class="pz-note" style="margin-top:8px">בניחוש המשוב מוצג במחזור הראשון של כל אוהד ואחר כך פעם ב-3 מחזורים שבהם השתתף.${i > 0 ? " ▲▼ מול המחזור הקודם." : ""}</div></details>
+        <div class="pz-h" style="margin-top:14px">תגובות שכתבו</div>${all.length > 5 ? `<div class="ylr-seg">${seg}</div>` : ''}
         ${L.slice(0, fbMore * 30).map((x) => go('user', x.uid, `<span class="ylr-cm"><b>${nick(x.uid)}</b><small>${x.g === 'q' ? 'חידון' : 'ניחוש'} · ${stars(x.s)} · ${when(x.at)}</small><p>${esc(x.t)}</p></span>`)).join('') || '<div class="pz-note">עוד אין תגובות כתובות כאן.</div>'}
         ${L.length > fbMore * 30 ? `<button class="pz-btn" data-a="yrFbMore">להציג עוד</button>` : ''}</div>
       <div class="pz-card ylr-side"><div class="pz-h">אחוז ההצלחה בכל שאלה <small>חידון המכביסטים</small></div>
         ${qq ? qq.map((q, j) => `<div class="ylr-qq"><span>${j + 1}. ${esc(q.text)}</span><span class="b"><i style="width:${q.pct || 0}%"></i></span><b>${q.voided ? 'בוטלה' : q.pct == null ? '-' : q.pct + '%'}</b></div>`).join('') : '<div class="pz-note">יוצג אחרי פרסום תוצאות החידון של המחזור.</div>'}</div></div>`;
   }
 
-  function round(D) {
-    const n = D.matches.length, i = sel ?? n - 1, m = D.matches[i], s = stat(D, i), ps = i > 0 ? stat(D, i - 1) : null, open = !ended(D, i);
+  const curI = (D) => (sel != null && sel < D.matches.length ? sel : D.matches.length - 1);
+  function groups(D, i) {
+    const g = { done: 0, part: 0, none: 0, missP: 0, missQ: 0, missB: 0 };
+    for (const u of D.users) {
+      const k = groupOf(u, i); if (!k) continue; g[k]++;
+      if (k !== 'part') continue;
+      const a = el(u.p[i]) && u.p[i] !== '2', c = el(u.q[i]) && u.q[i] !== '2';
+      if (a && c) g.missB++; else if (a) g.missP++; else g.missQ++;
+    }
+    return { ...g, all: g.done + g.part + g.none };
+  }
+  const bar = (a, b, c) => `<div class="ylg-bar" aria-hidden="true">${[[a, 'a'], [b, 'b'], [c, 'c']].filter((x) => x[0]).map(([n, k]) => `<i class="ylg-${k}" style="flex:${n}"></i>`).join('')}</div>`;
+  const ln = (k, t, n, d = '') => `<div class="ylg-l"><span><i class="ylg-dot ylg-${k}"></i>${t}</span><span>${d} <b>${n}</b></span></div>`;
+  function game(k, s, ps) {
+    const x = s[k], y = ps?.[k];
+    return `<div class="pz-card"><div class="pz-h">${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'} <small>${x.reg} אוהדים</small></div>${bar(x.cp, x.st, x.reg - x.pl)}
+      ${ln('a', 'השלימו', x.cp, dl(pc(x.cp, x.reg), y && pc(y.cp, y.reg), '%'))}${ln('b', 'התחילו ולא סיימו', x.st)}${ln('c', 'לא נכנסו', x.reg - x.pl)}</div>`;
+  }
+  function round(D, grp) {
+    const n = D.matches.length, i = curI(D), m = D.matches[i], s = stat(D, i), ps = i > 0 ? stat(D, i - 1) : null, open = !ended(D, i), g = groups(D, i), pg = i > 0 ? groups(D, i - 1) : null;
     const chips = D.matches.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button data-a="yrSel" data-v="${j}" class="${j === i ? 'on' : ''}">${j === n - 1 && !ended(D, j) ? 'הקרוב · ' : ''}${esc(x.opponent)}<small>${dayOf(x.kickoff)}</small></button>`).join('');
-    const rows = [['השלימו את שניהם', s.both], ['השלימו רק את הניחוש', s.onlyP], ['השלימו רק את החידון', s.onlyQ], ['התחילו ולא השלימו אף אחד', s.none], ['לא נכנסו לאף אחד', s.idle]];
-    return `<div class="pz-card"><div class="pz-h">בחירת מחזור <small>מהחדש לישן</small></div><div class="ylr-chips">${chips}</div></div>
-      <div class="ylr-grid"><div class="pz-card"><div class="pz-h">${vs(m)} <small>${open ? 'פתוח' : 'הסתיים'} · ${dayOf(m.kickoff)}</small></div>
-        <div class="ylr-sum"><span><b>${s.league}</b> בליגה במחזור</span>${i > 0 ? `<span><b>${s.fresh}</b> הצטרפו מאז המחזור הקודם</span>` : ''}</div>
-        <div class="ylr-cols">${col('p', s, ps, open)}${col('q', s, ps, open)}</div>
-        <div class="ylr-both"><div><div style="font-size:13px;opacity:.85">השלימו את שני האתגרים</div><b>${s.both}</b> <span style="font-size:13px;opacity:.85">· ${pc(s.both, s.league)}% מהליגה</span></div><div>${ps ? dl(s.both, ps.both) : ''}</div></div>
-        <div class="pz-note" style="margin-top:8px">${ps ? `▲▼ מול המחזור הקודם (נגד ${esc(D.matches[i - 1].opponent)}), באחוזים – בנקודות אחוז.` : 'זה המחזור הראשון, אז אין עוד השוואה.'}${open ? ' המחזור עוד פתוח – המספרים יעלו עד הנעילה, וההשוואה היא מול המחזור הקודם כפי שנסגר.' : ''}</div></div>
-      <div class="pz-card ylr-side"><div class="pz-h">מי השלים מה <small>${open ? 'עוד אפשר להשלים' : 'סופי'} · מתוך ${s.league}</small></div>
-        ${rows.map(([t, v]) => go('match', m.id, `<span class="pzd-l"><span>${t}</span><b class="pzd-go">${v} · ${pc(v, s.league)}%</b></span>`)).join('')}
-        <div class="pz-note">לחיצה פותחת את רשימת האוהדים של המחזור.</div></div></div>
-      ${fbCards(D, i)}`;
+    const miss = [[g.missQ, 'חסר רק החידון'], [g.missP, 'חסר רק הניחוש'], [g.missB, 'חסרים שניהם']].filter((x) => x[0]).map(([v, t]) => `${t}: ${v}`).join('<br>');
+    const sub = { done: `${pc(g.done, g.all)}% מהליגה${pg ? ' ' + dl(pc(g.done, g.all), pc(pg.done, pg.all), '%') : ''}`, part: miss || 'אין כאלה', none: 'לא ניחשו ולא פתחו את החידון' };
+    const box = (k, c) => `<button data-a="yGrp" data-v="${k}" data-go="1" class="${grp === k ? 'on' : ''}"><span><i class="ylg-dot ylg-${c}"></i>${GROUPS[k]}</span><b>${g[k]}</b><small>${sub[k]}</small><em>לשמות</em></button>`;
+    return `${n > 1 ? `<div class="pz-card"><div class="ylr-chips">${chips}</div></div>` : ''}
+      <div class="pz-card"><div class="pz-h">${vs(m)} <small>${open ? 'עוד פתוח' : 'הסתיים'} · ${dayOf(m.kickoff)}</small></div>
+        <div class="ylg-n"><b>${g.all}</b> אוהדים בליגה${i > 0 && s.fresh ? ` · ${s.fresh} חדשים מאז המחזור הקודם` : ''}</div>
+        ${bar(g.done, g.part, g.none)}<div class="ylg-3">${box('done', 'a')}${box('part', 'b')}${box('none', 'c')}</div>
+        ${ps ? `<div class="pz-note" style="margin-top:10px">▲▼ שינוי באחוזים מול המחזור הקודם (נגד ${esc(D.matches[i - 1].opponent)}).</div>` : ''}</div>
+      <div class="ylr-cols">${game('p', s, ps)}${game('q', s, ps)}</div>`;
   }
 
   // מי חזר ומי נעלם: מחזור i מול i-1, רק מי שהיה רשום בשניהם
@@ -166,10 +191,11 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
   }
 
   return {
-    view(D) {
+    cur: (D) => curI(D), counts: (D) => groups(D, curI(D)), after: (D) => (mode === 'round' && D.matches.length ? fbCards(D, curI(D)) : ''),
+    view(D, grp = 'all') {
       if (!D.matches.length) return '';
       if (sel != null && sel >= D.matches.length) sel = null;
-      return `<div class="pz-seg" style="margin-bottom:10px"><button data-a="yrMode" data-v="round" class="${mode === 'round' ? 'on' : ''}" aria-pressed="${mode === 'round'}">לפי מחזור</button><button data-a="yrMode" data-v="trend" class="${mode === 'trend' ? 'on' : ''}" aria-pressed="${mode === 'trend'}">3 חודשים ויותר</button></div>${mode === 'round' ? round(D) : trend(D)}`;
+      return `<div class="pz-seg" style="margin-bottom:10px"><button data-a="yrMode" data-v="round" class="${mode === 'round' ? 'on' : ''}" aria-pressed="${mode === 'round'}">המחזור</button><button data-a="yrMode" data-v="trend" class="${mode === 'trend' ? 'on' : ''}" aria-pressed="${mode === 'trend'}">לאורך זמן</button></div>${mode === 'round' ? round(D, grp) : trend(D)}`;
     },
     // רשימת "חזרו / נעלמו": v = 'p.gone.5'
     moved(D, v) { const [k, kind, i] = v.split('.'); return { title: `${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'} – ${{ kept: 'שיחקו בשני המחזורים', gone: 'נעלמו', back: 'חזרו' }[kind]}`, uids: moves(D, +i, k)[kind] || [], m: D.matches[+i] }; },
