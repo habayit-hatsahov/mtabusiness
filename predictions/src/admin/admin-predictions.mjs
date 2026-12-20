@@ -235,17 +235,24 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   function summary(r) {
     return !r ? '' : `<div style="font-size:14.5px;line-height:1.7">סיום: מכבי <b>${r.m}</b>, ${esc(D.match.opponent)} <b>${r.o}</b> · מחצית ${r.ht.m} ו-${r.ht.o}<br>כובשים: ${r.scorers.map((x) => esc(pname(x))).join(', ') || 'אין'}<br>מבשלים: ${r.assists.map(esc).join(', ') || 'אף אחד'}<br>ראשון מהספסל: ${r.firstSubs.map(esc).join(', ') || 'לא היו חילופים'} · מחליף כבש: ${r.subScored ? 'כן' : 'לא'}${r.yc ? `<br>צהובים: מכבי ${r.yc.m}, היריבה ${r.yc.o} · אדומים: מכבי ${r.rc.m}, היריבה ${r.rc.o}${r.rc.m && r.rc.o ? ` (ראשון: ${r.rc.first === 'm' ? 'מכבי' : 'היריבה'})` : ''}` : ''}${r.bonusQ ? '<br>בונוס: ' + esc(bonusTxt(D.match, r.bonusQ)) : ''}</div>`;
   }
+  // §949 כפתור 365: לחיץ רק אחרי שריקת הסיום. עד אז אפור עם השעה, והמסך מתרענן לבד ברגע הזה
+  let fillTimer = null;
+  const fillBtn = (m, extra = '') => {
+    const end = Date.parse(m.kickoff) + 105 * 6e4, wait = end - now();
+    if (wait > 0 && wait < 12 * H && !fillTimer) fillTimer = setTimeout(() => { fillTimer = null; draw(); }, wait + 1000);
+    return btn('apFill', 'למלא תוצאה מ-365Scores', 'main', `${extra}${wait > 0 ? ' disabled aria-disabled="true"' : ''}`) + (wait > 0 ? `<div class="pz-note" style="text-align:center;margin-top:-4px">יהיה לחיץ אחרי שריקת הסיום, בסביבות ${hhmm(end)}</div>` : '');
+  };
   function vApprove() {
     return toApprove(O).map((m) => `<div class="pz-card need"><div class="pz-h"><span>${esc(vs(m))}</span>${pill(m)}</div><div class="pz-note">${meta(m)}</div>${status(m) === 'pending'
       ? `<div class="pz-note" style="margin-top:10px">${Date.parse(m.publishAt) > now() ? `התוצאה נשמרה ותפורסם בסביבות ${hhmm(m.publishAt)}.` : 'התוצאה נשמרה ומתפרסמת בדקות הקרובות.'}</div>${btn('match', 'לבדיקה ולפרסום', 'main', `data-id="${esc(m.id)}"`)}`
-      : `<div class="pz-note" style="margin-top:10px">${now() < Date.parse(m.kickoff) + 105 * 6e4 ? 'המשחק עוד לא הסתיים. ממלאים אחרי שריקת הסיום.' : 'המשחק הסתיים ועוד אין תוצאה.'}</div>${btn('apFill', 'למלא תוצאה מ-365Scores', 'main', `data-id="${esc(m.id)}"`)}${btn('match', 'למשחק', '', `data-id="${esc(m.id)}"`)}`}</div>`).join('');
+      : `<div class="pz-note" style="margin-top:10px">${now() < Date.parse(m.kickoff) + 105 * 6e4 ? 'המשחק עוד לא הסתיים. ממלאים אחרי שריקת הסיום.' : 'המשחק הסתיים ועוד אין תוצאה.'}</div>${fillBtn(m, `data-id="${esc(m.id)}"`)}${btn('match', 'למשחק', '', `data-id="${esc(m.id)}"`)}`}</div>`).join('');
   }
   function vMatch() {
     const m = D.match, st = status(m);
     let h = top(esc(vs(m))) + `<div class="pz-card"><div class="pz-h"><span>${esc(m.competition)}</span>${pill(m)}</div><div class="pz-note">שריקה ונעילה: <b>${fmt(m.kickoff)}</b><br>${m.home ? 'בית, ' + HOME_STADIUM : 'חוץ, ' + esc(m.stadium)} · ${m.squad.length} שחקנים לבחירה${m.bonusQ ? `<br>שאלת בונוס: ${esc(m.bonusQ.text)} (${isMin(m) ? 'כותבים דקה' : isAdd(m) ? 'בוחרים מספר, 1 עד 30' : m.bonusQ.options.map(esc).join(' / ')})` : ''}${m.voided?.length ? '<br>שאלות שבוטלו: ' + m.voided.map((q) => Q[q]).join(', ') : ''}${D.reminder ? `<br>תזכורת בפוש: נשלחה ל-${D.reminder.push || 0}` : ''}</div></div>`;
     if (st === 'draft') h += `<div class="pz-card"><div class="pz-r" style="border:0;padding-top:0"><span><b>לפתוח לבד</b><br><span class="pz-note">נפתח לאוהדים כשעה אחרי שהמשחק הקודם נגמר, יחד עם החידון</span></span>${sw('ready', m.ready === true, 'לפתוח לבד')}</div>${btn('act', 'פתיחה לניחושים עכשיו', 'main', 'data-to="open"')}<div class="pz-two">${btn('edit', 'עריכה')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
-    if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לניחושים <small>${D.predictions} ניחשו עד עכשיו</small></div><div class="pz-note">ננעל לבד בשריקה.</div>${m.bonusQ ? '' : btn('addQ', 'הוספת שאלת בונוס')}<div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
-    if (st === 'locked') h += `<div class="pz-card">${btn('apFill', 'למלא תוצאה מ-365Scores', 'main')}${btn('result', 'למלא ידנית')}<div class="pz-two">${btn('ask', 'נדחה - לפתוח מחדש', '', 'data-to="reopen"')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>` + crowdCard();
+    if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לניחושים <small>${D.predictions} ניחשו עד עכשיו</small></div><div class="pz-note">ננעל לבד בשריקה. אחרי הסיום ממלאים מכאן את התוצאה:</div>${fillBtn(m)}${m.bonusQ ? '' : btn('addQ', 'הוספת שאלת בונוס')}<div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
+    if (st === 'locked') h += `<div class="pz-card">${fillBtn(m)}${btn('result', 'למלא ידנית')}<div class="pz-two">${btn('ask', 'נדחה - לפתוח מחדש', '', 'data-to="reopen"')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>` + crowdCard();
     if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הניחוש הצהוב כבוי, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
     if (st === 'published') {
       const s = D.stats;
