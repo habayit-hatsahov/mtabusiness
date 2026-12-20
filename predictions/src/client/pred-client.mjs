@@ -6,6 +6,7 @@
 //   import * as F from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
 //   const pc = createPredClient(F, db, uid);
 
+import { CARD_ANS } from '../engine/scoring.mjs';
 export const PRED_FIELDS = ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc'];
 export const QUESTION_COUNT = 8; // בלי שאלת הבונוס
 export const SAVE_DEBOUNCE_MS = 1500;
@@ -48,7 +49,7 @@ export function toPredDoc(a = {}) {
   for (const k of ['ast', 'sub1', 'bonusQ']) if (isName(a[k])) d[k] = a[k].trim();
   // מכבי לא כובשת = אין מבשל ואין מחליף שכובש. 0:0 = גם המחצית 0:0
   if (d.m === 0) { d.ast = 'NONE'; d.subsc = 'N'; if (d.o === 0) d.ht = { m: 0, o: 0 }; }
-  if (d.m === 0 && d.o === 0) for (const k of ['yc', 'rc']) if (a[k] && isScore(a[k].m) && isScore(a[k].o)) d[k] = { m: a[k].m, o: a[k].o }; // §944 כרטיסים: רק ב-0:0
+  if (d.m === 0 && d.o === 0) for (const k of ['yc', 'rc']) if (CARD_ANS[k].includes(a[k])) d[k] = a[k]; // §944+§948 כרטיסים: רק ב-0:0
   return d;
 }
 // כמה מ-8 השאלות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)

@@ -1398,7 +1398,7 @@ service cloud.firestore {
     function predOwnId(id) { return request.auth != null && id.matches('.+_' + request.auth.uid); }
 
     function predScoreOk(v) { return v is int && v >= 0 && v <= 15; }
-    function predCards(v) { return v is map && v.keys().hasOnly(['m', 'o']) && v.keys().hasAll(['m', 'o']) && predScoreOk(v.m) && predScoreOk(v.o); }
+    function predCards(v, ok) { return v is string && v in ok; } // §948 'm'/'d'/'o' לצהובים, 'm'/'o'/'n' לאדום
     function predYN(v) { return v == 'Y' || v == 'N'; }
     function predName(v) { return v is string && v.size() >= 1 && v.size() <= 60; }
 
@@ -1442,8 +1442,8 @@ service cloud.firestore {
               && 'm' in request.resource.data && request.resource.data.scorers.size() <= request.resource.data.m))
         && (!('ht' in request.resource.data) || (request.resource.data.ht.keys().hasOnly(['m', 'o'])
               && predScoreOk(request.resource.data.ht.m) && predScoreOk(request.resource.data.ht.o)))
-        && (!('yc' in request.resource.data) || predCards(request.resource.data.yc))
-        && (!('rc' in request.resource.data) || predCards(request.resource.data.rc))
+        && (!('yc' in request.resource.data) || predCards(request.resource.data.yc, ['m', 'd', 'o']))
+        && (!('rc' in request.resource.data) || predCards(request.resource.data.rc, ['m', 'o', 'n']))
         && (!('cs' in request.resource.data) || predYN(request.resource.data.cs))
         && (!('subsc' in request.resource.data) || predYN(request.resource.data.subsc))
         && (!('ast' in request.resource.data) || predName(request.resource.data.ast))

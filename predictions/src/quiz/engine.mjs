@@ -137,8 +137,11 @@ const imgSrcOk = (v) => typeof v === 'string' && (/^qimg:[0-9a-f]{16}$/.test(v) 
 export function validateQuestions(qs) {
   if (!Array.isArray(qs) || qs.length !== COUNT) bad('bad_quiz', `חידון = בדיוק ${COUNT} שאלות`);
   const ids = new Set();
-  qs.forEach((q, i) => {
-    const at = `שאלה ${i + 1}: `;
+  qs.forEach((q, i) => checkQuestion(q, `שאלה ${i + 1}: `, ids));
+  return qs.map((q) => JSON.parse(JSON.stringify(q)));
+}
+/** §948 שאלה אחת (גם לשאלות הנוספות שמחוץ לחידון) */
+export function checkQuestion(q, at = '', ids = new Set()) {
     if (!q || typeof q !== 'object') bad('bad_quiz', at + 'חסרה');
     if (typeof q.id !== 'string' || !/^[A-Za-z0-9_-]{1,20}$/.test(q.id) || ids.has(q.id)) bad('bad_quiz', at + 'מזהה חסר או כפול');
     ids.add(q.id);
@@ -181,8 +184,6 @@ export function validateQuestions(qs) {
         if (!q.items.every((x) => x && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(x.id) && str(x.t, 80)) || new Set(q.items.map((x) => x.id)).size !== q.items.length) bad('bad_quiz', at + 'פריט לא תקין');
         break;
     }
-  });
-  return qs.map((q) => JSON.parse(JSON.stringify(q)));
 }
 
 /* ───── מה האוהד רואה (בלי תשובות) ───── */

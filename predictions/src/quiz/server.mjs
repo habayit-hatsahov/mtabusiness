@@ -13,7 +13,7 @@
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
 import { TIMES, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
-  validateQuestions, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
+  validateQuestions, checkQuestion, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { putQuizImage, imageRefsOf } from './images.mjs';
 import { createFeedback } from './feedback.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
@@ -289,13 +289,13 @@ async function upsert(store, by, { matchId, questions, opensAt, lockAt: lockIn }
   if (!settings?.seasonId) bad('closed', 'אין עונה פעילה לחידון המכביסטים (settings/quiz)');
   await requireImages(store, qs);
   return store.tx(async (tx) => {
-    const cur = (await tx.get(`quizzes/${mid}`))?.data;
+    const cur = (await tx.get(`quizzes/${mid}`))?.data, sec = (await tx.get(`quizSecrets/${mid}`))?.data;
     if (cur && ![QSTATUS.DRAFT, QSTATUS.APPROVED].includes(cur.status)) bad('frozen', 'החידון כבר נפתח - השאלות קפואות');
     const custom = lockIn != null && lockIn !== 'default' ? (parseLockAt(lockIn) || bad('bad_request', 'מועד נעילה לא תקין (YYYY-MM-DDTHH:MM בשעון ישראל)'))
       : lockIn == null && cur?.lockCustom && Date.parse(cur.lockAt) > Date.parse(now) && Date.parse(cur.lockAt) < Date.parse(pm.kickoff) ? cur.lockAt : null;
     if (custom && !(Date.parse(custom) > Date.parse(now) && Date.parse(custom) < Date.parse(pm.kickoff))) bad('bad_request', 'מועד הנעילה חייב להיות אחרי עכשיו ולפני שריקת הפתיחה');
     const lockAt = custom || quizLockAt(pm.kickoff);
-    tx.set(`quizSecrets/${mid}`, { matchId: mid, questions: JSON.stringify(qs), updatedAt: now });
+    tx.set(`quizSecrets/${mid}`, { matchId: mid, questions: JSON.stringify(qs), ...(sec?.extras ? { extras: sec.extras } : {}), updatedAt: now }); // §948 השאלות הנוספות נשארות
     tx.set(`quizzes/${mid}`, { matchId: mid, seasonId: settings.seasonId, opponent: pm.opponent || null, kickoff: pm.kickoff, lockAt, lockCustom: !!custom, count: qs.length,
       status: QSTATUS.DRAFT, opensAt: opensAt ? iso(Date.parse(opensAt)) : null, createdAt: cur?.createdAt || now, updatedAt: now, voided: [], calcRun: 0 });
     const w = audit(mid, cur ? 'edit' : 'create', by, now, { types: qs.map((q) => q.type) }); tx.set(w.path, w.data);
@@ -347,7 +347,21 @@ async function publishNow(store, by, { matchId }, now) {
 async function adminGet(store, by, { matchId }) {
   const mid = okId(matchId);
   const [q, s] = [await store.get(`quizzes/${mid}`), await store.get(`quizSecrets/${mid}`)];
-  return { quiz: q?.data || null, questions: s ? JSON.parse(s.data.questions) : null };
+  return { quiz: q?.data || null, questions: s ? JSON.parse(s.data.questions) : null, extras: s?.data.extras ? JSON.parse(s.data.extras) : [] };
+}
+/** §948 שאלות נוספות לבחירה: עד 12, כל אחת נבדקת כמו שאלה בחידון. לא נכנסות לחידון ולא נראות לאוהדים */
+async function extras(store, by, { matchId, extras: list }, now) {
+  const mid = okId(matchId);
+  if (!Array.isArray(list) || list.length > 12) bad('bad_request', 'עד 12 שאלות נוספות');
+  const qs = list.map((q, i) => { checkQuestion(q, `שאלה נוספת ${i + 1}: `); return JSON.parse(JSON.stringify(q)); });
+  await requireImages(store, qs);
+  return store.tx(async (tx) => {
+    const sec = (await tx.get(`quizSecrets/${mid}`))?.data;
+    if (!sec) bad('no_quiz', 'קודם מכינים את החידון עצמו');
+    tx.set(`quizSecrets/${mid}`, { ...sec, extras: JSON.stringify(qs), updatedAt: now });
+    const w = audit(mid, 'extras', by, now, { n: qs.length }); tx.set(w.path, w.data);
+    return { matchId: mid, extras: qs.length };
+  });
 }
 /** יצירה / עריכה של תחרות. הטבלה שלה מחושבת מחדש מיד (גם כשהתאריכים זזו) */
 async function contest(store, by, { contest: raw }, now) {
@@ -371,7 +385,7 @@ async function fixtures(store, by, { list }, now) {
   await store.commit([{ path: 'settings/quiz', data: { fixtures: next }, merge: true }, audit('fixtures', 'sync', by, now, { n: next.length })]);
   return { changed: true, n: next.length };
 }
-export const ADMIN_ACTIONS = { get: adminGet, upsert, approve, void: voidQuestion, publish: publishNow, contest, image, fixtures };
+export const ADMIN_ACTIONS = { get: adminGet, upsert, extras, approve, void: voidQuestion, publish: publishNow, contest, image, fixtures };
 export async function quizAdminAction(store, by, body, now) {
   const fn = Object.hasOwn(ADMIN_ACTIONS, body.action) ? ADMIN_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, by, body, now);

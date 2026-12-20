@@ -30,4 +30,13 @@ r = await call({ action: 'upsert', matchId: 'C', questions: qs, lockAt: '2026-12
 r = await call({ action: 'upsert', matchId: 'C', questions: qs.slice(1), lockAt: 'default' }); ok('4 שאלות נדחות', r.status === 400, r);
 r = await call({ action: 'approve', matchId: 'C' }); ok('אושר', r.body.status === 'approved', r);
 await call({ action: 'upsert', matchId: 'C', questions: qs, lockAt: 'default' }); r = await call({ action: 'approve', matchId: 'C' }, 'admin', '2026-12-26T09:00:00.000Z'); ok('אישור מאוחר נדחה עם הודעה', r.status === 400 && /24 שעות/.test(r.body.msg), r);
+console.log('\n── §948 שאלות נוספות');
+r = await call({ action: 'extras', matchId: 'C', extras: [qs[0], qs[2]] }); ok('נשמרו 2 נוספות', r.body.extras === 2, r);
+r = await call({ action: 'get', matchId: 'C' }); ok('חוזרות ב-get, החידון לא השתנה', r.body.extras.length === 2 && r.body.questions.length === 5 && r.body.quiz.count === 5, r.body);
+await call({ action: 'upsert', matchId: 'C', questions: qs, lockAt: 'default' }); r = await call({ action: 'get', matchId: 'C' }); ok('עריכת החידון לא מוחקת אותן', r.body.extras.length === 2, r.body);
+ok('לא נכנסות למסמך הציבורי', !JSON.stringify((await store.get('quizzes/C')).data).includes('extras'));
+r = await call({ action: 'extras', matchId: 'C', extras: [{ ...qs[0], options: ['א'] }] }); ok('שאלה לא תקינה נדחית', r.status === 400 && /שאלה נוספת 1/.test(r.body.msg), r);
+r = await call({ action: 'extras', matchId: 'C', extras: Array(13).fill(qs[0]) }); ok('יותר מ-12 נדחה', r.status === 400, r);
+r = await call({ action: 'extras', matchId: 'C', extras: [] }, 'x'); ok('לא מנהל - נדחה', r.status === 401, r);
+r = await call({ action: 'extras', matchId: 'NOPE', extras: [] }); ok('בלי חידון - נדחה', r.status === 400 || r.status === 404, r);
 await env.cleanup(); console.log(fail ? `נכשלו ${fail}` : 'עבר'); process.exit(fail ? 1 : 0);

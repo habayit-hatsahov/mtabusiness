@@ -27,6 +27,10 @@ export const isBonusNum = (kind, v) => Object.hasOwn(BONUS_NUM, kind) && /^[1-9]
 /* §944 (רמי): מי שניחש 0:0 עונה גם כמה כרטיסים צהובים ואדומים יהיו. הן מחליפות את "מבשל" ו"מחליף יכבוש", שנקבעו ממילא מהתוצאה, ולכן המקסימום נשאר 100.
    רק במשחק עם match.cards (נדלק בפתיחת המשחק), כדי שמשחק שכבר פתוח לא ישתנה */
 export const zeroCards = (match, p) => !!match?.cards && p?.m === 0 && p?.o === 0;
+// §948 התשובות: yc = 'm' מכבי / 'd' אותו מספר / 'o' היריבה (למי יותר צהובים); rc = 'm' / 'o' / 'n' אף אחד (מי ראשון אדום)
+export const CARD_ANS = Object.freeze({ yc: ['m', 'd', 'o'], rc: ['m', 'o', 'n'] });
+export const ycOf = (r) => (r?.yc ? (r.yc.m > r.yc.o ? 'm' : r.yc.m < r.yc.o ? 'o' : 'd') : null);
+export const rcOf = (r) => (!r?.rc ? null : !r.rc.m && !r.rc.o ? 'n' : !r.rc.o ? 'm' : !r.rc.m ? 'o' : CARD_ANS.rc.slice(0, 2).includes(r.rc.first) ? r.rc.first : null);
 
 /* ───────── עזרים ───────── */
 const isInt = (n) => Number.isInteger(n) && n >= 0;
@@ -67,6 +71,7 @@ export function validateResult(r, match = null) {
   if (!Array.isArray(r.firstSubs)) errs.push('ראשון מהספסל חסר (ריק = לא היו חילופים)');
   if (typeof r.subScored !== 'boolean') errs.push('"מחליף כבש" חסר');
   if (match?.cards) for (const [k, l] of [['yc', 'צהובים'], ['rc', 'אדומים']]) if (!(match.voided || []).includes(k) && (!r[k] || !isInt(r[k].m) || !isInt(r[k].o))) errs.push(`כרטיסים ${l} חסרים`);
+  if (match?.cards && !(match.voided || []).includes('rc') && r.rc?.m > 0 && r.rc?.o > 0 && !rcOf(r)) errs.push('לא סומן מי קיבל ראשון אדום');
   if (errs.length) throw new Error('תוצאה לא תקינה: ' + errs.join('; '));
 }
 
@@ -151,13 +156,12 @@ export function evaluate(pred, res, match = {}, config = DEFAULT_CONFIG) {
     const near = !full && isBonusNum(match.bonusQ.kind, pred.bonusQ) && isBonusNum(match.bonusQ.kind, res.bonusQ) && Math.abs(pred.bonusQ - res.bonusQ) <= BONUS_NUM[match.bonusQ.kind].near;
     out.bonusQ = { answered, max: P.bonusQ, got: full ? P.bonusQ : near ? P.bonusQ / 2 : 0, full, bonusEligible: full, detail: { mine: pred.bonusQ ?? null, right: res.bonusQ ?? null } };
   }
-  // 10. §944 כרטיסים: רק למי שניחש 0:0. צהובים: שתי הקבוצות = מלא, אחת מהן = חצי. אדומים: רק מדויק
+  // 10. §944+§948 כרטיסים: רק למי שניחש 0:0. צהובים: למי יותר. אדום: מי ראשון. רק מדויק
   if (zeroCards(match, pred) && exactConsistent) {
     delete out.ast; delete out.subsc;
-    for (const k of ['yc', 'rc']) {
-      const a = pred[k], b = res[k] || {}, max = P[k] ?? DEFAULT_CONFIG.points[k], answered = !!a && isInt(a.m) && isInt(a.o);
-      const hit = answered ? (a.m === b.m) + (a.o === b.o) : 0;
-      out[k] = { answered, max, got: hit === 2 ? max : hit === 1 && k === 'yc' ? max / 2 : 0, full: hit === 2, bonusEligible: hit === 2, detail: { mine: answered ? `${a.m}:${a.o}` : null, right: `${b.m}:${b.o}` } };
+    for (const [k, of] of [['yc', ycOf], ['rc', rcOf]]) {
+      const a = pred[k], b = of(res), max = P[k] ?? DEFAULT_CONFIG.points[k], answered = CARD_ANS[k].includes(a), full = answered && a === b;
+      out[k] = { answered, max, got: full ? max : 0, full, bonusEligible: full, detail: { mine: answered ? a : null, right: b } };
     }
   }
   // שאלה שבוטלה: 0 לכולם, לא נספרת בכלל (גם לא במכנה הנדירות)
