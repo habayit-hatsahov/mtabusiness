@@ -10,7 +10,7 @@ import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.m
 import { CSS } from './fan-css.mjs';
 import { UI_CSS, inviteCard, nextBar } from './ui.mjs';
 import { guessOf } from '../engine/guess.mjs';
-import { isMinute, GUESS_PUBLIC_FROM, GUESS_FRIENDS_FROM } from '../engine/scoring.mjs';
+import { isMinute, zeroCards, GUESS_PUBLIC_FROM, GUESS_FRIENDS_FROM } from '../engine/scoring.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TZ = 'Asia/Jerusalem';
@@ -41,7 +41,8 @@ const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 const points = (n) => (n === 10 ? 'נקודה אחת' : `${P(n)} נקודות`);
 const TITLES = { glast: 'המשחק האחרון', names: 'השם והתמונה שלי', join: 'הניחוש הצהוב', signup: 'הצטרפות לניחוש הצהוב', league: 'הניחוש הצהוב', predict: 'הניחוש שלי', reveal: 'סיכום המשחק', table: 'הטבלה', code: 'הצטרפות לקבוצה', create: 'ליגה חדשה', group: 'ליגת חברים', manage: 'ניהול הליגה' };
 const ASK = { dir: 'מי ינצח?', exact: 'תוצאה מדויקת', scorers: 'מי יכבוש למכבי?', ht: 'מה יהיה במחצית?', cs: 'מכבי תסיים בלי לספוג?', ast: 'מי יבשל למכבי?', sub1: 'מי ייכנס ראשון מהספסל?', subsc: 'מחליף של מכבי יכבוש?' };
-const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 נק'", ht: "עד 1 נק'", cs: "0.7 נק'", ast: "0.8 נק'", sub1: "0.8 נק'", subsc: "0.7 נק'", bonusQ: "1 נק' בונוס" };
+const CARDS = { yc: 'כמה כרטיסים צהובים יהיו?', rc: 'כמה כרטיסים אדומים יהיו?' }; // §944 רק למי שניחש 0:0
+const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 נק'", ht: "עד 1 נק'", cs: "0.7 נק'", ast: "0.8 נק'", sub1: "0.8 נק'", subsc: "0.7 נק'", bonusQ: "1 נק' בונוס", yc: "עד 0.8 נק'", rc: "0.7 נק'" };
 const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
 
 export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, onHome = null, quiz = null, hosts = [], logo = '/images/yellowzone-logo-horizontal.png' }) {
@@ -96,7 +97,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     S.ready = true; loadedAt = Date.now();
   }
   // מה שנגזר מ"מכבי לא תכבוש" לא נטען כבחירה של האוהד: אם ישנה את התוצאה, השאלות האלה ייפתחו ריקות
-  const fromDoc = (d) => { const o = {}; for (const k of ['dir', 'm', 'o', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ']) if (d[k] != null) o[k] = d[k]; if (d.m === 0) { delete o.ast; delete o.subsc; if (d.o === 0) delete o.ht; } o.scorers = [...(d.scorers || [])]; return o; };
+  const fromDoc = (d) => { const o = {}; for (const k of ['dir', 'm', 'o', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc']) if (d[k] != null) o[k] = d[k]; if (d.m === 0) { delete o.ast; delete o.subsc; if (d.o === 0) delete o.ht; } o.scorers = [...(d.scorers || [])]; return o; };
   const copy = () => ({ ...ans, scorers: [...ans.scorers] });
   const newSaver = () => { saver = { id: S.open.id, s: pc.createSaver(S.open, { leagues: S.profile.leagueIds || [] }) }; };
   const unsaved = () => ['dirty', 'saving', 'error'].includes(save.state);
@@ -129,13 +130,14 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   }
 
   /* ───── שאלות ───── */
-  const qs = (m) => [...Object.keys(ASK), ...(m?.bonusQ ? ['bonusQ'] : [])].filter((k) => !(m?.voided || []).includes(k));
-  const title = (k, m) => (k === 'bonusQ' ? `שאלת בונוס: ${m.bonusQ?.text || ''}` : ASK[k]);
+  const qs = (m) => [...Object.keys(ASK).filter((k) => !(zeroCards(m, ans) && (k === 'ast' || k === 'subsc'))), ...(zeroCards(m, ans) ? ['yc', 'rc'] : []), ...(m?.bonusQ ? ['bonusQ'] : [])].filter((k) => !(m?.voided || []).includes(k));
+  const title = (k, m) => (k === 'bonusQ' ? `שאלת בונוס: ${m.bonusQ?.text || ''}` : ASK[k] || CARDS[k]);
   // מכבי לא כובשת: פחות שאלות, אותן 10 נקודות (engine/scoring.mjs: הכול חוץ מ"ראשון מהספסל" נגזר מ-0:0)
-  const zeroNote = () => (ans.m !== 0 ? '' : `<details class="card zn"><summary><b>איך נספרות הנקודות בניחוש ${ans.m}:${ans.o}</b></summary><p style="margin-top:6px;line-height:1.5">${ans.o === 0
+  const zeroNote = () => (ans.m !== 0 ? '' : zeroCards(S.open, ans) ? `<details class="card zn"><summary><b>איך נספרות הנקודות בניחוש 0:0</b></summary><p style="margin-top:6px;line-height:1.5">כובשים, מחצית ושער נקי נקבעו לפי התוצאה, והם נספרים כרגיל. במקום מבשל ומחליף שכובש ענית על כרטיסים.<br><br>אם זו תהיה התוצאה, מקבלים 7.7 נקודות. עוד 2.3 על ראשון מהספסל ועל הכרטיסים.<br><br>אם ייכנס שער, מפסידים את רוב הנקודות ביחד. על הכרטיסים אפשר לקבל נקודות בכל תוצאה.</p></details>` : `<details class="card zn"><summary><b>איך נספרות הנקודות בניחוש ${ans.m}:${ans.o}</b></summary><p style="margin-top:6px;line-height:1.5">${ans.o === 0
     ? 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. התשובות שלא שאלנו עליהן נקבעו לפי התוצאה, והן נספרות כרגיל.<br><br>אם זו תהיה התוצאה, מקבלים 9.2 נקודות. עוד 0.8 למי שצדק גם בראשון מהספסל.<br><br>אם ייכנס שער, מפסידים את רוב הנקודות ביחד. כמעט הכול תלוי בתוצאה אחת.'
     : 'ענית על פחות שאלות, אבל אפשר לקבל את אותן 10 נקודות. כובש, מבשל ומחליף שכובש נקבעו לפי התוצאה, והם שווים יחד 4 נקודות.<br><br>אם מכבי לא תכבוש, מקבלים את כל ה-4.<br><br>אם מכבי תכבוש, מפסידים את רובן ביחד.'}</p></details>`); // §916 מקופל - שהסיכום יישאר במסך אחד
-  const isMin = (m) => m.bonusQ?.kind === 'minute';
+  const isMin = (m) => m.bonusQ?.kind === 'minute', isAdd = (m) => m.bonusQ?.kind === 'added';
+  const mins = (v) => (+v === 1 ? 'דקה אחת' : `${v} דקות`), cardsTxt = (c, m) => (c.m || c.o ? `מכבי ${c.m}, ${m.opponent} ${c.o}` : 'בלי כרטיסים');
   const short = (k, m) => title(k, m).replace('שאלת בונוס', 'בונוס');
   // שאלה שהתשובה שלה כבר נקבעה מהתוצאה המדויקת - לא שואלים
   const fixed = (k) => ans.m != null && (k === 'cs' || (ans.m === 0 && (['scorers', 'ast', 'subsc'].includes(k) || (k === 'ht' && ans.o === 0))));
@@ -157,11 +159,13 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (k === 'scorers') return a.m === 0 ? 'בלי כובשים' : names(a.scorers);
     if (k === 'ht') return `${a.ht.m}:${a.ht.o}`;
     if (k === 'bonusQ' && isMin(m)) return `דקה ${a[k]}`;
+    if (k === 'bonusQ' && isAdd(m)) return mins(a[k]);
+    if (k === 'yc' || k === 'rc') return cardsTxt(a[k], m);
     return k === 'cs' || k === 'subsc' ? yn(a[k]) : who(a[k]);
   }
   function real(k, r, m) {
     const list = (a) => names(a) || 'אף אחד';
-    const v = { dir: () => dirName(dirOf(r.m, r.o), m), exact: () => `${r.m}:${r.o}`, scorers: () => list(r.scorers), ht: () => r.ht && `${r.ht.m}:${r.ht.o}`, cs: () => yn(r.o === 0), ast: () => list(r.assists), sub1: () => list(r.firstSubs), subsc: () => yn(!!r.subScored), bonusQ: () => (!isMin(m) || !r.bonusQ ? r.bonusQ : r.bonusQ === NONE ? 'לא קרה' : `דקה ${r.bonusQ}`) }[k]();
+    const v = { dir: () => dirName(dirOf(r.m, r.o), m), exact: () => `${r.m}:${r.o}`, scorers: () => list(r.scorers), ht: () => r.ht && `${r.ht.m}:${r.ht.o}`, cs: () => yn(r.o === 0), ast: () => list(r.assists), sub1: () => list(r.firstSubs), subsc: () => yn(!!r.subScored), yc: () => r.yc && cardsTxt(r.yc, m), rc: () => r.rc && cardsTxt(r.rc, m), bonusQ: () => (isAdd(m) && r.bonusQ ? (r.bonusQ === NONE ? 'לא הייתה' : mins(r.bonusQ)) : !isMin(m) || !r.bonusQ ? r.bonusQ : r.bonusQ === NONE ? 'לא קרה' : `דקה ${r.bonusQ}`) }[k]();
     return v || '-';
   }
   const guess = (a, m) => (a?.m != null ? `${a.m}:${a.o}` : a?.dir ? dirName(a.dir, m) : '');
@@ -338,13 +342,18 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const a = k === 'ht' ? ans.ht || {} : ans, st = (s, l) => `<div class="stp"><button data-a="st:${s}+" aria-label="עוד שער ל${esc(l)}" ${a[s] >= 9 ? 'aria-disabled="true"' : ''}>+</button><button data-a="st:${s}-" aria-label="פחות שער ל${esc(l)}" ${!a[s] ? 'aria-disabled="true"' : ''}>−</button></div>`; // §870: כבוי ב-0/9
       h += `<div class="qs">${k === 'ht' ? 'התוצאה בהפסקה. נקודה אחת על תוצאה מדויקת.' : '2.5 נקודות, בנוסף לנקודה של הכיוון. 90 דקות כולל תוספת.'}</div><div class="jers"><div class="jer"><div id="jm">${MAC(a.m ?? '-')}</div><div class="nm">מכבי</div>${st('m', 'מכבי')}</div><div class="colon">:</div><div class="jer"><div id="jo"><div class="tile">${a.o ?? '-'}</div></div><div class="nm">${esc(m.opponent)}</div>${st('o', m.opponent)}</div></div>`;
       // §885: cs חסר (ניחוש ישן / חלקי) נגזר מהתוצאה; בלי ערך - בלי "שער נקי" (אף פעם לא null על המסך)
-      if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))}${((c) => (c ? ` · שער נקי: ${c}` : ''))(yn(ans.cs ?? (ans.o != null ? (ans.o === 0 ? 'Y' : 'N') : null)))}${ans.m ? '' : `<br>בלי שערים של מכבי אין כובש, מבשל או מחליף שכובש${ans.o ? '' : ', וגם המחצית 0:0'}. נדלג על השאלות האלה, והנקודות עליהן נשארות.`}</div>`;
+      if (k === 'exact' && has('exact')) h += `<div class="auto">הכיוון עודכן: ${esc(dirName(ans.dir, m))}${((c) => (c ? ` · שער נקי: ${c}` : ''))(yn(ans.cs ?? (ans.o != null ? (ans.o === 0 ? 'Y' : 'N') : null)))}${ans.m ? '' : `<br>בלי שערים של מכבי אין כובש, מבשל או מחליף שכובש${ans.o ? '' : ', וגם המחצית 0:0'}. ${zeroCards(m, ans) ? 'במקומם נשאל אותך על כרטיסים.' : 'נדלג על השאלות האלה, והנקודות עליהן נשארות.'}`}</div>`;
       if (k === 'ht' && has('exact') && ((a.m ?? 0) > ans.m || (a.o ?? 0) > ans.o)) h += `<div class="auto">במחצית יש יותר שערים מבתוצאה הסופית שניחשת (${ans.m}:${ans.o}). כדאי לבדוק.</div>`;
     } else if (k === 'scorers') {
       if (!has('exact')) h += `<div class="qs">מספר הכובשים נקבע לפי מספר השערים של מכבי.</div><div class="auto">קודם צריך לנחש תוצאה מדויקת.</div><button class="btn ghost" data-a="edit:${L.indexOf('exact')}">לתוצאה המדויקת</button>`;
       else h += `<div class="qs">כובש לכל שער שניחשת. אפשר לבחור שחקן כמה פעמים. הסדר לא משנה.</div><div class="slots">${Array.from({ length: ans.m }, (_, i) => (ans.scorers[i] ? `<span class="slot f">${esc(who(ans.scorers[i]))}<button data-a="unpick:${i}" aria-label="להסיר את ${esc(who(ans.scorers[i]))}">×</button></span>` : `<span class="slot">שער ${i + 1}</span>`)).join('')}</div>${SEARCH}`;
     } else if (k === 'ast' || k === 'sub1') {
       h += `<div class="qs">${k === 'ast' ? '0.8 נקודות אם השחקן שבחרת בישל לפחות שער אחד.' : '0.8 נקודות. חילוף כפול - שניהם נחשבים.'}</div>${SEARCH}`;
+    } else if (k === 'yc' || k === 'rc') {
+      const a = ans[k] || {}, cd = (s, l) => `<div class="jer"><div class="crd ${k}" id="c${s}">${a[s] ?? '-'}</div><div class="nm">${esc(l)}</div><div class="stp"><button data-a="cd:${s}+" aria-label="עוד כרטיס ל${esc(l)}" ${a[s] >= 9 ? 'aria-disabled="true"' : ''}>+</button><button data-a="cd:${s}-" aria-label="פחות כרטיס ל${esc(l)}" ${!a[s] ? 'aria-disabled="true"' : ''}>−</button></div></div>`;
+      h += `<div class="qs">${k === 'yc' ? '0.8 נקודות על שתי הקבוצות, חצי על אחת מהן.' : '0.7 נקודות על שתי הקבוצות. צהוב שני נחשב כאן אדום.'} רק כרטיסים לשחקנים.</div><div class="jers">${cd('m', 'מכבי')}<div class="colon">:</div>${cd('o', m.opponent)}</div><button class="opt ${a.m === 0 && a.o === 0 ? 'on' : ''}" style="margin-top:14px" aria-pressed="${a.m === 0 && a.o === 0}" data-a="cd0">בלי כרטיסים ${k === 'yc' ? 'צהובים' : 'אדומים'}</button>`;
+    } else if (k === 'bonusQ' && isAdd(m)) {
+      h += `<div class="qs">המספר שהשופט יכריז. פגיעה בול: נקודה אחת. עד 2 דקות הפרש: חצי נקודה.</div><div class="n30">${Array.from({ length: 30 }, (_, i) => `<button class="${ans.bonusQ === String(i + 1) ? 'on' : ''}" aria-pressed="${ans.bonusQ === String(i + 1)}" data-a="num:${i + 1}">${i + 1}</button>`).join('')}</div>`;
     } else if (k === 'bonusQ' && isMin(m)) {
       h += `<div class="qs">כותבים דקה בין 1 ל-90. תוספת זמן נחשבת 45 או 90. פגיעה בול: נקודה אחת. עד 5 דקות הפרש: חצי נקודה.</div><div class="min"><input id="mn" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="דקה" aria-label="דקה, בין 1 ל-90" value="${esc(ans.bonusQ || '')}"></div><div class="err" id="err" style="text-align:center"></div>`;
     } else {
@@ -537,7 +546,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const H = (t) => `<div class="h2" style="font-size:20px">${t}</div>`, GOT = '<button class="btn ghost" data-a="terms">לתקנון המלא</button><button class="btn" data-a="close">הבנתי</button>';
   const SH = {
     prizes: () => `${H('הפרסים')}<div class="card"><b>אלוף העונה</b><p class="empty">כרטיס למשחק חוץ של מכבי בחיפה, או לדרבי.</p></div>${period() ? `<div class="card"><b>אלוף החודש הראשון</b><p class="empty">100 ₪ לקנייה בחנות של מכבי. נספרים המשחקים עד ${dm(ms(period().to) - 1)}.</p></div>` : ''}<p class="note">הזוכה הוא המקום הראשון בטבלה הכללית. בשוויון - קודם התוצאות המדויקות. הפרסים מגיל 18: אם המקום הראשון צעיר יותר, הפרס עובר לבא אחריו.</p>${GOT}`,
-    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${P(n)}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>10</b></div></div><div class="card"><div class="h2" style="margin-bottom:2px">בונוסים</div><div class="pts bon"><span>שאלת בונוס</span><div class="tr"><i style="width:40%"></i></div><b><bdi dir="ltr">+1</bdi></b></div><div class="pts bon"><span>בונוס נדירות</span><div class="tr"><i style="width:50%"></i></div><b><bdi dir="ltr">+50%</bdi></b></div><p class="empty" style="margin-top:6px;font-size:13px">שאלת בונוס - כשיש. נדירות - כשצדקת ופחות מחצי צדקו: עוד 10% עד 50% מהשאלה. מעוגל לעשירית. 90 דקות כולל תוספת.</p></div>${GOT}`,
+    rules: () => `${H('איך מקבלים נקודות')}<div class="card">${[['כיוון', 10], ['תוצאה מדויקת', 25], ['כובשים', 25], ['מחצית', 10], ['ראשון מהספסל', 8], ['מי יבשל', 8], ['שער נקי', 7], ['מחליף יכבוש', 7]].map(([l, n]) => `<div class="pts"><span>${l}</span><div class="tr"><i style="width:${n * 4}%"></i></div><b>${P(n)}</b></div>`).join('')}<div class="pts" style="border-top:1px solid var(--line);padding-top:8px"><b style="text-align:start">סה"כ</b><span></span><b>10</b></div></div><div class="card"><div class="h2" style="margin-bottom:2px">בונוסים</div><div class="pts bon"><span>שאלת בונוס</span><div class="tr"><i style="width:40%"></i></div><b><bdi dir="ltr">+1</bdi></b></div><div class="pts bon"><span>בונוס נדירות</span><div class="tr"><i style="width:50%"></i></div><b><bdi dir="ltr">+50%</bdi></b></div><p class="empty" style="margin-top:6px;font-size:13px">שאלת בונוס - כשיש. נדירות - כשצדקת ופחות מחצי צדקו: עוד 10% עד 50% מהשאלה. מעוגל לעשירית. 90 דקות כולל תוספת.</p></div>${S.open?.cards || S.last?.cards ? '<div class="card"><div class="h2" style="margin-bottom:2px">ניחשת 0:0?</div><p class="empty" style="margin-top:4px">במקום מי יבשל ומחליף יכבוש, שואלים כמה כרטיסים צהובים (0.8) וכמה אדומים (0.7) יהיו לכל קבוצה. גם כאן אפשר להגיע ל-10.</p></div>' : ''}${GOT}`,
     me: () => `${H('התראות')}<button class="tg" data-a="push" role="switch" aria-checked="${!!S.profile.pushOptIn}"><div><b>תזכורת לפני כל משחק</b><span>פוש אחד, יום לפני הנעילה, רק אם עוד לא ניחשת</span></div><i class="sw ${S.profile.pushOptIn ? 'on' : ''}"></i></button><p class="note">התוצאות מחכות ${yl ? 'ב-Yellow League' : 'במסך הניחוש הצהוב'} ובתיבת ההודעות. ליגת חברים לא שולחת התראות.</p><div class="err" id="serr"></div><button class="btn" data-a="saveme">לשמור</button>`,
     invite: (id) => FR.invite(group(id)), rem: (id, u) => FR.remind(group(id), u),
     remove: (id, u) => `${H(`להסיר את ${esc(group(id).members[u].name)}?`)}<p class="empty">מי שהוסר לא יכול לחזור לליגה הזאת עם אותו קוד. הניקוד שלו בטבלה הכללית נשאר.</p><div class="err" id="serr"></div><button class="btn" data-a="remove:${id}:${u}">להסיר מהליגה</button><button class="btn ghost" data-a="close">ביטול</button>`,
@@ -701,6 +710,12 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       if (ht) ans.ht = a; else setExact(a.m, a.o);
       change(); draw(); $(s === 'm' ? '#jm' : '#jo').classList.add('bump');
     },
+    cd: (x) => { // §944 כרטיסים
+      const k = qs(S.open)[qi], s = x[0], a = { m: 0, o: 0, ...ans[k] };
+      a[s] = Math.max(0, Math.min(9, a[s] + (x[1] === '+' ? 1 : -1))); ans[k] = a; change(); draw(); $(s === 'm' ? '#cm' : '#co').classList.add('bump');
+    },
+    cd0: () => { const k = qs(S.open)[qi]; ans[k] = { m: 0, o: 0 }; change(); draw(); autoNext(k); },
+    num: (n) => { if (ans.bonusQ === n) delete ans.bonusQ; else ans.bonusQ = n; change(); draw(); },
     pick1: (i) => {
       const k = qs(S.open)[qi], v = k === 'bonusQ' ? S.open.bonusQ.options[i] : 'YN'[i], on = ans[k] === v;
       if (on) delete ans[k]; else ans[k] = v;

@@ -6,7 +6,7 @@
 //   import * as F from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
 //   const pc = createPredClient(F, db, uid);
 
-export const PRED_FIELDS = ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ'];
+export const PRED_FIELDS = ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc'];
 export const QUESTION_COUNT = 8; // בלי שאלת הבונוס
 export const SAVE_DEBOUNCE_MS = 1500;
 
@@ -48,11 +48,13 @@ export function toPredDoc(a = {}) {
   for (const k of ['ast', 'sub1', 'bonusQ']) if (isName(a[k])) d[k] = a[k].trim();
   // מכבי לא כובשת = אין מבשל ואין מחליף שכובש. 0:0 = גם המחצית 0:0
   if (d.m === 0) { d.ast = 'NONE'; d.subsc = 'N'; if (d.o === 0) d.ht = { m: 0, o: 0 }; }
+  if (d.m === 0 && d.o === 0) for (const k of ['yc', 'rc']) if (a[k] && isScore(a[k].m) && isScore(a[k].o)) d[k] = { m: a[k].m, o: a[k].o }; // §944 כרטיסים: רק ב-0:0
   return d;
 }
 // כמה מ-8 השאלות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)
-export function answeredCount(d) {
+export function answeredCount(d, match = null) {
   let n = 0;
+  if (match?.cards && d.m === 0 && d.o === 0) n -= (d.yc ? 0 : 1) + (d.rc ? 0 : 1); // §944 ב-0:0 הכרטיסים במקום מבשל ומחליף
   if (d.dir || d.m != null) n++;
   if (d.m != null) n++;
   if (d.m != null && (d.m === 0 || (d.scorers || []).length === d.m)) n++;
@@ -67,7 +69,7 @@ export function answeredCount(d) {
 /* ───────── טקסטים לאוהד ───────── */
 // הניקוד נשמר ×10 (83 = 8.3 נקודות) - §871
 const P10 = (n) => String(Math.round(n) / 10);
-const Q_TITLE = { dir: 'מי ינצח', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'תוצאת מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס' };
+const Q_TITLE = { dir: 'מי ינצח', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'תוצאת מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס', yc: 'כרטיסים צהובים', rc: 'כרטיסים אדומים' };
 export function explainScore(score, { fmtDate } = {}) {
   const lines = score.rows.filter((r) => !r.voided).map((r) => {
     let why = !r.answered ? 'לא ענית' : r.full ? 'צדקת' : r.got ? 'צדקת בחלק' : 'לא הפעם';
@@ -141,7 +143,7 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
         st('error', { message: 'השמירה נכשלה - ננסה שוב בשינוי הבא' }); return 'error';
       }
       // "מי מילא" בליגות: כותבים רק כשהמצב משתנה (עד 2 כתיבות לליגה למשחק)
-      const state = answeredCount(d) >= QUESTION_COUNT ? 'complete' : 'started';
+      const state = answeredCount(d, match) >= QUESTION_COUNT ? 'complete' : 'started';
       for (const lg of leagues) {
         if (lastStatus[lg] === state) continue;
         try {
@@ -149,7 +151,7 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
           lastStatus[lg] = state;
         } catch (e) { /* לא חוסם את הניחוש עצמו; ננסה בשמירה הבאה */ }
       }
-      st('saved', { answered: answeredCount(d) });
+      st('saved', { answered: answeredCount(d, match) });
       return 'saved';
     }
     return {

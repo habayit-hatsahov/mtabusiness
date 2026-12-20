@@ -130,3 +130,21 @@ export const brief = (m, where) => `אני מכין חידון לאוהדי מכ
 - עובדה קצרה
 - עוד עובדה קצרה
 מקור: https://...`;
+
+/* ───── §944 שיתוף להתייעצות עם חברים: טקסט מוכן לוואטסאפ. ans = עם התשובות והמקורות. only = שאלה אחת (אינדקס) ───── */
+const HOW = { mc: 'אמריקאית, 4 תשובות', year: 'מקלידים שנה', score: 'בוחרים תוצאה', typed: 'מקלידים שם', hints: '3 רמזים, ומקלידים שם', order: 'מסדרים מהמוקדם למאוחר', image: 'תמונה ו-4 תשובות' };
+export function shareText(qs, m, { ans = false, only = null } = {}) {
+  const one = (f, i) => {
+    const q = [`*שאלה ${i + 1}* (${LV[i]?.[0] || ''}, ${HOW[f.type]})`, f.text.trim() || 'עוד אין נוסח'], o = f.opts.map((x) => x.trim()), its = f.items.map((x) => x.trim()).filter(Boolean);
+    if (['mc', 'image'].includes(f.type)) o.forEach((x, j) => x && q.push(`${AB[j]}. ${x}`));
+    if (f.type === 'hints') f.clues.filter((x) => x.trim()).forEach((x, j) => q.push(`רמז ${j + 1}: ${x.trim()}`));
+    if (f.type === 'order') [...its].sort((a, b) => a.localeCompare(b, 'he')).forEach((x) => q.push(`- ${x}`)); // לפי א-ב, שלא יגלה את הסדר
+    if (ans) {
+      const a = { mc: () => o[f.ans], image: () => o[f.ans], year: () => f.year, score: () => f.m !== '' && f.o !== '' && `מכבי ${f.m}, היריבה ${f.o}`, order: () => its.join(' ← ') }[f.type] || (() => list(f.accept)[0]);
+      q.push(`תשובה: ${a() || 'עוד אין'}`); if (f.source.trim()) q.push(`מקור: ${f.source.trim()}`);
+    }
+    return q.join('\n');
+  };
+  const l = qs.map(one);
+  return `*חידון המכביסטים: מכבי מול ${m.opponent}*${ans ? '\nעם התשובות, לא להעביר הלאה' : ''}\n\n${only == null ? l.join('\n\n') : l[only]}`;
+}

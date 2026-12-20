@@ -100,8 +100,9 @@ async function seed(o) {
   if (['open', 'cancelled', 'moved', 'soon', 'early'].includes(sc)) {
     // משחק בעוד יומיים ב-19:30. החידון ננעל ב-00:00 ביום המשחק
     const kick = atIL(dayOf(2), 19, 30), t = now - 60e3;
-    await padm({ action: 'create', match: { id: 'M1', opponent: 'מכבי חיפה', competition: 'ליגת העל', home: true, kickoff: T(kick), squad: SQ, ready: true } }, t - 864e5);
+    await padm({ action: 'create', match: { id: 'M1', opponent: 'מכבי חיפה', competition: 'ליגת העל', home: true, kickoff: T(kick), squad: SQ, ready: true, ...(o.added ? { bonusQ: { text: 'כמה דקות תוספת זמן יהיו במחצית הראשונה, כולל עצירות על פירוטכניקה?', kind: 'added', options: [] } } : {}) } }, t - 864e5);
     if (sc !== 'early') await padm({ action: 'transition', matchId: 'M1', to: 'open' }, t - 864e5);
+    if (o.nocards) await store.commit([{ path: 'predMatches/M1', data: { cards: false }, merge: true }]); // §944 משחק שנפתח לפני השינוי
     await upsertQs('M1', qs, t - 864e5, o.lock ? `${dayOf(+(o.lockDay ?? 2))}T${o.lock}` : undefined); // §879: lock=16:00 (ו-lockDay=0 להיום) = נעילה ידנית
     if (sc !== 'soon') { await qadm({ action: 'approve', matchId: 'M1' }, t - 864e5); await cron(t - 864e5 + 1000); }
     else await qadm({ action: 'approve', matchId: 'M1', }, t - 864e5).then(() => store.commit([{ path: 'quizzes/M1', data: { opensAt: T(now + 6 * 36e5) }, merge: true }]));

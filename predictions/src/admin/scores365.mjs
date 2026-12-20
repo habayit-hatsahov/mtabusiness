@@ -27,13 +27,15 @@ export function parseGame(game, names, info) {
   const ours = (game.events || []).filter((e) => e.competitorId === MTA && [HALF, FULL].includes(e.stageId)).sort((a, b) => a.gameTime - b.gameTime || a.addedTime - b.addedTime);
   const goals = ours.filter((e) => e.eventType.id === GOAL), subs = ours.filter((e) => e.eventType.id === SUB), own = (e) => e.eventType.subTypeId === OWN;
   const first = subs.filter((e) => e.gameTime === subs[0].gameTime && e.addedTime === subs[0].addedTime), inIds = new Set(subs.map((e) => e.playerId));
+  // §944 כרטיסים לשחקנים ב-90 דקות: [מכבי, היריבה]. צהוב שני מופיע שם כאדום בלבד
+  const cards = (id) => { const l = (game.events || []).filter((e) => e.eventType.id === id && [HALF, FULL].includes(e.stageId)), n = l.filter((e) => e.competitorId === MTA).length; return [n, l.length - n]; }, [ym, yo] = cards(2), [rm, ro] = cards(3);
   const makers = [...new Set(goals.filter((e) => !own(e)).map((e) => e.extraPlayers?.[0]).filter(Boolean))];
   if (goals.length !== end[0]) notes.push(`ב-365Scores רשומים ${goals.length} כובשים ו-${end[0]} שערים`);
   if (!half) miss.push({ id: 0, role: 'מחצית', name: 'תוצאת המחצית לא מופיעה שם' });
   if (!subs.length) notes.push('לא מופיעים שם חילופים, צריך למלא ידנית');
   if (first.length > 1) notes.push(`${first.length} מחליפים נכנסו באותה דקה ונספרו כחילוף אחד`);
   return {
-    m: end[0], o: end[1], hm: half?.[0] ?? 0, ho: half?.[1] ?? 0,
+    m: end[0], o: end[1], hm: half?.[0] ?? 0, ho: half?.[1] ?? 0, ym, yo, rm, ro, cardsOk: true,
     scorers: goals.map((e) => (own(e) ? 'OG' : name(e.playerId, 'כובש'))).filter(Boolean).slice(0, end[0]),
     ast: makers.map((id) => name(id, 'מבשל')).filter(Boolean), noAst: end[0] > 0 && goals.length === end[0] && !makers.length,
     subs: first.map((e) => name(e.playerId, 'ראשון מהספסל')).filter(Boolean), noSubs: false,

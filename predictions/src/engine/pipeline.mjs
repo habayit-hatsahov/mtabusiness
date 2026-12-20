@@ -2,7 +2,7 @@
 // טהור לגמרי: מקבל מצב, מחזיר מסמכים לכתיבה. בלי רשת, בלי שעון (now מועבר מבחוץ).
 // הוורקר רק קורא את הקלט, קורא לפונקציות כאן וכותב את הפלט בדריסה.
 import { guessOf } from './guess.mjs';
-import { scoreMatchAll, rank, seasonTotals, validateResult, DEFAULT_CONFIG, QUESTION_ORDER, isMinute, GUESS_PUBLIC_FROM } from './scoring.mjs';
+import { scoreMatchAll, rank, seasonTotals, validateResult, DEFAULT_CONFIG, QUESTION_ORDER, isBonusNum, BONUS_NUM, GUESS_PUBLIC_FROM } from './scoring.mjs';
 
 export const STATUS = Object.freeze({
   DRAFT: 'draft',           // טיוטה - לא נראה לאוהדים
@@ -43,7 +43,7 @@ export function createMatch({ id, seasonId, opponent, competition, kickoff, home
   if (!kickoff || isNaN(Date.parse(kickoff))) throw new Error('חסר מועד (תאריך ושעה)');
   if (!home && !(typeof stadium === 'string' && stadium.trim())) throw new Error('במשחק חוץ חובה לרשום איצטדיון');
   if (!Array.isArray(squad) || squad.length < 11) throw new Error('הסגל קצר מ-11 שחקנים');
-  if (bonusQ && (!bonusQ.text || (bonusQ.kind !== 'minute' && (!Array.isArray(bonusQ.options) || bonusQ.options.length < 2)))) throw new Error('שאלת בונוס צריכה נוסח ולפחות 2 תשובות');
+  if (bonusQ && (!bonusQ.text || (!BONUS_NUM[bonusQ.kind] && (!Array.isArray(bonusQ.options) || bonusQ.options.length < 2)))) throw new Error('שאלת בונוס צריכה נוסח ולפחות 2 תשובות');
   const match = {
     id, seasonId, clubId: 'mta', opponent, competition, home: !!home,
     stadium: (stadium || '').trim() || null, kickoff: iso(kickoff), lockAt: iso(kickoff), status: STATUS.DRAFT,
@@ -70,7 +70,7 @@ export function transition(match, action, { by, now, kickoff, reason } = {}) {
   if ((action === 'reopen' || action === 'void' || action === 'cancel') && !reason) throw new Error('חובה לכתוב סיבה');
   const m = { ...match };
   const before = { status: match.status, kickoff: match.kickoff, lockAt: match.lockAt };
-  if (action === 'open') m.status = STATUS.OPEN;
+  if (action === 'open') { m.status = STATUS.OPEN; m.cards = true; } // §944 שאלות הכרטיסים ל-0:0: ממשחק שנפתח מעכשיו
   if (action === 'reschedule' || action === 'reopen') {
     if (!kickoff || isNaN(Date.parse(kickoff))) throw new Error('חסר מועד חדש');
     if (Date.parse(kickoff) <= Date.parse(now)) throw new Error('המועד החדש כבר עבר');
@@ -110,7 +110,7 @@ export function buildLockSnapshot({ match, predictions, profiles = {}, leagues =
   }
   return { crowd, match: m, writes };
 }
-function strip(p) { const o = {}; for (const k of ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ']) if (p[k] !== undefined) o[k] = p[k]; return o; }
+function strip(p) { const o = {}; for (const k of ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc']) if (p[k] !== undefined) o[k] = p[k]; return o; }
 
 // ── הזנת תוצאה: נשמרת כ"ממתינה" ולא מתפרסמת מיד ──
 // תיקון בחלון ההמתנה = שקט (לא "תיקון רשמי"). אחרי פרסום - correctResult עם סיבה.
@@ -118,12 +118,12 @@ export function enterResult(match, result, { by, now, publishNow = false }) {
   let st = match.status;
   if (st === STATUS.OPEN && Date.parse(now) >= Date.parse(match.lockAt)) st = STATUS.LOCKED;
   if (![STATUS.LOCKED, STATUS.PENDING].includes(st)) throw new Error(st === STATUS.PUBLISHED ? 'כבר פורסם - השתמשו ב"תיקון רשמי"' : `אי אפשר להזין תוצאה כשהמשחק ${st}`);
-  validateResult(result);
+  validateResult(result, match);
   for (const s of [...result.scorers, ...(result.assists || []), ...(result.firstSubs || [])]) {
     if (s !== 'OG' && s !== 'NONE' && !match.squad.includes(s)) throw new Error('שחקן לא מהסגל: ' + s);
   }
   // דקה: 'NONE' = לא קרה, ואף אחד לא מקבל נקודות
-  if (match.bonusQ && result.bonusQ != null && !(match.bonusQ.kind === 'minute' ? result.bonusQ === 'NONE' || isMinute(result.bonusQ) : match.bonusQ.options.includes(result.bonusQ))) throw new Error('תשובת הבונוס לא מהאפשרויות');
+  if (match.bonusQ && result.bonusQ != null && !(BONUS_NUM[match.bonusQ.kind] ? result.bonusQ === 'NONE' || isBonusNum(match.bonusQ.kind, result.bonusQ) : match.bonusQ.options.includes(result.bonusQ))) throw new Error('תשובת הבונוס לא מהאפשרויות');
   const publishAt = publishNow ? iso(now) : iso(Date.parse(now) + PUBLISH_DELAY_MIN * 60000);
   const m = { ...match, status: STATUS.PENDING, publishAt };
   const res = { ...result, matchId: match.id, published: false, enteredBy: by, enteredAt: iso(now) };

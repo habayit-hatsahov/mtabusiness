@@ -89,7 +89,7 @@ async function reminderWave(store, deps, match, settings, now, quiz = null) {
     if (!m || m.status !== 'approved' || p.data.disqualified || (only && !only.has(p.id))) return bump('not_player');
     if (!wantsFootball(m)) return bump('basketball');
     if (!hasTokens(m)) return bump('no_token');
-    const answered = answeredCount(docs.get(`predictions/${match.id}_${p.id}`)?.data || {});
+    const answered = answeredCount(docs.get(`predictions/${match.id}_${p.id}`)?.data || {}, match);
     const a = quiz ? docs.get(`quizAttempts/${match.id}_${p.id}`)?.data : null;
     const pTodo = answered < QUESTION_COUNT, qTodo = !!quiz && !(a && (a.done || a.idx >= (a.order?.length || 5))); // §910: מי שלא במבחן - גם 'חסר' (הקישור מזמין אותו)
     if (!pTodo && !qTodo) return bump('complete');
