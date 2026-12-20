@@ -34,10 +34,12 @@ const B = { bonusQ: { text: 'x', kind: 'added', options: [] } }, b = (a, r) => e
 ok('בול 10, הפרש 2 = 5, הפרש 3 = 0, לא קרה = 0', b('7', '7') === 10 && b('9', '7') === 5 && b('10', '7') === 0 && b('7', 'NONE') === 0);
 const Bm = { bonusQ: { text: 'x', kind: 'minute', options: [] } };
 ok('שאלת דקה כמו קודם (5)', evaluate({ bonusQ: '12' }, { ...R2, bonusQ: '7' }, Bm).bonusQ.got === 5 && evaluate({ bonusQ: '13' }, { ...R2, bonusQ: '7' }, Bm).bonusQ.got === 0);
+ok('§950 כולם מקבלים: גם מי שלא ענה, בלי נדירות', ((e) => e.got === 10 && !e.bonusEligible)(evaluate({}, { ...R2, bonusQ: 'ALL' }, Bm).bonusQ) && evaluate({ bonusQ: '50' }, { ...R2, bonusQ: 'ALL' }, Bm).bonusQ.got === 10);
 // מחזור חיים
 const now = '2026-12-22T10:00:00Z', squad = ['A', 'B', 'D', ...'EFGHIJKL'], { match } = createMatch({ id: 'x', seasonId: 's', opponent: 'הפועל תל אביב', competition: 'גביע', kickoff: '2026-12-27T18:00:00Z', home: false, stadium: 'בלומפילד', squad, bonusQ: B.bonusQ, by: 'me', now });
 const op = transition(match, 'open', { by: 'me', now }).match; ok('הדגל נדלק רק בפתיחה', !match.cards && op.cards === true);
 const en = (r) => thr(() => enterResult(op, r, { by: 'me', now: '2026-12-27T20:00:00Z' }));
+ok('§950 תוצאת ALL מתקבלת', !en({ ...R2, bonusQ: 'ALL' }));
 ok('הזנת תוצאה', !en({ ...R2, bonusQ: '7' }) && /הבונוס/.test(en({ ...R2, bonusQ: '31' })) && /אדומים/.test(en({ ...R2, rc: null, bonusQ: '7' })));
 ok('הרצה מלאה', scoreMatchAll({ u: toPredDoc(full), v: toPredDoc(p2) }, R0, C).scores.u.total >= 100);
 // שיתוף

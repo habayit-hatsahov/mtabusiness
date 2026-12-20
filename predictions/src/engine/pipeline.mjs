@@ -123,7 +123,7 @@ export function enterResult(match, result, { by, now, publishNow = false }) {
     if (s !== 'OG' && s !== 'NONE' && !match.squad.includes(s)) throw new Error('שחקן לא מהסגל: ' + s);
   }
   // דקה: 'NONE' = לא קרה, ואף אחד לא מקבל נקודות
-  if (match.bonusQ && result.bonusQ != null && !(BONUS_NUM[match.bonusQ.kind] ? result.bonusQ === 'NONE' || isBonusNum(match.bonusQ.kind, result.bonusQ) : match.bonusQ.options.includes(result.bonusQ))) throw new Error('תשובת הבונוס לא מהאפשרויות');
+  if (match.bonusQ && result.bonusQ != null && result.bonusQ !== 'ALL' && !(BONUS_NUM[match.bonusQ.kind] ? result.bonusQ === 'NONE' || isBonusNum(match.bonusQ.kind, result.bonusQ) : match.bonusQ.options.includes(result.bonusQ))) throw new Error('תשובת הבונוס לא מהאפשרויות');
   const publishAt = publishNow ? iso(now) : iso(Date.parse(now) + PUBLISH_DELAY_MIN * 60000);
   const m = { ...match, status: STATUS.PENDING, publishAt };
   const res = { ...result, matchId: match.id, published: false, enteredBy: by, enteredAt: iso(now) };

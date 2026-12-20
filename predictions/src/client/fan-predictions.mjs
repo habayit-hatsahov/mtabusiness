@@ -165,7 +165,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   }
   function real(k, r, m) {
     const list = (a) => names(a) || 'אף אחד';
-    const v = { dir: () => dirName(dirOf(r.m, r.o), m), exact: () => `${r.m}:${r.o}`, scorers: () => list(r.scorers), ht: () => r.ht && `${r.ht.m}:${r.ht.o}`, cs: () => yn(r.o === 0), ast: () => list(r.assists), sub1: () => list(r.firstSubs), subsc: () => yn(!!r.subScored), yc: () => cardsTxt('yc', ycOf(r), m), rc: () => cardsTxt('rc', rcOf(r), m), bonusQ: () => (isAdd(m) && r.bonusQ ? (r.bonusQ === NONE ? 'לא הייתה' : mins(r.bonusQ)) : !isMin(m) || !r.bonusQ ? r.bonusQ : r.bonusQ === NONE ? 'לא קרה' : `דקה ${r.bonusQ}`) }[k]();
+    const v = { dir: () => dirName(dirOf(r.m, r.o), m), exact: () => `${r.m}:${r.o}`, scorers: () => list(r.scorers), ht: () => r.ht && `${r.ht.m}:${r.ht.o}`, cs: () => yn(r.o === 0), ast: () => list(r.assists), sub1: () => list(r.firstSubs), subsc: () => yn(!!r.subScored), yc: () => cardsTxt('yc', ycOf(r), m), rc: () => cardsTxt('rc', rcOf(r), m), bonusQ: () => (r.bonusQ === 'ALL' ? 'כולם קיבלו את הנקודה' : isAdd(m) && r.bonusQ ? (r.bonusQ === NONE ? 'לא הייתה' : mins(r.bonusQ)) : !isMin(m) || !r.bonusQ ? r.bonusQ : r.bonusQ === NONE ? 'לא קרה' : `דקה ${r.bonusQ}`) }[k]();
     return v || '-';
   }
   const guess = (a, m) => (a?.m != null ? `${a.m}:${a.o}` : a?.dir ? dirName(a.dir, m) : '');

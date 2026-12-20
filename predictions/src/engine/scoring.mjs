@@ -150,7 +150,9 @@ export function evaluate(pred, res, match = {}, config = DEFAULT_CONFIG) {
     out.subsc = { answered, max: P.subsc, got: full ? P.subsc : 0, full, bonusEligible: full, detail: { mine: answered ? pred.subsc : null, right } };
   }
   // 9. שאלת בונוס - רק במשחק שיש בו, 10 מעל ה-100
-  if (match.bonusQ) {
+  if (match.bonusQ && res.bonusQ === 'ALL') { // §950 כולם מקבלים את הנקודה
+    out.bonusQ = { answered: has(pred.bonusQ), max: P.bonusQ, got: P.bonusQ, full: true, bonusEligible: false, detail: { mine: pred.bonusQ ?? null, right: 'ALL' } };
+  } else if (match.bonusQ) {
     const answered = has(pred.bonusQ);
     const full = answered && has(res.bonusQ) && pred.bonusQ === res.bonusQ;
     const near = !full && isBonusNum(match.bonusQ.kind, pred.bonusQ) && isBonusNum(match.bonusQ.kind, res.bonusQ) && Math.abs(pred.bonusQ - res.bonusQ) <= BONUS_NUM[match.bonusQ.kind].near;
