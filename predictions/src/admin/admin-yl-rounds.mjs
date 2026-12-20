@@ -59,7 +59,7 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
       ${tile('רשומים', x.reg, open ? 'עד עכשיו' : 'עד הנעילה', dl(x.reg, y?.reg))}
       ${tile('שיחקו', x.pl, `${pc(x.pl, x.reg)}% מהרשומים · ${x.reg - x.pl} לא נכנסו`, dl(pc(x.pl, x.reg), y && pc(y.pl, y.reg), '%'))}
       ${tile('השלימו', x.cp, `${pc(x.cp, x.pl)}% ממי ששיחק`, dl(pc(x.cp, x.pl), y && pc(y.cp, y.pl), '%'))}
-      ${tile('לא השלימו', x.st, k === 'p' ? 'התחילו לנחש ולא סיימו' : 'פתחו את החידון ולא סיימו', dl(x.st, y?.st, '', true))}</div></div>`;
+      ${tile('התחילו ולא סיימו', x.st, 'לא כולל מי שלא נכנסו', dl(x.st, y?.st, '', true))}</div></div>`;
   }
   const vs = (m) => `מכבי נגד ${esc(m.opponent)}`;
 
