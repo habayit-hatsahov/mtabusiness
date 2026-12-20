@@ -61,7 +61,8 @@ export async function loadTotals(store, matchIds) {
   return out;
 }
 /* מי הגיש ועל מה ענה: { matchId: { uid: mask } }, ביט לכל שאלה לפי QUESTION_ORDER. נכתב בנעילה, למסך הנתונים בלבד */
-const ANSWERED = { dir: (p) => p.dir || p.m != null, exact: (p) => p.m != null, scorers: (p) => p.m != null && (p.m === 0 || (p.scorers || []).length === p.m) };
+const ANSWERED = { dir: (p) => p.dir || p.m != null, exact: (p) => p.m != null, scorers: (p) => p.m != null && (p.m === 0 || (p.scorers || []).length === p.m),
+  /* §944 ב-0:0 עם כרטיסים: הכרטיסים במקום מבשל ומחליף, כדי ש'מלא' יישאר נכון */ ast: (p) => !!p.ast || (p.m === 0 && p.o === 0 && !!p.yc), subsc: (p) => !!p.subsc || (p.m === 0 && p.o === 0 && !!p.rc) };
 export const entryMask = (p) => QUESTION_ORDER.reduce((n, q, i) => ((ANSWERED[q] ? ANSWERED[q](p) : p[q]) ? n | (1 << i) : n), 0);
 const entriesOf = (preds) => Object.fromEntries(Object.entries(preds).map(([u, p]) => [u, entryMask(p)]));
 function entriesWrites(match, predictions) {

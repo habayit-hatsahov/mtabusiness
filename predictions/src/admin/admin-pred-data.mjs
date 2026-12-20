@@ -70,14 +70,23 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
       <div class="pz-card"><div class="pz-h">מי מגיש ומי נעלם <small>לוחצים כדי לראות מי</small></div>${Object.entries(SEG).map(([k, [t, sub]]) => go('seg', k, `<span class="pzd-l"><span><b>${t}</b></span><b class="pzd-go">${D.segs[k]} · ${pc(D.segs[k], n)}%</b></span><span class="pz-note">${sub}</span>${bar(pc(D.segs[k], n))}`)).join('')}${btn('d', 'כל המשתתפים וחיפוש לפי שם', '', 'data-k="seg" data-v="all"')}</div>
       <div class="pz-card"><div class="pz-h">כמה הגישו בכל משחק <small>מתוך מי שכבר הצטרף</small></div>${recent.length ? recent.slice(0, 10).map(([x]) => matchRow(x)).join('') + (recent.length > 10 ? btn('d', `כל ${recent.length} המשחקים`, '', 'data-k="matches"') : '') : '<div class="pz-note">עוד לא נפתח משחק.</div>'}</div>
       <div class="pzd-g">${weeks('הצטרפו לניחוש הצהוב', ps.map((p) => p.at).filter(Boolean))}${weeks('ליגות חברים שנפתחו', L.map((l) => l.at))}</div>
-      <div class="pz-card"><div class="pz-h">ליגות חברים <small>${inL} מתוך ${n} משתתפים נמצאים בליגה</small></div>${L.length ? `<div class="pz-note">בממוצע ${(L.reduce((a, l) => a + l.uids.length, 0) / L.length).toFixed(1)} חברים בליגה. ליגות עם חבר אחד בלבד: ${solo}.</div>${[...L].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 5).map(leagueRow).join('')}${L.length > 5 ? btn('d', `כל ${L.length} הליגות`, '', 'data-k="leagues"') : ''}` : '<div class="pz-note">עוד לא נפתחה ליגת חברים.</div>'}</div>
+      <div class="pz-card"><div class="pz-h">ליגות חברים <small>${inL} מתוך ${n} משתתפים נמצאים בליגה</small></div>${L.length ? `<div class="pz-note">בממוצע ${(L.reduce((a, l) => a + l.uids.length, 0) / L.length).toFixed(1)} חברים בליגה. ליגות עם חבר אחד בלבד: ${solo}.</div>${leagueSum(L)}${[...L].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 5).map(leagueRow).join('')}${L.length > 5 ? btn('d', `כל ${L.length} הליגות, לפי פעילות`, '', 'data-k="leagues"') : ''}${solo ? btn('d', `ליגות של חבר אחד (${solo})`, '', 'data-k="leagues" data-v="solo"') : ''}` : '<div class="pz-note">עוד לא נפתחה ליגת חברים.</div>'}</div>
       ${cmp ? `<div class="pz-card"><div class="pz-h">מי מגיש יותר <small>${D.recent === 1 ? 'במשחק האחרון' : `ב-${D.recent} המשחקים האחרונים`}</small></div>${cmp}<div class="pz-note">ההפרש מראה קשר, לא סיבה: ייתכן שמי שמשקיע יותר גם מצטרף לליגת חברים.</div></div>` : ''}
       ${qs.length ? `<div class="pz-card"><div class="pz-h">על מה עונים ועל מה מדלגים <small>ב-${lastQ.length} המשחקים האחרונים</small></div>${qs.map(([k, p]) => `<div style="padding:6px 0"><div class="pzd-l"><span>${qLabel[k]}</span><b>${p}%</b></div>${bar(p)}</div>`).join('')}<div class="pz-note" style="margin-top:6px">מתוך מי שהגיש. השאלה שהכי מדלגים עליה למעלה.</div></div>` : ''}`;
   }
   const matchRow = (x) => go('match', x.id, `<span class="pzd-l"><span><b>${esc(vs(x))}</b> <span class="pz-note">${dayOf(x.kickoff)}${x.status === 'open' ? ' · פתוח עכשיו' : x.status === 'void' ? ' · לא נספר' : ''}</span></span><b class="pzd-go">${pc(x.sub, x.elig)}%</b></span><span class="pz-note">הגישו ${x.sub} מתוך ${x.elig}${x.sub ? ` · ענו על כל 8 השאלות: ${x.full}` : ''}</span>${bar(pc(x.sub, x.elig))}`);
+  // §946 (רמי: "אחוזי פעילות של הקבוצות מבחוץ"): המשחק הפתוח עכשיו, והאחרון שנסגר
+  const openIdx = () => { const i = D.matches.findIndex((m) => m.status === 'open'); return i; };
+  const inMatch = (l, i) => { if (i < 0) return null; const el = l.uids.map((u) => D.by[u]).filter((p) => p && p.h[i] !== '-'); return { n: el.filter((p) => ok(p, i)).length, of: el.length }; };
+  const act = (l) => { const o = inMatch(l, openIdx()), c = inMatch(l, lastClosed()), inv = Object.keys(l.by || {}).length; return { o, c, inv, pct: o?.of ? pc(o.n, o.of) : c?.of ? pc(c.n, c.of) : 0 }; };
   function leagueRow(l) {
-    const i = lastClosed(), el = l.uids.map((u) => D.by[u]).filter((p) => p && i >= 0 && p.h[i] !== '-');
-    return go('league', l.id, `<span class="pzd-l"><span><b>${esc(l.name)}</b></span><b class="pzd-go">${l.uids.length === 1 ? 'חבר אחד' : l.uids.length + ' חברים'}</b></span><span class="pz-note">נפתחה ${dayOf(l.at)} · מנהל: ${nm(l.manager)}${el.length ? ` · הגישו במשחק האחרון: ${el.filter((p) => ok(p, i)).length} מתוך ${el.length}` : ''}</span>`);
+    const a = act(l), x = (s, v) => (v?.of ? ` · ${s}: ${v.n} מתוך ${v.of}` : '');
+    return go('league', l.id, `<span class="pzd-l"><span><b>${esc(l.name)}</b></span><b class="pzd-go">${l.uids.length === 1 ? 'חבר אחד' : l.uids.length + ' חברים'} · ${a.pct}%</b></span><span class="pz-note">נפתחה ${dayOf(l.at)} · מנהל: ${nm(l.manager)} · הצטרפו בהזמנה: ${a.inv}${x('ניחשו עכשיו', a.o)}${x('במשחק האחרון', a.c)}</span>${bar(a.pct)}`);
+  }
+  // סיכום לכל הליגות: כמה פעילות, כמה של חבר אחד, ואחוז הניחוש של כולן יחד
+  function leagueSum(L) {
+    const all = L.map(act), now = all.filter((a) => a.o?.of), on = now.filter((a) => a.o.n).length, sum = (k) => all.reduce((s, a) => s + (a.o?.[k] || 0), 0), solo = L.filter((l) => l.uids.length === 1).length;
+    return `<div class="pz-k"><div><b>${L.length}</b><span>ליגות</span></div><div><b>${on}</b><span>עם מישהו שניחש עכשיו</span></div><div><b>${sum('of') ? pc(sum('n'), sum('of')) + '%' : '-'}</b><span>מהחברים בליגות ניחשו</span></div><div><b>${solo}</b><span>של חבר אחד</span></div></div>`;
   }
 
   /* ── פנימה ── */
@@ -90,7 +99,8 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
   function inner() {
     const { k, v } = cur();
     if (k === 'matches') return top('כל המשחקים') + `<div class="pz-card">${[...D.matches].reverse().map(matchRow).join('')}</div>`;
-    if (k === 'leagues') return top('כל ליגות החברים') + `<div class="pz-card">${[...D.leagues].sort((a, b) => b.uids.length - a.uids.length).slice(0, more * PAGE).map(leagueRow).join('')}${D.leagues.length > more * PAGE ? btn('dMore', 'להציג עוד') : ''}</div>`;
+    if (k === 'leagues') { const solo = v === 'solo', L = solo ? D.leagues.filter((l) => l.uids.length === 1) : [...D.leagues].sort((a, b) => b.uids.length - a.uids.length || act(b).pct - act(a).pct);
+      return top(solo ? 'ליגות של חבר אחד' : 'כל ליגות החברים') + (solo ? '<div class="pz-card pz-note">פתחו ליגה ועוד אף אחד לא הצטרף. הליגה לא מפריעה לאף אחד, והמנהל עדיין יכול להזמין. אפשר למחוק ליגה מתוך המסך שלה.</div>' : `<div class="pz-card">${leagueSum(D.leagues)}</div>`) + `<div class="pz-card">${L.slice(0, more * PAGE).map(leagueRow).join('') || '<div class="pz-note">אין.</div>'}${L.length > more * PAGE ? btn('dMore', 'להציג עוד') : ''}</div>`; }
     if (k === 'seg') {
       const ps = segPeople(v), [t2, sub] = SEG[v] || ['כל המשתתפים', ''];
       return top(`${t2} (${v === 'all' ? D.players.length : ps.length})`) + `<div class="pz-card">${sub ? `<div class="pz-note" style="margin-bottom:6px">${sub}.</div>` : `<div class="pz-f"><label for="pzdQ">חיפוש לפי שם או טלפון</label><input id="pzdQ" type="text" data-dq autocomplete="off" value="${esc(q)}"></div>`}${LEG}<div data-dl>${list(ps)}</div></div>`;
