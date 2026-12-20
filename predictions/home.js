@@ -40,7 +40,7 @@ export function warm({ db, auth, uid }) {
   useNet(db, auth);
   if (W?.uid === uid) return;
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
-  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=941').catch(() => null), fan: import('./fan.js?v=940').catch(() => null) };
+  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=942').catch(() => null), fan: import('./fan.js?v=942').catch(() => null) };
   W.quiz.catch(() => {});
 }
 
@@ -58,7 +58,7 @@ async function begin({ db, auth, uid, member, hosts, card, rest }) {
   // §874 Yellow League: חידון המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
   const w = W?.uid === uid ? W : null; W = null; // §897 מה שהחימום כבר התחיל
-  const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=941').catch(() => null) };
+  const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=942').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre);
   if (qs?.__err && window._yzPredWait?.fail()) return null; // §919: תקלה = מנסים שוב לבד, ולא הכרטיס הישן
   if (qs && !qs.__err) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
@@ -76,7 +76,7 @@ async function begin({ db, auth, uid, member, hosts, card, rest }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=940');
+  const { mountPredictions } = await import('./fan.js?v=942');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=935',
@@ -120,7 +120,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=941')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=940')) : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=942')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=942')) : null]);
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);

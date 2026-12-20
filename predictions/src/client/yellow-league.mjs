@@ -225,6 +225,15 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   // הסיכום במסך הליגה (§932): כחול, התוצאה בצהוב, ושתי כניסות. השור - רק כשיש סיבה לחגוג (כמו בכרטיס של הבית)
   const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}">${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
+  const shutTxt = (M, x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`);
+  // §942 (רמי): למי שרשום וחסר לו אתגר פתוח - פס בולט עם כפתור, בדף הבית ובמסך הליגה, בכל כניסה עד שמשלימים. החידון קודם כי הוא נסגר ראשון
+  function todoBar(M) {
+    const p = M.p, q = M.q, x = q.joined && ['todo', 'going'].includes(q.state) ? dataQ(M) : p?.joined && !p.P.profile?.disqualified && ['none', 'partial'].includes(p.state) ? dataP(M) : null;
+    if (!x || !x[2] || M.cycle === 'cancelled' && x[3][0] === 'p') return '';
+    const isQ = x[3][0] === 'q', lock = isQ ? q.lockAt : p.lockAt;
+    const t = isQ ? (q.state === 'going' ? 'התחלת את חידון המכביסטים ועוד לא סיימת.' : 'עדיין לא ענית על חידון המכביסטים.') : p.state === 'partial' ? `מילאת ${p.n} מתוך ${p.total} בניחוש הצהוב.` : 'עדיין לא מילאת את הניחוש הצהוב.';
+    return `<div class="tdo"><div><b>מי הכי מכביסט?</b><span>${t}${lock ? ` ${shutTxt(M, isQ ? quizClose(lock) : `אפשר לנחש עד ${till(lock)}`)}.` : ''}</span></div><button class="btn" data-a="${x[3]}">${x[2]}</button></div>`;
+  }
   // §932 (רמי): גם בדף הבית המחזור הבא תמיד למעלה, שני האתגרים זה ליד זה, והתוצאות מתחתיהם. אותם ריבועים, מצבים ופעולות כמו במסך הליגה
   function cardHtml() {
     const M = model(true), m = M.m, p = M.p, q = M.q, mk2 = movedKick(M);
@@ -237,9 +246,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const sub = M.cycle === 'cancelled' ? (['done', 'todo', 'going'].includes(q.state) ? 'המשחק בוטל · החידון נשאר ונספר' : 'המשחק בוטל') : mk2 ? movedLine(mk2) : m ? whereWhen(m) : M.skip ? 'ייפתח בקרוב' : 'Yellow League חוזרת יחד עם מכבי';
     const miss = p && !(p.joined && q.joined) && member.approved !== false ? `<p class="hmj">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</p>${p.joined ? przJoin() : ''}` : '';
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
-    const near = m && ms(m.kickoff) - M.t < 6 * 864e5, shut = (x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${near ? '' : dt || ''}`);
+    const shut = (x) => shutTxt(M, x);
     const s = lastSum(M, true);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1) : '')}${shut(tileQ(M, 1))}</div>${miss}${s?.fresh ? sumHub(s, 1) : ''}`);
+    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `${todoBar(M)}<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1) : '')}${shut(tileQ(M, 1))}</div>${miss}${s?.fresh ? sumHub(s, 1) : ''}`);
   }
   function drawCard() {
     if (dead || !S.ready) return;
@@ -385,7 +394,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const rows = [none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
       p?.joined ? rw('השם והתמונה שלי', 'p:names', `<bdi>${esc(nick)}</bdi>`) : '', p?.joined ? rw('התראות', 'sheet:me', p.P.profile?.pushOptIn ? 'פועלות' : 'כבויות') : '',
       rw('איך זה עובד', 'sheet:how', p ? 'וחוקי הניקוד' : ''), rw('התקנון', 'sheet:terms'), rw('כתבו לנו', 'sheet:write')].join('');
-    return { h: `${arena}${info}${join}${tiles}${sum}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
+    return { h: `${arena}${info}${join}${todoBar(M)}${tiles}${sum}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
   }
   function drawHub(quiet) {
     const { h, cd } = hubView();
