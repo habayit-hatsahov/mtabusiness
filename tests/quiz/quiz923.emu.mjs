@@ -172,5 +172,26 @@ console.log('\n── מחיקת חשבון');
 const c1 = await act('C', { action: 'photo', data: JPG }); await purgePlayer(store, 'C'); await purgeQuizPlayer(store, 'C'); ok('מי שמחק חשבון יורד מיד מ"כבר בפנים"', !(await at('2026-12-19T10:12:00.000Z')).list.some((x) => x.name === names.C)); ok('התמונה נמחקת עם החשבון', c1.s === 200 && !(await doc(`ylPhotos/${c1.photo}`)));
 
 await env.cleanup();
+console.log('\n── §939 מחיקת ליגה מהניהול');
+await store.commitAll([{ path: 'leagues/DEL', data: { name: 'על', seasonId: 'S', managerUid: 'A', code: 'DELDEL', createdAt: NOW, memberUids: ['A', 'B'], photo: 'phL', members: { A: { name: 'א', joinedAt: NOW, photo: 'phA' }, B: { name: 'ב', joinedAt: NOW } } } }, { path: 'leagueInvites/DELDEL', data: { leagueId: 'DEL' } },
+  { path: 'leagues/KEEP', data: { name: 'נשארת', seasonId: 'S', managerUid: 'A', code: 'KEEPKP', createdAt: NOW, memberUids: ['A'], members: { A: { name: 'א', joinedAt: NOW } } } }, { path: 'leagueInvites/KEEPKP', data: { leagueId: 'KEEP' } },
+  { path: 'ylPhotos/phL', data: { x: 1 } }, { path: 'ylPhotos/phA', data: { x: 1 } }, { path: 'gameProfiles/A', data: { nickname: 'א', leagueIds: ['KEEP', 'DEL'] } }, { path: 'gameProfiles/B', data: { nickname: 'ב', leagueIds: ['DEL'] } }]);
+{
+  const me = await doc('predMe/S_A');
+  const ins = await adm({ action: 'insights' });
+  ok('§939 נתונים: מתי כל חבר הצטרף לליגה', ins.leagues?.find((x) => x.id === 'DEL')?.joined.B === NOW, ins.leagues || ins);
+  const u = await act('A', { action: 'deleteLeague', leagueId: 'DEL', count: 2 });
+  ok('אוהד לא יכול למחוק דרך הפעולה הזאת', u.s !== 200 && !!(await doc('leagues/DEL')), u);
+  const c = await adm({ action: 'deleteLeague', leagueId: 'DEL', count: 1 });
+  ok('מספר החברים השתנה: לא נמחק', c.s !== 200 && !!(await doc('leagues/DEL')) && (await doc('gameProfiles/B')).leagueIds.length === 1, c);
+  const r = await adm({ action: 'deleteLeague', leagueId: 'DEL', count: 2 });
+  ok('נמחקה: הליגה, הקוד והתמונות', r.s === 200 && !(await doc('leagues/DEL')) && !(await doc('leagueInvites/DELDEL')) && !(await doc('ylPhotos/phL')) && !(await doc('ylPhotos/phA')), r);
+  const a = await doc('gameProfiles/A'), b = await doc('gameProfiles/B');
+  ok('ירדה מהרשימה של כל חבר, והשאר נשאר', JSON.stringify(a.leagueIds) === '["KEEP"]' && b.leagueIds.length === 0 && a.nickname === 'א', { a, b });
+  ok('ליגה אחרת והניקוד לא השתנו', !!(await doc('leagues/KEEP')) && !!(await doc('leagueInvites/KEEPKP')) && JSON.stringify(await doc('predMe/S_A')) === JSON.stringify(me));
+  const log = await adm({ action: 'audit' });
+  ok('נרשם ביומן עם השם', log.rows.some((x) => x.action === 'delete_league' && x.after.name === 'על' && x.after.members === 2), log.rows?.slice(0, 2));
+  ok('מחיקה שנייה: הודעה ברורה', /כבר לא קיימת/.test(JSON.stringify(await adm({ action: 'deleteLeague', leagueId: 'DEL', count: 2 }))));
+}
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 process.exit(fail ? 1 : 0);

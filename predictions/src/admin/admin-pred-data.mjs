@@ -20,7 +20,7 @@ export const DATA_CSS = `
 .pzd-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pzd-g .pz-card{margin:0 0 12px}
 @media(max-width:560px){.pzd-k{grid-template-columns:1fr 1fr}.pzd-g{grid-template-columns:1fr;gap:0}}`;
 
-export function createData({ root, api, searchMembers, esc, dayOf, vs, btn, top, qLabel, qOrder, draw }) {
+export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn, top, qLabel, qOrder, draw }) {
   let D = null, path = [], more = 1, tab = 'yes', q = '', found = null, t = 0;
   const names = {};
   const cur = () => path[path.length - 1] || null;
@@ -43,8 +43,8 @@ export function createData({ root, api, searchMembers, esc, dayOf, vs, btn, top,
   }
   const strip = (p) => `<span class="pzd-s" aria-hidden="true">${D.closed.slice(-8).map((i) => `<i class="${p.h[i] === '-' ? 'n' : ok(p, i) ? 'f' : ''}"></i>`).join('')}</span>`;
   const LEG = '<div class="pz-note" style="margin-bottom:6px">כל ריבוע הוא משחק, והאחרון משמאל. מלא - הגיש, ריק - לא הגיש, קו - עוד לא הצטרף.</div>';
-  const person = (p, lgNick) => go('player', p.uid, `<span class="pzd-l"><span><b>${nm(p.uid)}</b></span>${strip(p)}</span><span class="pz-note">${lgNick ? `בליגה: ${esc(lgNick)} · ` : `בטבלאות: ${esc(p.nick)} · `}${p.of ? `הגיש ${p.sub} מתוך ${p.of}` : 'עוד לא היה משחק מאז שהצטרף'}${p.open ? ' · כבר ניחש למשחק הפתוח' : ''}${p.lg ? '' : ' · לא בליגת חברים'}</span>`);
-  const list = (ps, l) => (ps.slice(0, more * PAGE).map((p) => person(p, l?.nicks?.[p.uid])).join('') || '<div class="pz-note">אין כאן אף אחד כרגע.</div>') + (ps.length > more * PAGE ? btn('dMore', `להציג עוד (נשארו ${ps.length - more * PAGE})`) : '');
+  const person = (p, lgNick, lgAt) => go('player', p.uid, `<span class="pzd-l"><span><b>${nm(p.uid)}</b></span>${strip(p)}</span><span class="pz-note">${lgNick ? `בליגה: ${esc(lgNick)}${lgAt ? ` · הצטרף לליגה: ${fmt(lgAt)}` : ''} · ` : `בטבלאות: ${esc(p.nick)} · `}${p.of ? `הגיש ${p.sub} מתוך ${p.of}` : 'עוד לא היה משחק מאז שהצטרף'}${p.open ? ' · כבר ניחש למשחק הפתוח' : ''}${p.lg ? '' : ' · לא בליגת חברים'}</span>`);
+  const list = (ps, l) => (ps.slice(0, more * PAGE).map((p) => person(p, l?.nicks?.[p.uid], l?.joined?.[p.uid])).join('') || '<div class="pz-note">אין כאן אף אחד כרגע.</div>') + (ps.length > more * PAGE ? btn('dMore', `להציג עוד (נשארו ${ps.length - more * PAGE})`) : '');
 
   /* ── ראשי ── */
   function weeks(title, dates) {
@@ -102,7 +102,7 @@ export function createData({ root, api, searchMembers, esc, dayOf, vs, btn, top,
     }
     if (k === 'league') {
       const l = D.leagues.find((x) => x.id === v), ps = l.uids.map((u) => D.by[u]).filter(Boolean).sort((a, b) => b.sub - a.sub);
-      return top(esc(l.name)) + `<div class="pz-card"><div class="pz-note">נפתחה ${dayOf(l.at)} · מנהל: ${nm(l.manager)} · חברים: ${l.uids.length}</div></div><div class="pz-card"><div class="pz-h">החברים <small>השם האמיתי, והשם שמופיע בליגה</small></div>${LEG}${list(ps, l)}</div>`;
+      return top(esc(l.name)) + `<div class="pz-card"><div class="pz-note">נפתחה ${dayOf(l.at)} · מנהל: ${nm(l.manager)} · חברים: ${l.uids.length}</div></div><div class="pz-card"><div class="pz-h">החברים <small>השם האמיתי, והשם שמופיע בליגה</small></div>${LEG}${list(ps, l)}</div>${btn('lgDel', 'מחיקת הליגה', '', `data-id="${esc(l.id)}" data-n="${esc(l.name)}" data-c="${l.uids.length}"`)}`;
     }
     const p = D.by[v], ls = D.leagues.filter((l) => l.uids.includes(v));
     const ST = { 2: 'הגיש, מלא', 1: 'הגיש חלק', 0: 'לא הגיש', '-': 'עוד לא הצטרף' };

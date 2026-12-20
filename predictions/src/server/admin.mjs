@@ -3,7 +3,7 @@
 import { STATUS, createMatch, transition, enterResult, voidQuestion } from '../engine/pipeline.mjs';
 import { loadSettings, lockMatch, scoreMatch } from './season.mjs';
 import { runJob } from './cron.mjs';
-import { PredError } from './leagues.mjs';
+import { PredError, deleteLeague } from './leagues.mjs';
 import * as R from './admin-read.mjs';
 import { insights, names } from './insights.mjs';
 import { quizInsights, ylPeople, ylMatches } from './quiz-insights.mjs'; // §899 §900 §901
@@ -125,6 +125,12 @@ const A = {
     });
     return startJob(store, 'rebuild_players', { type: 'rebuild', seasonId: settings.seasonId, by, reason }, settings, now);
   },
+  // §939
+  deleteLeague: (store, by, { leagueId, count }, now) => store.tx(async (t) => {
+    const r = await deleteLeague(t, leagueId, count);
+    auditRow(t, 'delete_league', by, now, leagueId, r);
+    return { ok: true, ...r };
+  }),
   // שם פוגעני: יורד מכל מקום שפורסם ונחסם. הניקוד והניחושים לא משתנים
   keepName, unblockName, dropPhoto,
   async resetName(store, by, b, now, settings) {

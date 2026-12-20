@@ -58,7 +58,7 @@ export async function insights(store, by, _b, now, settings) {
   return {
     now, approved, players, segs, recent: recent.size,
     matches: matches.map((m, i) => ({ id: m.id, opponent: m.opponent, home: m.home, kickoff: m.kickoff, status: m.status, bonus: !!m.bonusQ, ...stat[i] })),
-    leagues: lDocs.map(({ id, data: l }) => ({ id, name: l.name, at: l.createdAt, manager: l.managerUid, uids: l.memberUids, nicks: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.name || ''])) })), // §906: השם של כל חבר בתוך הליגה
+    leagues: lDocs.map(({ id, data: l }) => ({ id, name: l.name, at: l.createdAt, manager: l.managerUid, uids: l.memberUids, nicks: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.name || ''])), joined: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.joinedAt || null])) /* §939 מתי כל חבר הצטרף לליגה הזאת */ })), // §906: השם של כל חבר בתוך הליגה
     compare: Object.fromEntries(Object.entries(cmp).map(([k, v]) => [k, { pct: pct(v), of: v[1] }])),
   };
 }

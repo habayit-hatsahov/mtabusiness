@@ -153,6 +153,20 @@ async function dropMember(t, leagueId, uid, { block = false } = {}) {
 }
 export const leaveLeague = (store, uid, { leagueId }) => store.tx((t) => dropMember(t, okId(leagueId), uid));
 
+// §939 מחיקה ממרכז הניהול: הליגה, הקוד, התמונות, והליגה יורדת מהרשימה של כל חבר. הניחושים והניקוד של החברים לא משתנים.
+// count = כמה חברים המנהל ראה במסך. אם הצטרף מישהו בינתיים - עוצרים ומבקשים לרענן
+export async function deleteLeague(t, leagueId, count) {
+  const lg = await t.get(`leagues/${okId(leagueId)}`);
+  if (!lg) bad('no_league', 'הליגה כבר לא קיימת');
+  const l = lg.data;
+  if (l.memberUids.length !== count) bad('changed', `מספר החברים השתנה, ועכשיו יש ${l.memberUids.length}. כדאי לרענן ולבדוק שוב`);
+  const profs = []; for (const u of l.memberUids) profs.push(await t.get(`gameProfiles/${u}`));
+  l.memberUids.forEach((u, i) => { if (profs[i]) t.set(`gameProfiles/${u}`, { leagueIds: (profs[i].data.leagueIds || []).filter((x) => x !== leagueId) }, { merge: true }); });
+  for (const p of [l.photo, ...Object.values(l.members || {}).map((m) => m.photo)]) if (p) t.del(`ylPhotos/${p}`);
+  t.del(`leagues/${leagueId}`); t.del(`leagueInvites/${l.code}`);
+  return { name: l.name, members: l.memberUids.length };
+}
+
 async function requireManager(t, leagueId, uid) {
   const lg = await t.get(`leagues/${okId(leagueId)}`);
   if (!lg || !lg.data.memberUids.includes(uid)) bad('not_member', 'לא נמצא בקבוצה');

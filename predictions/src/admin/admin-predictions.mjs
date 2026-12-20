@@ -14,7 +14,7 @@ const H = 3600000, TZ = 'Asia/Jerusalem', OTHER = '__other';
 const POS = { GK: 'שוערים', DF: 'הגנה', MF: 'קישור', FW: 'התקפה' };
 const Q = { dir: 'כיוון', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס' };
 const ST = { draft: ['טיוטה', ''], open: ['פתוח לניחושים', 'y'], locked: ['ננעל - מחכה לתוצאה', 'b'], pending: ['ממתין לפרסום', 't'], published: ['פורסם', ''], cancelled: ['בוטל', ''], void: ['לא נספר', ''] };
-const ACT = { create: 'משחק נוצר', update: 'משחק נערך', open: 'נפתח לניחושים', reschedule: 'מועד שונה', reopen: 'נפתח מחדש אחרי דחייה', cancel: 'משחק בוטל', void: 'סומן "לא נספר"', result_enter: 'תוצאה הוזנה', result_edit: 'תוצאה תוקנה בהמתנה', publish: 'פורסם וחושב', publish_now: 'פורסם בלי להמתין', correct: 'תיקון רשמי', void_q: 'שאלה בוטלה', season_recompute: 'העונה חושבה מחדש', add_player: 'שחקן נוסף לסגל', disqualify: 'משתתף נפסל', requalify: 'משתתף הוחזר', setup: 'העונה הוקמה', settings: 'הגדרות שונו', squad: 'הסגל שונה', tester_on: 'בודק נוסף', tester_off: 'בודק הוסר', link_on: 'נוצר קישור בדיקה', link_off: 'קישור הבדיקה בוטל', name_reset: 'שם אופס', name_keep: 'דיווח על שם נסגר, השם נשאר', name_unblock: 'חסימת שם בוטלה' };
+const ACT = { create: 'משחק נוצר', update: 'משחק נערך', open: 'נפתח לניחושים', reschedule: 'מועד שונה', reopen: 'נפתח מחדש אחרי דחייה', cancel: 'משחק בוטל', void: 'סומן "לא נספר"', result_enter: 'תוצאה הוזנה', result_edit: 'תוצאה תוקנה בהמתנה', publish: 'פורסם וחושב', publish_now: 'פורסם בלי להמתין', correct: 'תיקון רשמי', void_q: 'שאלה בוטלה', season_recompute: 'העונה חושבה מחדש', add_player: 'שחקן נוסף לסגל', disqualify: 'משתתף נפסל', requalify: 'משתתף הוחזר', delete_league: 'ליגת חברים נמחקה', setup: 'העונה הוקמה', settings: 'הגדרות שונו', squad: 'הסגל שונה', tester_on: 'בודק נוסף', tester_off: 'בודק הוסר', link_on: 'נוצר קישור בדיקה', link_off: 'קישור הבדיקה בוטל', name_reset: 'שם אופס', name_keep: 'דיווח על שם נסגר, השם נשאר', name_unblock: 'חסימת שם בוטלה' };
 // §901 מצב החידון של משחק, בלשונית "משחקים"
 const QZ = { draft: ['טיוטה - מחכה לאישור', 't'], approved: ['אושר, ייפתח יחד עם הניחוש', ''], open: ['פתוח לשחק', 'y'], locked: ['ננעל, מחכה לפרסום', 'b'], published: ['פורסם', ''], skipped: ['לא אושר בזמן - דולג', ''], cancelled: ['בוטל', ''] };
 const SET_LBL = { enabled: 'הניחוש הצהוב פועל', testersOnly: 'בודקים בלבד', autoOpen: 'פתיחה אוטומטית', autoPush: 'פושים אוטומטיים', resultsPush: 'פוש תוצאות', periods: 'תאריכי החודש הראשון' };
@@ -94,7 +94,7 @@ export function mount(root, { api, searchMembers }) {
   function toast(t) { const el = $('[data-toast]'); el.innerHTML = `<div class="pz-toast">${esc(t)}</div>`; clearTimeout(toast.h); toast.h = setTimeout(() => { el.innerHTML = ''; }, 4000); }
 
   /* ── טעינה וניווט ── */
-  const data = createData({ root, api, searchMembers, esc, dayOf, vs, btn, top: (t) => top(t), qLabel: Q, qOrder: QUESTION_ORDER, draw: () => draw() });
+  const data = createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn, top: (t) => top(t), qLabel: Q, qOrder: QUESTION_ORDER, draw: () => draw() });
   const qdata = createQuizData({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §899
   const cmp = createCompare({ esc, dayOf }); // §901
   const ylp = createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §900
@@ -367,6 +367,7 @@ export function mount(root, { api, searchMembers }) {
     const x = a.after; if (!x) return '';
     if (a.action.startsWith('result')) return `מכבי ${x.m}, יריבה ${x.o} · כובשים: ${x.scorers.map(pname).join(', ') || 'אין'}`;
     if (a.action === 'settings') return Object.entries(x).map(([k, v]) => `${SET_LBL[k] || k}: ${v === true ? 'כן' : v === false ? 'לא' : k === 'periods' ? v.split(' - ').map((x, i) => dayOf(Date.parse(x) - i)).join(' עד ') : v}`).join(' · ');
+    if (a.action === 'delete_league') return `${x.name} · ${x.members === 1 ? 'חבר אחד' : `${x.members} חברים`}`;
     if (a.action === 'squad' || a.action === 'add_player') return x.add ? `נוסף: ${x.add}` : `הוסר: ${x.remove}`;
     if (a.action.startsWith('name_')) return x.name;
     if (a.action === 'void_q') return x.voided.map((q) => Q[q]).join(', ');
@@ -433,6 +434,7 @@ export function mount(root, { api, searchMembers }) {
     nameKeep: (d) => run({ action: 'keepName', reportId: d.id }, 'הדיווח נסגר'),
     photoDrop: (d) => openSheet({ title: 'להסיר את התמונה?', text: `<b style="overflow-wrap:anywhere"><bdi>${esc(d.n)}</bdi></b><br>במקומה יופיעו האותיות של השם. אחרי שתי תמונות שהוסרו אי אפשר להעלות שוב מאותו חשבון.`, ok: 'הסרת התמונה', done: () => run({ action: 'dropPhoto', reportId: d.id }, 'התמונה הוסרה') }),
     nameFree: (d) => openSheet({ title: 'לבטל את החסימה?', text: `אפשר יהיה לבחור שוב את השם <b><bdi>${esc(d.n)}</bdi></b>. הוא לא חוזר לבד.`, ok: 'ביטול החסימה', done: () => run({ action: 'unblockName', key: d.id }, 'החסימה בוטלה') }),
+    lgDel: (d) => openSheet({ title: 'למחוק את הליגה?', text: `<b style="overflow-wrap:anywhere"><bdi>${esc(d.n)}</bdi></b> · ${d.c === '1' ? 'חבר אחד' : `${esc(d.c)} חברים`}<br>הליגה וקוד ההזמנה נמחקים אצל כל מי שנמצא בה, ואי אפשר להחזיר. הניחושים והניקוד של החברים נשארים.`, ok: 'מחיקת הליגה', done: () => run({ action: 'deleteLeague', leagueId: d.id, count: Number(d.c) }, 'הליגה נמחקה', () => { data.back(); return go(view, arg, true); }) }),
     dq: (d) => askDq(d.id, d.n, false), rq: (d) => askDq(d.id, d.n, true),
   };
   Object.assign(CLICK, data.click, qdata.click, ylp.click);
