@@ -1,6 +1,7 @@
 // הניחוש הצהוב - מסך הניהול. מודול אחד שנכנס לתוך אלמנט: mount(root, deps).
 // לא קורא ולא כותב ל-Firestore: כל פעולה היא בקשה אחת ל-/pred/admin, והשרת מחליט אם היא מותרת.
 // deps: api(body) → גוף התשובה (זורק Error עם הודעה בעברית), searchMembers(q) → [{uid, name, phone}]
+import { load365 } from './scores365.mjs';
 import { validateResult, isMinute, QUESTION_ORDER } from '../engine/scoring.mjs';
 import { createData, DATA_CSS } from './admin-pred-data.mjs';
 import { createQuizData } from './admin-quiz-data.mjs'; // §899
@@ -297,6 +298,7 @@ export function mount(root, { api, searchMembers }) {
     if (!f.noSubs && !f.subs.length) out.push(['ראשון מהספסל, או "לא היו חילופים"', 'subs']);
     if (f.subScored === null) out.push(['מחליף כבש, כן או לא', 'subs']);
     if (f.M.bonusQ && (isMin(f.M) ? f.bonusQ !== 'NONE' && !isMinute(f.bonusQ) : f.bonusQ == null)) out.push([isMin(f.M) ? 'דקה לשאלת הבונוס (1 עד 90), או "לא קרה"' : 'תשובה לשאלת הבונוס', 'bonus']);
+    for (const x of f.g?.miss || []) out.push([`${x.role}: ${x.name}. ממלאים ידנית ומסמנים "טופל"`, 'g365']);
     if (f.fix && !f.reason.trim()) out.push(['סיבת התיקון', 'reason']);
     if (!out.length) { try { validateResult(buildRes()); } catch (e) { out.push([e.message, 'score']); } }
     return out;
@@ -315,10 +317,17 @@ export function mount(root, { api, searchMembers }) {
   }
   const picker = (kind, l) => `<input type="text" data-q="${kind}" aria-label="חיפוש ${l}" placeholder="חיפוש שם" value="${esc(F.q[kind] || '')}"><div data-pk="${kind}" style="margin-top:8px">${pickBody(kind)}</div>`;
   const issBox = () => { const i = issues(); return `<div class="pz-iss ${i.length ? '' : 'ok'}" data-iss>${i.length ? '<b>לפני הפרסום צריך להשלים:</b><br>' + i.map((x) => esc(x[0])).join('<br>') : 'התוצאה שלמה ועקבית'}</div>`; };
+  // §941 מילוי מ-365Scores: רק ממלא את הטופס. הבדיקה והפרסום נשארים ידניים
+  const g365 = (f) => `<div class="pz-card" data-sec="g365"><div class="pz-h">מילוי אוטומטי</div><div class="pz-note" style="margin-bottom:10px">${f.g ? `מולא מ-365Scores: <b>${esc(f.g.title)}</b>. כדאי לעבור על הכול לפני הפרסום.${f.M.bonusQ ? ' את שאלת הבונוס ממלאים ידנית.' : ''}${f.g.notes.map((n) => `<br>${esc(n)}.`).join('')}` : 'ממלא תוצאה, מחצית, כובשים, מבשלים וחילופים מ-365Scores. שום דבר לא מתפרסם לפני אישור.'}</div>${f.gErr ? `<div class="pz-iss" role="alert">${esc(f.gErr)}</div>` : ''}${(f.g?.miss || []).map((x, i) => `<div class="pz-r"><span><b>${esc(x.name)}</b><br><span class="pz-note">${esc(x.role)}${x.id ? ', לא זוהה בסגל' : ''}</span></span><button class="lnk" data-a="g365ok" data-i="${i}">טופל</button></div>`).join('')}${btn('g365', f.gBusy ? 'ממלא...' : f.g ? 'למלא שוב' : 'למלא מ-365Scores', f.g ? '' : 'main', f.gBusy ? 'disabled' : '')}</div>`;
+  async function fill365() {
+    const f = F; if (f.gBusy) return; f.gBusy = true; f.gErr = null; draw();
+    try { const { title, notes, miss, ...v } = await load365(f.M, f.M.squad, (n) => O.squad.find((p) => p.name === n)); Object.assign(f, v, { g: { title, notes, miss }, q: {}, err: null }); } catch (e) { f.gErr = e.message; }
+    f.gBusy = false; if (F === f && view === 'result') draw();
+  }
   function vResult() {
     const f = F, m = f.M, tg = (k, v, t, on) => `<button data-a="f" data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${t}</button>`;
     const picked = f.scorers.length ? `<div class="pz-chips" style="margin-bottom:10px">${f.scorers.map((s, i) => `<button class="pz-chip on" data-a="unpick" data-i="${i}" aria-label="להסיר ${esc(pname(s))}">${esc(pname(s))} ×</button>`).join('')}</div>` : '';
-    return top(`${f.fix ? 'תיקון רשמי' : 'תוצאה'}: ${esc(vs(m))}`) + `<div class="pz-card" data-sec="score"><div class="pz-h">סיום <small>90 דקות כולל תוספת, בלי הארכה</small></div><div class="pz-score"><div><small>מכבי</small>${step('m', 'שערי מכבי')}</div><div><small>${esc(m.opponent)}</small>${step('o', 'שערי היריבה')}</div></div>
+    return top(`${f.fix ? 'תיקון רשמי' : 'תוצאה'}: ${esc(vs(m))}`) + g365(f) + `<div class="pz-card" data-sec="score"><div class="pz-h">סיום <small>90 דקות כולל תוספת, בלי הארכה</small></div><div class="pz-score"><div><small>מכבי</small>${step('m', 'שערי מכבי')}</div><div><small>${esc(m.opponent)}</small>${step('o', 'שערי היריבה')}</div></div>
       <div class="pz-h" style="margin-top:16px">מחצית</div><div class="pz-score"><div><small>מכבי</small>${step('hm', 'מכבי במחצית')}</div><div><small>${esc(m.opponent)}</small>${step('ho', 'היריבה במחצית')}</div></div></div>
       ${f.m ? `<div class="pz-card" data-sec="scorers"><div class="pz-h">כובשים <small>${f.scorers.length} מתוך ${f.m}. כבש פעמיים - לוחצים פעמיים</small></div>${picked}${picker('scorers', 'כובש')}</div>
       <div class="pz-card" data-sec="ast"><div class="pz-h">מבשלים</div><div class="pz-chips" style="margin-bottom:10px"><button class="pz-chip alt ${f.noAst ? 'on' : ''}" data-a="noAst" aria-pressed="${f.noAst}">אף אחד לא בישל</button></div>${f.noAst ? '' : picker('ast', 'מבשל')}</div>` : ''}
@@ -407,7 +416,7 @@ export function mount(root, { api, searchMembers }) {
     reload: () => go(view, arg), setup: () => run({ action: 'setup', seasonId: 'test1', name: 'עונת בדיקה' }, 'עונת הבדיקה הוקמה'),
     season: () => openSheet({ title: 'להקים את העונה האמיתית?', text: 'כולם מתחילים מאפס. המשחקים והנקודות של הבדיקה נשמרים בצד ולא נספרים. הליגה נכבית עד שמפעילים אותה שוב. אי אפשר לחזור לעונת הבדיקה מכאן.', ok: 'הקמת העונה', done: () => run({ action: 'setup' }, 'העונה הוקמה') }), tab: (d) => go(d.v), dg: (d) => { if (dg !== d.v) { dg = d.v; go('data'); } }, match: (d) => go('match', d.id),
     back: () => (view === 'data' ? (dg === 'quiz' ? qdata.back() : data.back()) : view === 'fans' ? ylp.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
-    new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, saveRes: (d) => saveRes(d.now === '1'),
+    new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, g365: fill365, g365ok: (d) => { F.g.miss.splice(Number(d.i), 1); draw(); }, saveRes: (d) => saveRes(d.now === '1'),
     act: (d) => openSheet({ title: 'לפתוח לניחושים?', text: `האוהדים יוכלו לנחש עד ${fmt(D.match.lockAt)}.${O.matches.some((m) => m.id !== D.match.id && status(m) === 'open') ? ' <b>שימו לב: יש כבר משחק אחר פתוח.</b>' : ''}`, ok: 'פתיחה', done: () => run({ action: 'transition', matchId: D.match.id, to: d.to }, 'נפתח לניחושים') }),
     ask: (d) => { const to = d.to, m = D.match, [title, text] = ASK[to]; openSheet({ title, text, date: ['reschedule', 'reopen'].includes(to) ? toLocal(Math.max(Date.parse(m.kickoff), now()) + 24 * H) : null, reason: to === 'reschedule' ? null : '', ok: 'אישור',
       done: (s) => run({ action: 'transition', matchId: m.id, to, ...(s.date ? { kickoff: fromLocal(s.date) } : {}), reason: s.reason?.trim() }, { reschedule: 'המועד והנעילה עודכנו', reopen: 'נפתח מחדש, הניחושים נשמרו', cancel: 'המשחק בוטל', void: 'לא נספר. הטבלאות עודכנו' }[to]) }); },
