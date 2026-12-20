@@ -164,7 +164,8 @@
     // במקום התמונות המתחלפות. אחרי until - חוזר לבד לרשימה הרגילה (כאן, ובפתיחה הבאה גם בלי רשת - readCfg)
     var tk = data && data.takeover, now = Date.now();
     if (tk && typeof tk.url === 'string' && tk.url && !(now < Date.parse(tk.from || 0)) && now < Date.parse(tk.until)) {
-      cfg = { enabled: true, urls: [tk.url], until: tk.until, base: cfg };
+      // §935 (רמי 20.12): העיצוב החדש של מסך ההשקה, באותם תאריכים. כתובת אחרת ב-takeover מוצגת כמו שהיא
+      cfg = { enabled: true, urls: [tk.url.replace(/yl-launch-2\.png$/, 'yl-launch-3.jpg')], until: tk.until, base: cfg };
     }
     ls(LS_CFG, JSON.stringify(cfg));
     // §559 — בבנייה עם תמונה נייטיב: אותה רשימה עוברת לאפליקציה, שמורידה את התמונות לפתיחה הבאה
