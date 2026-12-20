@@ -102,7 +102,10 @@ export function mount(root, { api, searchMembers }) {
   const LOAD = { fans: () => api({ action: 'ylPeople' }), // §901 נתונים: הניחוש הצהוב / חידון המכביסטים / השוואה. משחקים: גם מצב החידון של כל משחק (בלי לעכב את הרשימה אם נכשל)
     data: () => (dg === 'quiz' ? api({ action: 'quizData' }) : dg === 'cmp' ? Promise.all([api({ action: 'insights' }), api({ action: 'quizData' })]).then(([P, Q]) => ({ P, Q })) : api({ action: 'insights' })),
     matches: () => api({ action: 'ylMatches' }).catch(() => ({ failed: true })),
+    approve: async () => { const m = toApprove(await api({ action: 'overview' }))[0]; return m ? api({ action: 'match', matchId: m.id }) : { none: true }; },
     match: () => Promise.all([api({ action: 'match', matchId: arg }), api({ action: 'ylMatches', matchId: arg }).catch(() => null)]).then(([m, y]) => ({ ...m, yl: y })), table: () => api({ action: 'table', period }), audit: () => api({ action: 'audit' }), settings: async () => ({ ...(await api({ action: 'people' })), ...(await api({ action: 'duplicates' })) }) };
+  // §941 לשונית "אישור משחק": משחקים שהתחילו ועוד לא פורסמה להם תוצאה, מהישן לחדש
+  const toApprove = (o) => o.matches.filter((m) => m.status === 'pending' || m.status === 'locked' || (m.status === 'open' && Date.parse(o.now) >= Date.parse(m.lockAt))).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
   async function go(v, a = null, keep = false) {
     const my = ++seq;
     if (v === 'quiz') { dg = 'quiz'; v = 'data'; } // הלשונית הישנה "חידון המכביסטים" נמצאת עכשיו בתוך "נתונים"
@@ -127,12 +130,13 @@ export function mount(root, { api, searchMembers }) {
   function draw() {
     root.classList.toggle('pz-wide', view === 'fans'); // §914 האוהדים על כל רוחב המסך
     if (O.setup) { main.innerHTML = vSetup(); return; }
-    const V = { matches: vMatches, data: vData, fans: () => ylp.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, match: vMatch, edit: vEdit, result: vResult }[view];
+    const V = { matches: vMatches, data: vData, fans: () => ylp.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, approve: vApprove, match: vMatch, edit: vEdit, result: vResult }[view];
     const sub = ['match', 'edit', 'result'].includes(view) || (view === 'data' && (dg === 'quiz' ? qdata.inside() : dg === 'pred' && data.inside())) || (view === 'fans' && ylp.inside());
-    const tabs = [['matches', 'משחקים'], ['fans', 'אוהדים'], ['data', 'נתונים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות']];
+    const tabs = [['matches', 'משחקים'], ['fans', 'אוהדים'], ['data', 'נתונים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות'], ['approve', 'אישור משחק']];
     main.innerHTML = (sub ? '' : `<nav class="pz-tabs">${tabs.map(([k, t]) => `<button data-a="tab" data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`)
       + (LOAD[view] && !D && view !== 'matches' ? '<div class="pz-card pz-note">טוען…</div>' : V());
     if (view === 'result') markNeed();
+    const n = main.querySelector('.pz-tabs'), on = n?.querySelector('.on'); if (on) { const d = on.getBoundingClientRect().left - n.getBoundingClientRect().left; if (d < 0) n.scrollLeft += d; } // בטלפון: הלשונית הפתוחה תמיד נראית
   }
   // §901 שני המשחקים באותו משקל: בחירה למעלה, ומתחתיה הנתונים של המשחק שנבחר או ההשוואה
   function vData() {
@@ -194,6 +198,20 @@ export function mount(root, { api, searchMembers }) {
   }
   function summary(r) {
     return !r ? '' : `<div style="font-size:14.5px;line-height:1.7">סיום: מכבי <b>${r.m}</b>, ${esc(D.match.opponent)} <b>${r.o}</b> · מחצית ${r.ht.m} ו-${r.ht.o}<br>כובשים: ${r.scorers.map((x) => esc(pname(x))).join(', ') || 'אין'}<br>מבשלים: ${r.assists.map(esc).join(', ') || 'אף אחד'}<br>ראשון מהספסל: ${r.firstSubs.map(esc).join(', ') || 'לא היו חילופים'} · מחליף כבש: ${r.subScored ? 'כן' : 'לא'}${r.bonusQ ? '<br>בונוס: ' + esc(bonusTxt(D.match, r.bonusQ)) : ''}</div>`;
+  }
+  function vApprove() {
+    const row = (m) => `<div class="pz-card"><button class="pz-m" data-a="match" data-id="${esc(m.id)}"><span><b>${esc(vs(m))}</b><span class="pz-note">${meta(m)}</span></span>${pill(m)}</button></div>`;
+    const last = O.matches.filter((m) => m.status === 'published').sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff))[0];
+    const prev = last ? `<div class="pz-l" style="margin:16px 2px 8px">המשחק האחרון שפורסם</div>${row(last)}` : '';
+    if (D.none) {
+      const n = O.matches.filter((m) => ['open', 'draft'].includes(m.status)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))[0];
+      return `<div class="pz-card"><div class="pz-h">אין כרגע משחק לאישור</div><div class="pz-note">${n ? `המשחק הבא: <b>${esc(vs(n))}</b>, ${fmt(n.kickoff)}. אחרי שריקת הסיום ממלאים ומאשרים כאן את התוצאה.` : 'אין משחק הבא במערכת.'}</div></div>` + prev;
+    }
+    const m = D.match, rest = toApprove(O).filter((x) => x.id !== m.id), head = `<div class="pz-h"><span>${esc(vs(m))}</span>${pill(m)}</div><div class="pz-note">${meta(m)}</div>`;
+    const body = status(m) === 'pending'
+      ? `<div style="margin:12px 0">${summary(D.result)}</div><div class="pz-note">${Date.parse(m.publishAt) > now() ? `התוצאה נשמרה ותפורסם בסביבות ${hhmm(m.publishAt)}.` : 'התוצאה נשמרה ומתפרסמת בדקות הקרובות.'}${mode() === 'off' ? ' <b>הניחוש הצהוב כבוי, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div>${btn('publish', 'פרסום עכשיו', 'main')}${btn('result', 'תיקון התוצאה')}`
+      : `<div class="pz-note" style="margin:10px 0">${now() < Date.parse(m.kickoff) + 105 * 6e4 ? 'המשחק עוד לא הסתיים. ממלאים אחרי שריקת הסיום.' : 'המשחק הסתיים ועוד אין תוצאה.'} הנתונים נמשכים מ-365Scores, ואחר כך עוברים עליהם ומאשרים.</div>${btn('apFill', 'למלא מ-365Scores', 'main')}${btn('result', 'למלא ידנית')}`;
+    return `<div class="pz-card">${head}${body}</div>` + (rest.length ? `<div class="pz-l" style="margin:16px 2px 8px">מחכים גם</div>${rest.map(row).join('')}` : '') + prev;
   }
   function vMatch() {
     const m = D.match, st = status(m);
@@ -286,7 +304,7 @@ export function mount(root, { api, searchMembers }) {
   /* ── טופס התוצאה ── */
   function startResult() {
     const r = D.result;
-    F = { id: D.match.id, M: D.match, fix: D.match.status === 'published', reason: '', m: r?.m ?? 0, o: r?.o ?? 0, hm: r?.ht.m ?? 0, ho: r?.ht.o ?? 0, scorers: [...(r?.scorers || [])], ast: [...(r?.assists || [])], noAst: !!r && !r.assists.length, subs: [...(r?.firstSubs || [])], noSubs: !!r && !r.firstSubs.length, subScored: r ? r.subScored : null, bonusQ: r?.bonusQ ?? null, q: {}, np: null };
+    F = { id: D.match.id, M: D.match, from: view === 'approve' ? 'approve' : 'match', fix: D.match.status === 'published', reason: '', m: r?.m ?? 0, o: r?.o ?? 0, hm: r?.ht.m ?? 0, ho: r?.ht.o ?? 0, scorers: [...(r?.scorers || [])], ast: [...(r?.assists || [])], noAst: !!r && !r.assists.length, subs: [...(r?.firstSubs || [])], noSubs: !!r && !r.firstSubs.length, subScored: r ? r.subScored : null, bonusQ: r?.bonusQ ?? null, q: {}, np: null };
     view = 'result'; draw(); window.scrollTo(0, 0);
   }
   const buildRes = () => ({ m: F.m, o: F.o, ht: { m: F.hm, o: F.ho }, scorers: F.scorers, assists: F.m && !F.noAst ? F.ast : [], firstSubs: F.noSubs ? [] : F.subs, subScored: F.subScored, ...(F.M.bonusQ ? { bonusQ: F.bonusQ } : {}) });
@@ -344,7 +362,7 @@ export function mount(root, { api, searchMembers }) {
   function saveRes(publishNow) {
     const miss = issues();
     if (miss.length) { F.tried = true; draw(); toast('חסר: ' + miss[0][0]); const c = main.querySelector(`[data-sec="${miss[0][1]}"]`); c?.scrollIntoView({ block: miss[0][1] === 'reason' ? 'center' : 'start' }); if (miss[0][1] === 'reason') $('#pzFix').focus({ preventScroll: true }); return; }
-    F.err = null; const result = buildRes(), back = () => go('match', F.id);
+    F.err = null; const result = buildRes(), back = () => go(F.from, F.from === 'match' ? F.id : null);
     if (F.fix) return run({ action: 'correct', matchId: F.id, result, reason: F.reason.trim() }, (r) => (r.noop ? 'אין שינוי בתוצאה, לא חושב מחדש' : r.busy ? 'התיקון נשמר ויושלם תוך כמה דקות' : 'התיקון פורסם'), back);
     return run({ action: 'result', matchId: F.id, result, publishNow }, (r) => (r.published ? `פורסם. חושב ניקוד ל-${r.players}` : r.busy ? 'התוצאה נשמרה ותפורסם תוך כמה דקות' : `נשמר. יפורסם בסביבות ${hhmm(r.publishAt)}`), back);
   }
@@ -415,8 +433,8 @@ export function mount(root, { api, searchMembers }) {
   const CLICK = {
     reload: () => go(view, arg), setup: () => run({ action: 'setup', seasonId: 'test1', name: 'עונת בדיקה' }, 'עונת הבדיקה הוקמה'),
     season: () => openSheet({ title: 'להקים את העונה האמיתית?', text: 'כולם מתחילים מאפס. המשחקים והנקודות של הבדיקה נשמרים בצד ולא נספרים. הליגה נכבית עד שמפעילים אותה שוב. אי אפשר לחזור לעונת הבדיקה מכאן.', ok: 'הקמת העונה', done: () => run({ action: 'setup' }, 'העונה הוקמה') }), tab: (d) => go(d.v), dg: (d) => { if (dg !== d.v) { dg = d.v; go('data'); } }, match: (d) => go('match', d.id),
-    back: () => (view === 'data' ? (dg === 'quiz' ? qdata.back() : data.back()) : view === 'fans' ? ylp.back() : view === 'match' ? go('matches') : F?.id ? go('match', F.id) : go('matches')),
-    new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, g365: fill365, g365ok: (d) => { F.g.miss.splice(Number(d.i), 1); draw(); }, saveRes: (d) => saveRes(d.now === '1'),
+    back: () => (view === 'data' ? (dg === 'quiz' ? qdata.back() : data.back()) : view === 'fans' ? ylp.back() : view === 'match' ? go('matches') : view === 'result' && F.from === 'approve' ? go('approve') : F?.id ? go('match', F.id) : go('matches')),
+    new: () => startEdit(null), edit: () => startEdit(D.match), addQ: () => startEdit(D.match, true), saveMatch, result: startResult, apFill: () => { startResult(); fill365(); }, g365: fill365, g365ok: (d) => { F.g.miss.splice(Number(d.i), 1); draw(); }, saveRes: (d) => saveRes(d.now === '1'),
     act: (d) => openSheet({ title: 'לפתוח לניחושים?', text: `האוהדים יוכלו לנחש עד ${fmt(D.match.lockAt)}.${O.matches.some((m) => m.id !== D.match.id && status(m) === 'open') ? ' <b>שימו לב: יש כבר משחק אחר פתוח.</b>' : ''}`, ok: 'פתיחה', done: () => run({ action: 'transition', matchId: D.match.id, to: d.to }, 'נפתח לניחושים') }),
     ask: (d) => { const to = d.to, m = D.match, [title, text] = ASK[to]; openSheet({ title, text, date: ['reschedule', 'reopen'].includes(to) ? toLocal(Math.max(Date.parse(m.kickoff), now()) + 24 * H) : null, reason: to === 'reschedule' ? null : '', ok: 'אישור',
       done: (s) => run({ action: 'transition', matchId: m.id, to, ...(s.date ? { kickoff: fromLocal(s.date) } : {}), reason: s.reason?.trim() }, { reschedule: 'המועד והנעילה עודכנו', reopen: 'נפתח מחדש, הניחושים נשמרו', cancel: 'המשחק בוטל', void: 'לא נספר. הטבלאות עודכנו' }[to]) }); },
