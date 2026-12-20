@@ -461,7 +461,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     return !rows.length ? gEmpty('עוד לא ננעל משחק מאז שהליגה נפתחה.') : `<p class="note" style="margin:0 0 12px">מול ${esc(last.opponent)}, ${when(last)}</p>${rows.map((x) => gLine(l)(x.uid, '', what(x), sn.stage === 'scored' ? `<b>${P(x.total)}</b>` : '')).join('')}`;
   }
   // §922: ליגת החברים של Yellow League - friends.mjs. "המשחק האחרון" (מה כל אחד ניחש) הוא שורה ולא לשונית
-  const FR = createFriends({ bull, ms, names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
+  const FR = createFriends({ bull, ms, names, mine: () => (ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM && guessOf(ans) ? { g: guessOf(ans), s: ans.scorers || [] } : null), S, uid, yl, quiz, esc, P, people, nm, av, bg, logo, group, getGroup, lost, lgLink, set, $, shareBase, codeOf: (l) => codeOf(l), REPORT_TIP, onChange, cur: () => cur(), when, call: (b) => call(b), resetReports: () => { rep = []; } });
   R.glast = async ({ id }, alive) => {
     set('<p class="load">טוען...</p>'); const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
     const last = S.last, sn = last && await pc.leagueSnap(id, last.id); if (!alive()) return;
@@ -470,7 +470,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   R.group = async ({ id, t = 'season' }, alive) => {
     if (FR.duo()) return FR.screen({ id }, alive);
     if (!group(id)) set('<p class="load">טוען...</p>');
-    const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
+    const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; } myCode(id);
     rep = [];
     const boss = l.managerUid === uid, m = S.open, last = S.last;
     const head = `<div class="mhead"><b>${esc(l.name)}</b><span>${people(l.memberUids.length)} · מנהל: ${esc(l.members[l.managerUid]?.name)}</span><button data-a="go:manage:${id}" style="display:block;margin:6px auto 0;color:#FFD400;font-size:14px;font-weight:700;text-decoration:underline;min-height:36px">${boss ? (l.memberUids.length === 1 ? 'עריכת השם או מחיקה' : 'עריכת השם, חברים ויציאה') : 'יציאה מהליגה'}</button></div><div class="t3">${[['season', 'טבלת העונה'], ['next', 'המשחק הקרוב'], ['last', 'משחק אחרון']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" data-a="gtab:${k}">${x}</button>`).join('')}</div>`;
@@ -498,8 +498,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const boss = l.managerUid === uid, at = (u) => ms(l.members[u].joinedAt), list = [...l.memberUids].sort((a, b) => (b === l.managerUid) - (a === l.managerUid) || at(a) - at(b));
     set(`<div class="card" style="margin-top:0"><div class="h2">${boss ? 'ניהול הליגה' : esc(l.name)}<span style="font-size:13px;color:var(--ink3);font-weight:500">${l.memberUids.length} מתוך 50</span></div>${boss ? `<div class="fld" style="margin-top:0"><label for="lgRen">שם הליגה</label><input type="text" id="lgRen" value="${esc(l.name)}" maxlength="30" autocomplete="off"></div><div class="err" id="err"></div><button class="btn ghost" data-a="rename:${id}">לשמור את שם הליגה</button>` : ''}<div class="nmrow">${av(l.name, l.photo, { cls: 'lg' })}<div><b style="font-size:15px">תמונת הרקע של הליגה</b></div><button data-a="sheet:photo:${id}">${l.photo ? 'להחליף' : 'להוסיף'}</button></div>
     <div class="nmrow"><div><small>השם שלי בליגה הזאת</small><b><bdi>${esc(l.members[uid].name)}</bdi></b></div><button data-a="go:names">לשינוי השם</button></div>
-    <div style="margin-top:12px">${list.map((u) => `<div class="mem">${av(l.members[u].name, photoIn(l.members[u], u === uid ? S.profile.photo : S.lq?.[id]?.[u]?.photo), { view: true })}<div><b><bdi>${esc(l.members[u].name)}</bdi>${u === uid ? ' (אני)' : ''}</b><span>${u === l.managerUid ? 'מנהל' : `הצטרף ב-${dm(l.members[u].joinedAt)}`}</span></div>${boss && u !== uid ? `<button data-a="sheet:remove:${id}:${u}">להסיר</button>` : ''}</div>`).join('')}</div>
+    <div style="margin-top:12px">${list.map((u) => `<div class="mem">${av(l.members[u].name, photoIn(l.members[u], u === uid ? S.profile.photo : S.lq?.[id]?.[u]?.photo), { view: true })}<div><b><bdi>${esc(l.members[u].name)}</bdi>${u === uid ? ' (אני)' : ''}</b><span>${u === l.managerUid ? 'מנהל' : `הצטרף ב-${dm(l.members[u].joinedAt)}<span data-by="${esc(u)}"></span>`}</span></div>${boss && u !== uid ? `<button data-a="sheet:remove:${id}:${u}">להסיר</button>` : ''}</div>`).join('')}</div>
     ${l.memberUids.length === 1 ? `<button class="btn ghost" data-a="sheet:leave:${id}">למחוק את הליגה</button><p class="note">אין עוד חברים בליגה, אז היא תימחק. הניקוד שלך בטבלה הכללית נשאר.</p>` : `<button class="btn ghost" data-a="sheet:leave:${id}">לצאת מהליגה</button><p class="note">${boss ? 'מנהל שיוצא - הניהול עובר לחבר הוותיק ביותר, והליגה ממשיכה בלעדיך.' : 'הליגה ממשיכה בלעדיך.'} ניקוד וחוקים לא משתנים.</p>`}</div>`);
+    // §940 מי הזמין - רק למנהל הליגה, ורק על מי שהצטרף מקישור אישי
+    if (boss && l.memberUids.length > 1) call({ action: 'inviters', leagueId: id }).then(({ by }) => { if (alive()) for (const e of $('#scr').querySelectorAll('[data-by]')) { const b = by?.[e.dataset.by]; if (b) e.textContent = b.uid === uid ? ' · הוזמן על ידך' : ` · הוזמן על ידי ${b.name || 'חבר שעזב'}`; } }).catch(() => {});
   };
 
   /* ───── §918 (רמי: "חד וברור"): מסך אחד לכל השמות - הראשי, ושם אחר בכל ליגת חברים. כל "שינוי שם" באפליקציה מגיע לכאן ───── */
@@ -566,6 +568,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   function sheet(k, ...a) {
     clearTimeout(sheetTimer);
     $('#sheet').innerHTML = `<div class="grab"></div><button class="shx" data-a="close" aria-label="סגירה">×</button>${SH[k](...a)}`; $('#sheet').scrollTop = 0;
+    if (k === 'invite') myCode(a[0]);
     if (k === 'terms') fillTerms(); if (k === 'qterms') fillTerms(quiz?.termsUrl);
     $('#ov').classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => sheetOn && $('#ov').classList.add('vis')));
     if (!sheetOn) { sheetOn = true; history.pushState(mark(), ''); }
@@ -634,6 +637,13 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (S.open && saver) { await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(x, 3000))]); newSaver(); if (done()) { saver.s.change(copy()); saver.s.flush(); } }
   }
   async function enterInvite() { const r = await call({ action: 'join', code: S.invite.code }); S.invite = null; code = ''; mem.set('invite', null); await regroup(); return r; }
+  // §940 קוד ההזמנה האישי שלי בכל ליגה. עד שהוא מגיע (או אם נכשל) משתפים את קוד הליגה, וההזמנה עובדת כרגיל
+  const myc = mem.get('mycodes') || {}, mycWait = {};
+  const codeOf = (l) => myc[l.id] || l.code;
+  function myCode(id) {
+    if (myc[id]) return Promise.resolve();
+    return mycWait[id] ||= call({ action: 'myInvite', leagueId: id }).then((r) => { if (r.code) { myc[id] = r.code; mem.set('mycodes', myc); if (sheetOn && $('#sheet [data-inv]')?.dataset.inv === id) sheet('invite', id); } }).catch(() => {}).finally(() => { delete mycWait[id]; });
+  }
   async function peek(c) { const v = await call({ action: 'peek', code: c }); if (!v.member) { S.invite = { ...v, code: c }; mem.set('invite', c); } return v; }
 
   /* ───── פעולות ───── */
@@ -767,8 +777,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     phsave: () => { if (ph.cv) try { ph.data = cropPhoto(ph.cv, 960, 500, 130000, ph.pos); } catch (e) { return fail(e.message, '#serr'); } return ph.data && savePhoto(ph.data.split(',')[1]); }, phdel: () => savePhoto(null), phgen: () => savePhoto(null, true), tie: (p, n, cut) => toast(tieText(p, n, cut), 3500),
     report: async (x) => { try { await call({ action: 'report', ...(x === 'img' ? { what: 'photo', photo: repNow.photo } : repNow.body) }); await closeSheet(); toast('תודה, נבדוק ונטפל', 3000); } catch (e) { fail(e.message, '#serr'); } },
     share: async (id) => {
-      const l = group(id), url = shareBase + l.code, text = FR.inviteText(l); // §904 (רמי): בלי הקוד - הקישור מספיק
-      try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('ההזמנה הועתקה'); } } catch (e) { if (e.name !== 'AbortError') toast(`הקוד לשליחה: ${l.code}`, 4000); }
+      const l = group(id), url = shareBase + codeOf(l), text = FR.inviteText(l); // §904 (רמי): בלי הקוד - הקישור מספיק
+      try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('ההזמנה הועתקה'); } } catch (e) { if (e.name !== 'AbortError') toast(`הקוד לשליחה: ${codeOf(l)}`, 4000); }
     },
     copylink: async (c) => { const u = shareBase + c; try { await navigator.clipboard.writeText(u); toast('הקישור הועתק'); } catch { toast(u, 5000); } }, // §903
     copy: async (c) => { try { await navigator.clipboard.writeText(c); toast('הקוד הועתק'); } catch { toast(`הקוד: ${c}`, 4000); } },

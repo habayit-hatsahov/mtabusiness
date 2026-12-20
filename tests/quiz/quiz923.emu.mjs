@@ -193,5 +193,37 @@ await store.commitAll([{ path: 'leagues/DEL', data: { name: 'על', seasonId: 'S
   ok('נרשם ביומן עם השם', log.rows.some((x) => x.action === 'delete_league' && x.after.name === 'על' && x.after.members === 2), log.rows?.slice(0, 2));
   ok('מחיקה שנייה: הודעה ברורה', /כבר לא קיימת/.test(JSON.stringify(await adm({ action: 'deleteLeague', leagueId: 'DEL', count: 2 }))));
 }
+console.log('\n── §940 מי הזמין');
+{
+  const U = ['M', 'N', 'O', 'Q', 'R', 'T'], codes = {}, g = (c) => doc('leagueInvites/' + c);
+  await store.commitAll(U.flatMap((u) => [{ path: 'members/' + u, data: { status: 'approved', firstName: u } }, { path: 'gameProfiles/' + u, data: { nickname: 'כינוי ' + u, joinedAt: NOW, leagueIds: u === 'M' ? ['IV'] : [] } }]));
+  await store.commitAll([{ path: 'leagues/IV', data: { name: 'הזמנות', seasonId: 'S', managerUid: 'M', code: 'MANCDE', createdAt: NOW, memberUids: ['M'], members: { M: { name: 'מנהל', joinedAt: NOW } } } }, { path: 'leagueInvites/MANCDE', data: { leagueId: 'IV', blocked: [], createdAt: NOW } }]);
+  const mine = async (u) => (await act(u, { action: 'myInvite', leagueId: 'IV' })), join = (u, code) => act(u, { action: 'join', code });
+  ok('מי שלא בליגה לא מקבל קוד', (await mine('N')).s !== 200);
+  const two = await Promise.all([mine('M'), mine('M')]); codes.M = two[0].code;
+  ok('קוד אישי: 6 תווים, שונה מקוד הליגה, ותמיד אותו אחד', /^[A-Z2-9]{6}$/.test(codes.M) && codes.M !== 'MANCDE' && two[1].code === codes.M && (await mine('M')).code === codes.M, two);
+  const pk = await act('N', { action: 'peek', code: codes.M });
+  ok('הקישור האישי פותח את אותה הזמנה', pk.name === 'הזמנות' && pk.manager === 'מנהל' && pk.count === 1 && !('by' in pk), pk);
+  await join('N', codes.M); codes.N = (await mine('N')).code; await join('O', codes.N); const old = await join('Q', 'MANCDE');
+  ok('קוד הליגה הישן ממשיך לעבוד', old.s === 200 && (await doc('leagues/IV')).memberUids.length === 4, old);
+  const iv = await act('M', { action: 'inviters', leagueId: 'IV' });
+  ok('המנהל רואה: M הזמין את N, N הזמין את O, Q לא ידוע', iv.by.N?.uid === 'M' && iv.by.O?.uid === 'N' && iv.by.O.name === 'כינוי N' && !iv.by.Q, iv);
+  ok('חבר רגיל לא רואה מי הזמין, וזה לא במסמך הליגה', (await act('N', { action: 'inviters', leagueId: 'IV' })).s !== 200 && !/joinedBy|"by"/.test(JSON.stringify(await doc('leagues/IV'))));
+  const ai = (await adm({ action: 'insights' })).leagues.find((x) => x.id === 'IV');
+  ok('מרכז הניהול: אותם נתונים', ai.by.N === 'M' && ai.by.O === 'N' && !ai.by.Q, ai);
+  await act('M', { action: 'remove', leagueId: 'IV', memberUid: 'N' });
+  ok('מי שהוסר לא חוזר - לא בקוד הליגה ולא בקישור של חבר אחר', (await join('N', 'MANCDE')).s !== 200 && (await join('N', codes.M)).s !== 200);
+  ok('הקישור של מי שהוסר כבר לא מכניס', (await join('R', codes.N)).s !== 200 && (await act('R', { action: 'peek', code: codes.N })).s !== 200);
+  ok('מי שהוזמן על ידו נשאר, בלי שם', (await act('M', { action: 'inviters', leagueId: 'IV' })).by.O?.name === '');
+  codes.O = (await mine('O')).code; await join('T', codes.O); await act('O', { action: 'leave', leagueId: 'IV' });
+  ok('מי שעזב מרצון: הקישור שלו ממשיך לעבוד', (await join('R', codes.O)).s === 200);
+  await act('R', { action: 'leave', leagueId: 'IV' }); await join('R', 'MANCDE');
+  ok('עזב וחזר מקוד הליגה: אין רישום ישן', !(await act('M', { action: 'inviters', leagueId: 'IV' })).by.R);
+  await purgePlayer(store, 'O');
+  ok('מחיקת חשבון: הקוד נמחק ולא נשאר רשום כמי שהזמין', !(await g(codes.O)) && !JSON.stringify(await g('MANCDE')).includes('"O"'), await g('MANCDE'));
+  const n = (await doc('leagues/IV')).memberUids.length, left = Object.values((await g('MANCDE')).codes);
+  const del = await adm({ action: 'deleteLeague', leagueId: 'IV', count: n });
+  ok('מחיקת הליגה מוחקת גם את כל הקודים האישיים', del.s === 200 && left.length > 0 && !(await g('MANCDE')) && (await Promise.all(left.map(g))).every((x) => !x), { del, left });
+}
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 process.exit(fail ? 1 : 0);

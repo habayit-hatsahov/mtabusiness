@@ -7,7 +7,7 @@ const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
 const FRESH = 30000; // מצב החברים מתרענן לכל היותר פעם ב-30 שניות
 
 export function createFriends(c) {
-  const { S, uid, quiz, esc, P, people, nm, av, group, getGroup, lost, lgLink, set, shareBase } = c;
+  const { S, uid, quiz, esc, P, people, nm, av, group, getGroup, lost, lgLink, set, shareBase, codeOf } = c;
   const at = {};
   const duo = () => (c.yl && quiz?.duo?.()) || null;
   const bdi = (t) => `<bdi>${esc(t)}</bdi>`;
@@ -36,12 +36,12 @@ export function createFriends(c) {
     ? `בואו להתחרות איתי בליגת החברים "${l.name}" ב-Yellow League, המשחק של אוהדי מכבי.\nלפני כל משחק מנחשים מה יקרה, עונים על 5 שאלות ורואים מי הכי מכביסט.${duo()?.prizes ? ' יש גם פרסים שווים.' : ''}\n\nעוד אין לכם את אפליקציית Yellow Zone? מורידים ונרשמים מאותו קישור, ואחרי האישור לוחצים עליו שוב.\n\nנכנסים מכאן:`
     : `בוא לליגה שלנו בניחוש הצהוב, "${l.name}". נכנסים מהקישור:`);
   const short = (u) => u.replace(/^https?:\/\//, '');
-  const invite = (l) => `<div class="h2" style="font-size:20px;margin-bottom:2px">להזמין חברים לליגה</div><p class="empty" style="margin-bottom:10px">קישור אחד לכולם. ככה זה ייראה אצלם:</p>
+  const invite = (l) => `<div data-inv="${esc(l.id)}" class="h2" style="font-size:20px;margin-bottom:2px">להזמין חברים לליגה</div><p class="empty" style="margin-bottom:10px">קישור אחד לכולם. ככה זה ייראה אצלם:</p>
     ${inviteCard(c.bull('welcome'), bdi(l.members[uid]?.name), bdi(l.name), `${l.memberUids.length >= 3 ? `${people(l.memberUids.length)} · ` : ''}נכנסים עם הנקודות שכבר צברת העונה`)}
-    <p class="empty" style="margin:12px 0 -6px">ההודעה שתישלח:</p><div class="wmsg">${esc(inviteText(l))} ${esc(short(shareBase) + l.code)}</div>
+    <p class="empty" style="margin:12px 0 -6px">ההודעה שתישלח:</p><div class="wmsg">${esc(inviteText(l))} ${esc(short(shareBase) + codeOf(l))}</div>
     <p class="hwto"><b>כבר באפליקציה?</b> הקישור פותח ישר את ההזמנה.<br><b>עוד לא?</b> מורידים, נרשמים, ואחרי האישור לוחצים שוב על הקישור.</p>
-    ${wa('שליחה בוואטסאפ', `${inviteText(l)} ${shareBase + l.code}`)}<button class="btn ghost" data-a="copylink:${l.code}">העתקת הקישור</button>
-    <p class="note lks" style="margin-top:8px"><button class="lk" data-a="share:${l.id}">שיתוף באפליקציה אחרת</button><br>קוד הליגה: <button class="lk" data-a="copy:${l.code}" style="font-weight:700;letter-spacing:2px;direction:ltr">${esc(l.code)}</button> · ${l.memberUids.length} מתוך 50 חברים</p>`;
+    ${wa('שליחה בוואטסאפ', `${inviteText(l)} ${shareBase + codeOf(l)}`)}<button class="btn ghost" data-a="copylink:${codeOf(l)}">העתקת הקישור</button>
+    <p class="note lks" style="margin-top:8px"><button class="lk" data-a="share:${l.id}">שיתוף באפליקציה אחרת</button><br>קוד ההזמנה שלי: <button class="lk" data-a="copy:${codeOf(l)}" style="font-weight:700;letter-spacing:2px;direction:ltr">${esc(codeOf(l))}</button> · ${l.memberUids.length} מתוך 50 חברים</p>`;
   function remind(l, u) {
     const d = duo(); if (!d || !(d.pOpen || d.qOpen)) return '<p class="empty">אין כרגע אתגר פתוח.</p><button class="btn" data-a="close">סגירה</button>';
     const all = u === 'all', name = all ? '' : l.members[u]?.name || '', all1 = (k) => l.memberUids.some((x) => x !== uid && lacks(l, x, d)?.includes(k)), miss = all ? ['p', 'q'].filter(all1) : lacks(l, u, d) || [], mq = miss.includes('q');

@@ -103,14 +103,59 @@ export async function createLeague(store, uid, { name, reqId }, now, code = newC
   throw new Error('לא נמצא קוד פנוי');
 }
 
+/* §940 מי הזמין. לכל חבר קוד משלו, באותו מבנה כמו קוד הליגה, ולכן כל הקישורים (go.html, האפליקציה, הקלדה ידנית) עובדים בלי שינוי.
+   leagueInvites/<קוד אישי> = { leagueId, by }. leagueInvites/<קוד הליגה> = { blocked, codes: {חבר: הקוד שלו}, joinedBy: {חבר: מי הזמין} }.
+   נשמר שם ולא במסמך הליגה, כי את הליגה כל החברים קוראים - ומי הזמין מוצג רק למנהל הליגה ובמרכז הניהול. */
+async function findInvite(get, c) {
+  const inv = await get(`leagueInvites/${c}`), lg = inv && await get(`leagues/${inv.data.leagueId}`);
+  if (!lg) return null;
+  const main = inv.data.by ? await get(`leagueInvites/${lg.data.code}`) : inv, by = inv.data.by || null;
+  if (by && (main?.data.blocked || []).includes(by)) return null; // מי שהמנהל הסיר - גם הקישור שלו כבר לא מכניס
+  return { lg, main: main?.data || {}, by };
+}
+export async function myInvite(store, uid, { leagueId }, now) {
+  await requirePlayer(store, uid);
+  for (let i = 0; i < 5; i++) {
+    const c = newCode(), r = await store.tx(async (t) => {
+      const lg = await t.get(`leagues/${okId(leagueId)}`);
+      if (!lg || !lg.data.memberUids.includes(uid)) bad('not_member', 'הליגה הזאת כבר לא ברשימה שלך');
+      const main = (await t.get(`leagueInvites/${lg.data.code}`))?.data || {}, mine = main.codes?.[uid];
+      if (mine) return mine;
+      if (await t.get(`leagueInvites/${c}`)) return null; // תפוס - מגרילים שוב
+      t.set(`leagueInvites/${c}`, { leagueId, by: uid, createdAt: new Date(now).toISOString() });
+      t.set(`leagueInvites/${lg.data.code}`, { leagueId, codes: { ...main.codes, [uid]: c } }, { merge: true });
+      return c;
+    });
+    if (r) return { code: r };
+  }
+  throw new Error('לא נמצא קוד פנוי');
+}
+// רק למנהל הליגה: מי הזמין כל חבר
+export async function inviters(store, uid, { leagueId }) {
+  const l = (await store.get(`leagues/${okId(leagueId)}`))?.data;
+  if (!l || l.managerUid !== uid) bad('not_manager', 'רק מנהל הליגה רואה מי הזמין');
+  const by = (await store.get(`leagueInvites/${l.code}`))?.data.joinedBy || {}, out = {};
+  for (const u of l.memberUids) if (by[u]) out[u] = { uid: by[u], name: l.members[by[u]]?.name || '' };
+  return { by: out };
+}
+// מחיקת חשבון: הקודים האישיים נמחקים, והשם לא נשאר רשום כמי שהזמין
+async function purgeInvites(store, uid) {
+  for (const d of await store.queryAll('leagueInvites', [['by', 'EQUAL', uid]])) await store.tx(async (t) => {
+    const lg = await t.get(`leagues/${d.data.leagueId}`), main = lg && await t.get(`leagueInvites/${lg.data.code}`);
+    if (main) t.set(`leagueInvites/${lg.data.code}`, { codes: without(main.data.codes, (k) => k === uid), joinedBy: without(main.data.joinedBy, (k, v) => k === uid || v === uid) }, { merge: true });
+    t.del(`leagueInvites/${d.id}`);
+  });
+}
+const without = (o, cut) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !cut(k, v)));
+const delInvites = (t, l, main) => { for (const c of Object.values(main?.data.codes || {})) t.del(`leagueInvites/${c}`); t.del(`leagueInvites/${l.code}`); };
+
 // לפני ההצטרפות: שם הליגה, מי הזמין וכמה חברים. מותר גם למי שעוד לא בניחוש הצהוב (המסך מציג הזמנה לפני ההרשמה)
 export async function peekLeague(store, uid, { code }) {
   const c = cleanCode(code);
   await requirePlayer(store, uid, { joined: false });
-  const inv = await store.get(`leagueInvites/${c}`);
-  const lg = inv && await store.get(`leagues/${inv.data.leagueId}`);
-  if (!lg) bad('no_league', 'לא מצאנו קבוצה עם הקוד הזה');
-  const l = lg.data;
+  const f = await findInvite(store.get, c);
+  if (!f) bad('no_league', 'לא מצאנו קבוצה עם הקוד הזה');
+  const l = f.lg.data;
   return { name: l.name, manager: l.members[l.managerUid]?.name || '', count: l.memberUids.length, max: MAX_MEMBERS, member: l.memberUids.includes(uid), full: l.memberUids.length >= MAX_MEMBERS };
 }
 
@@ -119,17 +164,17 @@ export async function joinLeague(store, uid, { code }, now) {
   await requirePlayer(store, uid);
   const blocked = await loadBlocked(store);
   return store.tx(async (t) => {
-    const inv = await t.get(`leagueInvites/${c}`);
-    const lg = inv && await t.get(`leagues/${inv.data.leagueId}`);
-    if (!lg) bad('no_league', 'לא מצאנו קבוצה עם הקוד הזה');
-    const l = lg.data, p = (await t.get(`gameProfiles/${uid}`)).data;
+    const f = await findInvite(t.get, c);
+    if (!f) bad('no_league', 'לא מצאנו קבוצה עם הקוד הזה');
+    const { lg, main, by } = f, l = lg.data, p = (await t.get(`gameProfiles/${uid}`)).data;
     if (l.memberUids.includes(uid)) return { leagueId: lg.id, name: l.name, already: true };
-    if ((inv.data.blocked || []).includes(uid)) bad('blocked', 'מנהל הקבוצה הסיר אותך, אי אפשר להצטרף שוב');
+    if ((main.blocked || []).includes(uid)) bad('blocked', 'מנהל הקבוצה הסיר אותך, אי אפשר להצטרף שוב');
     if (l.memberUids.length >= MAX_MEMBERS) bad('full', `הקבוצה מלאה (${MAX_MEMBERS} חברים)`);
     const ids = p.leagueIds || [];
     if (ids.length >= MAX_LEAGUES) bad('too_many_leagues', `אפשר להיות בעד ${MAX_LEAGUES} ליגות`);
     t.set(`leagues/${lg.id}`, { memberUids: [...l.memberUids, uid], members: { ...l.members, [uid]: { name: safeName(p.nickname, blocked), joinedAt: new Date(now).toISOString() } } }, { merge: true });
     t.set(`gameProfiles/${uid}`, { leagueIds: [...ids, lg.id] }, { merge: true });
+    if (by && by !== uid) t.set(`leagueInvites/${l.code}`, { joinedBy: { ...main.joinedBy, [uid]: by } }, { merge: true }); // §940
     return { leagueId: lg.id, name: l.name, already: false };
   });
 }
@@ -139,16 +184,16 @@ async function dropMember(t, leagueId, uid, { block = false } = {}) {
   const lg = await t.get(`leagues/${leagueId}`);
   const prof = await t.get(`gameProfiles/${uid}`);
   if (!lg || !lg.data.memberUids.includes(uid)) bad('not_member', 'לא נמצא בקבוצה');
-  const l = lg.data, inv = block ? await t.get(`leagueInvites/${l.code}`) : null;
+  const l = lg.data, inv = await t.get(`leagueInvites/${l.code}`);
   const left = l.memberUids.filter((u) => u !== uid);
   if (prof) t.set(`gameProfiles/${uid}`, { leagueIds: (prof.data.leagueIds || []).filter((x) => x !== leagueId) }, { merge: true });
   if (l.members[uid]?.photo) t.del(`ylPhotos/${l.members[uid].photo}`); // §923
-  if (!left.length) { t.del(`leagues/${leagueId}`); t.del(`leagueInvites/${l.code}`); if (l.photo) t.del(`ylPhotos/${l.photo}`); return { deleted: true }; }
+  if (!left.length) { t.del(`leagues/${leagueId}`); delInvites(t, l, inv); if (l.photo) t.del(`ylPhotos/${l.photo}`); return { deleted: true }; }
   const members = { ...l.members }; delete members[uid];
   const managerUid = l.managerUid !== uid ? l.managerUid
     : [...left].sort((a, b) => Date.parse(members[a]?.joinedAt) - Date.parse(members[b]?.joinedAt) || (a < b ? -1 : 1))[0];
   t.set(`leagues/${leagueId}`, { memberUids: left, members, managerUid }, { merge: true });
-  if (inv) t.set(`leagueInvites/${l.code}`, { blocked: [...new Set([...(inv.data.blocked || []), uid])].slice(-200) }, { merge: true });
+  if (inv && (block || inv.data.joinedBy?.[uid])) t.set(`leagueInvites/${l.code}`, { ...(block ? { blocked: [...new Set([...(inv.data.blocked || []), uid])].slice(-200) } : {}), joinedBy: without(inv.data.joinedBy, (k) => k === uid) }, { merge: true });
   return { deleted: false, managerUid };
 }
 export const leaveLeague = (store, uid, { leagueId }) => store.tx((t) => dropMember(t, okId(leagueId), uid));
@@ -160,10 +205,10 @@ export async function deleteLeague(t, leagueId, count) {
   if (!lg) bad('no_league', 'הליגה כבר לא קיימת');
   const l = lg.data;
   if (l.memberUids.length !== count) bad('changed', `מספר החברים השתנה, ועכשיו יש ${l.memberUids.length}. כדאי לרענן ולבדוק שוב`);
-  const profs = []; for (const u of l.memberUids) profs.push(await t.get(`gameProfiles/${u}`));
+  const inv = await t.get(`leagueInvites/${l.code}`), profs = []; for (const u of l.memberUids) profs.push(await t.get(`gameProfiles/${u}`));
   l.memberUids.forEach((u, i) => { if (profs[i]) t.set(`gameProfiles/${u}`, { leagueIds: (profs[i].data.leagueIds || []).filter((x) => x !== leagueId) }, { merge: true }); });
   for (const p of [l.photo, ...Object.values(l.members || {}).map((m) => m.photo)]) if (p) t.del(`ylPhotos/${p}`);
-  t.del(`leagues/${leagueId}`); t.del(`leagueInvites/${l.code}`);
+  t.del(`leagues/${leagueId}`); delInvites(t, l, inv);
   return { name: l.name, members: l.memberUids.length };
 }
 
@@ -254,7 +299,7 @@ export async function leagueNick(store, uid, { leagueId, name }) {
     return { name: n, own };
   });
 }
-const USER_ACTIONS = { inside: insideList, roundTable: leagueRound, photo: setPhoto, myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, rename: renameLeague, syncName, testerJoin, report: reportName };
+const USER_ACTIONS = { inside: insideList, roundTable: leagueRound, photo: setPhoto, myName: leagueNick, quizTable: leagueQuiz, create: createLeague, peek: peekLeague, join: joinLeague, leave: leaveOnce, remove: removeMember, myInvite, inviters, rename: renameLeague, syncName, testerJoin, report: reportName };
 export async function leagueAction(store, uid, body, now) {
   const fn = Object.hasOwn(USER_ACTIONS, body.action) ? USER_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   if (body.action !== 'leave' && !(await loadSettings(store))?.enabled) bad('closed', 'הניחוש הצהוב סגור כרגע'); // מתג הכיבוי; לעזוב אפשר תמיד
@@ -266,6 +311,7 @@ export async function purgePlayer(store, uid) {
   const p = (await store.get(`gameProfiles/${uid}`))?.data;
   await forgetPlayer(store, uid, p); // קודם השם יורד מהטבלאות שפורסמו: אחרי שהניקוד נמחק אי אפשר לזהות את השורה
   for (const id of p?.leagueIds || []) await leaveLeague(store, uid, { leagueId: id }).catch((e) => { if (e.code !== 'not_member') throw e; });
+  await purgeInvites(store, uid); // §940
   let n = await purgePhotos(store, uid); // §923
   for (const c of ['predictions', 'predScores', 'predMe']) {
     const rows = await store.queryAll(c, [['uid', 'EQUAL', uid]]);

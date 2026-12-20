@@ -43,8 +43,8 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
   }
   const strip = (p) => `<span class="pzd-s" aria-hidden="true">${D.closed.slice(-8).map((i) => `<i class="${p.h[i] === '-' ? 'n' : ok(p, i) ? 'f' : ''}"></i>`).join('')}</span>`;
   const LEG = '<div class="pz-note" style="margin-bottom:6px">כל ריבוע הוא משחק, והאחרון משמאל. מלא - הגיש, ריק - לא הגיש, קו - עוד לא הצטרף.</div>';
-  const person = (p, lgNick, lgAt) => go('player', p.uid, `<span class="pzd-l"><span><b>${nm(p.uid)}</b></span>${strip(p)}</span><span class="pz-note">${lgNick ? `בליגה: ${esc(lgNick)}${lgAt ? ` · הצטרף לליגה: ${fmt(lgAt)}` : ''} · ` : `בטבלאות: ${esc(p.nick)} · `}${p.of ? `הגיש ${p.sub} מתוך ${p.of}` : 'עוד לא היה משחק מאז שהצטרף'}${p.open ? ' · כבר ניחש למשחק הפתוח' : ''}${p.lg ? '' : ' · לא בליגת חברים'}</span>`);
-  const list = (ps, l) => (ps.slice(0, more * PAGE).map((p) => person(p, l?.nicks?.[p.uid], l?.joined?.[p.uid])).join('') || '<div class="pz-note">אין כאן אף אחד כרגע.</div>') + (ps.length > more * PAGE ? btn('dMore', `להציג עוד (נשארו ${ps.length - more * PAGE})`) : '');
+  const person = (p, lgNick, lgAt, lgBy) => go('player', p.uid, `<span class="pzd-l"><span><b>${nm(p.uid)}</b></span>${strip(p)}</span><span class="pz-note">${lgNick ? `בליגה: ${esc(lgNick)}${lgAt ? ` · הצטרף לליגה: ${fmt(lgAt)}` : ''}${lgBy ? ` · ${lgBy}` : ''} · ` : `בטבלאות: ${esc(p.nick)} · `}${p.of ? `הגיש ${p.sub} מתוך ${p.of}` : 'עוד לא היה משחק מאז שהצטרף'}${p.open ? ' · כבר ניחש למשחק הפתוח' : ''}${p.lg ? '' : ' · לא בליגת חברים'}</span>`);
+  const list = (ps, l) => (ps.slice(0, more * PAGE).map((p) => person(p, l?.nicks?.[p.uid], l?.joined?.[p.uid], l && p.uid !== l.manager ? (l.by?.[p.uid] ? `הוזמן על ידי ${nm(l.by[p.uid])}` : 'לא ידוע מי הזמין') : '')).join('') || '<div class="pz-note">אין כאן אף אחד כרגע.</div>') + (ps.length > more * PAGE ? btn('dMore', `להציג עוד (נשארו ${ps.length - more * PAGE})`) : '');
 
   /* ── ראשי ── */
   function weeks(title, dates) {
