@@ -256,7 +256,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
       if (c.length) h += `<div class="pz-card"><div class="pz-h">כמה צדקו בכל שאלה</div>${c.map(([q, p]) => bar(Q[q] || esc(q), p)).join('')}</div>`;
       h += `<div class="pz-card"><div class="pz-h">שינוי אחרי הפרסום</div>${btn('result', 'תיקון רשמי של התוצאה')}<div class="pz-two">${btn('askQ', 'ביטול שאלה')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>`;
     }
-    h += predQs() + quizCard() + consult();
+    h += predQs() + quizCard();
     if (st === 'void') h += '<div class="pz-card pz-note">המשחק לא נספר: הניקוד שלו לא נכנס לעונה.</div>';
     if (st === 'cancelled') h += '<div class="pz-card pz-note">המשחק בוטל.</div>';
     return h;
@@ -264,20 +264,23 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   // §945 (רמי: "כל השאלות של החידון והניחוש במשחק"): השאלות, הסוג והנקודות של כל אחת, ומה אפשר לשנות עכשיו
   function predQs() {
     const m = D.match, st = status(m), pts = { ...DEFAULT_CONFIG.points, ...(O.settings?.scoring?.points || {}) }, vo = m.voided || [], P1 = (n) => `${n / 10} נק'`;
-    const row = (k, more = '') => `<div class="pz-r"><span><b>${Q[k]}</b><br><span class="pz-note">${HOW[k]}${more}</span></span><span>${vo.includes(k) ? 'בוטלה' : P1(pts[k])}</span></div>`;
-    const fixed = QUESTION_ORDER.filter((k) => HOW[k] && !['yc', 'rc'].includes(k)), b = m.bonusQ;
+    const row = (n, k, more = '') => `<div class="pz-r"><span><b>${n}. ${Q[k]}</b><br><span class="pz-note">${HOW[k]}${more}</span></span><span>${vo.includes(k) ? 'בוטלה' : P1(pts[k])}</span></div>`;
+    const fixed = QUESTION_ORDER.filter((k) => HOW[k] && !['yc', 'rc'].includes(k)), b = m.bonusQ, zero = m.cards || st === 'draft';
     const bType = b ? (isAdd(m) ? 'בוחרים בלוח, 1 עד 30 דקות. בול = נקודה, עד 2 דקות = חצי' : isMin(m) ? 'כותבים דקה, 1 עד 90. בול = נקודה, עד 5 דקות = חצי' : `בוחרים: ${b.options.map(esc).join(' / ')}`) : '';
     const bEdit = st === 'draft' ? btn('editQ', b ? 'עריכת שאלת הבונוס' : 'הוספת שאלת בונוס') : st === 'open' && !b ? btn('addQ', 'הוספת שאלת בונוס') : '';
     const bNote = b && st === 'open' ? '<div class="pz-note">אוהדים כבר רואים את שאלת הבונוס, ולכן היא לא משתנה. אחרי המשחק אפשר לבטל אותה.</div>' : '';
-    return `<div class="pz-card" data-sec="predQs"><div class="pz-h"><span>שאלות הניחוש</span><small>${fixed.length} קבועות${b ? ' + בונוס' : ''}</small></div>${fixed.map((k) => row(k)).join('')}
-      ${m.cards || st === 'draft' ? `<div class="pz-h" style="margin-top:14px"><span>מי שמנחש 0:0</span><small>במקום מבשל ומחליף יכבוש</small></div>${row('yc', ', קבוצה אחת נכונה = חצי')}${row('rc', ', רק מדויק. צהוב שני = אדום')}` : '<div class="pz-note" style="margin-top:8px">שאלות הכרטיסים ל-0:0 נכנסות מהמשחק הבא שנפתח.</div>'}
-      <div class="pz-h" style="margin-top:14px"><span>שאלת בונוס</span><small>${b ? (vo.includes('bonusQ') ? 'בוטלה' : P1(pts.bonusQ) + ' מעל ה-10') : 'אין'}</small></div>${b ? `<div class="pzq-p">${esc(b.text)}</div><div class="pz-note">${bType}</div>` : ''}${bNote}${bEdit}
-      ${st === 'published' ? btn('askQ', 'ביטול שאלה') : ''}</div>`;
+    let n = 0; const sub = (t2, s2) => `<div class="pz-h" style="margin-top:16px"><span>${t2}</span><small>${s2}</small></div>`;
+    const pred = fixed.map((k) => row(++n, k)).join('')
+      + (zero ? `<div class="pz-note" style="margin:8px 0 2px">מי שמנחש 0:0 מקבל את 2 אלה במקום מבשל ומחליף יכבוש:</div>${row(++n, 'yc', ', קבוצה אחת נכונה = חצי')}${row(++n, 'rc', ', רק מדויק. צהוב שני = אדום')}` : '<div class="pz-note" style="margin-top:8px">שאלות הכרטיסים ל-0:0 נכנסות מהמשחק הבא שנפתח.</div>')
+      + (b ? `<div class="pz-r"><span><b>${++n}. שאלת בונוס: ${esc(b.text)}</b><br><span class="pz-note">${bType}</span></span><span>${vo.includes('bonusQ') ? 'בוטלה' : P1(pts.bonusQ) + ' מעל ה-10'}</span></div>` : '<div class="pz-note" style="margin-top:8px">אין שאלת בונוס.</div>') + bNote + bEdit + (st === 'published' ? btn('askQ', 'ביטול שאלה') : '');
+    const l = D.qz?.questions, x = D.yl?.quizzes?.[m.id], ans = (q) => (q.options ? q.options[q.answer] : q.type === 'score' ? `מכבי ${q.answer[0]}, היריבה ${q.answer[1]}` : q.type === 'year' ? q.answer : q.items ? q.items.map((y) => y.t).join(' ← ') : q.accept?.[0]) || '';
+    const quiz = l?.length ? l.map((q, i) => `<div class="pz-r"><span><b>${i + 1}. ${esc(q.text)}</b><br><span class="pz-note">${LV[i]?.[0] || ''} · ${KIND[q.type] || q.type}${q.clues ? ` · ${q.clues.length} רמזים` : ''} · תשובה: ${esc(ans(q))}</span></span></div>`).join('') : '<div class="pz-note">עוד אין שאלות לחידון.</div>';
+    const qEdit = !quizApi || x?.status === 'cancelled' ? '' : btn('quizOpen', !x ? 'הכנת החידון' : ['draft', 'approved'].includes(x.status) ? 'עריכת שאלות החידון' : 'לשאלות החידון');
+    return `<div class="pz-card" data-sec="predQs"><div class="pz-h"><span>כל השאלות של המשחק</span><small>ניחוש ${n} · חידון ${l?.length || 0}</small></div>
+      ${sub('הניחוש הצהוב', `${fixed.length} קבועות${zero ? ', 2 ל-0:0' : ''}${b ? ', בונוס' : ''}`)}${pred}
+      ${sub('חידון המכביסטים', x ? QZ[x.status]?.[0] || esc(x.status) : 'אין עדיין')}${quiz}${qEdit}
+      ${sub('להתייעץ עם חברים', 'הכול בטקסט אחד')}<div class="pz-note">מעתיק את כל שאלות הניחוש והחידון, עם הסוג של כל שאלה. מי שמשחק בליגה עדיף שלא יקבל את התשובות.</div><div class="pz-two">${btn('consult', 'בלי תשובות')}${btn('consult', 'עם תשובות', '', 'data-ans="1"')}</div></div>`;
   }
-  const quizQs = () => {
-    const l = D.qz?.questions; if (!l?.length) return '';
-    return `<div style="margin-top:12px">${l.map((q, i) => `<div class="pz-r"><span><b>${i + 1}. ${esc(q.text)}</b><br><span class="pz-note">${LV[i]?.[0] || ''} · ${KIND[q.type] || q.type}</span></span></div>`).join('')}</div>`;
-  };
   // §945 להתייעצות: הניחוש והחידון בטקסט אחד
   const consult = () => `<div class="pz-card"><div class="pz-h">להתייעץ עם חברים</div><div class="pz-note">מעתיק את שאלות הניחוש והחידון כטקסט, עם הסוג של כל שאלה. מי שמשחק בליגה עדיף שלא יקבל את התשובות.</div><div class="pz-two">${btn('consult', 'בלי תשובות')}${btn('consult', 'עם תשובות', '', 'data-ans="1"')}</div></div>`;
   const consultText = (ans) => { const l = D.qz?.questions; let q = ''; try { q = l?.length ? '\n\n' + shareText(l.map(fromEngine), D.match, { ans }) : '\n\n*חידון המכביסטים*\nעוד אין שאלות'; } catch { q = ''; } return predText(D.match) + q; };
@@ -291,10 +294,10 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
     const go2 = (t, c) => (quizApi ? btn('quizOpen', t, c) : '');
     if (!x) {
       const at = approveBy(quizLockAt(D.match.kickoff)), soon = ['draft', 'open'].includes(status(D.match)) && now() < Date.parse(D.match.kickoff) - 24 * H;
-      return `<div class="pz-card">${head}<div class="pz-note">אין חידון למשחק הזה.${soon ? at > now() ? ` צריך להכין ולאשר עד <b>${fmt(at)}</b>.` : ' כדי להספיק, קובעים לו סגירה מאוחרת יותר ביום המשחק.' : ''}</div>${soon ? go2('הכנת החידון', 'main') : ''}</div>`;
+      return `<div class="pz-card">${head}<div class="pz-note">אין חידון למשחק הזה.${soon ? at > now() ? ` צריך להכין ולאשר עד <b>${fmt(at)}</b>.` : ' כדי להספיק, קובעים לו סגירה מאוחרת יותר ביום המשחק.' : ''}</div></div>`;
     }
     const live = ['open', 'locked', 'published'].includes(x.status);
-    return `<div class="pz-card">${head}${live ? `<div class="pz-k"><div><b>${x.started}</b><span>שיחקו מתוך ${x.elig}</span></div><div><b>${x.done}</b><span>סיימו</span></div><div><b>${p ? p.n : '-'}</b><span>ניחשו בניחוש הצהוב</span></div></div>` : ''}<div class="pz-note">${x.lockAt ? `נעילה: ${fmt(x.lockAt)}` : ''}${x.status === 'approved' && x.opensAt ? ` · נפתח: ${fmt(x.opensAt)}` : ''} · הצטרפו לחידון המכביסטים: ${y.joined.quiz}</div>${quizQs()}${x.status === 'draft' ? go2('לעבור על השאלות ולאשר', 'main') : x.status === 'approved' ? go2('עריכת השאלות') : x.status === 'cancelled' ? '' : go2('לשאלות ולתשובות')}</div>`;
+    return `<div class="pz-card">${head}${live ? `<div class="pz-k"><div><b>${x.started}</b><span>שיחקו מתוך ${x.elig}</span></div><div><b>${x.done}</b><span>סיימו</span></div><div><b>${p ? p.n : '-'}</b><span>ניחשו בניחוש הצהוב</span></div></div>` : ''}<div class="pz-note">${x.lockAt ? `נעילה: ${fmt(x.lockAt)}` : ''}${x.status === 'approved' && x.opensAt ? ` · נפתח: ${fmt(x.opensAt)}` : ''} · הצטרפו לחידון המכביסטים: ${y.joined.quiz}</div>${x.status === 'draft' ? go2('לעבור על השאלות ולאשר', 'main') : ''}</div>`;
   }
   const sw = (k, on, label) => `<button class="pz-sw" role="switch" aria-checked="${on}" aria-label="${label}" data-a="sw" data-k="${k}"></button>`;
 
@@ -320,7 +323,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   }
   const HOW = { dir: 'מכבי, תיקו או היריבה', exact: 'בוחרים תוצאה', scorers: 'שחקן לכל שער', ht: 'בוחרים תוצאה', cs: 'כן או לא', ast: 'בוחרים שחקן', sub1: 'בוחרים שחקן', subsc: 'כן או לא', yc: 'מספר לכל קבוצה', rc: 'מספר לכל קבוצה' };
   const predText = (m) => { const b = m.bonusQ, l = QUESTION_ORDER.filter((q) => HOW[q]), row = (q, i) => `${i + 1}. ${Q[q]} (${HOW[q]})`;
-    return `*הניחוש הצהוב: ${vs(m)}*\n\n${l.slice(0, 8).map(row).join('\n')}\n\n*מי שמנחש 0:0* נשאל על אלה במקום על מבשל ומחליף:\n${l.slice(8).map(row).join('\n')}${b ? `\n\n*שאלת בונוס*\n${b.text}\n(${isAdd(m) ? 'בוחרים מספר, 1 עד 30' : isMin(m) ? 'כותבים דקה, 1 עד 90' : b.options.join(' / ')})` : ''}`; };
+    return `*הניחוש הצהוב: ${vs(m)}*\n\n${l.slice(0, 8).map(row).join('\n')}\n\n*מי שמנחש 0:0* נשאל על אלה במקום על מבשל ומחליף:\n${l.slice(8).map((q, i) => row(q, i + 8)).join('\n')}${b ? `\n\n*שאלת בונוס* (${l.length + 1})\n${b.text}\n(${isAdd(m) ? 'בוחרים מספר, 1 עד 30' : isMin(m) ? 'כותבים דקה, 1 עד 90' : b.options.join(' / ')})` : ''}`; };
 
   /* ── יצירה ועריכה ── */
   const isMin = (m) => m.bonusQ?.kind === 'minute', isAdd = (m) => m.bonusQ?.kind === 'added', isNum = (m) => isMin(m) || isAdd(m), bonusTxt = (m, v) => (!isNum(m) ? v : v === 'NONE' ? 'לא קרה' : isAdd(m) ? `${v} דקות` : `דקה ${v}`);
