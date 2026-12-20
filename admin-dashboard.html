@@ -23151,6 +23151,7 @@ function hbOutcomeText(o) {
   if (o.kind === 'seen')    return '✅ נכנס - נראה בדף הבית מאז';   // lastSeenAt = הביקור האחרון, לא הראשון - בלי משך
   if (o.kind === 'fresh')   return '⏳ טרם - הכשל ממש עכשיו';
   if (o.kind === 'unknown') return '';
+  if (o.kind === 'notBack') return 'עוד לא חזר';   // §933 - ההתחברות הצליחה: אין למה לפנות אליו מיד
   // ⚠️ שני ניסוחים שונים, וזו לא קוסמטיקה: על שורה בלי טלפון יש רק ההצלבה לפי סשן,
   // והיא נשברת מסגירת טאב. "לא נמצאה" מזמין בדיקה; "לא נכנס" היה פסק-דין שגוי.
   return o.weak ? '❔ לא נמצאה כניסה (סשן בלבד)' : '🔴 לא נכנס - שווה לפנות אליו';
@@ -23235,6 +23236,7 @@ function loginFailList() {
       // שורת ה-Apple בלי טלפון נראתה "לא נכנס", למרות loginOk שלו 3 דקות אחר כך מסשן אחר.
       if (!x.fan && y.fan && (outcome.kind === 'none' || outcome.kind === 'fresh')) y.outcome = hbLoginOutcome(y);
       y.cat = hbLoginCat(y);
+      if (y.cat === 'signedIn' && y.outcome.kind === 'none') y.outcome = { kind: 'notBack' };   // §933
       return y;
     })
     .sort((a, b) => (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0));
