@@ -1,7 +1,7 @@
 // §860 – פודקאסטים: הוורקר האמיתי (podcasts.js) מול Firestore בזיכרון ופידים מפוברקים.
 // הרצה: node worker/test/podcasts860.test.mjs
 import assert from 'node:assert/strict';
-import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, refreshExtras, runPodcasts, SEED } from '../src/podcasts.js';
+import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, refreshExtras, refreshLikes, runPodcasts, SEED } from '../src/podcasts.js';
 let n = 0; const ok = (m) => { n++; console.log('✓', m); };
 const env = { FIREBASE_PROJECT_ID: 'x' };
 const item = (g, t, d, x = '') => `<item><title><![CDATA[${t}]]></title><description><![CDATA[<p>שורה &amp; ראשונה</p><p>שנייה</p>]]></description><guid isPermaLink="false">\n${g}\n</guid><pubDate>${new Date(d).toUTCString()}</pubDate><enclosure url="http://a.co/${g}.mp3?x=1&amp;y=2" length="1" type="audio/mpeg"/><itunes:duration>01:02:03</itunes:duration>${x}</item>`;
@@ -27,6 +27,7 @@ function mk(now) {
       return [...docs].filter(([p, f]) => p.startsWith(c + '/') && (op === 'ARRAY_CONTAINS' ? (f[field.fieldPath] || []).includes(val(value)) : f[field.fieldPath] === val(value)))
         .map(([p, f]) => ({ id: p.split('/').pop(), fields: { ...f } })).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((r) => !after || r.id > after).slice(0, q.limit);
     },
+    count: async (e, t, q) => { const f = q.where.fieldFilter; return [...docs].filter(([p, x]) => p.startsWith(q.from[0].collectionId + '/') && (x[f.field.fieldPath] || []).includes(f.value.stringValue)).length; },
     batchGet: async (e, t, ps) => new Map(ps.filter((p) => docs.has(p)).map((p) => [p, docs.get(p)])),
     fcm: async (e, t, tokens, p) => { const L = Object.entries(tokens), dk = L.filter(([, v]) => s.dead.has(v.token)).map(([k]) => k); L.forEach(([k, v]) => { if (!dk.includes(k)) sent.push({ to: v.token, ...p }); }); return { sent: L.length - dk.length, failed: dk.length, deadKeys: dk }; },
   };
@@ -190,5 +191,11 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal((await refreshPodcasts(env, 't', d)).changed, 1); assert.equal(docs.get('podcasts/_index').shows[0].art, 'images/podcasts/crossing.jpg'); assert.equal(docs.get('podcasts/pf41c22b6fc').eps.length, 1);
   assert.equal((await refreshPodcasts(env, 't', d)).changed, 0);
   ok('התמונה שלנו ל"חוצים את הכביש" נכנסת פעם אחת, גם כשהפיד לא השתנה');
+}
+{
+  const { d, docs } = mk(NOON); docs.set('podcasts/_index', { mode: 'team', shows: [{ id: 'kol' }, { id: 'kontra' }] }); docs.set('podcastFans/a', { likeShows: ['kol'] }); docs.set('podcastFans/b', { likeShows: ['kol', 'zz'] });
+  assert.equal(await refreshLikes(env, 't', d), true); assert.deepEqual(docs.get('podcasts/_index').likes, { kol: 2, kontra: 0 }); assert.equal(docs.get('podcasts/_index').mode, 'team');
+  assert.equal(await refreshLikes(env, 't', d), false); docs.set('podcastFans/b', { likeShows: [] }); assert.equal(await refreshLikes(env, 't', d), true); assert.equal(docs.get('podcasts/_index').likes.kol, 1);
+  ok('לבבות: ספירה לכל פודקאסט מוצג, וכתיבה רק כשהמספר השתנה');
 }
 console.log(`\n${n} בדיקות עברו`);

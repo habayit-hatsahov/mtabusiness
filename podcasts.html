@@ -2,7 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- בלי viewport-fit=cover, כמו home.html: איתו האפליקציה באנדרואיד מותחת את הדף מתחת לשעה, והשורה העליונה נעלמת (§956) -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- §860 - הפודקאסטים. הנתונים: podcasts/_index + podcasts/{id} (worker/src/podcasts.js). הבחירות של החבר: podcastFans/{uid}.
      ?ep= (עם from/to/n) = קישור ששותף, פתוח גם למי שלא רשום · ?open= = פתיחה באפליקציה (התראה / דף הבית / קישור). -->
 <script src="fresh-page.js"></script>
@@ -40,7 +41,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: s
 svg { display: block; flex: none; }
 
 .top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 3px 0 0 var(--ink); min-height: 57px; padding: 7px 16px; display: flex; align-items: center; gap: 12px; }
-.top img { height: 30px; margin-inline-start: auto; }
+.top a { margin-inline-start: auto; min-height: 44px; display: flex; align-items: center; } .top img { height: 30px; display: block; }
 .sq { width: 44px; height: 44px; border-radius: 12px; background: var(--field); display: grid; place-items: center; flex: none; }
 .lines { display: grid; gap: 4px; } .lines i { width: 16px; height: 2px; border-radius: 2px; background: var(--ink); }
 
@@ -54,7 +55,7 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; }
 .new { background: var(--acc); color: var(--ink); font-weight: 700; font-size: 11.5px; border-radius: 6px; padding: 1px 6px; margin-inline-end: 6px; }
 
 /* מסך הפודקאסטים */
-.ttl { padding: 20px 16px 4px; } h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; } .ttl p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
+.ttl { padding: 20px 16px 4px; } h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; } .ttl h1 { display: flex; align-items: center; gap: 10px; } .hp { width: 44px; height: 44px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; flex: none; } .ttl p { margin: 8px 0 0; font-size: 14.5px; color: var(--ink-2); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; padding: 14px 16px 6px; }
 .show .open { display: block; width: 100%; } .show b { display: block; font-size: 15.5px; margin-top: 8px; }
 .fol { margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--surface); }
@@ -85,7 +86,7 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 .ep .et { font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 1px 0 3px; }
 .pb { width: 44px; height: 44px; border-radius: 50%; background: var(--field); display: grid; place-items: center; flex: none; } .pb.act { background: var(--acc); }
 .acts { display: flex; gap: 4px; margin: 2px -8px -8px 0; } .lk { min-height: 40px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); border-radius: 10px; } .lk.on { color: var(--ink); font-weight: 700; } .lk.on svg { fill: var(--acc); } .lk.ic { width: 44px; justify-content: center; padding: 0; }
-.cvw { position: relative; } .ht { position: absolute; top: 8px; left: 8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(10,42,102,.3); } .on > .hrt { fill: var(--acc); } .fx { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.cvw { position: relative; } .ht { position: absolute; top: 8px; left: 8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(10,42,102,.3); } .ht:has(.hn:not(:empty)) { width: auto; min-width: 44px; padding: 0 11px; border-radius: 99px; display: flex; align-items: center; justify-content: center; gap: 5px; } .hn { font-size: 14px; font-weight: 700; } .hn:empty { display: none; } .on > .hrt { fill: var(--acc); } .fx { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .sh > .cvw img { width: 124px; height: 124px; border-radius: 16px; display: block; }
 .sub { padding: 14px 16px 8px; font-size: 14px; font-weight: 700; background: var(--bg); } .sub:not(:first-child) { border-top: 1px solid var(--line); }
 .bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ink); }
@@ -94,9 +95,9 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 /* דף פודקאסט */
 .sh { background: var(--surface); padding: 20px 16px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .sh > img { width: 124px; height: 124px; border-radius: 16px; }
 /* §955 השור באולפן מאחורי הפודקאסט והנגן: התמונה נמסה לתוך הכחול */
-.hero { background: var(--acc) url('images/podcasts/bull-studio.webp') 50% 12% / cover no-repeat; } .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(10,42,102,.75) 84%, var(--deep)); }
+.hero { background: var(--acc) url('images/podcasts/bull-studio.webp') 50% 12% / cover no-repeat; } .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(10,42,102,.75) 82%, var(--deep) 97%); }
 .sh { --deep: #0A2A66; position: relative; isolation: isolate; background: var(--deep); color: #fff; padding: 176px 16px 22px; align-items: start; } .sh .hero { position: absolute; z-index: -1; inset: 0 0 auto; height: 236px; } .sh .meta, .sh .fx { color: #D5DDF0; } .sh h1 { text-shadow: 0 1px 8px rgba(7,27,68,.7); padding-top: 32px; } .sh > .cvw img { box-shadow: 0 0 0 3px #fff, 0 8px 22px rgba(0,0,0,.4); }
-.sh .ht { top: -14px; left: -12px; } .sh .fol { border-color: var(--acc); background: transparent; color: #fff; } .sh .fol.on { background: var(--acc); color: var(--ink); }
+.sh .hb { display: flex; align-items: center; justify-content: center; gap: 7px; width: 124px; min-height: 44px; margin-top: 12px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; } .sh .hb .hn { font-size: 16px; } .sh .fol { border-color: var(--acc); background: transparent; color: #fff; } .sh .fol.on { background: var(--acc); color: var(--ink); }
 /* §883 מתי לשלוח התראה - לכל הפודקאסטים שהאוהד עוקב אחריהם (podcastFans.quiet) */
 .when { background: var(--surface); border-top: 1px solid var(--line); padding: 16px; } .when + .ds { padding-top: 14px; border-top: 1px solid var(--line); }
 .when h2 { font-size: 15.5px; margin-bottom: 10px; }
@@ -141,7 +142,6 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 .caps { position: relative; height: 148px; overflow-y: auto; background: #fff; border-radius: 16px; padding: 52px 14px; margin-top: 12px; scrollbar-width: none; overscroll-behavior: contain; } .caps::-webkit-scrollbar { display: none; }
 .caps button { display: block; width: 100%; padding: 7px 0; font-size: 16px; font-weight: 500; line-height: 1.35; color: #66749A; text-align: center; } .caps .now { color: var(--ink); font-weight: 800; font-size: 18px; }
 .caps { color: var(--ink); } .cnote { font-size: 12.5px; margin-top: 6px; text-align: center; font-weight: 500; }
-.spd { display: flex; direction: ltr; gap: 6px; margin: 0 0 12px; } .spd button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: 14px; text-align: center; } .spd button[aria-pressed=true] { background: var(--acc); color: var(--ink); }
 .tm { display: flex; justify-content: space-between; direction: ltr; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* כמו בכל נגן: אחורה משמאל, קדימה מימין - גם בעברית */
 .ct { display: flex; align-items: center; justify-content: center; justify-content: space-between; direction: ltr; margin: 10px 0 18px; }
@@ -204,9 +204,8 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
   <input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק">
   <div class="tm"><span data-t="c">0:00</span><span data-t="d">0:00</span></div>
   <div class="ct"><button class="ht" data-a="save" id="fSv"></button><button class="sk" data-a="back" aria-label="15 שניות אחורה"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="M12 4a8.5 8.5 0 1 1-8.2 6.3M12 4l3-2.5M12 4l3 2.5"/></g><text x="12" y="15.4" text-anchor="middle">15</text></svg></button><button class="pl" data-a="toggle" data-pp></button><button class="sk" data-a="fwd" aria-label="30 שניות קדימה"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)"><path d="M12 4a8.5 8.5 0 1 1-8.2 6.3M12 4l3-2.5M12 4l3 2.5"/></g><text x="12" y="15.4" text-anchor="middle">30</text></svg></button><button class="ht" data-a="like" id="fLk"></button></div>
-  <div class="spd" id="spd" role="group" aria-label="מהירות השמעה" hidden></div>
   <button class="wide dk" id="fWhole" data-a="whole" style="margin:0 0 10px" hidden>להמשיך לפרק המלא</button>
-  <div class="ex"><button data-a="cut" id="fCut"></button><button data-a="share" id="fSh"></button><button data-a="spd" id="fSp" aria-expanded="false" aria-controls="spd"></button><button data-a="sleep" id="fSl"></button></div>
+  <div class="ex"><button data-a="cut" id="fCut"></button><button data-a="share" id="fSh"></button><button data-a="speed" id="fSp"></button><button data-a="sleep" id="fSl"></button></div>
   <div class="fnote" id="fX"></div>
 </div></div>
 
@@ -231,6 +230,8 @@ let fan = load('fan', {}), pos = load('pos', {}), clip = null, cut = null, view 
 let uid = '', guest = true;   // uid = חבר מחובר. guest = פתח קישור ששותף בלי להיות מחובר
 const F = k => fan[k] || [];      // follow / likeShows / likeEps / saved / clips - המקור: podcastFans/{uid}, עם עותק במכשיר
 const img = p => esc(p.art);
+/* §956 התמונה במסך הנעילה: השור באולפן + עטיפת הפודקאסט. פודקאסט חדש בלי תמונה כזו = העטיפה שלו */
+const LOCK = ['analysts', 'kontra', 'kol', 'kometz', 'pb8871a5328', 'pf41c22b6fc'], lockArt = p => new URL(LOCK.includes(p.id) ? `images/podcasts/lock-${p.id}.jpg` : p.art, location.href).href;
 const setShows = L => { P = L; ALL = P.flatMap(p => p.eps.map(e => ({ ...e, p }))).sort((a, b) => b.d.localeCompare(a.d)); };
 // פרק שכבר יצא מ-150 האחרונים נשאר זמין למי ששמר אותו או חתך ממנו - השמירה מחזיקה את פרטי הפרק
 const epOf = id => ALL.find(e => e.id === id) || [...F('saved'), ...F('clips').map(c => ({ ...c, id: c.ep }))].filter(x => x.id === id).map(x => ({ id: x.id, t: x.t, d: x.d, s: x.s, u: x.u, p: P.find(p => p.id === x.show) })).find(x => x.p);
@@ -257,7 +258,10 @@ function len(s) { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 
 const clock = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const folBtn = p => { const on = F('follow').includes(p.id); return `<button class="fol ${on ? 'on' : ''}" data-a="fol" data-id="${p.id}" aria-pressed="${on}">${on ? I.ok + 'במעקב' : I.bell + 'למעקב ועדכונים'}</button>`; };
 
-const heartP = p => `<button class="ht ${F('likeShows').includes(p.id) ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${F('likeShows').includes(p.id)}" aria-label="לב: ${esc(p.name)}">${I.heart}</button>`;
+/* §956 כמה לבבות: EX.likes מהשרת (כל 5 דק'). לחיצה שלי מוצגת מיד, ונספרת מעל המספר של השרת עד שהוא מתעדכן */
+const loveN = id => { const on = F('likeShows').includes(id), n = EX.likes?.[id] || 0, m = (EX.my || {})[id]; return Math.max(on ? 1 : 0, m && m.n === n && Date.now() - m.at < 9e5 ? n + m.d : n); };
+const heartN = id => { const n = loveN(id); return `<span class="hn">${n ? n.toLocaleString('he-IL') : ''}</span>`; };
+const heartP = (p, c = 'ht') => `<button class="${c} ${F('likeShows').includes(p.id) ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${F('likeShows').includes(p.id)}" aria-label="לב: ${esc(p.name)}, ${loveN(p.id)}">${I.heart}${c === 'hb' && !loveN(p.id) ? 'לב' : heartN(p.id)}</button>`;
 function epRow(e, showName) {
   const at = pos[e.id] || 0, left = e.s - at, act = cur?.id === e.id && !clip, playing = act && !au.paused, sv = F('saved').some(x => x.id === e.id), lk = F('likeEps').includes(e.id);
   const done = at && left < 60;
@@ -277,7 +281,7 @@ function clipRow(c) {
     <button class="pb ${clip?.k === c.k ? 'act' : ''}" data-a="playclip" data-k="${c.k}" aria-label="${playing ? 'השהיה' : 'האזנה לקטע'}">${playing ? I.pause(20) : I.play(20)}</button></div>`;
 }
 const span = s => s < 60 ? `${Math.round(s)} שניות` : s % 60 < 1 ? (s < 61 ? 'דקה' : `${Math.round(s / 60)} דקות`) : `${clock(s)} דקות`;
-const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></header>`;
+const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button><a href="home.html" data-a="home" aria-label="Yellow Zone, לדף הבית"><img src="images/yellowzone-logo-horizontal.png" alt=""></a></header>`;
 
 /* §955 הפרק האחרון שהופסק באמצע. נבחר בכניסה למסך ולא תוך כדי, כדי שהרשימה לא תקפוץ מתחת לאצבע */
 let pinId = '', EX = load('ex', {}), folOpen = false;
@@ -322,14 +326,14 @@ function matchBox() {
 const topEps = () => { const L = (EX.top || []).map(epOf).filter(Boolean).slice(0, 5); return L.length >= 3 ? L : []; };   // פחות משלושה = אין לשונית
 const more = a => a.length > nShow ? '<button class="more" data-a="more-eps">עוד פרקים</button>' : '';
 function list() {
-  const eps = (tab === 'mine' ? ALL.filter(e => F('follow').includes(e.p.id)) : ALL), sv = F('saved').map(x => epOf(x.id)).filter(Boolean).reverse(), clips = [...F('clips')].reverse(), lp = P.filter(p => F('likeShows').includes(p.id)), n = clips.length + sv.length + lp.length;
+  const eps = (tab === 'mine' ? ALL.filter(e => F('follow').includes(e.p.id)) : ALL), sv = F('saved').map(x => epOf(x.id)).filter(Boolean).reverse(), clips = [...F('clips')].reverse(), lp = P.filter(p => F('likeShows').includes(p.id)), le = F('likeEps').map(epOf).filter(Boolean).reverse(), n = clips.length + sv.length + lp.length + le.length;
   const empty = (a, b) => `<div class="empty"><b>${a}</b>${b}</div>`;
   const top = topEps(); if (tab === 'top' && !top.length) tab = 'all';
   const body = tab === 'top' ? top.map((e, i) => `<div class="rk"><b>${i + 1}</b>${epRow(e, 1)}</div>`).join('') : tab === 'saved'
-    ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט, והכול מחכה כאן.'))
+    ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') + (le.length ? '<div class="sub">פרקים שאהבתי</div>' + le.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט או לפרק, והכול מחכה כאן.'))
     : eps.length ? pinRow(e => eps.includes(e)) + byMatch(eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow(x.e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
-  return header() + `<div class="ttl"><h1>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p></div>
+  return header() + `<div class="ttl"><h1><i class="hp"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M5.2 19v-2.2a10.8 10.8 0 0 1 21.6 0V19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="3" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/><rect x="21.4" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/></svg></i>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p></div>
   ${matchBox()}<div class="grid">${P.map(p => `<div class="show cvw ${F('follow').includes(p.id) ? 'isf' : ''}">${F('follow').includes(p.id) ? `<span class="fbadge">${I.bell}במעקב</span>` : ''}${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
   <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>${folLine()}
   <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${top.length ? T('top', 'הכי מושמעים') : ''}${T('saved', 'שמורים' + (n ? ` (${n})` : ''))}</div>
@@ -357,7 +361,7 @@ const whenBox = () => { const q = fan.quiet === true, o = (v, b, t) => `<button 
   return `<div class="when" role="radiogroup" aria-labelledby="whenH"><h2 id="whenH">מתי לשלוח לכם התראה?</h2>${o(false, 'בכל שעה', 'ברגע שהפרק עולה, גם אם זה מאוחר אחרי משחק')}${o(true, 'לא בין 23:00 ל-08:00', 'פרק שעולה בשעות האלה יגיע אליכם ב-08:00 בבוקר')}<div class="wn">ההגדרה חלה על כל הפודקאסטים שאתם עוקבים אחריהם. אפשר לשנות מתי שרוצים.</div></div>`; };
 function show(id) {
   const p = P.find(x => x.id === id); if (!p) return list();
-  return header() + `<div class="sh"><div class="hero"></div><div class="cvw"><img src="${img(p)}" alt="">${heartP(p)}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}${F('follow').includes(p.id) ? '' : '<div class="fx">התראה לטלפון על כל פרק חדש</div>'}</div></div>
+  return header() + `<div class="sh"><div class="hero"></div><div class="cvw"><img src="${img(p)}" alt="">${heartP(p, 'hb')}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}${F('follow').includes(p.id) ? '' : '<div class="fx">התראה לטלפון על כל פרק חדש</div>'}</div></div>
   <div class="ds"><p>${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</p></div>
   ${F('follow').includes(p.id) ? whenBox() : ''}
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div>${F('follow').includes(p.id) ? `<div class="upd">${I.bell}מקבלים עדכון על כל פרק חדש</div>` : ''}<div class="eps">${pinRow(e => e.p.id === p.id)}${byMatch(p.eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow({ ...x.e, p })).join('')}${more(p.eps)}</div></div>`;
@@ -380,11 +384,11 @@ let pend = 0, lastK = 0, sleepOn = false;
 const start = () => { au.range?.(clip); return au.play().catch(err => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); }); };
 function loadEp(e, from) {
   if (cur?.id === e.id && au.readyState) au.currentTime = from;
-  else if (au.native) { cur = e; au.open({ id: e.id, url: e.u, title: clip?.name || e.t, artist: e.p.name, artwork: new URL(e.p.art, location.href).href, at: from, rate: load('rate', 1), duration: e.s }); }
+  else if (au.native) { cur = e; au.open({ id: e.id, url: e.u, title: clip?.name || e.t, artist: e.p.name, artwork: lockArt(e.p), at: from, rate: load('rate', 1), duration: e.s }); }
   else {
     cur = e; pend = from; au.src = e.u; au.playbackRate = au.defaultPlaybackRate = load('rate', 1);
     if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: e.t, artist: e.p.name, album: 'Yellow Zone', artwork: [{ src: new URL(e.p.art, location.href).href, sizes: '480x480', type: 'image/jpeg' }] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: e.t, artist: e.p.name, album: 'Yellow Zone', artwork: [{ src: lockArt(e.p), sizes: '1024x1024', type: 'image/jpeg' }] });
       const H = { play: start, pause: () => au.pause(), seekbackward: () => skip(-15), seekforward: () => skip(30) };
       for (const k in H) try { navigator.mediaSession.setActionHandler(k, H[k]); } catch {}
     }
@@ -407,7 +411,7 @@ function info() {
   $('mini').hidden = !cur; if (!cur) return;
   $('mImg').src = $('fImg').src = cur.p.art; $('mT').textContent = $('fT').textContent = clip?.name || cur.t;
   notes(cur); $('fWhole').hidden = !clip; const sv = F('saved').some(x => x.id === cur.id), lk = F('likeEps').includes(cur.id); $('fSv').innerHTML = I.mark; $('fSv').setAttribute('aria-label', 'שמירת הפרק'); $('fSv').classList.toggle('on', sv); $('fSv').setAttribute('aria-pressed', sv); $('fLk').innerHTML = I.heart; $('fLk').classList.toggle('on', lk); $('fLk').setAttribute('aria-pressed', lk); $('fLk').setAttribute('aria-label', 'לב לפרק');
-  const rt = load('rate', 1); document.querySelector('[data-rate]').textContent = rt + 'x'; $('spd').innerHTML = RATES.map(r => `<button data-a="rate" data-n="${r}" aria-pressed="${r === rt}">${r}x</button>`).join('');
+  const rt = load('rate', 1); document.querySelector('[data-rate]').textContent = rt + 'x';
   $('fSh').innerHTML = I.share + (clip ? 'שיתוף הקטע' : 'שיתוף'); $('fCut').innerHTML = I.cut + 'חיתוך קטע'; $('fSp').innerHTML = `<b>${rt}x</b>מהירות`; sleepUi();
   state(); tick();
 }
@@ -572,19 +576,18 @@ document.addEventListener('click', async ev => {
   else if (a === 'fwd') skip(30);
   else if (a === 'stop') { keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
   else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; info(); }
-  else if (a === 'love') { const on = flip('likeShows', id), m = P.find(x => x.id === id).name; draw(); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
+  else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
   else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
   else if (a === 'sleep') setSleep(!sleepOn);
   else if (a === 'save') {
     const i = id || cur.id, old = F('saved').find(x => x.id === i), e = epOf(i); if (!old && F('saved').length >= 1000) return toast('אפשר לשמור עד 1,000 פרקים');
     old ? drop('saved', old) : put('saved', { id: i, ...snap(e) }); info(); draw(); toast(old ? 'הפרק הוסר מהשמורים' : 'הפרק נשמר אצלכם ב"שמורים"');
   }
-  else if (a === 'like') { flip('likeEps', id || cur.id); info(); draw(); }
+  else if (a === 'like') { const on = flip('likeEps', id || cur.id); info(); draw(); toast(on ? 'אהבתם את הפרק. הוא מחכה לכם ב"שמורים"' : 'הלב הוסר מהפרק'); }
   else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
   else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
   else if (a === 'nudge') { setCut(k, cut[k] + n); zoom(); drawCut(); }
   else if (a === 'len') { setLen(n); hear(cut.from, true); }
-  else if (a === 'spd') { const o = $('spd').hidden; $('spd').hidden = !o; b.setAttribute('aria-expanded', o); b.classList.toggle('on', o); }
   else if (a === 'prev') { if (clip?.whole && !au.paused) toggle(); else hear(cut.from, true); }
   else if (a === 'saveclip') {
     if (F('clips').length >= 300) return toast('אפשר לשמור עד 300 קטעים');
@@ -674,7 +677,7 @@ async function loadShows() {
     if (!ok && uid) { const m = await getDoc(doc(db, 'members', uid)).catch(() => null); ok = !!m?.exists() && m.data().isAdmin === true; }
     if (!ok) { save('shows', []); note = 'soon'; setShows([]); return; }
   }
-  EX = { top: x.top || [], matches: x.matches || [] }; save('ex', EX);
+  EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {} }; save('ex', EX);
   const L = await limit(Promise.all(x.shows.map(s => getDoc(doc(db, 'podcasts', s.id)))), 15000);
   const A = L.filter(d => d.exists() && d.data().eps?.length).map(d => { const y = d.data(); return { id: d.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
   save('shows', A); note = A.length ? '' : 'soon'; setShows(A);

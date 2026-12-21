@@ -4,7 +4,7 @@
 //   podcasts/_index   ציבורי: mode (off / team / on), הפודקאסטים המוצגים + הפרק האחרון של כל אחד, נוסח ההתראה
 //   podcasts/{id}     ציבורי: שם, תיאור, תמונה, 150 הפרקים האחרונים. order / visible / push = הניהול
 //   podcastNotes/{id} ציבורי: תיאורי הפרקים (נטענים רק כשפותחים את הנגן המלא)
-//                     + §955 matches = [{id, o: יריבה, c: מסגרת, r: מחזור, k: פתיחה}] · top = מזהי הפרקים הכי מושמעים בשבוע
+//                     + §955 matches = [{id, o: יריבה, c: מסגרת, r: מחזור, k: פתיחה}] · top = מזהי הפרקים הכי מושמעים בשבוע · §956 likes = {id: כמה לבבות}
 //   podcastState/{id} פרטי: etag, אילו פרקים כבר ראינו · _run = הבדיקה האחרונה
 //   podcastPushes/{show}_{ep}  פרטי: התראה אחת לפרק (יצירה לפי מזהה - אין שליחה כפולה)
 //   podcastFans/{uid} של החבר: follow, likeShows, likeEps, saved, clips · tester (רק מהניהול)
@@ -12,7 +12,7 @@
 //
 // הפודקאסטים עצמם לא נשמרים אצלנו: הנגן מנגן ישירות מהשרת של היוצר, וכך גם ההאזנה נספרת אצלו.
 import { getGoogleAccessToken, verifyAdminIdToken } from './jwt.js';
-import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreListDocs, firestoreDeleteDoc, firestoreStructured, firestoreBatchGet, fsValue } from './firestore.js';
+import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreListDocs, firestoreDeleteDoc, firestoreStructured, firestoreCount, firestoreBatchGet, fsValue } from './firestore.js';
 import { sendFcmToMember } from './fcm.js';
 import { ourTeam } from '../../predictions/src/admin/fixtures365.mjs';
 import { MTA, Q as Q365 } from '../../predictions/src/admin/scores365.mjs';
@@ -31,7 +31,7 @@ const KEEP = 150, NOTE_MAX = 2000, PAGE = 300, FRESH_MS = 3 * 864e5;
 const DF = {
   token: getGoogleAccessToken, admin: verifyAdminIdToken, fetch: (...a) => fetch(...a), now: () => Date.now(), fcm: sendFcmToMember,
   get: firestoreGetDoc, patch: firestorePatch, create: firestoreCreateDoc, createId: firestoreCreateDocWithId, list: firestoreListDocs, del: firestoreDeleteDoc,
-  structured: firestoreStructured, batchGet: firestoreBatchGet,
+  structured: firestoreStructured, count: firestoreCount, batchGet: firestoreBatchGet,
 };
 
 // ── קריאת ה-RSS ─────────────────────────────────────────────────────────────────────────────
@@ -195,7 +195,16 @@ export async function sendPodcastPushes(env, t, d = DF) {
 export async function runPodcasts(env, t, d = DF) {
   const r = await refreshPodcasts(env, t, d), push = await sendPodcastPushes(env, t, d);
   try { r.extras = await refreshExtras(env, t, d); } catch (e) { r.errors.push('extras: ' + String(e.message || e).slice(0, 120)); }   // אחרון: תקלה כאן לא נוגעת בפרקים ובהתראות
+  try { r.likes = await refreshLikes(env, t, d); } catch (e) { r.errors.push('likes: ' + String(e.message || e).slice(0, 120)); }
   return { ...r, push };
+}
+// §956 כמה לבבות לכל פודקאסט → podcasts/_index.likes {id: מספר}. נכתב רק כשהשתנה
+export async function refreshLikes(env, t, d = DF) {
+  const idx = (await d.get(env, t, 'podcasts/_index'))?.fields; if (!idx) return false;
+  const old = idx.likes || {}, likes = {};
+  await Promise.all((idx.shows || []).map(async (s) => { likes[s.id] = await d.count(env, t, { from: [{ collectionId: 'podcastFans' }], where: { fieldFilter: { field: { fieldPath: 'likeShows' }, op: 'ARRAY_CONTAINS', value: fsValue(s.id) } } }); }));
+  if (Object.keys(old).length === Object.keys(likes).length && Object.entries(likes).every(([k, v]) => old[k] === v)) return false;
+  await d.patch(env, t, 'podcasts/_index', { likes }); return true;
 }
 
 // ── §955 המשחקים והכי מושמעים (הדף מחבר כל פרק למשחק לפי התאריך והכותרת) ────────────────────
