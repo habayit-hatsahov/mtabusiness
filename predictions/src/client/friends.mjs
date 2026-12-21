@@ -101,7 +101,7 @@ export function createFriends(c) {
     RD[l.id] = { at: Date.now(), rounds: r.rounds, rows: { ...(old?.rows || {}), ...(r.id ? { [r.id]: r.rows } : {}) } }; return r.id;
   }
   // המקום בעיגול הצהוב. משותף = לחיץ, עם הסבר
-  const rk = (inn, val, u, no) => { if (no) return '<i class="no"></i>'; const pos = inn.findIndex((w) => val(w) === val(u)) + 1, n = inn.filter((w) => val(w) === val(u)).length; return n > 1 ? `<button class="tie" data-a="tie:${pos}:${n}:" aria-label="מקום ${pos}, משותף. להסבר">${pos}</button>` : `<i>${pos}</i>`; };
+  const rk = (inn, val, u, no) => { if (no) return '<i class="no"></i>'; const pos = inn.findIndex((w) => val(w) === val(u)) + 1, n = inn.filter((w) => val(w) === val(u)).length; return n > 1 ? `<button class="tie" data-a="tie:${pos}:${n}:" aria-label="מקום ${pos}, משותף. להסבר">${inn.indexOf(u) === pos - 1 ? pos : ''}</button>` : `<i>${pos}</i>`; }; // §967 מספר רק בראשון של השוויון
   function roundTable(l, v, rid, bad) {
     const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
     if (D && !r) return `${head}<div class="gtn">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</div></div>`;

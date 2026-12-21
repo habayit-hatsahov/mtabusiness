@@ -11,7 +11,10 @@ export const photoIn = (member, general) => (typeof member?.photo === 'string' ?
 // §923 (רמי): כמה משתתפים באותו מקום - ההסבר בלחיצה על המספר. cut = הרשימה נגמרת (100) לפני שכולם נספרו
 export const tieText = (pos, n, cut) => `מקום ${pos} משותף ל${cut ? 'כמה משתתפים' : `-${n} משתתפים`} עם אותו ניקוד`;
 export function tieOf(rows, pos) { const n = (rows || []).filter((r) => r.pos === pos).length; return { n, cut: !n || (rows.length >= 100 && rows.at(-1).pos === pos) }; }
-export const rkHtml = (r, rows, txt, g) => { if (!r?.shared || r.pos == null) return `<i class="rk ${g ? 'g' : ''}" style="font-style:normal">${txt}</i>`; const t = tieOf(rows, r.pos); return `<button class="rk ${g ? 'g' : ''}" data-a="tie:${r.pos}:${t.n}:${t.cut ? 1 : ''}" aria-label="מקום ${r.pos}, משותף. להסבר">${txt}</button>`; };
+// §967 (רמי: "המון באותו מקום, לא נראה טוב"): במקום משותף המספר מופיע רק בשורה הראשונה של הקבוצה; בשאר - תא ריק (עדיין לחיץ להסבר).
+// שורה שלא נמצאת ברשימה (השורה שלי מחוץ לטבלה) - תמיד עם מספר
+const tieHead = (rows, r) => { const i = rows ? rows.indexOf(r) : -1; return i < 0 || rows.findIndex((x) => x.pos === r.pos) === i; };
+export const rkHtml = (r, rows, txt, g) => { if (!r?.shared || r.pos == null) return `<i class="rk ${g ? 'g' : ''}" style="font-style:normal">${txt}</i>`; const t = tieOf(rows, r.pos); return `<button class="rk ${g ? 'g' : ''}" data-a="tie:${r.pos}:${t.n}:${t.cut ? 1 : ''}" aria-label="מקום ${r.pos}, משותף. להסבר">${tieHead(rows, r) ? txt : ''}</button>`; };
 
 // §925 (רמי): "ניחש 2:1" מתחת לשם. g = '2:1', או W/D/L כשנבחר רק כיוון
 export const guessText = (g) => (/^\d+:\d+$/.test(g || '') ? `ניחש ${g}` : { W: 'ניחש ניצחון', D: 'ניחש תיקו', L: 'ניחש הפסד' }[g] || '');
