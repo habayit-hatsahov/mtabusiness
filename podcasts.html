@@ -619,12 +619,13 @@ function sleepUi() { $('fSl').classList.toggle('on', sleepOn); $('fSl').setAttri
 
 /* ── החשבון: כל שינוי נשמר מיד במכשיר וגם ברשומת החבר (arrayUnion / arrayRemove - שני מכשירים לא דורסים זה את זה) ── */
 const ref = () => doc(db, 'podcastFans', uid);
-const keepFan = () => save('fan', { ...fan, _uid: uid });
+const keepFan = () => save('fan', { ...fan, _uid: uid || localStorage.getItem('hb_memberId') || '' });
+let early = [];   // §958 לחיצות מלפני שההתחברות ענתה - נשמרות ונשלחות מיד אחריה
 function write(k, op) { if (!uid || /^demo_/.test(uid)) return; setDoc(ref(), { [k]: op, updatedAt: serverTimestamp() }, { merge: true }).catch(e => { console.warn('podcastFans', e.code); toast('השמירה לא הצליחה. בדקו את החיבור ונסו שוב.'); loadFan().then(() => { info(); draw(); }); }); }
-function put(k, x) { fan[k] = [...F(k), x]; keepFan(); write(k, arrayUnion(x)); }
-function drop(k, x) { fan[k] = F(k).filter(y => y !== x); keepFan(); write(k, arrayRemove(x)); }
+function put(k, x) { fan[k] = [...F(k), x]; keepFan(); if (!uid) early.push([k, x, 1]); write(k, arrayUnion(x)); }
+function drop(k, x) { fan[k] = F(k).filter(y => y !== x); keepFan(); if (!uid) early.push([k, x, 0]); write(k, arrayRemove(x)); }
 function flip(k, x) { const on = !F(k).includes(x); on ? put(k, x) : drop(k, x); return on; }
-async function loadFan() { if (!uid || /^demo_/.test(uid)) return; try { const d = await getDoc(ref()); fan = d.exists() ? d.data() : {}; keepFan(); } catch (e) { console.warn('podcastFans', e.code); } }
+async function loadFan() { if (!uid || /^demo_/.test(uid)) return; try { const d = await limit(getDoc(ref()), 10000); fan = d.exists() ? d.data() : {}; keepFan(); } catch (e) { console.warn('podcastFans', e.code || e.message); } const E = early; early = []; for (const [k, x, on] of E) if (F(k).includes(x) !== !!on) on ? put(k, x) : drop(k, x); else write(k, on ? arrayUnion(x) : arrayRemove(x)); }
 
 /* הרשאת התראות + שמירת הטלפון ברשומת החבר (אותו מנגנון כמו "הפעל התראות" בדף הבית) */
 async function askPush() {
@@ -673,28 +674,57 @@ const linkClip = id => t2 > f ? { k: '_shared', ep: id, from: f, to: t2, name: (
 if (q.get('ep')) view = { v: 'land', id: q.get('ep'), c: linkClip(q.get('ep')), d: 0 }; else view = { v: 'list', d: 0 };
 history.replaceState(view, ''); state();
 const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+/* §958 הנתונים הציבוריים נמשכים בבקשה ישירה, במקביל להתחברות ובלי Firestore SDK: ה-SDK ממתין לתעודת App Check,
+   שבחלק מהטלפונים נתקעת (§767), ומשם "טוען הרבה זמן" ו"לא נטענו". בקשה איטית = עוד אחת אחרי 3 שנ', ואחרי 5 שנ' גם ה-SDK; הראשונה שעונה קובעת */
+const REST = 'https://firestore.googleapis.com/v1/projects/habayit-hatsahov/databases/(default)/documents/podcasts/';
+const un = v => { const [t, x] = Object.entries(v)[0]; return t === 'integerValue' ? +x : t === 'arrayValue' ? (x.values || []).map(un) : t === 'mapValue' ? unF(x.fields) : x; };
+const unF = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, un(v)]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rest = async id => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(REST + id, { signal: c.signal, cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error('rest ' + r.status); return unF((await r.json()).fields); } finally { clearTimeout(t); } };
+const sdk = async id => { const d = await getDoc(doc(db, 'podcasts', id)); return d.exists() ? d.data() : null; };
+function pull(id) {
+  if (!db) return sdk(id);
+  let done = false; const late = (ms, f) => wait(ms).then(() => done ? new Promise(() => {}) : f(id));
+  return limit(Promise.any([rest(id).catch(() => wait(400).then(() => rest(id))), late(3000, rest), late(5000, sdk)]), 20000).finally(() => { done = true; });
+}
+async function pullAll() {
+  const x = await pull('_index') || { mode: 'off' }, had = load('shows', []);
+  const L = await Promise.all((x.shows || []).map(async s => { try { const y = await pull(s.id); return y && { ...y, id: s.id }; } catch (e) { const o = had.find(p => p.id === s.id); if (o) return o; throw e; } }));
+  return { x, L: L.filter(Boolean) };
+}
+function apply({ x, L }) {
+  EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {} }; save('ex', EX);
+  const A = L.filter(y => y.eps?.length).map(y => { return { id: y.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
+  save('shows', A.map(p => ({ ...p, eps: p.eps.slice(0, 40) }))); note = A.length ? '' : 'soon'; setShows(A);
+}
+let got = null;
 async function loadShows() {
-  const i = await limit(getDoc(doc(db, 'podcasts', '_index')), 12000), x = i.exists() ? i.data() : { mode: 'off' };
+  const g = await (got || pullAll()), x = g.x; got = null;
   if (x.mode !== 'on') {
     let ok = x.mode === 'team' && (fan.tester === true || view.v === 'land');
-    if (!ok && uid) { const m = await getDoc(doc(db, 'members', uid)).catch(() => null); ok = !!m?.exists() && m.data().isAdmin === true; }
+    if (!ok && x.mode === 'team' && !uid) throw new Error('auth');   // ההתחברות עוד לא ענתה - לא מוחקים את השמור
+    if (!ok && uid) { const m = await limit(getDoc(doc(db, 'members', uid)), 12000); ok = m.exists() && m.data().isAdmin === true; }
     if (!ok) { save('shows', []); note = 'soon'; setShows([]); return; }
   }
-  EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {} }; save('ex', EX);
-  const L = await limit(Promise.all(x.shows.map(s => getDoc(doc(db, 'podcasts', s.id)))), 15000);
-  const A = L.filter(d => d.exists() && d.data().eps?.length).map(d => { const y = d.data(); return { id: d.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
-  save('shows', A); note = A.length ? '' : 'soon'; setShows(A);
+  apply(g);
+}
+async function signIn() {
+  const mid = localStorage.getItem('hb_memberId') || '', u = await limit(new Promise(r => { const off = onAuthStateChanged(auth, x => { off(); r(x); }); }), 8000).catch(() => null);
+  if (u && (!mid || u.uid === mid)) uid = u.uid; return mid;
 }
 async function loadAll() {
-  try { await loadShows(); } catch (e) { console.warn('podcasts', e.code || e.message); if (!P.length) note = 'err'; }
+  for (let i = 0; i < 2; i++) try { if (i && !uid) { await signIn(); if (uid) { guest = false; document.body.classList.remove('guest'); await loadFan(); } } await loadShows(); break; } catch (e) { console.warn('podcasts', e.code || e.message); got = null; if (i) { if (!P.length) note = 'err'; } else await wait(1200); }
   if (cur) cur = epOf(cur.id) || cur; setPin(); draw();
 }
+// נכשל ואז הרשת חזרה, או חזרו לאפליקציה - מנסים שוב לבד
+const again = () => { if (note === 'err' && !P.length && !document.hidden) { note = 'load'; draw(); loadAll(); } };
+addEventListener('online', again); document.addEventListener('visibilitychange', again);
 (async () => {
   const mid = localStorage.getItem('hb_memberId') || '';
   if (fan._uid !== mid) fan = {}; if (mid) { guest = false; setShows(load('shows', [])); }
   draw(); const restoring = au.restore?.();
-  const u = await limit(new Promise(r => { const off = onAuthStateChanged(auth, x => { off(); r(x); }); }), 6000).catch(() => null);
-  if (u && (!mid || u.uid === mid)) uid = u.uid;
+  got = pullAll(); got.then(g => { if (mid && (g.x.mode === 'on' || P.length || fan.tester === true)) { apply(g); setPin(); draw(); } }).catch(() => {});   // מוצג מיד, לפני שההתחברות עונה
+  await signIn();
   guest = !uid; document.body.classList.toggle('guest', guest && view.v === 'land');
   if (guest && view.v !== 'land' && !mid && !document.documentElement.classList.contains('yz-gate')) { location.replace('welcome.html'); return; }
   await loadFan(); await loadAll();
