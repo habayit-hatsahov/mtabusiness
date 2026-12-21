@@ -315,10 +315,12 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     return `<button class="spl" ${to}><em>${g && (pre || !me) ? g.pos : me.pos}</em><div>${me && !pre ? `<small>המקום שלך בטבלת הניחוש</small><b>${me.change ? `${me.change > 0 ? 'עלית' : 'ירדת'} ${Math.abs(me.change) === 1 ? 'מקום אחד' : `${Math.abs(me.change)} מקומות`}` : 'בלי שינוי מהמחזור הקודם'}</b>${g ? `<p>מקום ${g.pos} בליגת "<bdi>${esc(l.name)}</bdi>"<br>${FR.champLine(l)}</p>` : '<p>לטבלה המלאה</p>'}` : `<small>המקום שלך בליגת "<bdi>${esc(l.name)}</bdi>"</small><b>${FR.champLine(l)}</b>`}</div><i aria-hidden="true">‹</i></button>`;
   }
   // הניקוד של החידון בליגות שמוצגות (עד 4), פעם אחת בכל פתיחה. גם הטבלה עצמה נפתחת אחר כך בלי המתנה
-  async function lgQuiz() {
-    for (const l of (S.leagues || []).slice(0, 4)) { if (S.lq?.[l.id] || l.memberUids.length < 2) continue; try { await FR.rows(l.id); } catch { return; } }
+  // §964 - נקרא פעמיים כמעט באותו רגע (שתי טעינות של הליגות) ושלח כל בקשה פעמיים, ליגה אחרי ליגה. עכשיו: קריאה אחת בכל רגע, והליגות במקביל
+  let lgQ = null;
+  const lgQuiz = () => (lgQ ||= (async () => {
+    await Promise.all((S.leagues || []).slice(0, 4).filter((l) => !S.lq?.[l.id] && l.memberUids.length >= 2).map((l) => FR.rows(l.id).catch(() => {})));
     mem.set('lgpos', Object.fromEntries((S.leagues || []).filter((l) => S.lq?.[l.id]).map((l) => [l.id, { ...lgPos(l), ch: FR.champLine(l) }])));
-  }
+  })().finally(() => { lgQ = null; }));
   async function loadLeagues() {
     try { S.leagues = await pc.myLeagues(S.profile.leagueIds); lgBad = false; lgAt = Date.now(); if (yl) { onChange?.(); lgQuiz().then(() => onChange?.()); } mem.set('lgs', S.leagues.map((l) => ({ id: l.id, name: l.name, photo: l.photo || null, memberUids: l.memberUids, snap: l.snap && { members: (l.snap.members || []).map(({ uid: u, pos, shared, total, change, played }) => ({ uid: u, pos, shared, total, change, played })) } }))); const el = $('#lgs'); if (el) el.innerHTML = leaguesHtml(); }
     catch { lgBad = true; onChange?.(); const el = $('#lgs'); if (el && !S.leagues && !lgSaved().length) el.innerHTML = '<p class="empty">הליגות לא נטענו. אפשר לנסות שוב בכניסה הבאה.</p>'; }

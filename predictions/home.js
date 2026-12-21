@@ -40,7 +40,7 @@ export function warm({ db, auth, uid }) {
   useNet(db, auth);
   if (W?.uid === uid) return;
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
-  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=952').catch(() => null), fan: import('./fan.js?v=952').catch(() => null) };
+  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=952').catch(() => null), fan: import('./fan.js?v=964').catch(() => null) };
   W.quiz.catch(() => {});
 }
 
@@ -76,7 +76,7 @@ async function begin({ db, auth, uid, member, hosts, card, rest }) {
     try { await api({ action: 'testerJoin', code: link.league }); } catch (e) { off(); notice(e.message); return null; }
   }
 
-  const { mountPredictions } = await import('./fan.js?v=952');
+  const { mountPredictions } = await import('./fan.js?v=964');
   card.hidden = false;
   const pred = mountPredictions({
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=935',
@@ -120,7 +120,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=952')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=952')) : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=952')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=964')) : null]);
   let yl = null, pred = null, pReady = null;
   if (predOn) {
     const hidden = document.createElement('div'); hidden.hidden = true; document.body.append(hidden);
