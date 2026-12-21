@@ -31,6 +31,7 @@ const SVG = {
   off: sv('<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4 4 0 0 1 6 0"/><path d="M3 3l18 18"/>'),
 };
 const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 10 44 6q6 8 12 0l12 4 22 16-10 16-10-6v56H30V36l-10 6L10 26z" fill="${fill}" stroke="#0A2A66" stroke-width="3" stroke-linejoin="round"/><text x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="36" font-weight="900" fill="${fill === '#FFD400' ? '#0A2A66' : '#fff'}" font-family="Rubik,Arial">${n}</text></svg>`;
+const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "חדש" על "הליגה של כולם" - שבועיים
 const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
@@ -417,7 +418,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const rows = [none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
       p?.joined ? rw('השם והתמונה שלי', 'p:names', `<bdi>${esc(nick)}</bdi>`) : '', p?.joined ? rw('התראות', 'sheet:me', p.P.profile?.pushOptIn ? 'פועלות' : 'כבויות') : '',
       rw('איך זה עובד', 'sheet:how', p ? 'וחוקי הניקוד' : ''), rw('התקנון', 'sheet:terms'), rw('כתבו לנו', 'sheet:write')].join('');
-    return { h: `${arena}${info}${join}${tiles}${liveBox(M)}${sum}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
+    // §975 (רמי): "הליגה של כולם" - שורה אחת מודגשת מתחת לסיכום, בלי מקומות (המקום כבר בריבועים). לחיצה = הטבלה הכללית, בניחוש ישר למחזור האחרון (שם מה כל אחד ניחש)
+    const all = none ? '' : `<div class="box gl ylall"><button class="rw" data-a="q:all"><span>${t0() < NEW_ALL ? '<i class="nw">חדש</i>' : ''}הליגה של כולם</span><em>ומה כל אחד ניחש</em><u aria-hidden="true">‹</u></button></div>`;
+    return { h: `${arena}${info}${join}${tiles}${liveBox(M)}${sum}${all}${friendsBox(p)}${przAll()}<div class="box">${rows}</div>`, cd };
   }
   function drawHub(quiet) {
     const { h, cd } = hubView();
@@ -939,6 +942,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:results': () => openQ('results', { mid: model().m?.id }),
     'q:res': (mid) => openQ('results', { mid }),
     'q:table': () => openQ('table', { g: model().p?.joined ? 'p' : 'q' }),
+    'q:all': () => openQ('table', model().p?.joined ? { g: 'p', t: 'round' } : { g: 'q' }),
     'q:mine': () => openQ('mine'),
     'q:contests': () => openQ('table', { g: 'q', t: 'contests' }),
     'q:season': () => openQ('table', { g: 'q', t: 'season' }),
