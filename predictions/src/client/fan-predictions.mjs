@@ -396,7 +396,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const [r, pred] = await Promise.all([pc.matchResults(id), pc.myPrediction(id)]);
     if (!alive()) return;
     const sc = r.score, res = r.result, cr = r.crowd, voided = m.status === 'void';
-    const head = `<div class="mhead"><b>${res && !voided ? `מכבי ${res.m}:${res.o} <i>${esc(m.opponent)}</i>` : versus(m)}</b><span>${esc(m.competition)}${res?.ht && !voided ? ` · מחצית ${res.ht.m}:${res.ht.o}` : ` · ${when(m)}`}</span></div>`;
+    // §970 (רמי: "נראה 1-0 לחיפלה"): בין שמות הקבוצות כל מספר ליד הקבוצה שלו - &rlm; שובר את רצף הספרות, אחרת 1:0 מתהפך ויוצא ליד היריבה
+    const head = `<div class="mhead"><b>${res && !voided ? `מכבי ${res.m}&rlm; : &rlm;${res.o} <i>${esc(m.opponent)}</i>` : versus(m)}</b><span>${esc(m.competition)}${res?.ht && !voided ? ` · מחצית ${res.ht.m}:${res.ht.o}` : ` · ${when(m)}`}</span></div>`;
     // §932 (רמי): מי שנכנס לראות תוצאות ממשיך לאתגר הבא. פס קבוע למטה, רק כשנשאר לו משהו פתוח
     const bar = yl && quiz ? nextBar(quiz.duo?.(), 'p', { p: 'go:predict', q: 'qplay' }, esc) : '';
     const next = bar || (!yl || !quiz) && S.open && S.open.id !== id ? bar || `<button class="btn" data-a="go:predict">לנחש את ${esc(gameOf(S.open.opponent))}</button>` : `<button class="btn ghost" data-a="go:league">${yl ? 'חזרה ל-Yellow League' : 'לניחוש הצהוב'}</button>`;

@@ -2064,7 +2064,7 @@
     if (snapOk && !(h > 20 && h < 900)) h = 300;
     if (h > 20 && h < 900) {
       // §897 - הקוד של הכרטיס מתחיל לרדת כבר עכשיו, במקום שרשרת של הורדות אחרי הכניסה
-      ['predictions/home.js?v=968', 'predictions/api.js?v=919', 'predictions/net.js?v=919', 'predictions/yl.js?v=968', 'predictions/fan.js?v=968'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
+      ['predictions/home.js?v=970', 'predictions/api.js?v=919', 'predictions/net.js?v=919', 'predictions/yl.js?v=968', 'predictions/fan.js?v=970'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
       el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:26px;background:linear-gradient(160deg,#FFDD33,#FFD400);color:#0A2A66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600">' + (localStorage.getItem('yz_pred_yl') ? '<span style="background:#0A2A66;color:#FFD400;font-weight:900;font-style:italic;line-height:1;font-size:18px;padding:7px 10px 8px;border-radius:4px 12px 4px 12px;transform:rotate(-4deg);text-align:center">Yellow<br>League</span>' : '<span>הניחוש הצהוב נטען...</span>') + '</div>';
       var ph = el.innerHTML;
       // §890 - הכרטיס כמו שנראה בפעם הקודמת (צילום של הכרטיס האמיתי) מוצג מיד, בלי "נטענת". הכרטיס החי מחליף אותו כשהוא מוכן
@@ -7048,18 +7048,18 @@ const hbApiFetch = (path, opts) => {
     const memberId = auth.currentUser?.uid || localStorage.getItem('hb_memberId');
     // §516 — אורח (לינק תצוגה) אין לו רשומת חבר; השם כבר מוצג מ-hb_greeting_cache (demo.html).
     // §897 - Yellow League מתחילה להיטען עכשיו, במקביל לקריאת רשומת החבר (לא אחריה)
-    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=968').then((m) => m.warm?.({ db, auth, uid: memberId })).catch(() => {});
+    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=970').then((m) => m.warm?.({ db, auth, uid: memberId })).catch(() => {});
     // §918 - מי שכבר ראה את הכרטיס (יש צילום) ואושר: Yellow League עולה עכשיו, בלי לחכות לרשומת החבר. הפרטים מתעדכנים כשהיא מגיעה
     const ylArgs = (member) => ({ db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'), member });
     const ylFail = (e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; };
     // §919 - הקריאה הרגילה של רשומת החבר יכולה להיתקע בלי סוף: הדרך הישירה מתחרה בה. נכשלה = מחכים לרגילה
-    const ylFast = auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId) ? import('./predictions/home.js?v=968').then((m) => m.memberDoc({ db, auth, uid: memberId })).catch(() => new Promise(() => {})) : new Promise(() => {});
+    const ylFast = auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId) ? import('./predictions/home.js?v=970').then((m) => m.memberDoc({ db, auth, uid: memberId })).catch(() => new Promise(() => {})) : new Promise(() => {});
     let ylMember = null;
     try {
       const c = JSON.parse(localStorage.getItem('hb_profile_cache') || 'null');
       if (window._yzYLShell && auth.currentUser && memberId === auth.currentUser.uid && c?.uid === memberId && c.status === 'approved') {
         ylMember = { firstName: c.firstName || '', lastName: c.lastName || '', approved: true, birthDate: '', parentOk: false };
-        import('./predictions/home.js?v=968').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
+        import('./predictions/home.js?v=970').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
       }
     } catch (e) { ylMember = null; }
     const snap = /^demo_/.test(memberId || '') ? null : await Promise.race([fetchMemberDocWithRetry(memberId), ylFast]);
@@ -7087,7 +7087,7 @@ const hbApiFetch = (path, opts) => {
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
       const member = { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true };
       if (ylMember) { Object.assign(ylMember, member); window._yzYL?.redraw?.(); }
-      else import('./predictions/home.js?v=968').then((m) => m.start(ylArgs(member))).catch(ylFail);
+      else import('./predictions/home.js?v=970').then((m) => m.start(ylArgs(member))).catch(ylFail);
     }
     const el = document.getElementById('heroUserName');
     // "חבר" הוא רק גיבוי לכשאין *שום* שם — הוא לא דורס שם אמיתי שכבר הוצג מה-cache המקומי
