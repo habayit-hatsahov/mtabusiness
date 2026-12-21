@@ -1,7 +1,7 @@
 // §860 – פודקאסטים: הוורקר האמיתי (podcasts.js) מול Firestore בזיכרון ופידים מפוברקים.
 // הרצה: node worker/test/podcasts860.test.mjs
 import assert from 'node:assert/strict';
-import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, SEED } from '../src/podcasts.js';
+import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, refreshExtras, runPodcasts, SEED } from '../src/podcasts.js';
 let n = 0; const ok = (m) => { n++; console.log('✓', m); };
 const env = { FIREBASE_PROJECT_ID: 'x' };
 const item = (g, t, d, x = '') => `<item><title><![CDATA[${t}]]></title><description><![CDATA[<p>שורה &amp; ראשונה</p><p>שנייה</p>]]></description><guid isPermaLink="false">\n${g}\n</guid><pubDate>${new Date(d).toUTCString()}</pubDate><enclosure url="http://a.co/${g}.mp3?x=1&amp;y=2" length="1" type="audio/mpeg"/><itunes:duration>01:02:03</itunes:duration>${x}</item>`;
@@ -22,7 +22,8 @@ function mk(now) {
     list: async (e, t, c) => [...docs].filter(([p]) => p.startsWith(c + '/')).map(([p, f]) => ({ id: p.split('/').pop(), fields: { ...f } })),
     del: async (e, t, p) => docs.delete(p),
     structured: async (e, t, q) => {
-      const c = q.from[0].collectionId, { field, op, value } = q.where.fieldFilter, after = q.startAt && q.startAt.values[0].referenceValue.split('/').pop();
+      const c = q.from[0].collectionId; if (q.orderBy && q.orderBy[0].field.fieldPath !== '__name__') { const k = q.orderBy[0].field.fieldPath, w = q.where?.fieldFilter; return [...docs].filter(([p, f]) => p.startsWith(c + '/') && (!w || f[k] >= val(w.value))).map(([p, f]) => ({ id: p.split('/').pop(), fields: { ...f } })).sort((a, b) => (a.fields[k] < b.fields[k] ? 1 : -1)).slice(0, q.limit); }
+      const { field, op, value } = q.where.fieldFilter, after = q.startAt && q.startAt.values[0].referenceValue.split('/').pop();
       return [...docs].filter(([p, f]) => p.startsWith(c + '/') && (op === 'ARRAY_CONTAINS' ? (f[field.fieldPath] || []).includes(val(value)) : f[field.fieldPath] === val(value)))
         .map(([p, f]) => ({ id: p.split('/').pop(), fields: { ...f } })).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((r) => !after || r.id > after).slice(0, q.limit);
     },
@@ -148,5 +149,46 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal(s.sent.length, 0); assert.equal(docs.has('podcastPushes/analysts_adm-00001_am'), false);
   s.now = IL('2026-12-16T08:00:30'); await sendPodcastPushes(env, 't', d); assert.deepEqual(s.sent.map((x) => x.to).sort(), ['any', 'qt']);
   ok('הניהול מעכב: פרק ב-01:15 נשלח לכולם ב-08:00, פעם אחת');
+}
+{
+  const now = IL('2026-12-21T12:00:00'), { s, d, docs } = mk(now), U = (p) => `https://webws.365scores.com/web/games/${p}/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6&competitors=566`;
+  const g = (id, at, opp, o = {}) => ({ id, startTime: at + '+02:00', competitionId: 42, competitionDisplayName: 'ליגת העל', roundNum: 14, statusGroup: 4, homeCompetitor: { id: 566, name: 'מכבי תל אביב', score: 1 }, awayCompetitor: { id: 1, name: opp, score: 0 }, ...o });
+  const idx = () => docs.get('podcasts/_index'), H = 36e5;
+  assert.deepEqual(await refreshExtras(env, 't', d), { skipped: true });
+  docs.set('podcasts/_index', { mode: 'on', shows: [{ id: 'kol' }] });
+  const res = [g(10, '2026-12-12T19:00:00', 'הפועל ירושלים'), g(9, '2026-10-02T10:00:00', 'הפועל ירושלים', { competitionDisplayName: 'ידידות מועדונים', competitionId: 7 }), g(8, '2026-12-05T15:00:00', 'עירוני טבריה', { homeCompetitor: { id: 566, score: -1 } })];
+  const cup = g(12, '2026-12-27T20:00:00', 'הפועל תל אביב', { statusGroup: 2, competitionId: 9, competitionDisplayName: 'גביע המדינה - 32 האחרונות', roundNum: undefined });
+  const haifa = g(11, '2026-12-21T20:30:00', '', { statusGroup: 2, roundNum: 15, homeCompetitor: { id: 562, name: 'מכבי חיפה', score: -1 }, awayCompetitor: { id: 566, score: -1 } });
+  s.feeds[U('results')] = JSON.stringify({ games: res }); s.feeds[U('fixtures')] = JSON.stringify({ games: [cup, haifa] });
+  assert.equal((await refreshExtras(env, 't', d)).changed, true);
+  assert.deepEqual(idx().matches, [{ id: '10', o: 'הפועל ירושלים', c: 'ליגת העל', r: 14, k: '2026-12-12T17:00:00.000Z' }, { id: '11', o: 'חיפלה', c: 'ליגת העל', r: 15, k: '2026-12-21T18:30:00.000Z' }, { id: '12', o: 'הפועל תל אביב', c: 'גביע המדינה', r: 0, k: '2026-12-27T18:00:00.000Z' }]);
+  assert.equal(idx().mode, 'on'); assert.deepEqual(await refreshExtras(env, 't', d), { skipped: true });
+  s.now += 6 * H; assert.equal((await refreshExtras(env, 't', d)).changed, false);
+  ok('משחקים: מחזור, גביע, בלי ידידות ובלי משחק שנדחה, כל 6 שעות, וכתיבה רק כשהשתנה');
+
+  s.now = IL('2026-12-21T21:30:00'); s.feeds[U('fixtures')] = JSON.stringify({ games: [cup] });
+  await refreshExtras(env, 't', d, { force: true }); assert.deepEqual(idx().matches.map((m) => m.id), ['10', '11', '12']);
+  ok('משחק שמשוחק עכשיו ונעלם משתי הרשימות נשאר');
+
+  delete s.feeds[U('results')]; docs.set('predMatches/a', { opponent: 'הפועל באר שבע', competition: 'ליגת העל', kickoff: '2026-12-30T18:30:00.000Z', status: 'open' }); docs.set('predMatches/b', { opponent: 'הפועל תל אביב', competition: 'גביע המדינה', kickoff: '2026-12-27T18:00:00.000Z', status: 'open' }); docs.set('predMatches/c', { opponent: 'טיוטה', kickoff: '2026-12-29T18:00:00.000Z', status: 'draft' });
+  assert.equal((await refreshExtras(env, 't', d, { force: true })).err, '365_500'); assert.deepEqual(idx().matches.map((m) => m.id), ['10', '11', '12', 'a']);
+  s.now += H; assert.equal((await refreshExtras(env, 't', d)).err, '365_500');
+  ok('המקור נפל: נשאר מה ששמור + המשחקים של Yellow League בלי כפילות, וניסיון חוזר אחרי שעה');
+
+  const play = (day, who, ep, sec = 60, show = 'kol') => docs.set(`podcastPlays/${day}_${who}_${show}~${ep}`, { day, who, show, ep, sec });
+  for (const w of ['a', 'b', 'c', 'd']) play('2026-12-20', w, 'four'); for (const w of ['a', 'b', 'c']) { play('2026-12-15', w, 'three'); play('2026-12-14', w, 'old'); play('2026-12-20', w, 'short', 29); play('2026-12-20', w, 'hidden', 60, 'zz'); }
+  for (const day of ['2026-12-18', '2026-12-19', '2026-12-20']) play(day, 'a', 'one-fan');
+  await refreshExtras(env, 't', d, { force: true }); assert.deepEqual(idx().top, ['four', 'three']);
+  ok('הכי מושמעים: לפי אנשים שונים, 7 ימים, 30 שניות ומעלה, לפחות 3 מאזינים, רק פודקאסטים מוצגים');
+
+  const bad = { ...d, structured: async (e, t, q) => { if (q.from[0].collectionId === 'podcastPlays') throw new Error('boom'); return d.structured(e, t, q); } }; s.now += 7 * H;
+  const r = await runPodcasts(env, 't', bad); assert.ok(r.push && r.errors.some((x) => x.startsWith('extras: boom')));
+  ok('תקלה במשחקים או בדירוג לא עוצרת פרקים והתראות');
+}
+{
+  const { s, d, docs } = mk(NOON); docs.set('podcasts/_index', { mode: 'team', shows: [] }); docs.set('podcasts/pf41c22b6fc', { name: 'חוצים', feed: 'https://f.co/x', art: 'https://a.co/red.jpg', visible: true, eps: [{ id: 'e1', t: 'א', d: '2026-12-01T00:00:00.000Z' }] }); s.feeds['https://f.co/x'] = 304;
+  assert.equal((await refreshPodcasts(env, 't', d)).changed, 1); assert.equal(docs.get('podcasts/_index').shows[0].art, 'images/podcasts/crossing.jpg'); assert.equal(docs.get('podcasts/pf41c22b6fc').eps.length, 1);
+  assert.equal((await refreshPodcasts(env, 't', d)).changed, 0);
+  ok('התמונה שלנו ל"חוצים את הכביש" נכנסת פעם אחת, גם כשהפיד לא השתנה');
 }
 console.log(`\n${n} בדיקות עברו`);

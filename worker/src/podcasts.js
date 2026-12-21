@@ -4,6 +4,7 @@
 //   podcasts/_index   ציבורי: mode (off / team / on), הפודקאסטים המוצגים + הפרק האחרון של כל אחד, נוסח ההתראה
 //   podcasts/{id}     ציבורי: שם, תיאור, תמונה, 150 הפרקים האחרונים. order / visible / push = הניהול
 //   podcastNotes/{id} ציבורי: תיאורי הפרקים (נטענים רק כשפותחים את הנגן המלא)
+//                     + §955 matches = [{id, o: יריבה, c: מסגרת, r: מחזור, k: פתיחה}] · top = מזהי הפרקים הכי מושמעים בשבוע
 //   podcastState/{id} פרטי: etag, אילו פרקים כבר ראינו · _run = הבדיקה האחרונה
 //   podcastPushes/{show}_{ep}  פרטי: התראה אחת לפרק (יצירה לפי מזהה - אין שליחה כפולה)
 //   podcastFans/{uid} של החבר: follow, likeShows, likeEps, saved, clips · tester (רק מהניהול)
@@ -13,6 +14,8 @@
 import { getGoogleAccessToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreListDocs, firestoreDeleteDoc, firestoreStructured, firestoreBatchGet, fsValue } from './firestore.js';
 import { sendFcmToMember } from './fcm.js';
+import { ourTeam } from '../../predictions/src/admin/fixtures365.mjs';
+import { MTA, Q as Q365 } from '../../predictions/src/admin/scores365.mjs';
 
 export const SEED = [
   ['analysts', 'האנליסטים', 'https://anchor.fm/s/e74618f0/podcast/rss', 'https://podcasts.apple.com/il/podcast/id1609659333'],
@@ -21,6 +24,8 @@ export const SEED = [
   ['kometz', 'קומץ עמה', 'https://anchor.fm/s/e5b6700c/podcast/rss', 'https://podcasts.apple.com/il/podcast/id1697340833'],
 ];
 export const DEFAULTS = { mode: 'off', pushTitle: 'פרק חדש של {podcast}', pushBody: '{episode}', quiet: true };
+// §955 תמונות שלנו במקום התמונה מהפיד: "חוצים את הכביש" בצהוב-כחול במקום אדום (רמי)
+const ART = { pf41c22b6fc: 'images/podcasts/crossing.jpg' };
 const KEEP = 150, NOTE_MAX = 2000, PAGE = 300, FRESH_MS = 3 * 864e5;
 
 const DF = {
@@ -112,6 +117,7 @@ export async function refreshPodcasts(env, t, d = DF, { force } = {}) {
   const out = { changed: 0, queued: 0, errors: [] };
   for (const s of await readShows(env, t, d)) {
     try {
+      if (ART[s.id] && s.fields.art !== ART[s.id]) { await d.patch(env, t, 'podcasts/' + s.id, { art: ART[s.id] }); out.changed++; }
       const st = (await d.get(env, t, 'podcastState/' + s.id))?.fields || {};
       const empty = !(s.fields.eps && s.fields.eps.length);
       const f = await fetchFeed(d, s.fields.feed, force || empty ? null : st);
@@ -187,9 +193,59 @@ export async function sendPodcastPushes(env, t, d = DF) {
   return { sent: total };
 }
 export async function runPodcasts(env, t, d = DF) {
-  const r = await refreshPodcasts(env, t, d);
-  return { ...r, push: await sendPodcastPushes(env, t, d) };
+  const r = await refreshPodcasts(env, t, d), push = await sendPodcastPushes(env, t, d);
+  try { r.extras = await refreshExtras(env, t, d); } catch (e) { r.errors.push('extras: ' + String(e.message || e).slice(0, 120)); }   // אחרון: תקלה כאן לא נוגעת בפרקים ובהתראות
+  return { ...r, push };
 }
+
+// ── §955 המשחקים והכי מושמעים (הדף מחבר כל פרק למשחק לפי התאריך והכותרת) ────────────────────
+const H = 36e5, PAST = 12, NEXT = 3, OFF = ['draft', 'cancelled', 'void'];
+const comp = (g) => { const n = String(g.competitionDisplayName || ''); return g.competitionId === 42 || n === 'ליגת העל' ? 'ליגת העל' : /טוטו/.test(n) ? 'גביע הטוטו' : /גביע המדינה/.test(n) ? 'גביע המדינה' : /אלוף האלופים/.test(n) ? 'אלוף האלופים' : 'אירופה'; };
+export function parseMatches(games) {
+  return (games || []).filter((g) => [g.homeCompetitor?.id, g.awayCompetitor?.id].includes(MTA) && !/ידידות/.test(g.competitionDisplayName || '') && !isNaN(Date.parse(g.startTime))
+    && (g.statusGroup === 2 || g.statusGroup === 3 || (g.statusGroup === 4 && g.homeCompetitor.score >= 0)))   // 4 בלי תוצאה = נדחה או בוטל
+    .map((g) => { const c = comp(g); return { id: String(g.id), o: ourTeam(g.homeCompetitor.id === MTA ? g.awayCompetitor : g.homeCompetitor), c, r: c === 'ליגת העל' && g.roundNum > 0 ? g.roundNum : 0, k: new Date(g.startTime).toISOString() }; })
+    .filter((m) => m.o);
+}
+const windowed = (L, now) => { const a = L.sort((x, y) => x.k.localeCompare(y.k)), i = a.filter((m) => Date.parse(m.k) <= now).length; return a.slice(Math.max(0, i - PAST), i + NEXT); };
+async function loadMatches(env, t, d, old) {
+  const now = d.now();
+  try {
+    const get = async (p) => { const r = await d.fetch(`https://webws.365scores.com/web/games/${p}/?${Q365}&competitors=${MTA}`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('365_' + r.status); return (await r.json()).games; };
+    const [a, b] = await Promise.all([get('results'), get('fixtures')]), L = [...new Map(parseMatches([...(a || []), ...(b || [])]).map((m) => [m.id, m])).values()];
+    if (!L.length) throw new Error('365_empty');
+    // משחק שמתנגן עכשיו עלול לא להופיע באף רשימה: נשאר מהפעם הקודמת
+    for (const m of old) if (Math.abs(now - Date.parse(m.k)) < 6 * H && !L.some((x) => x.id === m.id)) L.push(m);
+    return { L: windowed(L, now) };
+  } catch (e) {   // לא ממשק רשמי. נופל = מה ששמור + המשחקים של Yellow League
+    const mine = (await d.structured(env, t, { from: [{ collectionId: 'predMatches' }], orderBy: [{ field: { fieldPath: 'kickoff' }, direction: 'DESCENDING' }], limit: 30 }))
+      .filter((x) => !OFF.includes(x.fields.status) && x.fields.opponent && !isNaN(new Date(x.fields.kickoff))).map((x) => ({ id: x.id, o: x.fields.opponent, c: x.fields.competition || '', r: 0, k: new Date(x.fields.kickoff).toISOString() }));
+    return { L: windowed([...old, ...mine.filter((m) => !old.some((x) => Math.abs(Date.parse(x.k) - Date.parse(m.k)) < 20 * H))], now), err: String(e.message || e).slice(0, 80) };
+  }
+}
+// הכי מושמעים: כמה אנשים שונים שמעו 30 שניות ומעלה ב-7 הימים האחרונים. פרק עם פחות מ-3 מאזינים לא נכנס, ורק מזהים יוצאים החוצה
+async function loadTop(env, t, d, visible) {
+  const day = ilDay(d.now() - 6 * 864e5);
+  const rows = await d.structured(env, t, { from: [{ collectionId: 'podcastPlays' }], where: { fieldFilter: { field: { fieldPath: 'day' }, op: 'GREATER_THAN_OR_EQUAL', value: fsValue(day) } }, orderBy: [{ field: { fieldPath: 'day' }, direction: 'DESCENDING' }], select: { fields: ['who', 'show', 'ep', 'sec'].map((fieldPath) => ({ fieldPath })) }, limit: 3000 });
+  const by = new Map();
+  for (const { fields: f } of rows) {
+    if (!(f.sec >= 30) || !visible.has(f.show)) continue;
+    const x = by.get(f.ep) || { ep: f.ep, who: new Set(), sec: 0 }; x.who.add(f.who); x.sec += f.sec; by.set(f.ep, x);
+  }
+  return [...by.values()].filter((x) => x.who.size >= 3).sort((a, b) => b.who.size - a.who.size || b.sec - a.sec).slice(0, 10).map((x) => x.ep);
+}
+export async function refreshExtras(env, t, d = DF, { force } = {}) {
+  const now = d.now(), st = (await d.get(env, t, 'podcastState/_extras'))?.fields || {};
+  if (!force && st.next && new Date(st.next).getTime() > now) return { skipped: true };
+  const idx = (await d.get(env, t, 'podcasts/_index'))?.fields; if (!idx) return { skipped: true };
+  const { L: matches, err } = await loadMatches(env, t, d, idx.matches || []), top = await loadTop(env, t, d, new Set((idx.shows || []).map((s) => s.id)));
+  const changed = JSON.stringify([idx.matches || [], idx.top || []].map(canon)) !== JSON.stringify([matches, top].map(canon));
+  if (changed) await d.patch(env, t, 'podcasts/_index', { matches, top });
+  await d.patch(env, t, 'podcastState/_extras', { at: new Date(now), next: new Date(now + (err ? 1 : 6) * H - 6e4), err: err || '' });   // כל 6 שעות; תקלה - שוב בעוד שעה
+  return { changed, matches: matches.length, top: top.length, ...(err ? { err } : {}) };
+}
+// Firestore לא שומר על סדר השדות
+const canon = (a) => a.map((m) => (typeof m === 'string' ? m : [m.id, m.o, m.c, m.r, m.k].join('|')));
 
 // ── הניהול (מרכז הנתונים → פודקאסטים). כל הכתיבות כאן, מאחורי אימות מנהל ─────────────────────
 export async function handleAdminPodcasts(b, env, d = DF) {
