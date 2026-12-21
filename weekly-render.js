@@ -1534,9 +1534,14 @@
     var ready = there && (!dated || isLive(d[k]));
     if (!ready && !last) return;
     state.deepKey = '';
-    if (state.open || !there || (k === 'ben' && !ready)) return;
-    setTimeout(function () { if (!state.open) open(k); }, 350);
+    if (state.open || !there || (k === 'ben' && !ready)) { deepDone(); return; }
+    // §974 - מתחת לכיסוי הלבן (home.html) אין מה לחכות לו: נפתח מיד ובלי אנימציית ההחלקה
+    var el = document.getElementById('wkSheet-' + k);
+    if (el && document.documentElement.classList.contains('wk-deep-wait')) { el.style.transition = 'none'; open(k); void el.offsetHeight; el.style.transition = ''; deepDone(); return; }
+    setTimeout(function () { if (!state.open) open(k); deepDone(); }, 350);
   }
+  // §974 - הכיסוי של הקישור הישיר יורד: הגיליון פתוח, או שהקישור ויתר (דף הבית מוצג כרגיל)
+  function deepDone() { document.documentElement.classList.remove('wk-deep-wait'); }
   function mount(root, data) {
     injectCss();
     state.root = root;

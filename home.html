@@ -65,6 +65,14 @@
         history.replaceState(history.state, '', location.pathname + (_hbMiS ? '?' + _hbMiS : '') + location.hash);   // רענון/שיתוף בלי mi
       }
     } catch (e) {}
+    // §974 - קישור ישיר לקרוסלה (/go?wk=fan, ben …): מסך לבן מכסה את דף הבית עד שהגיליון נפתח (weekly-render.js מסיר),
+    // כדי שלא יראו קודם את כרטיס Yellow League ושאר דף הבית. רשת-ביטחון: מוסר אחרי 16 שנ' בכל מקרה. wk=map - לא (המפה נפתחת בנפרד)
+    try {
+      if (/[?&]wk=(?!map(&|$))[a-z]{2,12}(&|$)/i.test(location.search)) {
+        document.documentElement.classList.add('wk-deep-wait');
+        setTimeout(function () { document.documentElement.classList.remove('wk-deep-wait'); }, 16000);
+      }
+    } catch (e) {}
     // §857 - קישור לניחוש הצהוב: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
     var _hbLeague = '';
     try {
@@ -105,6 +113,7 @@
       window.scrollTo(0, 0);
     });
   </script>
+  <style>html.wk-deep-wait::after{content:"";position:fixed;inset:0;z-index:9998;background:#fff}</style>   <!-- §974 -->
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -2244,7 +2253,7 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
 <div class="wk-frame" id="wkFrame"><div class="wk-frame-h"><div><div class="t">רק ב-Yellow Zone</div><div class="s">הטבה בלעדית והאוהד שמאחורי העסק - כל שבועיים</div></div><img src="images/categories/zmark-full.png" alt=""></div>
 <div id="wkRoot"></div>
 </div>
-<script src="weekly-render.js?v=869"></script>
+<script src="weekly-render.js?v=974"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
 import { db } from './firebase-config.js';
