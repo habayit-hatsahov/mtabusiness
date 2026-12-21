@@ -699,13 +699,14 @@
     /* ══ SECTIONS ══ */
     .section { padding: 28px 0 16px; }
     /* §886 באנר "הפודקאסטים של מכבי" מתחת לנבחרים. כל התמונה (2000x667) כרקע: גובה מלא, צמודה לשמאל,
-       והשאר באותו צהוב בדיוק (#FDC507). הטקסט בצד ימין, מחוץ לשור. כרגע "בקרוב" בלי לחיצה - כשהסקשן
-       ייפתח: התגית "פודקאסטים" והכרטיס הופך לקישור ל-podcasts.html */
+       והשאר באותו צהוב בדיוק (#FDC507). הטקסט בצד ימין, מחוץ לשור. "בקרוב" בלי לחיצה, ולמי שהסקשן פתוח לו (§957) "להאזנה" וקישור ל-podcasts.html */
     .pb-sec { padding-top: 6px; padding-bottom: 0; }
     .pb { position: relative; display: flex; height: 136px; margin: 0 16px; border-radius: 20px; overflow: hidden; color: var(--ink);
           background: #FDC507 url(images/podcasts/bull-banner.webp) left center / auto 100% no-repeat; box-shadow: 0 6px 18px rgba(10,42,102,.14); }
     .pb-tx { width: calc(100% - 152px); padding: 14px 16px 12px 4px; display: flex; flex-direction: column; justify-content: center; }
     .pb-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--acc); font-weight: 800; font-size: 12px; border-radius: 999px; padding: 3px 11px 3px 10px; }
+    .pb.open .pb-pill { font-size: 15.5px; gap: 7px; padding: 5px 15px 5px 13px; } .pb.open .pb-pill svg { width: 18px; height: 18px; } .pb.open h3 { margin-top: 6px; } .pb > a { position: absolute; inset: 0; border-radius: 20px; }
+    .pb.wait .pb-pill { animation: pbIn .2s 4s both; } @keyframes pbIn { from { opacity: 0; } }
     .pb h3 { margin: 7px 0 0; font-size: 18px; white-space: nowrap; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
     .pb p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: #1E3A72; font-weight: 500; }
     /* טלפון צר (iPhone SE): השור קטן ונעוץ למטה, הכותרת יכולה לרדת שורה */
@@ -2101,9 +2102,6 @@ wkLoad(0);
 <!-- ══ MAIN FEED ══ -->
 <div id="mainFeed">
 
-  <!-- §860 - הפודקאסטים (podcast-strip.js). מוסתר עד שהקובץ מצייר: רק כשהסקשן פתוח בניהול -->
-  <div class="section" id="podSection" style="display:none"></div>
-  <script type="module" src="podcast-strip.js?v=956"></script>
 
   <div class="section" id="featuredSection">
     <div class="section-header">
@@ -2117,16 +2115,28 @@ wkLoad(0);
     <div class="cards-scroll" id="featuredBizScroll"></div>
   </div>
 
-  <!-- §886 באנר הפודקאסטים - לכולם, "בקרוב" ובלי לחיצה עד שהסקשן ייפתח (CSS ליד .section) -->
+  <!-- §886/§957 באנר הפודקאסטים. yzPod(פתוח?) מצייר לפי מה שנזכר מהכניסה הקודמת, מיד ובלי קפיצה; podcast-strip.js בודק ומעדכן -->
   <div class="section pb-sec">
-    <div class="pb" role="img" aria-label="בקרוב: הפודקאסטים של מכבי">
+    <div class="pb wait" id="podBanner" role="img" aria-label="בקרוב: הפודקאסטים של מכבי">
       <div class="pb-tx">
-        <span class="pb-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2Z"/><path d="M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2Z"/></svg>בקרוב</span>
+        <span class="pb-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2Z"/><path d="M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2Z"/></svg><span id="podPill">בקרוב</span></span>
         <h3>הפודקאסטים של מכבי</h3>
         <p>שמרו פודקאסטים וקבלו התראה על כל פרק חדש</p>
       </div>
     </div>
   </div>
+  <script>
+    window.yzPod = function (open) {
+      var b = document.getElementById('podBanner'), a = b.querySelector('a'), m = document.getElementById('menuPodItem');
+      b.classList.remove('wait'); b.classList.toggle('open', open); document.getElementById('podPill').textContent = open ? 'להאזנה' : 'בקרוב';
+      if (open) { b.removeAttribute('role'); b.removeAttribute('aria-label'); if (!a) b.insertAdjacentHTML('beforeend', '<a href="podcasts.html" aria-label="הפודקאסטים של מכבי, להאזנה"></a>'); }
+      else { b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'בקרוב: הפודקאסטים של מכבי'); if (a) a.remove(); }
+      if (m) m.style.display = open ? '' : 'none';
+      try { localStorage.setItem('yz_pod_open', open ? '1' : '0'); } catch (e) {}
+    };
+    try { var _po = localStorage.getItem('yz_pod_open'); if (_po) window.yzPod(_po === '1'); } catch (e) {}
+  </script>
+  <script type="module" src="podcast-strip.js?v=957"></script>
 
   <div class="section">
     <div class="section-header">

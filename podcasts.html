@@ -97,7 +97,7 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 /* §955 השור באולפן מאחורי הפודקאסט והנגן: התמונה נמסה לתוך הכחול */
 .hero { background: var(--acc) url('images/podcasts/bull-studio.webp') 50% 12% / cover no-repeat; } .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(10,42,102,.75) 82%, var(--deep) 97%); }
 .sh { --deep: #0A2A66; position: relative; isolation: isolate; background: var(--deep); color: #fff; padding: 176px 16px 22px; align-items: start; } .sh .hero { position: absolute; z-index: -1; inset: 0 0 auto; height: 236px; } .sh .meta, .sh .fx { color: #D5DDF0; } .sh h1 { text-shadow: 0 1px 8px rgba(7,27,68,.7); padding-top: 32px; } .sh > .cvw img { box-shadow: 0 0 0 3px #fff, 0 8px 22px rgba(0,0,0,.4); }
-.sh .hb { display: flex; align-items: center; justify-content: center; gap: 7px; width: 124px; min-height: 44px; margin-top: 12px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; } .sh .hb .hn { font-size: 16px; } .sh .fol { border-color: var(--acc); background: transparent; color: #fff; } .sh .fol.on { background: var(--acc); color: var(--ink); }
+.lov { display: flex; align-items: center; gap: 12px; background: #FFF8CC; border: 1px solid #F3E27A; border-radius: 14px; padding: 10px 12px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.45; white-space: normal; } .lov b { font-weight: 800; } .lov > div { min-width: 0; } .lov button { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; } .lov button.on { background: var(--acc); border-color: var(--acc); } .lov button.on .hrt { fill: var(--ink); } .lov button.pop svg { animation: lovPop .45s ease; } @keyframes lovPop { 40% { transform: scale(1.45); } } .sh .fol { border-color: var(--acc); background: transparent; color: #fff; } .sh .fol.on { background: var(--acc); color: var(--ink); }
 /* §883 מתי לשלוח התראה - לכל הפודקאסטים שהאוהד עוקב אחריהם (podcastFans.quiet) */
 .when { background: var(--surface); border-top: 1px solid var(--line); padding: 16px; } .when + .ds { padding-top: 14px; border-top: 1px solid var(--line); }
 .when h2 { font-size: 15.5px; margin-bottom: 10px; }
@@ -230,8 +230,8 @@ let fan = load('fan', {}), pos = load('pos', {}), clip = null, cut = null, view 
 let uid = '', guest = true;   // uid = חבר מחובר. guest = פתח קישור ששותף בלי להיות מחובר
 const F = k => fan[k] || [];      // follow / likeShows / likeEps / saved / clips - המקור: podcastFans/{uid}, עם עותק במכשיר
 const img = p => esc(p.art);
-/* §956 התמונה במסך הנעילה: השור באולפן + עטיפת הפודקאסט. פודקאסט חדש בלי תמונה כזו = העטיפה שלו */
-const LOCK = ['analysts', 'kontra', 'kol', 'kometz', 'pb8871a5328', 'pf41c22b6fc'], lockArt = p => new URL(LOCK.includes(p.id) ? `images/podcasts/lock-${p.id}.jpg` : p.art, location.href).href;
+/* §956 התמונה במסך הנעילה: השור באולפן + עטיפת הפודקאסט, בלי הלוגו (§957). פודקאסט חדש בלי תמונה כזו = העטיפה שלו */
+const LOCK = ['analysts', 'kontra', 'kol', 'kometz', 'pb8871a5328', 'pf41c22b6fc'], lockArt = p => new URL(LOCK.includes(p.id) ? `images/podcasts/lock-${p.id}.jpg?v=957` : p.art, location.href).href;
 const setShows = L => { P = L; ALL = P.flatMap(p => p.eps.map(e => ({ ...e, p }))).sort((a, b) => b.d.localeCompare(a.d)); };
 // פרק שכבר יצא מ-150 האחרונים נשאר זמין למי ששמר אותו או חתך ממנו - השמירה מחזיקה את פרטי הפרק
 const epOf = id => ALL.find(e => e.id === id) || [...F('saved'), ...F('clips').map(c => ({ ...c, id: c.ep }))].filter(x => x.id === id).map(x => ({ id: x.id, t: x.t, d: x.d, s: x.s, u: x.u, p: P.find(p => p.id === x.show) })).find(x => x.p);
@@ -261,7 +261,10 @@ const folBtn = p => { const on = F('follow').includes(p.id); return `<button cla
 /* §956 כמה לבבות: EX.likes מהשרת (כל 5 דק'). לחיצה שלי מוצגת מיד, ונספרת מעל המספר של השרת עד שהוא מתעדכן */
 const loveN = id => { const on = F('likeShows').includes(id), n = EX.likes?.[id] || 0, m = (EX.my || {})[id]; return Math.max(on ? 1 : 0, m && m.n === n && Date.now() - m.at < 9e5 ? n + m.d : n); };
 const heartN = id => { const n = loveN(id); return `<span class="hn">${n ? n.toLocaleString('he-IL') : ''}</span>`; };
-const heartP = (p, c = 'ht') => `<button class="${c} ${F('likeShows').includes(p.id) ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${F('likeShows').includes(p.id)}" aria-label="לב: ${esc(p.name)}, ${loveN(p.id)}">${I.heart}${c === 'hb' && !loveN(p.id) ? 'לב' : heartN(p.id)}</button>`;
+const heartP = p => `<button class="ht ${F('likeShows').includes(p.id) ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${F('likeShows').includes(p.id)}" aria-label="לב: ${esc(p.name)}, ${loveN(p.id)}">${I.heart}${heartN(p.id)}</button>`;
+/* §957 הלב בדף הפודקאסט: שורה מעל התיאור, כמו בהטבה הבלעדית (wk-nudge ב-weekly-render.js) */
+const fans = n => n === 1 ? 'אוהד אחד' : n.toLocaleString('he-IL') + ' אוהדים';
+const lovBox = p => { const on = F('likeShows').includes(p.id), n = loveN(p.id), nm = `ל"${esc(p.name)}"`; return `<div class="lov"><button class="${on ? 'on' : ''}" data-a="love" data-id="${p.id}" aria-pressed="${on}" aria-label="לב: ${esc(p.name)}, ${n}">${I.heart}</button><div>${on ? `<b>פירגנתם ${nm} 💛</b> ${n > 1 ? `יחד אתכם ${fans(n)}.` : 'אתם הראשונים!'}` : n ? `<b>${fans(n)}</b> כבר ${n === 1 ? 'פירגן' : 'פירגנו'} ${nm}. תנו גם אתם לב.` : `<b>תנו לב ${nm}</b> ותהיו הראשונים שמפרגנים.`}</div></div>`; };
 function epRow(e, showName) {
   const at = pos[e.id] || 0, left = e.s - at, act = cur?.id === e.id && !clip, playing = act && !au.paused, sv = F('saved').some(x => x.id === e.id), lk = F('likeEps').includes(e.id);
   const done = at && left < 60;
@@ -361,8 +364,8 @@ const whenBox = () => { const q = fan.quiet === true, o = (v, b, t) => `<button 
   return `<div class="when" role="radiogroup" aria-labelledby="whenH"><h2 id="whenH">מתי לשלוח לכם התראה?</h2>${o(false, 'בכל שעה', 'ברגע שהפרק עולה, גם אם זה מאוחר אחרי משחק')}${o(true, 'לא בין 23:00 ל-08:00', 'פרק שעולה בשעות האלה יגיע אליכם ב-08:00 בבוקר')}<div class="wn">ההגדרה חלה על כל הפודקאסטים שאתם עוקבים אחריהם. אפשר לשנות מתי שרוצים.</div></div>`; };
 function show(id) {
   const p = P.find(x => x.id === id); if (!p) return list();
-  return header() + `<div class="sh"><div class="hero"></div><div class="cvw"><img src="${img(p)}" alt="">${heartP(p, 'hb')}</div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}${F('follow').includes(p.id) ? '' : '<div class="fx">התראה לטלפון על כל פרק חדש</div>'}</div></div>
-  <div class="ds"><p>${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</p></div>
+  return header() + `<div class="sh"><div class="hero"></div><div class="cvw"><img src="${img(p)}" alt=""></div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}${F('follow').includes(p.id) ? '' : '<div class="fx">התראה לטלפון על כל פרק חדש</div>'}</div></div>
+  <div class="ds">${lovBox(p)}<p>${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</p></div>
   ${F('follow').includes(p.id) ? whenBox() : ''}
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div>${F('follow').includes(p.id) ? `<div class="upd">${I.bell}מקבלים עדכון על כל פרק חדש</div>` : ''}<div class="eps">${pinRow(e => e.p.id === p.id)}${byMatch(p.eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow({ ...x.e, p })).join('')}${more(p.eps)}</div></div>`;
 }
@@ -576,7 +579,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'fwd') skip(30);
   else if (a === 'stop') { keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
   else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; info(); }
-  else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
+  else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); if (on) document.querySelector('.lov button')?.classList.add('pop'); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
   else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
   else if (a === 'sleep') setSleep(!sleepOn);
   else if (a === 'save') {

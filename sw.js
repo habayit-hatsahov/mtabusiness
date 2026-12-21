@@ -658,7 +658,7 @@
 // §913 - v817 (פוש ישיר נרשם כ"נפתח מהפוש": mi=<מזהה> בקישור, home.html רושם pushOpenedAt; app-links.js?v=913)
 // §934 - v839 (Yellow League: מתג לפושים אוטומטיים, נוסח הזמנה חדש, תמונה בקישור /go)
 // §932 - v838 (Yellow League: עיצוב חדש - כרטיס הבית בצהוב מכבי, מסך הליגה, ליגת חברים, פרסים וסיכומים - predictions/home.js, yl.js, fan.js, admin.js ?v=932; home.html)
-const CACHE_NAME = 'yz-shell-v856';   // §956 פודקאסטים: שורה עליונה, מספר לבבות, מהירות בלחיצה, תמונת מסך נעילה, באנר לחיץ לצוות (podcasts.html, podcast-strip.js?v=956, home.html)
+const CACHE_NAME = 'yz-shell-v857';   // §957 פודקאסטים: באנר דף הבית בלי קפיצה, הרצועה הוסרה, לב מעל התיאור, מסך נעילה בלי לוגו (home.html, podcast-strip.js?v=957, podcasts.html)
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
