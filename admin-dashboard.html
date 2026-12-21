@@ -3183,6 +3183,50 @@ function pushStatusCellHtml(m, label) {
   return `<div>${lbl}<div class="form-field-val" style="color:#1f7a4d;font-weight:700">✓ מחובר ${esc(parts.join(' + '))}${esc(since)}</div></div>`;
 }
 
+// ── §961 — ליד כל אוהד: פודקאסטים (במעקב + האם הפוש יגיע) ו-Yellow League ─────────────────
+// נטען רק כשרואים אוהדים, פעם ב-5 דקות: podcastFans ישירות, הליגה ב-ylPeople (אותה בקשה של מסך הליגה).
+// כל מקור נטען לבד: אם אחד נכשל, השני עדיין מוצג. התגיות מתמלאות במקום, בלי לצייר מחדש כרטיס שנמצא בעריכה.
+const FX = { pod: null, yl: null, at: 0, busy: false, fail: {} };
+let fxApi = null;
+function needFanExtra() {
+  if (FX.busy || Date.now() - FX.at < 3e5) return;
+  FX.busy = true;
+  const pod = getDocs(collection(db, 'podcastFans')).then((s) => { FX.pod = new Map(s.docs.map((d) => [d.id, (d.data().follow || []).length])); FX.fail.pod = false; });
+  const yl = import('./predictions/api.js?v=857').then((a) => {
+    fxApi = fxApi || a.makeApi({ hosts: HB_API_HOSTS, path: '/pred/admin', getIdToken: () => auth.currentUser.getIdToken(), timeoutMs: 30000 });
+    return fxApi({ action: 'ylPeople' });
+  }).then((r) => { FX.yl = new Map(r.users.map((u) => [u.uid, { p: !!u.pAt || /[^x]/.test(u.p), q: !!u.qAt || /[^x]/.test(u.q) }])); FX.fail.yl = false; });
+  const fill = () => {
+    document.querySelectorAll('[data-fx]').forEach((el) => { const f = findFan(el.dataset.fx); if (f) el.innerHTML = fxBadges(f); });
+    document.querySelectorAll('[data-fxc]').forEach((el) => { const f = findFan(el.dataset.fxc); if (f) el.innerHTML = fxCells(f); });
+    if (fanExtraFilter !== 'all' && activeTab === ALL_FANS_KEY) refreshFanList();
+  };
+  pod.catch((e) => { console.error('podcastFans', e); FX.fail.pod = true; }).then(fill);
+  yl.catch((e) => { console.error('ylPeople', e); FX.fail.yl = true; }).then(fill);
+  Promise.allSettled([pod, yl]).then(() => { FX.busy = false; FX.at = Date.now() - (FX.fail.pod || FX.fail.yl ? 24e4 : 0); });   // תקלה - ניסיון נוסף אחרי דקה
+}
+const fxPod = (f) => !FX.pod ? null : !FX.pod.get(f.id) ? 'none' : memberPushInfo(f).app ? 'push' : 'nopush';
+const fxYl = (f) => !FX.yl ? null : FX.yl.has(f.id);
+function fxBadges(f) {
+  if (f.status !== 'approved') return '';
+  const p = fxPod(f), y = fxYl(f), b = (on, t) => `<span class="${on ? 'treat-badge' : 'class-badge neutral'}">${t}</span>`;
+  return (p === null ? '' : b(p === 'push', p === 'push' ? 'פודקאסטים: מקבל פוש' : p === 'nopush' ? 'פודקאסטים: במעקב, בלי פוש' : 'פודקאסטים: לא במעקב'))
+    + (y === null ? '' : ' ' + b(y, y ? 'רשום לליגה' : 'לא רשום לליגה'));
+}
+const fxBadgesHtml = (f) => `<span data-fx="${esc(f.id)}" style="display:contents">${fxBadges(f)}</span>`;
+function fxCells(f) {
+  const p = fxPod(f), n = (FX.pod && FX.pod.get(f.id)) || 0, y = FX.yl && FX.yl.get(f.id);
+  const wait = (k) => FX.fail[k] ? 'לא נטען - ננסה שוב' : 'טוען…';
+  const cell = (l, on, t) => `<div class="form-field"><div class="form-field-label">${l}</div><div class="form-field-val${on ? '' : ' empty'}"${on ? ' style="color:#1f7a4d;font-weight:700"' : ''}>${t}</div></div>`;
+  const many = n === 1 ? 'פודקאסט אחד' : n + ' פודקאסטים';
+  return cell('פודקאסטים', p === 'push', p === null ? wait('pod') : p === 'push' ? `✓ מקבל פוש על פרק חדש · במעקב: ${many}` : p === 'nopush' ? `במעקב: ${many}, אבל אין התראות בטלפון` : 'לא במעקב')
+    + cell('Yellow League', !!y, !FX.yl ? wait('yl') : y ? '✓ רשום · ' + [y.p && 'הניחוש הצהוב', y.q && 'חידון המכביסטים'].filter(Boolean).join(' + ') : 'לא רשום');
+}
+let fanExtraFilter = 'all';
+const FX_FILTERS = [['all', 'פודקאסטים וליגה: הכל'], ['push', 'פודקאסטים: מקבלים פוש'], ['nopush', 'פודקאסטים: במעקב, בלי פוש'], ['none', 'פודקאסטים: לא במעקב'], ['yl', 'רשומים לליגה'], ['noyl', 'לא רשומים לליגה']];
+const fxMatch = (f) => fanExtraFilter === 'all' || (f.status === 'approved' && (fanExtraFilter === 'yl' ? fxYl(f) === true : fanExtraFilter === 'noyl' ? fxYl(f) === false : fxPod(f) === fanExtraFilter));
+window.setFanExtraFilter = function(v) { fanExtraFilter = v; renderMain(); };
+
 // ── §567 — קישור ישיר אחד, לא ניחושים ────────────────────────────────────────────────────
 // רמי (20.10): *"אני חייב וודאות… תמיד יש שני קישורים, אני צריך לבדוק את שניהם - בזבוז זמן"*.
 // הטופס כבר לא מקבל שם-משתמש בלי רשת (בורר "אינסטגרם / פייסבוק"), ולכן רשומה חדשה מגיעה
@@ -8502,7 +8546,7 @@ function fanVisitLine(f) {
 }
 let fanVisitBucket = 'all';
 window.goToFanVisits = function(key) {
-  fanClassPill = 'all'; fanEmailBucket = 'all'; fanVisitBucket = key;
+  fanClassPill = 'all'; fanEmailBucket = 'all'; fanVisitBucket = key; fanExtraFilter = 'all';
   fanSearch = ''; fanStatusFilter = 'all'; fanDateRangeFilter = 'all'; fanVerifyTypeFilter = 'all';
   selectedFanDetailId = null;
   selectTab(ALL_FANS_KEY);
@@ -12024,6 +12068,7 @@ window.setFanEmailBucket = function(v) { fanEmailBucket = v; renderMain(); };
 window.goToFanBucket = function(key) {
   fanClassPill = 'neverEntered';
   fanEmailBucket = key;
+  fanExtraFilter = 'all';
   // איפוס שאר הסינונים: המנהל מגיע לכאן ממספר שראה בפאנל, וחיפוש/טווח-תאריכים שנשארו
   // מביקור קודם היו מציגים לו רשימה קצרה מהמספר — בדיוק הפער שהפיל של §390 נועד למנוע.
   fanSearch = ''; fanStatusFilter = 'all'; fanDateRangeFilter = 'all'; fanVerifyTypeFilter = 'all';
@@ -12044,6 +12089,7 @@ window.clearFanFilters = function() {
   fanSearch = ''; fanStatusFilter = 'all'; fanSort = 'waitingTime'; fanDateRangeFilter = 'all'; fanVerifyTypeFilter = 'all'; fanClassPill = 'all';
   fanEmailBucket = 'all';   // §394 — אחרת "נקה סינון" משאיר סינון פעיל, וזו בדיוק ההבטחה שהכפתור מפר
   fanVisitBucket = 'all';   // §521 — אותו דבר
+  fanExtraFilter = 'all';   // §961
   renderMain();
 };
 
@@ -12138,7 +12184,7 @@ function fanFilteredList() {
     const matchQ = matchesSearch(q, [f.name, f.email, f.memberNumber], [f.phone]);
     const matchRange = fanDateRangeFilter === 'all' || (now - f.registeredAt.getTime()) <= Number(fanDateRangeFilter) * 86400000;
     const matchVisit = fanVisitBucket === 'all' || fanVisitBucketOf(f, fanVisitBucket);   // §521
-    return matchF && matchClass && matchVerify && matchQ && matchRange && matchBucket && matchVisit;
+    return matchF && matchClass && matchVerify && matchQ && matchRange && matchBucket && matchVisit && fxMatch(f);
   });
   return list.sort((a, b) => {
     // "זמן המתנה" — ממתינים-לאישור קודם (הוותיק שבהם ראשון), אחריהם השאר לפי הכי-ותיק. אותו עיקרון כמו bizSort 'waitingLongest'
@@ -12201,6 +12247,7 @@ function fanRowsHtml() {
     if (f.isBusinessOwner) badges.push(`<span class="treat-badge">בעל עסק</span>`);
     if (isInReview(f)) badges.push(inReviewBadgeHtml(f));   // §637ב
     badges.push(...followupBadgesHtml(f));   // §415 — ריק כשאין שידור ואין נדנוד
+    badges.push(fxBadgesHtml(f));   // §961
     const sel = selectedFanIds.has(f.id);
     const active = f.id === selectedFanDetailId;
     const metaBits = [
@@ -12354,7 +12401,7 @@ function fanInFixActive(f) { return fanInFix(f) && !fanNewerDup(f); }
 function fanFullDetailHtml(id, opts) {
   const f = MOCK_FANS.find(x => x.id === id);
   if (!f) return `<div class="placeholder-note">אוהד לא נמצא</div>`;
-  if (f.status === 'approved') needMemberCode(f.id);   // §739 - הקוד נקרא רק כשהכרטיס נפתח
+  if (f.status === 'approved') { needMemberCode(f.id); needFanExtra(); }   // §739 - הקוד נקרא רק כשהכרטיס נפתח · §961
   // §661 — רשת ביטחון: כל נתיב שעוד מגיע לכאן עם בעל עסק (בחירה שנשארה, קישור ישן) מקבל הפניה, לא כרטיס אוהד
   { const ob = ownerBizOf(f); if (ob) return `<div class="placeholder-note">${esc(f.name)} הוא בעל עסק - אין לו כרטיס אוהד. כל מה שקשור אליו (גם כחבר מועדון) נמצא בכרטיס העסק.<br><button class="act-btn approve" style="margin-top:10px" onclick="openBizFromFan('${esc(ob.id)}')">🏪 לכרטיס של ${esc(ob.name || 'העסק')}</button></div>`; }
   const o = Object.assign({ backFn: 'fanBackToList' }, opts || {});
@@ -12701,6 +12748,7 @@ function fanFullDetailHtml(id, opts) {
         <div class="form-field"><div class="form-field-label">טלפון</div><div class="form-field-val">${esc(f.phone||'-')}</div></div>
         <div class="form-field"><div class="form-field-label">אימייל</div><div class="form-field-val">${esc(f.email||'-')}</div></div>
         <div class="form-field">${pushStatusCellHtml(f)}</div>   <!-- §571 -->
+        ${f.status === 'approved' ? `<div data-fxc="${esc(f.id)}" style="display:contents">${fxCells(f)}</div>` : ''}   <!-- §961 -->
         <div class="form-field"><div class="form-field-label">תאריך לידה</div><div class="form-field-val">${
           // "לא מולא בהרשמה" נאמר עד עכשיו גם על מי שנרשם ביוני, חודשיים לפני שהשדה
           // בכלל נוסף לטופס — כלומר טען שהוא דילג על שאלה שמעולם לא נשאל.
@@ -13062,7 +13110,7 @@ function legacyRejectedFans() { return fanCardList().filter(isLegacyRejected); }
 // §628ג — רמי: "ברשימה שאני יוכל לראות את הכרטיס של האוהד ולבחון אותו שוב" - הבאנר פותח את
 // "כל האוהדים" מסונן לנדחים האלה; בכל כרטיס, בשיפוט המהיר, שני כפתורים להחלטה.
 window.openLegacyRejectList = function() {
-  fanClassPill = 'legacyRejected'; fanEmailBucket = 'all'; fanVisitBucket = 'all'; fanStatusFilter = 'all'; fanSearch = '';
+  fanExtraFilter = 'all'; fanClassPill = 'legacyRejected'; fanEmailBucket = 'all'; fanVisitBucket = 'all'; fanStatusFilter = 'all'; fanSearch = '';
   selectTab(ALL_FANS_KEY);
 };
 window.decideLegacyReject = async function(id, kind) {
@@ -13211,7 +13259,7 @@ function fanBucketBannerHtml() {
 function fanFilterBarHtml(opts) {
   const o = Object.assign({ searchId: '' }, opts || {}); // ר' ההערה ב-bizFilterBarHtml (§254)
   const advancedActiveCount = (fanStatusFilter!=='all'?1:0) + (fanDateRangeFilter!=='all'?1:0);
-  const hasActiveFilters = advancedActiveCount > 0 || fanSearch.trim() || fanSort !== 'waitingTime' || fanVerifyTypeFilter !== 'all' || fanClassPill !== 'all' || fanEmailBucket !== 'all' || fanVisitBucket !== 'all';
+  const hasActiveFilters = advancedActiveCount > 0 || fanSearch.trim() || fanSort !== 'waitingTime' || fanVerifyTypeFilter !== 'all' || fanClassPill !== 'all' || fanEmailBucket !== 'all' || fanVisitBucket !== 'all' || fanExtraFilter !== 'all';
   const counts = fanClassCounts();
   const pill = (key, label) => `<button class="biz-class-pill ${(fanClassPill===key || (key === 'rejected' && fanClassPill.startsWith('rr:')))?'active':''}" onclick="setFanClassPill('${key}')">${label} · ${counts[key]}</button>`;
   return `
@@ -13251,6 +13299,7 @@ function fanFilterBarHtml(opts) {
           <option value="owner" ${fanVerifyTypeFilter==='owner'?'selected':''}>בעלי עסק</option>
           <option value="nonowner" ${fanVerifyTypeFilter==='nonowner'?'selected':''}>אוהדים שאינם בעלי עסק</option>
         </select>
+        <select class="filter-select" aria-label="פודקאסטים וליגה" onchange="setFanExtraFilter(this.value)">${FX_FILTERS.map(([k, t]) => `<option value="${k}" ${fanExtraFilter===k?'selected':''}>${t}</option>`).join('')}</select>
       </div>
       ${fanSelectAllRowHtml()}
       ${fanAdvancedOpen ? `
@@ -13301,6 +13350,7 @@ function refreshFanList() {
 
 // כותרת+KPI תואמים ל-handoff (2026-08-04) — קודם לא הייתה שום כותרת/breadcrumb/KPI ל"כל האוהדים" בכלל.
 function fanListHtml() {
+  needFanExtra();   // §961
   const list = fanFilteredList();
   if (selectedFanDetailId == null || !list.find(f => f.id === selectedFanDetailId)) {
     selectedFanDetailId = list[0] ? list[0].id : null;
@@ -15954,7 +16004,7 @@ function fanRejectReasonPillsHtml() {
     </div>`;
 }
 window.setRejectReasonFilter = function(label) {
-  fanClassPill = label ? 'rr:' + label : 'all'; fanEmailBucket = 'all'; fanVisitBucket = 'all'; fanStatusFilter = 'all'; fanSearch = '';
+  fanExtraFilter = 'all'; fanClassPill = label ? 'rr:' + label : 'all'; fanEmailBucket = 'all'; fanVisitBucket = 'all'; fanStatusFilter = 'all'; fanSearch = '';
   selectTab(ALL_FANS_KEY);   // כמו openLegacyRejectList
 };
 // §690 - רמי (29.10, מודל הסטטוסים): לאוהד אותן מילים כמו לעסק. "צריך לתקן" = נדחה + retryAllowed (§628) - רק התצוגה השתנתה.
@@ -24818,8 +24868,8 @@ function renderMainInnerRest(wrap) {
     if (!document.getElementById('yzpRoot')) wrap.innerHTML = dcHubTabsHtml() + '<div id="yzpRoot"></div>';
     if (window.YZP) { window.YZP.mount(document.getElementById('yzpRoot')); return; }
     document.getElementById('yzpRoot').innerHTML = '<div class="placeholder-note">טוען…</div>';
-    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=883').then((m) => {
-      m.init({ db, fs: { collection, getDocs, query, where, orderBy, limit, doc, getDoc }, fans: () => MOCK_FANS,
+    if (!dcPodsImport) dcPodsImport = import('./admin-podcasts.js?v=961').then((m) => {
+      m.init({ db, fs: { collection, getDocs, query, where, orderBy, limit, doc, getDoc }, fans: () => MOCK_FANS, canPush: (f) => memberPushInfo(f).app > 0,
         api: async (path, body) => { const idToken = await auth.currentUser.getIdToken(); return (await hbApiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json(); } });
       window.YZP = m; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = ''; renderMain();
     }).catch((e) => { console.error(e); dcPodsImport = null; const r = document.getElementById('yzpRoot'); if (r) r.innerHTML = `<div class="placeholder-note">טעינת המסך נכשלה: ${esc(e.message)}</div>`; });
