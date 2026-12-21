@@ -14,6 +14,9 @@ export const DEFAULT_CONFIG = Object.freeze({
 export const GUESS_PUBLIC_FROM = Date.parse('2026-12-19T22:00:00Z');
 // §927 (רמי): בליגת חברים רואים מה כל חבר ניחש גם לפני הנעילה. ממשחק שנפתח אחרי עדכון התקנון
 export const GUESS_FRIENDS_FROM = GUESS_PUBLIC_FROM;
+// §966 (רמי 21.12: "כן תחשוף"): משחקים שנפתחו לפני עדכון התקנון וההחלטה היא בכל זאת להציג בהם בטבלה הכללית מה כל אחד ניחש (רק התוצאה)
+export const GUESS_REVEAL_IDS = Object.freeze(['m20261221_uusl']); // חיפלה, 21.12.2026
+export const guessPublic = (m) => !!m && (Date.parse(m.openedAt) >= GUESS_PUBLIC_FROM || GUESS_REVEAL_IDS.includes(m.id));
 export const QUESTION_ORDER = ['dir', 'exact', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'ycp']; // חדשים רק בסוף: predEntries שומר ביט לכל שאלה לפי הסדר
 export const OG = 'OG';        // "שער עצמי של היריבה" - נבחר ונספר ככובש רגיל
 export const NONE = 'NONE';    // "אף אחד לא יבשל"

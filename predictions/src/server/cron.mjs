@@ -4,7 +4,8 @@
 import { isDerby, against, toward } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
 import { answeredCount, questionCount } from '../client/pred-client.mjs';
-import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd } from './season.mjs';
+import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd, revealRoundGuesses } from './season.mjs';
+import { GUESS_REVEAL_IDS } from '../engine/scoring.mjs';
 import { scrubName } from './names.mjs';
 
 export const WAVE = 150;                 // נמענים בהרצה אחת. עד 3 בקשות רשת לנמען, 2 גלים בהרצה - מתחת ל-1,000 בקשות
@@ -197,6 +198,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
     const qz = await openQuizOf(store, m, now);
     if (Date.parse(now) >= remindTime(m, qz)) await guard('remind', m.id, () => reminderWave(store, deps, m, settings, now, qz));
   }
+  for (const id of GUESS_REVEAL_IDS) await guard('reveal', id, () => revealRoundGuesses(store, id)); // §966 - אחרי הפעם הראשונה: קריאה אחת ודילוג
   for (const j of await store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'EQUAL', 'results']], { limit: 5 })) await guard('results', j.id, () => resultsWave(store, deps, j, settings, now));
   for (const id of overdueResults(matches, now)) await guard('overdue', id, async () => {
     if (!await store.createOnce(`predJobs/overdue_${id}`, { type: 'overdue', matchId: id, state: 'done', at: now })) return null;

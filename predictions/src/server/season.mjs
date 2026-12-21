@@ -3,8 +3,8 @@
 //   1. המשחק עצמו (סטטוס + scoredHash) נכתב אחרון, בתנאי שלא השתנה בינתיים. נפילה באמצע = ההרצה הבאה מתחילה מחדש ודורסת.
 //   2. העונה תמיד נסכמת מחדש מ-predTotals, אף פעם לא "מוסיפים" - אין דרך להכפיל נקודות.
 //   3. חכירה (predJobs/lease_*) מונעת משתי הרצות לחשב את אותה עונה במקביל.
-import { STATUS, buildLockSnapshot, buildScoringRun, recomputeSeason, enterResult, crowdOf } from '../engine/pipeline.mjs';
-import { rank, QUESTION_ORDER } from '../engine/scoring.mjs';
+import { STATUS, buildLockSnapshot, buildScoringRun, recomputeSeason, enterResult, crowdOf, guessOf, TOP_N } from '../engine/pipeline.mjs';
+import { rank, QUESTION_ORDER, guessPublic } from '../engine/scoring.mjs';
 import { loadBlocked, safeName } from './names.mjs';
 
 const LEASE_MS = 10 * 60000;
@@ -142,6 +142,27 @@ export async function liveCrowd(store, match, { now }) {
   const crowd = { ...crowdOf(match, activeOnly(raw, profiles), now), scorers: [], live: true };
   await store.commit([{ path: `predCrowd/${match.id}`, data: crowd }]);
   return { live: match.id, count: crowd.count };
+}
+
+/* ───────── §966 חשיפת הניחושים בטבלת מחזור שכבר פורסמה (GUESS_REVEAL_IDS) ─────────
+   מוסיף לכל שורה ב-predStandings/{season}_m_{id} את התוצאה שניחש (g), בלי לגעת בניקוד. הדירוג מחושב מחדש מ-predScores באותה
+   דרך כמו בפרסום, ונכתב רק אם הוא זהה לשורות שכבר בטבלה (שם, נקודות, מקום) - אחרת שגיאה ולא כותבים כלום. פעם אחת: יש g = דילוג */
+export async function revealRoundGuesses(store, matchId) {
+  const match = (await store.get(`predMatches/${matchId}`))?.data;
+  if (!match || match.status !== STATUS.PUBLISHED || !guessPublic({ ...match, id: matchId })) return { skipped: true };
+  const path = `predStandings/${match.seasonId}_m_${matchId}`, st = (await store.get(path))?.data;
+  if (!st?.top?.length || st.top.some((r) => r.g)) return { skipped: true };
+  const [scores, raw] = await Promise.all([store.queryAll('predScores', [['matchId', 'EQUAL', matchId]]), loadPredictions(store, matchId)]);
+  const profiles = await loadProfiles(store, scores.map((d) => d.data.uid));
+  const sc = scores.map((d) => d.data).filter((x) => profiles[x.uid] && !profiles[x.uid].disqualified).sort((a, b) => (a.uid < b.uid ? -1 : 1));
+  const top = rank(sc.map((x) => ({ id: x.uid, total: x.total, base: x.base, exact: x.exact || 0 }))).slice(0, TOP_N);
+  const same = top.length === st.top.length && top.every((r, i) => st.top[i].total === r.total && st.top[i].pos === r.pos);
+  if (!same) throw new Error('הטבלה של המחזור לא תואמת את הניקוד - לא נכתב כלום');
+  // מי בכל שורה: באותו מקום ובאותו שם. מי ששינה שם מאז הפרסום (או שם כפול באותו מקום) - בלי ניחוש, לא מנחשים מי זה
+  const nk = (u) => profiles[u]?.nickname || 'אוהד';
+  const rows = st.top.map((row) => { const c = top.filter((r) => r.pos === row.pos && nk(r.id) === row.nickname); const g = c.length === 1 ? guessOf(raw[c[0].id]) : null; return g ? { ...row, g } : row; });
+  await store.commit([{ path, merge: true, data: { top: rows } }]);
+  return { revealed: matchId, rows: rows.filter((r) => r.g).length };
 }
 
 /* ───────── נעילה ───────── */

@@ -2,7 +2,7 @@
 // טהור לגמרי: מקבל מצב, מחזיר מסמכים לכתיבה. בלי רשת, בלי שעון (now מועבר מבחוץ).
 // הוורקר רק קורא את הקלט, קורא לפונקציות כאן וכותב את הפלט בדריסה.
 import { guessOf } from './guess.mjs';
-import { scoreMatchAll, rank, seasonTotals, validateResult, DEFAULT_CONFIG, QUESTION_ORDER, isBonusNum, BONUS_NUM, GUESS_PUBLIC_FROM } from './scoring.mjs';
+import { scoreMatchAll, rank, seasonTotals, validateResult, DEFAULT_CONFIG, QUESTION_ORDER, isBonusNum, BONUS_NUM, GUESS_PUBLIC_FROM, guessPublic } from './scoring.mjs';
 
 export const STATUS = Object.freeze({
   DRAFT: 'draft',           // טיוטה - לא נראה לאוהדים
@@ -184,7 +184,7 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
   const joined = (u) => profiles[u]?.joinedAt;
   const periodRanks = periodStandings(periods, all, { ...kickoffs, [match.id]: match.kickoff });
   writes.push(...seasonWrites(match.seasonId, seasonRank, nick, prevSeason, (u) => (scores[u] ? { matchId: match.id, total: scores[u].total } : undefined), run, at, periodRanks, joined, pic));
-  const shown = Date.parse(match.openedAt) >= GUESS_PUBLIC_FROM, g = (u) => (shown && guessOf(predictions[u]) ? { g: guessOf(predictions[u]) } : {});
+  const shown = guessPublic(match), g = (u) => (shown && guessOf(predictions[u]) ? { g: guessOf(predictions[u]) } : {});
   writes.push({ path: `predStandings/${match.seasonId}_m_${match.id}`, data: {
     seasonId: match.seasonId, matchId: match.id, count: matchRank.length, scoringRun: run,
     top: matchRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), ...g(r.id), total: r.total, pos: r.pos, shared: r.shared })),
