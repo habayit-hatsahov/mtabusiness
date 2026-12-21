@@ -23,6 +23,7 @@ import { runMigrateBizTokens } from './migrate-biz-tokens.js';
 import { runDeletionLogPurge, PURGE_CRON } from './purge.js';
 import { sendWebPush } from './push.js';
 import { sendFcmToMember } from './fcm.js';
+import { sendOnce, sendKey } from './msgonce.js';   // §953
 import { handleDownloadImage, handleViewImage } from './download.js';
 import { handleUploadBizMedia } from './bizmedia.js';
 import { handleUploadMemberProof } from './memberproof.js';
@@ -342,7 +343,9 @@ export default {
       }
       // §522 — "שליחה עכשיו" החדשה: אפליקציה + פוש + מייל לחבילת נמענים. מאומת כמנהל.
       if (request.method === 'POST' && url.pathname === '/send-message') {
-        return json(await handleSendMessage(await request.json(), env), env, request);
+        const sending = handleSendMessage(await request.json(), env);
+        ctx.waitUntil(sending.catch(() => {}));   // §953 - הדפדפן התנתק באמצע? השליחה עדיין מסתיימת
+        return json(await sending, env, request);
       }
       if (request.method === 'POST' && url.pathname === '/send-broadcast-email') {
         return json(await handleSendBroadcastEmail(await request.json(), env), env, request);
@@ -1968,6 +1971,24 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
   catch (e) { return { error: 'not_admin' }; }
 
   const accessToken = await getGoogleAccessToken(env);
+  // §953 - ניסיון חוזר של הדפדפן מקבל את התוצאה של הראשון, ולא שולח שוב
+  const key = await sendKey([block, recipients, A, P, M, personalBiz === true]);
+  return sendOnce(env, accessToken, messageId, key, (started) => sendMessageChunk({ env, accessToken, messageId, block, recipients, personalBiz, A, P, M, started }),
+    () => sentSoFar({ env, accessToken, messageId, recipients, A }));
+}
+
+// §953 - הניסיון הראשון לא סיים לדווח: מה שאפשר לבדוק הוא אם ההודעה בתיבה. פוש/מייל = null (לא ידוע), לא "נכשל"
+async function sentSoFar({ env, accessToken, messageId, recipients, A }) {
+  const results = await Promise.all(recipients.map(async (r) => {
+    const p = r.t === 'm' ? null : await firestoreGetDoc(env, accessToken, `businesses/${encodeURIComponent(r.id)}`);
+    const memberId = r.t === 'm' ? r.id : (p && p.fields.ownerMemberId) || null;
+    const it = A && memberId ? await firestoreGetDoc(env, accessToken, `members/${encodeURIComponent(memberId)}/inbox/${messageId}`) : null;
+    return { id: r.id, t: r.t, memberId, app: A ? (it ? 'written' : 'failed') : null, push: null, mail: null, unsure: true };
+  }));
+  return { ok: true, results };
+}
+
+async function sendMessageChunk({ env, accessToken, messageId, block, recipients, personalBiz, A, P, M, started }) {
   const sentAt = new Date();
   // 1) המסמכים - אוהד: הרשומה; עסק: העסק + רשומת הבעלים (שם הטוקנים והתיבה)
   const rows = await Promise.all(recipients.filter((r) => r && (r.t === 'm' || r.t === 'b') && typeof r.id === 'string' && r.id)
@@ -1999,6 +2020,7 @@ async function handleSendMessage({ idToken, messageId, block, recipients, app, p
     };
   });
 
+  started();
   // 2) באפליקציה - פריט אחד לכל נמען, באותו מזהה של ההודעה (הפוש מפנה אליו)
   if (A) {
     const docs = out.filter((o) => o.app === 'pending').map((o) => ({

@@ -3,11 +3,13 @@
 // ההודעה · עסק → פריט אצל הבעלים (myBiz עם שם העסק) · ממתין/נדחה לא באפליקציה · פוש רק למי שהפריט נכתב
 // אצלו, עם data.link · טוקן מת מנוקה · מייל לכולם / רק למי שלא קיבל באפליקציה · משתנים · messageId נשמר.
 import worker from '../worker/src/index.js';
+import { T, RETRY_WINDOW_MS } from '../worker/src/msgonce.js';
+T.every = 20;
 
 let pass = 0, fail = 0;
 const check = (n, ok, x) => { if (ok) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); } };
 
-let db, commits, fcm, mails, patches;
+let db, commits, fcm, mails, patches, hook = null;
 const reset = () => {
   commits = []; fcm = []; mails = []; patches = [];
   db = {
@@ -56,6 +58,14 @@ globalThis.fetch = async (url, opts = {}) => {
     return new Response('{}');
   }
   const m = u.pathname.match(/documents\/(.+)$/);
+  if (hook) await hook(u, opts);
+  if (u.searchParams.get('documentId')) {
+    const p = decodeURIComponent(m[1]) + '/' + u.searchParams.get('documentId');
+    if (db[p]) return new Response('{}', { status: 409 });
+    db[p] = Object.fromEntries(Object.entries(JSON.parse(opts.body).fields).map(([a, v]) => [a, fromV(v)]));
+    return new Response('{}');
+  }
+  if (opts.method === 'DELETE') { delete db[decodeURIComponent(m[1])]; return new Response('{}'); }
   const path = decodeURIComponent(m[1]);
   if ((opts.method || 'GET') === 'GET') {
     if (!db[path]) return new Response('{}', { status: 404 });
@@ -69,7 +79,8 @@ const env = {
   FIREBASE_PROJECT_ID: 'p', FIREBASE_WEB_API_KEY: 'k', ALLOWED_ORIGIN: 'https://yellowzone.co.il', BREVO_API_KEY: 'b', SENDER_EMAIL: 'info@yellowzone.co.il',
   RATE_LIMIT_KV: { get: async () => ({ token: 'fake', exp: Math.floor(Date.now() / 1000) + 3600 }), put: async () => {} },
 };
-const ctx = { waitUntil: () => {} };
+let bg = [];
+const ctx = { waitUntil: (p) => bg.push(p) };
 const call = async (body) => {
   const r = await worker.fetch(new Request('https://api.yellowzone.co.il/send-message', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://yellowzone.co.il' }, body: JSON.stringify(body) }), env, ctx);
   return r.json();
@@ -174,6 +185,31 @@ check('§913 direct בלי פרמטרים ועם #: mi לפני ה-#', fcm[0] &&
 reset();
 r = await call({ ...base, block: 'members', recipients: [{ t: 'm', id: 'fanA' }], app: { title: 'השקה', text: 'ט', link: '/home.html?pred=yl' }, push: { title: 'ת', body: 'ט' } });
 check('§913 בלי direct: לפריט, בלי mi', fcm[0] && fcm[0].data.link === '/profile.html?tab=msgs&item=msg_test01', fcm[0]);
+
+console.log('§953 – ניסיון חוזר של הדפדפן');
+const pack = { ...base, block: 'personal', recipients: ['fanA', 'fanB', 'fanDead'].map((id) => ({ t: 'm', id })), app: { title: 'ת', text: 'ט' }, push: { title: 'ת', body: 'ט' }, mail: { subject: 'ס', body: 'ג' } };
+const pick = (x) => JSON.stringify(x.results.map((o) => [o.id, o.app, o.push, o.mail]));
+reset();
+let [r1, r2, r3] = await Promise.all([call(pack), new Promise((k) => setTimeout(k, 5)).then(() => call(pack)), call(pack)]);
+check('3 ניסיונות במקביל: אותה תשובה, "נשמר" ולא "נכשל"', pick(r1) === pick(r2) && pick(r1) === pick(r3) && by(r2, 'fanA').app === 'written' && by(r2, 'fanA').push === 'sent', [r1, r2, r3]);
+check('פוש אחד ומייל אחד לכל אחד', commits.length === 1 && fcm.filter((x) => x.token === 'tokA').length === 1 && mails.length === 2, [commits, fcm.length, mails.length]);
+r2 = await call(pack);
+check('ניסיון אחרי שהראשון סיים: אותה תשובה, בלי שליחה', pick(r1) === pick(r2) && mails.length === 2 && commits.length === 1);
+r2 = await call({ ...pack, recipients: [{ t: 'm', id: 'fanP' }] });
+check('חבילה אחרת באותה הודעה נשלחת כרגיל', by(r2, 'fanP').mail === 'sent' && mails.length === 3, r2);
+const again = { ...pack, app: null, push: null, recipients: [{ t: 'm', id: 'fanB' }] }; await call(again); const n0 = mails.length;
+for (const k of Object.keys(db)) if (k.includes('/sends/')) db[k].at -= RETRY_WINDOW_MS + 1;
+r2 = await call(again);
+check('"שליחה חוזרת לנכשלים" אחרי יותר מדקה: נשלח באמת', mails.length === n0 + 1 && by(r2, 'fanB').mail === 'sent', [n0, mails.length]);
+check('waitUntil: השליחה ממשיכה גם אם הדפדפן התנתק', bg.length > 0 && bg.every((p) => p instanceof Promise));
+reset(); let once = true;
+hook = (u, o) => { if (once && (o.method || 'GET') === 'GET' && u.pathname.endsWith('/members/fanB')) { once = false; throw new Error('net'); } };
+r1 = await call(pack).catch((e) => ({ error: String(e) })); hook = null;
+check('כשל לפני שמשהו נשלח: שגיאה, והנעילה משתחררת', !!r1.error && !mails.length && !Object.keys(db).some((k) => k.includes('/sends/')), r1);
+r2 = await call(pack); check('ואז ניסיון חוזר שולח', by(r2, 'fanB').app === 'written' && mails.length === 2, r2);
+for (const k of Object.keys(db)) if (k.includes('/sends/')) db[k].done = false; delete db['members/fanB/inbox/msg_test01'];
+r2 = await call(pack);
+check('הראשון לא דיווח: נבדק בתיבה, פוש/מייל לא ידוע, בלי שליחה', by(r2, 'fanA').app === 'written' && by(r2, 'fanB').app === 'failed' && by(r2, 'fanA').push === null && mails.length === 2, r2);
 
 console.log(`\n${fail ? '✗' : '✅'} ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
