@@ -216,6 +216,7 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 <script src="app-links.js?v=913" defer></script>
 <script src="native-push.js?v=833b"></script>
 <script src="native-audio.js?v=860"></script>
+<script src="app-update.js?v=959"></script>
 <script type="module">
 import { db, auth } from './firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js';
@@ -336,7 +337,7 @@ function list() {
     ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') + (le.length ? '<div class="sub">פרקים שאהבתי</div>' + le.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט או לפרק, והכול מחכה כאן.'))
     : eps.length ? pinRow(e => eps.includes(e)) + byMatch(eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow(x.e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
-  return header() + `<div class="ttl"><h1><i class="hp"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M5.2 19v-2.2a10.8 10.8 0 0 1 21.6 0V19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="3" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/><rect x="21.4" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/></svg></i>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p></div>
+  return header() + `<div class="ttl"><h1><i class="hp"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M5.2 19v-2.2a10.8 10.8 0 0 1 21.6 0V19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="3" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/><rect x="21.4" y="16.6" width="7.6" height="12" rx="3.2" fill="currentColor"/></svg></i>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p>${(u => u && `<div style="margin-top:14px">${u}</div>`)(window.YZUpdate?.html('pod') || '')}</div>
   ${matchBox()}<div class="grid">${P.map(p => `<div class="show cvw ${F('follow').includes(p.id) ? 'isf' : ''}">${F('follow').includes(p.id) ? `<span class="fbadge">${I.bell}במעקב</span>` : ''}${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
   <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>${folLine()}
   <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${top.length ? T('top', 'הכי מושמעים') : ''}${T('saved', 'שמורים' + (n ? ` (${n})` : ''))}</div>

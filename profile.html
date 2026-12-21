@@ -283,6 +283,7 @@
 
     /* ══ CONTENT ══ */
     .content { width: 100%; padding: 16px; max-width: 900px; margin: 0 auto; }
+    .yz-upd-slot:not(:empty) { margin-bottom: 14px; }
     /* בדסקטופ — התוכן מתיישר לאותו קונטיינר (1370px) כמו ה-top-nav, כדי שהוא "יתחיל מאותה
        פינה" בדיוק כמו הלוגו. profile-main-panel מקבל max-width משלו כדי שהשדות (תור-אחרי-תור,
        לא טופס-שדות-רחב) לא יימתחו לרוחב מגוחך — השארית הופכת לשוליים ריקים בתוך הקונטיינר,
@@ -589,6 +590,7 @@
 </header>
 
 <div class="content">
+<div data-yz-update="area" class="yz-upd-slot"></div><!-- §959 - "יש גרסה חדשה", רק למי שלא עדכן (app-update.js) -->
 <!-- §501 — "הודעות": השיחות עם הצוות (conversations.js). בשלב 4 של §473 הדף כולו הופך ל"האזור שלי",
      והלשונית עוברת אליו כמו שהיא. ⚠️ ההחלפה בסקריפט הקלאסי למטה (yzProfileTab) — לא במודול,
      כדי שהלחיצה תעבוד גם לפני שהמודול נטען (§431). -->
@@ -803,6 +805,7 @@
 <script src="fan-message.js"></script>
 <!-- §509 — "יש חדש": מונה בתפריט, נקודה על ☰ ופעמון (§473ח). -->
 <script src="area-badge.js"></script>
+<script src="app-update.js?v=959"></script>
 <!-- §501 — "רוצים התראה כשנענה?" אחרי שליחת שיחה, ופתיחת השיחה בלחיצה על הפוש. -->
 <script src="native-push.js?v=833b"></script>
 <!-- §420ב — נטען בשביל YZAppBanner.inApp() בלבד. הקובץ **אינו מצייר דבר מעצמו** —
