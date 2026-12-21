@@ -54,10 +54,12 @@
         nav.insertBefore(b, tog.nextSibling);
       }
     }
+    if (last !== null) set(last);
   }
 
+  var last = null;   // §962 - המספר האחרון, למקומות שנוספו לדף אחרי שהוא הגיע
   function set(n) {
-    n = Math.max(0, n | 0);
+    n = Math.max(0, n | 0); last = n;
     var cs = document.querySelectorAll('.yz-menu-count');
     for (var i = 0; i < cs.length; i++) { cs[i].hidden = !n; cs[i].textContent = n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות'; }   // §785 - היה "חדש אחד" / "N חדשים"
     var d = document.querySelector('.yz-hbg-dot'); if (d) d.hidden = !n;
@@ -91,11 +93,11 @@
 
   window.YZAreaBadge = { set: function (n) { window.YZAreaBadge._live = true; set(n); }, _live: false };
 
-  function init() {
-    if (!memberId()) return;   // אורח — אין אזור, אין סימון
-    mount();
-    load();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  // §962 - הפעמון נוצר מיד כשהסקריפט רץ (ההדר כבר בדף), ולא רק ב-DOMContentLoaded: בדף הבית זה מגיע רק אחרי
+  // כל הסקריפטים, ובחזרה מהפודקאסטים (בלי מסך פתיחה שמכסה) הפעמון הופיע כמה שניות אחרי שאר ההדר.
+  // mount() בטוח לקריאה חוזרת - ב-DOMContentLoaded הוא משלים את פריטי התפריט שעוד לא היו בדף.
+  if (!memberId()) return;   // אורח — אין אזור, אין סימון
+  mount();
+  load();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
 })();
