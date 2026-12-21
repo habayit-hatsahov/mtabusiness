@@ -1,5 +1,6 @@
 // §901 לשונית "נתונים" > "השוואה": אותם מדדים לשני המשחקים של Yellow League, זה לצד זה.
 // הנתונים: insights (הניחוש הצהוב) + quizData (חידון המכביסטים), שנטענים יחד. אין כאן קריאה נוספת לשרת.
+import { label } from '../engine/derby.mjs';
 const DAY = 86400000;
 export const COMPARE_CSS = `
 .pzc-t{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:0 10px;align-items:baseline}.pzc-t>*{padding:9px 0;border-top:1px solid var(--line);min-width:0}.pzc-t>.hd{border-top:0;padding-top:0;font-size:12.5px;font-weight:700;color:var(--ink3)}
@@ -43,9 +44,9 @@ export function createCompare({ esc, dayOf }) {
       ${row('ב-7 ימים', cell(inDays(pp, 7)), cell(Q ? inDays(qp, 7) : '-'))}
       ${row('רק במשחק הזה', cell(pSet.size - both, `${pc(pSet.size - both, all)}% מכל האוהדים`), cell(qSet.size - both, `${pc(qSet.size - both, all)}% מכל האוהדים`))}</div>
       <div class="pz-note" style="margin-top:8px"><b>בשני המשחקים: ${both}</b> מתוך ${all} אוהדים (${pc(both, all)}%).</div></div>`;
-    const curCard = cur ? `<div class="pz-card"><div class="pz-h">${cur.p?.status === 'open' || cur.q?.status === 'open' ? 'המשחק הנוכחי' : 'המשחק האחרון'} <small>מול ${esc(cur.opponent)} · ${dayOf(cur.kickoff)}</small></div>${head}
+    const curCard = cur ? `<div class="pz-card"><div class="pz-h">${cur.p?.status === 'open' || cur.q?.status === 'open' ? 'המשחק הנוכחי' : 'המשחק האחרון'} <small>${esc(label(cur.opponent))} · ${dayOf(cur.kickoff)}</small></div>${head}
       ${row('השתתפו מתוך מי שהצטרף', pCell(cur.p), qCell(cur.q))}</div></div>` : '';
-    const mRow = (m) => `<div class="pzc-m"><div class="pzd-l"><span><b>מול ${esc(m.opponent)}</b> <span class="pz-note">${dayOf(m.kickoff)}</span></span></div>
+    const mRow = (m) => `<div class="pzc-m"><div class="pzd-l"><span><b>${esc(label(m.opponent))}</b> <span class="pz-note">${dayOf(m.kickoff)}</span></span></div>
       <div class="pzd-l"><span><i class="pzc-dot p"></i>${m.p ? `הגישו ${m.p.sub} מתוך ${m.p.elig}` : 'לא היה ניחוש'}</span><b>${m.p ? pc(m.p.sub, m.p.elig) + '%' : '-'}</b></div>
       <div class="pzd-l"><span><i class="pzc-dot q"></i>${m.q ? `שיחקו ${m.q.started} מתוך ${m.q.elig}` : 'לא היה חידון'}</span><b>${m.q ? pc(m.q.started, m.q.elig) + '%' : '-'}</b></div>
       ${twoBars(m.p ? pc(m.p.sub, m.p.elig) : 0, m.q ? pc(m.q.started, m.q.elig) : 0)}</div>`;

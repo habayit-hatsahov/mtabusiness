@@ -61,7 +61,7 @@ ok('לאוהד לא נשלחים מקור, הסבר או תשובות', !/source
 ok('מזהי הסידור לא מגלים את הסדר', e[3].items.every((x) => x.id.length === 6) && new Set(e[3].items.map((x) => x.id)).size === 3, e[3]);
 const back = e.map(fromEngine); ok('שמירה, פתיחה לעריכה, ושוב שמירה', check(back).ok && back.map(toEngine).every((x, i) => (x.type === 'order' ? x.items.map((y) => y.t).join() === e[i].items.map((y) => y.t).join() : JSON.stringify(x) === JSON.stringify(e[i]))), back);
 ok('טופס ריק לא עובר', check(fresh()).err.every((x) => x.length));
-const two = q.map((x, i) => ({ ...x, type: i ? 'year' : 'mc', year: '1996' })); ok('פחות מ-3 סוגים נחסם', check(two).all.length === 1, check(two));
+const two = q.map((x, i) => ({ ...x, type: i ? 'year' : 'mc', year: '1996' })); ok('§951 פחות מ-3 סוגים: אזהרה, לא חסימה', !check(two).all.length && check(two).warn[0].some((w) => /3 סוגים/.test(w)), check(two));
 const noSrc = q.map((x) => ({ ...x, source: '' })); ok('בלי מקור נחסם', check(noSrc).err.every((x) => x.includes('חסר קישור למקור')));
 const near = q.map((x, i) => (i === 2 ? { ...x, near: 'אלברמן' } : x)); ok('סתירה בין מתקבל ללא מתקבל נתפסת', !check(near).ok, check(near));
 ok('טקסט אחר - הודעה', /לא זיהיתי/.test(thr(() => parseText('שלום לכולם'))) && /לא תקין/.test(thr(() => parseText('{"a":'))) && /לא מוכר/.test(thr(() => parseText('[{"type":"x"}]'))));

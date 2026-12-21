@@ -49,21 +49,22 @@ export function toPredDoc(a = {}) {
   for (const k of ['ast', 'sub1', 'bonusQ']) if (isName(a[k])) d[k] = a[k].trim();
   // מכבי לא כובשת = אין מבשל ואין מחליף שכובש. 0:0 = גם המחצית 0:0
   if (d.m === 0) { d.ast = 'NONE'; d.subsc = 'N'; if (d.o === 0) d.ht = { m: 0, o: 0 }; }
-  if (d.m === 0 && d.o === 0) for (const k of ['yc', 'rc']) if (CARD_ANS[k].includes(a[k])) d[k] = a[k]; // §944+§948 כרטיסים: רק ב-0:0
+  if (CARD_ANS.yc.includes(a.yc)) d.yc = a.yc; // §951 צהובים: בכל תוצאה
+  if (d.m === 0 && d.o === 0 && CARD_ANS.rc.includes(a.rc)) d.rc = a.rc; // אדום: רק ב-0:0
   return d;
 }
 // כמה מ-8 השאלות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)
 export function answeredCount(d, match = null) {
   let n = 0;
-  if (match?.cards && d.m === 0 && d.o === 0) n -= (d.yc ? 0 : 1) + (d.rc ? 0 : 1); // §944 ב-0:0 הכרטיסים במקום מבשל ומחליף
+  const zero = match?.cards && d.m === 0 && d.o === 0; // §951 צהובים במקום מחליף, ובניחוש 0:0 אדום במקום מבשל
   if (d.dir || d.m != null) n++;
   if (d.m != null) n++;
   if (d.m != null && (d.m === 0 || (d.scorers || []).length === d.m)) n++;
   if (d.ht) n++;
   if (d.cs) n++;
-  if (d.ast) n++;
+  if (zero ? d.rc : d.ast) n++;
   if (d.sub1) n++;
-  if (d.subsc) n++;
+  if (match?.cards ? d.yc : d.subsc) n++;
   return n;
 }
 

@@ -1,5 +1,6 @@
 /* §943 חידון המכביסטים: מהטופס ומהטקסט שמודבק ← למבנה של המנוע, ובדיקה לפי הכללים שקבענו. בלי מסך ובלי רשת.
    כללי התוכן: _private/predictions/quiz-bank/QUESTION_FORMAT.md. הבדיקה הסופית בשרת (validateQuestions). */
+import { isDerby } from '../engine/derby.mjs';
 import { validateQuestions } from '../quiz/engine.mjs';
 
 export const N = 5, LV = [['קלה', 1], ['קלה', 1], ['בינונית', 2], ['בינונית', 2], ['קשה', 3]], AB = 'אבגד', LONG = 90;
@@ -53,7 +54,8 @@ export function check(qs) {
     if (f.text.trim().length > LONG) warn[i].push(`השאלה ארוכה (${f.text.trim().length} תווים). מומלץ עד ${LONG}`);
     if (f.explain.trim() && !/^\s*★/m.test(f.explain)) warn[i].push('אין בהסבר שורת רגע (★)');
   });
-  if (new Set(qs.map((f) => f.type)).size < 3) all.push('צריך לפחות 3 סוגים שונים של שאלות');
+  // §951 (רמי בוחר את השאלות): 3 סוגים שונים = המלצה, לא חסימה
+  if (new Set(qs.map((f) => f.type)).size < 3) warn[0]?.push('פחות מ-3 סוגים שונים של שאלות בחידון');
   if (!err.flat().length && !all.length) { try { validateQuestions(qs.map(toEngine)); } catch (x) { const m = /^שאלה (\d): ([\s\S]*)$/.exec(x.message); if (m) err[m[1] - 1].push(m[2]); else all.push(x.message); } }
   return { err, warn, all, ok: !err.flat().length && !all.length };
 }
@@ -146,5 +148,5 @@ export function shareText(qs, m, { ans = false, only = null } = {}) {
     return q.join('\n');
   };
   const l = qs.map(one);
-  return `*חידון המכביסטים: מכבי מול ${m.opponent}*${ans ? '\nעם התשובות, לא להעביר הלאה' : ''}\n\n${only == null ? l.join('\n\n') : l[only]}`;
+  return `*חידון המכביסטים: ${isDerby(m.opponent) ? 'הדרבי' : `מכבי מול ${m.opponent}`}*${ans ? '\nעם התשובות, לא להעביר הלאה' : ''}\n\n${only == null ? l.join('\n\n') : l[only]}`;
 }

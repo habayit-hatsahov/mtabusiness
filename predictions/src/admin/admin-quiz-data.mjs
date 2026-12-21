@@ -1,5 +1,6 @@
 // §899 חידון המכביסטים - לשונית במסך הניהול: הצטרפות, מי שיחק בכל חידון, ניקוד ותחרות החודש עם שמות אמיתיים.
 // הנתונים בבקשה אחת (quizData). אותו עיצוב של לשונית "נתונים" של הניחוש הצהוב (DATA_CSS).
+import { isDerby } from '../engine/derby.mjs';
 const DAY = 86400000, PAGE = 30;
 const QST = { open: 'פתוח עכשיו', locked: 'ננעל, מחכה לפרסום', published: 'פורסם' };
 
@@ -11,7 +12,7 @@ export function createQuizData({ root, api, searchMembers, esc, dayOf, btn, top,
   const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const bar = (p) => `<div class="pzd-bar"><i style="width:${p || 0}%"></i></div>`;
   const go = (k, v, html) => `<button class="pzd-r" data-a="qd" data-k="${k}" data-v="${esc(v)}">${html}</button>`;
-  const vs = (x) => `חידון המכביסטים מול ${x.opponent || ''}`;
+  const vs = (x) => `חידון המכביסטים ${isDerby(x.opponent) ? 'לדרבי' : `מול ${x.opponent || ''}`}`;
   const P = (n) => (n == null ? '-' : String(n));
 
   function set(d) {

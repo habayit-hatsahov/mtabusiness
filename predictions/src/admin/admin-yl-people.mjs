@@ -1,5 +1,6 @@
 // §900 "אוהדים" - מבט על שני המשחקים של Yellow League יחד: כל אוהד, לאיזה משחק הצטרף, ומה מילא בכל משחק של מכבי.
 // הנתונים בבקשה אחת (ylPeople). שמות אמיתיים נטענים רק למי שמוצג (names), כמו בלשונית "נתונים".
+import { label } from '../engine/derby.mjs';
 import { createYlRounds, ROUNDS_CSS, groupOf, GROUPS } from './admin-yl-rounds.mjs'; // §914 לפי מחזור
 const PAGE = 10;
 const ST = { 2: 'השלים', 1: 'התחיל ולא סיים', 0: 'לא נכנס', '-': 'עוד לא הצטרף', x: 'לא רשום' }; // אותן מילים בשני האתגרים
@@ -12,7 +13,7 @@ export function createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top,
   const cur = () => path[path.length - 1] || null;
   const nm = (u) => `<span data-yn="${esc(u)}">${esc(names[u] || D.by[u]?.nick || 'אוהד')}</span>`;
   const go = (k, v, html) => `<button class="pzd-r" data-a="yd" data-k="${k}" data-v="${esc(v)}">${html}</button>`;
-  const vs = (m) => `מול ${m.opponent}`;
+  const vs = (m) => label(m.opponent);
   const inP = (u) => /[^x]/.test(u.p), inQ = (u) => /[^x]/.test(u.q);
   const did = (c) => c === '1' || c === '2';
   const rounds = createYlRounds({ esc, dayOf, go, nm: (u) => nm(u) });

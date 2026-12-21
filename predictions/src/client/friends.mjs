@@ -1,6 +1,7 @@
 // ליגת החברים ב-Yellow League (§922, רמי 18.12): כותרת נקייה, מה חסר לי, מי עוד לא השלים, טבלה אחת (ניחוש + חידון), והזמנה שמושכת
 // גם מי שעוד לא באפליקציה. fan-predictions.mjs מפעיל. בלי yl (הכרטיס הישן) נשאר המסך הקודם שם.
 // תזכורת והזמנה: קישור לוואטסאפ עם הודעה מוכנה. אנחנו לא שולחים כלום ולא מכירים מספרים - האוהד בוחר למי.
+import { label, against, gameOf } from '../engine/derby.mjs';
 import { photoIn, guessText, moves } from './photos.mjs';
 import { CUP, inviteBlock, inviteCard } from './ui.mjs';
 const CH = { p: 'הניחוש הצהוב', q: 'חידון המכביסטים' };
@@ -46,7 +47,7 @@ export function createFriends(c) {
     const d = duo(); if (!d || !(d.pOpen || d.qOpen)) return '<p class="empty">אין כרגע אתגר פתוח.</p><button class="btn" data-a="close">סגירה</button>';
     const all = u === 'all', name = all ? '' : l.members[u]?.name || '', all1 = (k) => l.memberUids.some((x) => x !== uid && lacks(l, x, d)?.includes(k)), miss = all ? ['p', 'q'].filter(all1) : lacks(l, u, d) || [], mq = miss.includes('q');
     const head = all ? `חבר׳ה, עוד לא כולם השלימו${miss.length === 1 ? ` את ${CH[miss[0]]}` : ''}` : `${name && name !== 'אוהד' ? name : 'היי'}, חסר לך עוד ${miss.map((k) => CH[k]).join(' וגם ')}`;
-    const txt = `${head} לפני המשחק${d.opp ? ` מול ${d.opp}` : ''}.\n${mq ? d.qWhen : d.pWhen}. לא לתת לנו נקודות במתנה 💛\n${shareBase.replace(/league=$/, 'pred=yl')}`;
+    const txt = `${head} לפני ${d.opp ? gameOf(d.opp) : 'המשחק'}.\n${mq ? d.qWhen : d.pWhen}. לא לתת לנו נקודות במתנה 💛\n${shareBase.replace(/league=$/, 'pred=yl')}`;
     return `<div class="h2" style="font-size:20px;margin-bottom:2px"><span>${all ? 'תזכורת אחת לכמה חברים' : `תזכורת ל${bdi(name)}`}</span></div><p class="empty">${all ? 'וואטסאפ ייפתח עם ההודעה מוכנה. בוחרים שם את כל החברים או את הקבוצה, ושולחים פעם אחת.' : 'וואטסאפ ייפתח עם ההודעה מוכנה, ואתה בוחר למי לשלוח.'}</p><div class="wmsg">${esc(txt)}</div>${wa('לפתוח בוואטסאפ', txt)}<button class="btn ghost" data-a="close">לא עכשיו</button>`;
   }
 
@@ -71,12 +72,12 @@ export function createFriends(c) {
   const champLine = (l) => { const x = champ(l); return !x ? '' : x.me ? `המחזור הזה שלך${x.win.length > 1 ? `, במשותף עם ${others(l, x.win.slice(1))}` : ''}` : `${trio(l, x.win)} ${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}`; };
   function champCard(l) {
     const x = champ(l); if (!x) return '';
-    const vs = x.opp ? `מול ${esc(x.opp)}` : '', n = P(x.pts);
+    const vs = x.opp ? esc(against(x.opp)) : '', n = P(x.pts);
     if (x.me) return `<div class="ch1 mine"><img src="${c.bull('celebrate')}" alt=""><div class="g"><small>${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}</small><b>המחזור הזה שלך!</b><p>${n} נקודות ${vs}${x.win.length > 1 ? `, במשותף עם ${others(l, x.win.slice(1))}` : ''}</p><button class="btn" data-a="champ:${l.id}">לשתף עם החברים</button></div></div>`;
     const u = x.win[0];
     return `<div class="ch1"><div class="cw">${av(l.members[u]?.name, pic(l, u), { view: true })}${CUP}</div><div class="g"><small>${x.win.length > 1 ? 'אלופי המחזור' : 'אלוף המחזור'}</small><b class="${x.win.length > 1 ? 'two' : ''}">${trio(l, x.win)}</b><p>${vs}</p></div><strong>${n}<small>נקודות</small></strong></div>`;
   }
-  const champText = (l) => { const x = champ(l); return x?.me ? `המחזור${x.opp ? ` מול ${x.opp}` : ''} שלי: ${P(x.pts)} נקודות, מקום ראשון${x.win.length > 1 ? ' (במשותף)' : ''} בליגה "${l.name}" ב-Yellow League.` : ''; };
+  const champText = (l) => { const x = champ(l); return x?.me ? `המחזור${x.opp ? ` ${against(x.opp)}` : ''} שלי: ${P(x.pts)} נקודות, מקום ראשון${x.win.length > 1 ? ' (במשותף)' : ''} בליגה "${l.name}" ב-Yellow League.` : ''; };
   // §923 (רמי): רק מי שעוד לא השלים. הרשימה של מי שכן השלים ירדה
   function whoCard(l, n, no, okN, all) {
     const few = all ? no : no.slice(0, 5);
@@ -87,7 +88,7 @@ export function createFriends(c) {
   function saidCard(l, all) {
     const G = (u) => (u === uid ? c.mine() : S.lq?.[l.id]?.[u]?.guess), list = l.memberUids.filter((u) => G(u)).sort((a, b) => (b === uid) - (a === uid)), few = all ? list : list.slice(0, 5);
     if (!list.some((u) => u !== uid)) return '';
-    return `<div class="box"><div class="sech"><b>מה ניחשו מול ${esc(S.open.opponent)}?</b></div>${few.map((u) => { const g = G(u); return `<div class="whr">${avOf(l, u)}<div><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><small>${guessText(g.g)}${g.s.length ? ` · כובשים: ${esc(c.names(g.s))}` : ''}</small></div></div>`; }).join('')}${list.length > few.length ? `<button class="rw more" data-a="saidall"><span>עוד ${list.length - few.length} ניחושים</span></button>` : ''}</div>`;
+    return `<div class="box"><div class="sech"><b>מה ניחשו ${esc(against(S.open.opponent))}?</b></div>${few.map((u) => { const g = G(u); return `<div class="whr">${avOf(l, u)}<div><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><small>${guessText(g.g)}${g.s.length ? ` · כובשים: ${esc(c.names(g.s))}` : ''}</small></div></div>`; }).join('')}${list.length > few.length ? `<button class="rw more" data-a="saidall"><span>עוד ${list.length - few.length} ניחושים</span></button>` : ''}</div>`;
   }
   // §923 (רמי): אותה טבלה, שתי דרכים לראות - כל העונה, או מחזור אחד. בכל אחת: ביחד / כל אתגר לבד
   const seg2 = (w) => `<div class="sg3 two">${[['s', 'כל העונה'], ['r', 'לפי מחזור']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
@@ -104,7 +105,7 @@ export function createFriends(c) {
   function roundTable(l, v, rid, bad) {
     const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
     if (D && !r) return `${head}<div class="gtn">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</div></div>`;
-    const nav = r ? `<div class="rnav"><button data-a="ground:${D.rounds[i + 1]?.id || ''}" ${D.rounds[i + 1] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>מול ${esc(r.opponent)}</b><small>${c.when(r)}</small></div><button data-a="ground:${D.rounds[i - 1]?.id || ''}" ${D.rounds[i - 1] ? '' : 'disabled'} aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>` : '';
+    const nav = r ? `<div class="rnav"><button data-a="ground:${D.rounds[i + 1]?.id || ''}" ${D.rounds[i + 1] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>${esc(label(r.opponent))}</b><small>${c.when(r)}</small></div><button data-a="ground:${D.rounds[i - 1]?.id || ''}" ${D.rounds[i - 1] ? '' : 'disabled'} aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>` : '';
     if (!rows) return `${head}${nav}<p class="nolg" style="min-height:${l.memberUids.length * 53 + (r ? 45 : 110)}px">${bad ? 'הטבלה לא נטענה. ננסה שוב בכניסה הבאה.' : 'טוען...'}</p></div>`;
     if (v !== 'all' && !r[v]) return `${head}${nav}<div class="gtn">${CH[v]}: ${v === 'q' ? 'אין תוצאות של חידון במחזור הזה.' : 'התוצאות של המשחק הזה עוד לא פורסמו.'}</div></div>`;
     const x = (u) => rows[u] || { p: null, q: null }, val = (u) => ({ all: (x(u).p || 0) + (x(u).q || 0) * 10, p: x(u).p || 0, q: (x(u).q || 0) * 10 })[v], out = (u) => (v === 'all' ? x(u).p == null && x(u).q == null : x(u)[v] == null);
@@ -152,7 +153,7 @@ export function createFriends(c) {
       const no = who.filter(([u, m]) => u !== uid && m.length), okN = who.filter(([, m]) => !m.length).length;
       const me = d ? myCard(d) : '';
       const inv = inviteBlock(c.bull('welcome'), solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?', solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.', ['להזמין חברים', `sheet:invite:${id}`], 'r');
-      const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, `מול ${esc(S.last.opponent)}`) : '';
+      const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? rw('המשחק האחרון', `go:glast:${id}`, esc(label(S.last.opponent))) : '';
       set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + champCard(l) + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
         <div class="box">${last}${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };

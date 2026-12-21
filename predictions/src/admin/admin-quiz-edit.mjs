@@ -1,4 +1,5 @@
 /* §943 הכנת חידון המכביסטים מתוך המשחק: ממלאים שאלה שאלה, או מדביקים את כל החידון בבת אחת. נשמר כטיוטה, ונפתח רק אחרי אישור. */
+import { isDerby } from '../engine/derby.mjs';
 import { approveBy, quizLockAt, TIMES } from '../quiz/engine.mjs';
 import { N, LV, AB, KIND, fresh, toEngine, fromEngine, check, parseText, brief, shareText } from './quiz-text.mjs';
 
@@ -79,7 +80,7 @@ export function createQuizEdit({ root, quizApi, esc, fmt, btn, top, draw, go, ru
   function vEdit() {
     const c = check(E.qs);
     return `${E.back ? '<div class="pz-alert"><span>ממשיכים ממה שהתחלת. זה שמור רק בדפדפן הזה.</span><button data-a="qeReset">להתחיל מחדש</button></div>' : ''}
-      <div class="pz-card"><div class="pz-h">5 שאלות על מכבי מול ${esc(m.opponent)}</div><div class="pz-note">כל שאלה קשורה לשתי הקבוצות. 2 קלות, 2 בינוניות ואחת קשה. לפחות 3 סוגים, ולכל שאלה הסבר וקישור למקור.<br>${lockLine(lockOf())}</div></div>
+      <div class="pz-card"><div class="pz-h">5 שאלות ${isDerby(m.opponent) ? 'על הדרבי' : `על מכבי מול ${esc(m.opponent)}`}</div><div class="pz-note">כל שאלה קשורה לשתי הקבוצות. 2 קלות, 2 בינוניות ואחת קשה. מומלץ 3 סוגים. לכל שאלה הסבר וקישור למקור.<br>${lockLine(lockOf())}</div></div>
       <div class="pz-card"><div class="pz-h">להדביק את כל החידון</div><div class="pz-note">מעתיקים את ההנחיות ל-ChatGPT, ומדביקים כאן את התשובה שלו. השאלות יתמלאו לבד, ואז עוברים עליהן.</div>${btn('qeBrief', 'העתקת ההנחיות')}
       ${E.paste ? `<div class="pz-f" style="margin:12px 0 0"><label for="qeRaw">השאלות</label><textarea id="qeRaw" class="pzq-paste" data-qeraw>${esc(E.raw)}</textarea></div>${E.perr ? `<div class="pz-iss" role="alert">${esc(E.perr)}</div>` : ''}${btn('qeParse', 'מילוי השאלות', 'navy')}` : btn('qePaste', 'הדבקת שאלות')}</div>
       ${E.qs.map((f, i) => `<div class="pz-card" data-sec="qe${i}"><div class="pz-h"><span>שאלה ${i + 1}</span><small>${LV[i][0]}, רמה ${LV[i][1]} · ${shareOne(i)}</small></div>
@@ -94,7 +95,7 @@ export function createQuizEdit({ root, quizApi, esc, fmt, btn, top, draw, go, ru
 
   return {
     load,
-    view: () => top(`חידון: מכבי מול ${esc(m.opponent)}`) + (mode === 'edit' ? vEdit() : vView()),
+    view: () => top(`חידון: ${isDerby(m.opponent) ? 'הדרבי' : `מכבי מול ${esc(m.opponent)}`}`) + (mode === 'edit' ? vEdit() : vView()),
     back() { if (mode === 'edit' && X.quiz) { mode = 'view'; draw(); up(); } else go('match', m.id); },
     input(e) {
       const d = e.target.dataset; if (!E || mode !== 'edit') return;

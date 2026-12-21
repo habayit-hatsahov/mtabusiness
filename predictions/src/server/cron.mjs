@@ -1,6 +1,7 @@
 // הניחוש הצהוב - מה רץ לבד. נקרא מה-cron הקיים של הוורקר כל 5 דקות, אין טריגר חדש.
 // כל שלב עומד בפני עצמו: כשל באחד נרשם ולא עוצר את האחרים. הכול לפי מצב ("מה עוד לא נעשה"), לא לפי אירוע -
 // cron שהתפספס משלים בהרצה הבאה.
+import { isDerby, against, toward } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
 import { answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason } from './season.mjs';
@@ -25,16 +26,16 @@ const points = (n) => (n === 10 ? 'נקודה אחת' : `${Math.round(n) / 10} �
 export function reminderText({ match, missing, last, lastOpponent, pos, now }) {
   const days = Math.round((Date.parse(ilDay(match.lockAt)) - Date.parse(ilDay(now))) / 86400000);
   const when = (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(match.lockAt)}`;
-  const title = missing >= QUESTION_COUNT ? `עוד לא ניחשת מול ${match.opponent}` : missing === 1 ? `חסרה לך שאלה אחת מול ${match.opponent}` : `חסרות לך ${missing} שאלות מול ${match.opponent}`;
-  const prev = last && lastOpponent ? `צברת ${points(last.total)} מול ${lastOpponent}${pos ? ` ואתה במקום ${pos}` : ''}. ` : '';
+  const title = missing >= QUESTION_COUNT ? `עוד לא ניחשת ${against(match.opponent)}` : missing === 1 ? `חסרה לך שאלה אחת ${against(match.opponent)}` : `חסרות לך ${missing} שאלות ${against(match.opponent)}`;
+  const prev = last && lastOpponent ? `צברת ${points(last.total)} ${against(lastOpponent)}${pos ? ` ואתה במקום ${pos}` : ''}. ` : '';
   return { title, body: `${prev}הניחושים ננעלים ${when}.` };
 }
 // §910 (רמי): תזכורת אחת לשני המשחקים - לפי מה שחסר לכל אוהד. qLock = מתי חידון המכביסטים נסגר
 const whenOf = (lock, now) => { const days = Math.round((Date.parse(ilDay(lock)) - Date.parse(ilDay(now))) / 86400000); return (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(lock)}`; };
 export function comboText({ match, pTodo, qTodo, qLock, now }) {
-  const opp = match.opponent, wp = whenOf(match.lockAt, now), wq = whenOf(qLock || match.lockAt, now);
-  if (pTodo && qTodo) return { title: `2 אתגרים מחכים לך לקראת המשחק נגד ${opp}`, body: wq === wp ? `הניחוש הצהוב וחידון המכביסטים נסגרים ${wp}.` : `חידון המכביסטים נסגר ${wq}, הניחוש הצהוב ${wp}.` };
-  return { title: `נשאר לך חידון המכביסטים לקראת המשחק נגד ${opp}`, body: `הניחוש שלך נשמר. 5 שאלות, שעון לכל שאלה – נסגר ${wq}.` };
+  const to = toward(match.opponent), wp = whenOf(match.lockAt, now), wq = whenOf(qLock || match.lockAt, now);
+  if (pTodo && qTodo) return { title: `2 אתגרים מחכים לך ${to}`, body: wq === wp ? `הניחוש הצהוב וחידון המכביסטים נסגרים ${wp}.` : `חידון המכביסטים נסגר ${wq}, הניחוש הצהוב ${wp}.` };
+  return { title: `נשאר לך חידון המכביסטים ${to}`, body: `הניחוש שלך נשמר. 5 שאלות, שעון לכל שאלה – נסגר ${wq}.` };
 }
 // חידון המכביסטים של אותו משחק (אותו מזהה), אם פתוח עכשיו לכולם: { lockAt }, אחרת null
 export async function openQuizOf(store, match, now) {
@@ -49,7 +50,7 @@ export const remindTime = (match, quiz) => Math.min(reminderAt(match), quiz ? Da
 export function resultsText({ match, score, me }) {
   const c = me?.change;
   const move = !me?.pos ? '' : c > 0 ? `עלית ${c === 1 ? 'מקום אחד' : c + ' מקומות'} - אתה במקום ${me.pos}. ` : `אתה במקום ${me.pos}. `;
-  return { title: `צברת ${points(score.total)} מול ${match.opponent}`, body: `${move}מי צדק ומי לא? לסיכום המשחק.` };
+  return { title: `צברת ${points(score.total)} ${against(match.opponent)}`, body: `${move}מי צדק ומי לא? לסיכום המשחק.` };
 }
 
 /* ───────── מתי תזכורת (החלטות 3 + 33) ───────── */
@@ -133,7 +134,7 @@ async function openedWave(store, deps, match, settings, now) {
   const counts = { ...job.counts }, only = await testerSet(store, settings);
   await pool(page, SEND, async (p) => {
     const ok = members.get(`members/${p.id}`)?.data.status === 'approved' && !p.data.disqualified && (!only || only.has(p.id));
-    const k = ok ? await deliver(store, deps, { uid: p.id, itemId: `pred_${match.id}_open`, text: { title: `הניחושים מול ${match.opponent} נפתחו`, body: 'אפשר לנחש ולשנות עד שריקת הפתיחה.' }, link: '/home.html?pred=1', push: false }, now) : 'not_player';
+    const k = ok ? await deliver(store, deps, { uid: p.id, itemId: `pred_${match.id}_open`, text: { title: `הניחושים ${isDerby(match.opponent) ? 'לדרבי' : `מול ${match.opponent}`} נפתחו`, body: 'אפשר לנחש ולשנות עד שריקת הפתיחה.' }, link: '/home.html?pred=1', push: false }, now) : 'not_player';
     counts[k] = (counts[k] || 0) + 1;
   });
   const done = page.length < size;

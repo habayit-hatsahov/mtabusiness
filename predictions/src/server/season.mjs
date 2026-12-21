@@ -62,19 +62,20 @@ export async function loadTotals(store, matchIds) {
 }
 /* מי הגיש ועל מה ענה: { matchId: { uid: mask } }, ביט לכל שאלה לפי QUESTION_ORDER. נכתב בנעילה, למסך הנתונים בלבד */
 const ANSWERED = { dir: (p) => p.dir || p.m != null, exact: (p) => p.m != null, scorers: (p) => p.m != null && (p.m === 0 || (p.scorers || []).length === p.m),
-  /* §944 ב-0:0 עם כרטיסים: הכרטיסים במקום מבשל ומחליף, כדי ש'מלא' יישאר נכון */ ast: (p) => !!p.ast || (p.m === 0 && p.o === 0 && !!p.yc), subsc: (p) => !!p.subsc || (p.m === 0 && p.o === 0 && !!p.rc) };
-export const entryMask = (p) => QUESTION_ORDER.reduce((n, q, i) => ((ANSWERED[q] ? ANSWERED[q](p) : p[q]) ? n | (1 << i) : n), 0);
-const entriesOf = (preds) => Object.fromEntries(Object.entries(preds).map(([u, p]) => [u, entryMask(p)]));
+  /* §951 במשחק עם כרטיסים: הביט של 'מחליף' = צהובים, ובניחוש 0:0 הביט של 'מבשל' = אדום. כך 'מלא' (8 ביטים) נשאר נכון */
+  ast: (p, cards) => !!(cards && p.m === 0 && p.o === 0 ? p.rc : p.ast), subsc: (p, cards) => !!(cards ? p.yc : p.subsc) };
+export const entryMask = (p, cards = false) => QUESTION_ORDER.reduce((n, q, i) => ((ANSWERED[q] ? ANSWERED[q](p, cards) : p[q]) ? n | (1 << i) : n), 0);
+const entriesOf = (preds, cards) => Object.fromEntries(Object.entries(preds).map(([u, p]) => [u, entryMask(p, cards)]));
 function entriesWrites(match, predictions) {
   const uids = Object.keys(predictions).sort(), w = [];
-  for (let i = 0; i === 0 || i * TOTALS_CHUNK < uids.length; i++) w.push({ path: `predEntries/${match.id}_${i}`, data: { matchId: match.id, seasonId: match.seasonId, s: JSON.stringify(entriesOf(Object.fromEntries(uids.slice(i * TOTALS_CHUNK, (i + 1) * TOTALS_CHUNK).map((u) => [u, predictions[u]])))) } });
+  for (let i = 0; i === 0 || i * TOTALS_CHUNK < uids.length; i++) w.push({ path: `predEntries/${match.id}_${i}`, data: { matchId: match.id, seasonId: match.seasonId, s: JSON.stringify(entriesOf(Object.fromEntries(uids.slice(i * TOTALS_CHUNK, (i + 1) * TOTALS_CHUNK).map((u) => [u, predictions[u]])), match.cards)) } });
   return w;
 }
 // lockedIds מהמסמך המרוכז; openIds (פתוח עכשיו) - מהניחושים עצמם
 export async function loadEntries(store, lockedIds, openIds = []) {
   const out = Object.fromEntries([...lockedIds, ...openIds].map((id) => [id, {}])), seen = new Set();
   for (let i = 0; i < lockedIds.length; i += 25) for (const c of await store.queryAll('predEntries', [['matchId', 'IN', lockedIds.slice(i, i + 25)]])) { seen.add(c.data.matchId); Object.assign(out[c.data.matchId], JSON.parse(c.data.s)); }
-  for (const id of [...openIds, ...lockedIds.filter((x) => !seen.has(x))]) out[id] = entriesOf(await loadPredictions(store, id));
+  for (const id of [...openIds, ...lockedIds.filter((x) => !seen.has(x))]) out[id] = entriesOf(await loadPredictions(store, id), (await store.get(`predMatches/${id}`))?.data.cards);
   return out;
 }
 function totalsWrites(match, scores) {

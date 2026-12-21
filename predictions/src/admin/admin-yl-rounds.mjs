@@ -1,6 +1,7 @@
 // §914 "אוהדים" > לפי מחזור (רמי 17.12): לכל משחק של מכבי - כמה רשומים, כמה שיחקו, כמה השלימו, ומה השתנה מול המחזור הקודם,
 // בשני האתגרים זה לצד זה. ו"3 חודשים ויותר": המגמה, כמה אוהדים עקביים, מי חזר ומי נעלם.
 // הנתונים: אותה בקשה של הלשונית (ylPeople) - שורה לכל אוהד, תו לכל משחק: x לא באתגר, - עוד לא נרשם, 0 לא שיחק, 1 התחיל, 2 השלים.
+import { isDerby } from '../engine/derby.mjs';
 export const ROUNDS_CSS = `
 .ylr-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.ylr-chips button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
 .ylr-chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.ylr-chips small{font-size:11.5px;opacity:.75;margin-inline-start:4px}
@@ -68,7 +69,7 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
     return x === 0 ? '<span class="ylr-d eq">כמו הקודם</span>' : `<span class="ylr-d ${(x > 0) !== bad ? 'up' : 'dn'}">${x > 0 ? '▲' : '▼'} <bdi dir="ltr">${x > 0 ? '+' : ''}${x}${unit}</bdi></span>`;
   };
   const tile = (l, v, sub, d) => `<div><span>${l}</span><b>${v}</b><small>${sub}</small>${d}</div>`;
-  const vs = (m) => `מכבי נגד ${esc(m.opponent)}`;
+  const vs = (m) => (isDerby(m.opponent) ? 'הדרבי' : `מכבי נגד ${esc(m.opponent)}`);
 
   /* ───── §915 משוב מהאוהדים ───── */
   let fbF = 'all', fbMore = 1;
