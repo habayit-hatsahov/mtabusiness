@@ -156,7 +156,7 @@ export function createFriends(c) {
       const no = who.filter(([u, m]) => u !== uid && m.length), okN = who.filter(([, m]) => !m.length).length;
       const me = d ? myCard(d) : '';
       const inv = inviteBlock(c.bull('welcome'), solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?', solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.', ['להזמין חברים', `sheet:invite:${id}`], 'r');
-      const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? `<div class="box">${rw('מה כל אחד ניחש במשחק האחרון', `go:glast:${id}`, esc(label(S.last.opponent)))}</div>` : ''; // §968 (רמי): למעלה, מתחת לאלוף המחזור - לא בתחתית
+      const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? `<div class="box gl">${rw('מה כל אחד ניחש במשחק האחרון', `go:glast:${id}`, esc(label(S.last.opponent)))}</div>` : ''; // §968 (רמי): למעלה, מתחת לאלוף המחזור - לא בתחתית
       set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + champCard(l) + last + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
         <div class="box">${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
