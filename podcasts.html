@@ -59,7 +59,7 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; padding: 14px 16px 6px; }
 .show .open { display: block; width: 100%; } .show b { display: block; font-size: 15.5px; margin-top: 8px; }
 .fol { margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--surface); }
-.fol.on { background: var(--ink); color: #fff; }
+.fol.on { background: var(--ink); color: #fff; } .fol small { display: block; font-size: 12px; font-weight: 600; color: var(--acc); line-height: 1.2; } .fol span { line-height: 1.2; text-align: start; } .sh .fol small { display: inline; font-size: inherit; font-weight: inherit; color: inherit; } .sh .fol small::before { content: " - "; }
 /* §955 התמונה והכפתור באותה מסגרת; במעקב - המסגרת צהובה */
 .show { background: var(--surface); border: 3px solid var(--line); border-radius: 20px; padding: 7px; display: flex; flex-direction: column; transition: border-color .2s; } .show .open { flex: 1; } .show.isf { border-color: var(--acc); box-shadow: 0 4px 16px rgba(255,212,0,.35); } .show.isf .fol { border-color: var(--acc); }
 .show .ht { top: 14px; left: 14px; } .show b, .show .meta { padding-inline: 3px; } .show .fol { font-size: 13.5px; gap: 6px; }
@@ -68,7 +68,7 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; }
 button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4px; } .upd .ch { transition: transform .2s; } .upd[aria-expanded=true] .ch { transform: rotate(180deg); }
 .fl { margin: 0 16px 14px; background: var(--surface); border: 2px solid var(--acc); border-radius: 14px; overflow: hidden; } .fl button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; font-size: 14.5px; font-weight: 600; } .fl button + button { border-top: 1px solid var(--line); } .fl img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; } .fl svg { margin-inline-start: auto; }
 /* §955 הפרק שהופסק באמצע, בראש הרשימה */
-.pin { background: #FFFBE0; border-bottom: 1px solid var(--line); border-inline-start: 5px solid var(--acc); } .pin > b { display: block; padding: 11px 16px 0; font-size: 13.5px; } .pin .ep { padding-top: 8px; } .pin .pb { background: var(--acc); width: 50px; height: 50px; } .pin .bar { height: 6px; }
+.pin { background: #FFFBE0; border-bottom: 1px solid var(--line); border-inline-start: 5px solid var(--acc); } .pin .pt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 16px 0 4px; } .pin .pt b { font-size: 13.5px; } .px { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); flex: none; } .pin .ep { padding-top: 8px; } .pin .pb { background: var(--acc); width: 50px; height: 50px; } .pin .bar { height: 6px; }
 /* §955 כותרת משחק מעל הפרקים שלו */
 .mh { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--acc); color: var(--ink); padding: 9px 16px; } .mh b { font-size: 14.5px; line-height: 1.3; } .mh span { flex: none; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #fff; } .mh.po span { background: var(--ink); color: #fff; }
 /* §955 פרקים לקראת המשחק ואחריו */
@@ -257,7 +257,7 @@ function when(d) { const n = Math.round((day(Date.now()) - day(d)) / 864e5); ret
 const isNew = d => Date.now() - new Date(d) < 48 * 36e5;
 function len(s) { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60; return h ? `${h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות'}${r ? ` ו-${r} דק'` : ''}` : `${m} דק'`; }
 const clock = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-const folBtn = p => { const on = F('follow').includes(p.id); return `<button class="fol ${on ? 'on' : ''}" data-a="fol" data-id="${p.id}" aria-pressed="${on}">${on ? I.ok + 'במעקב' : I.bell + 'למעקב ועדכונים'}</button>`; };
+const folBtn = p => { const on = F('follow').includes(p.id); return `<button class="fol ${on ? 'on' : ''}" data-a="fol" data-id="${p.id}" aria-pressed="${on}">${on ? I.ok + '<span>במעקב<small>מקבל התראות</small></span>' : I.bell + 'למעקב ועדכונים'}</button>`; };
 
 /* §956 כמה לבבות: EX.likes מהשרת (כל 5 דק'). לחיצה שלי מוצגת מיד, ונספרת מעל המספר של השרת עד שהוא מתעדכן */
 const loveN = id => { const on = F('likeShows').includes(id), n = EX.likes?.[id] || 0, m = (EX.my || {})[id]; return Math.max(on ? 1 : 0, m && m.n === n && Date.now() - m.at < 9e5 ? n + m.d : n); };
@@ -288,11 +288,10 @@ const span = s => s < 60 ? `${Math.round(s)} שניות` : s % 60 < 1 ? (s < 61 
 const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button><a href="home.html" data-a="home" aria-label="Yellow Zone, לדף הבית"><img src="images/yellowzone-logo-horizontal.png" alt=""></a></header>`;
 
 /* §955 הפרק האחרון שהופסק באמצע. נבחר בכניסה למסך ולא תוך כדי, כדי שהרשימה לא תקפוץ מתחת לאצבע */
-let pinId = '', EX = load('ex', {}), folOpen = false;
+let pinId = '', EX = load('ex', {});
 const mid = e => e && (pos[e.id] || 0) > 30 && e.s - pos[e.id] >= 60;
-function setPin(show) { const R = load('recent', []); pinId = (R.length ? R : Object.keys(pos).reverse()).find(id => { const e = epOf(id); return mid(e) && (!show || e.p.id === show); }) || ''; }
-const pinRow = ok => { const e = pinId && epOf(pinId); return mid(e) && ok(e) ? `<div class="pin"><b>${cur?.id === e.id && !clip && !au.paused ? 'מתנגן עכשיו' : 'להמשיך מאיפה שעצרתם'}</b>${epRow(e, 1)}</div>` : ''; };
-const folLine = () => { const L = P.filter(p => F('follow').includes(p.id)); if (!L.length) return ''; return `<button class="upd" data-a="fl" aria-expanded="${folOpen}">${I.bell}מקבלים עדכון על כל פרק חדש ב${L.length === 1 ? 'פודקאסט אחד' : '-' + L.length + ' פודקאסטים'}${I.down}</button>${folOpen ? `<div class="fl">${L.map(p => `<button data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt="">${esc(p.name)}${I.left}</button>`).join('')}</div>` : ''}`; };
+function setPin(show) { const R = load('recent', []), id = (R.length ? R : Object.keys(pos).reverse()).find(id => { const e = epOf(id); return mid(e) && (!show || e.p.id === show); }) || ''; pinId = id === load('pinX', '') ? '' : id; }
+const pinRow = ok => { const e = pinId && epOf(pinId); return mid(e) && ok(e) ? `<div class="pin"><div class="pt"><b>${cur?.id === e.id && !clip && !au.paused ? 'מתנגן עכשיו' : 'להמשיך מאיפה שעצרתם'}</b><button class="px" data-a="unpin" aria-label="להוריד את הפרק מראש הרשימה">${I.x}</button></div>${epRow(e, 1)}</div>` : ''; };
 /* §955 לאיזה משחק שייך פרק. EX.matches = [{id, o: יריבה, c: מסגרת, r: מחזור, k: פתיחה}] מ-podcasts/_index, מהישן לחדש.
    קודם הכותרת (שם היריבה או "לקראת"), אחר כך התאריך: עד 4 ימים אחרי משחק = סיכום שלו, עד 5 ימים לפני = "לפני המשחק" (רמי: לא "לקראת", כי לא בטוח שהפרק מדבר עליו) */
 const HR = 36e5, plainT = t => String(t || '').replace(/["'״׳]/g, '').replace(/חיפלה/g, 'מכבי חיפה').replace(/פתח תקוו?ה/g, 'פת').replace(/תל[- ]אביב/g, 'תא').replace(/באר שבע/g, 'בש');
@@ -330,17 +329,20 @@ function matchBox() {
 const topEps = () => { const L = (EX.top || []).map(epOf).filter(Boolean).slice(0, 5); return L.length >= 3 ? L : []; };   // פחות משלושה = אין לשונית
 const more = a => a.length > nShow ? '<button class="more" data-a="more-eps">עוד פרקים</button>' : '';
 function list() {
-  const eps = (tab === 'mine' ? ALL.filter(e => F('follow').includes(e.p.id)) : ALL), sv = F('saved').map(x => epOf(x.id)).filter(Boolean).reverse(), clips = [...F('clips')].reverse(), lp = P.filter(p => F('likeShows').includes(p.id)), le = F('likeEps').map(epOf).filter(Boolean).reverse(), n = clips.length + sv.length + lp.length + le.length;
-  const empty = (a, b) => `<div class="empty"><b>${a}</b>${b}</div>`;
+  const sv = F('saved').map(x => epOf(x.id)).filter(Boolean).reverse(), clips = [...F('clips')].reverse(), lp = P.filter(p => F('likeShows').includes(p.id)), le = F('likeEps').map(epOf).filter(Boolean).reverse(), fl = P.filter(p => F('follow').includes(p.id)), nS = clips.length + sv.length, nL = lp.length + le.length;
+  const empty = (a, b) => `<div class="empty"><b>${a}</b>${b}</div>`, cnt = n => n ? ` (${n})` : '';
+  const showRow = (p, m) => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">${m}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`;
   const top = topEps(); if (tab === 'top' && !top.length) tab = 'all';
-  const body = tab === 'top' ? top.map((e, i) => `<div class="rk"><b>${i + 1}</b>${epRow(e, 1)}</div>`).join('') : tab === 'saved'
-    ? (n ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => `<div class="ep"><img src="${img(p)}" alt=""><div class="tx"><div class="et">${esc(p.name)}</div><div class="meta">פרק אחרון: ${when(p.eps[0].d)}</div></div><button class="all" data-a="go" data-v="show" data-id="${p.id}">לעמוד ${I.left}</button></div>`).join('') : '') + (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') + (le.length ? '<div class="sub">פרקים שאהבתי</div>' + le.map(e => epRow(e, 1)).join('') : '') : empty('עוד אין כאן כלום', 'שומרים פרק, חותכים קטע מתוך הנגן או נותנים לב לפודקאסט או לפרק, והכול מחכה כאן.'))
-    : eps.length ? pinRow(e => eps.includes(e)) + byMatch(eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow(x.e, 1)).join('') + more(eps) : empty('עוד לא בחרתם פודקאסט', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, והפרקים שלו יופיעו כאן.');
+  const body = tab === 'top' ? top.map((e, i) => `<div class="rk"><b>${i + 1}</b>${epRow(e, 1)}</div>`).join('')
+    : tab === 'saved' ? (nS ? (clips.length ? '<div class="sub">קטעים שחתכתי</div>' + clips.map(clipRow).join('') : '') + (sv.length ? '<div class="sub">פרקים ששמרתי</div>' + sv.map(e => epRow(e, 1)).join('') : '') : empty('עוד לא שמרתם כלום', 'לוחצים "שמירה" ליד פרק, או חותכים קטע מתוך הנגן, והם מחכים כאן.'))
+    : tab === 'like' ? (nL ? (lp.length ? '<div class="sub">פודקאסטים שאהבתי</div>' + lp.map(p => showRow(p, 'פרק אחרון: ' + when(p.eps[0].d))).join('') : '') + (le.length ? '<div class="sub">פרקים שאהבתי</div>' + le.map(e => epRow(e, 1)).join('') : '') : empty('עוד לא נתתם לב', 'נותנים לב לפודקאסט או לפרק, והם מחכים כאן.'))
+    : tab === 'mine' ? (fl.length ? '<div class="sub">מקבלים התראה על כל פרק חדש של</div>' + fl.map(p => showRow(p, 'פרק אחרון: ' + when(p.eps[0].d))).join('') + whenBox() : empty('עוד לא ביקשתם התראות', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, ומקבלים התראה לטלפון על כל פרק חדש שלו.'))
+    : pinRow(() => true) + byMatch(ALL.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow(x.e, 1)).join('') + more(ALL);
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
   return header() + `<div class="ttl"><h1><i class="hp"><img src="images/categories/headphones-navy.svg" width="30" height="30" alt=""></i>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p>${(u => u && `<div style="margin-top:14px">${u}</div>`)(window.YZUpdate?.html('pod') || '')}</div>
   ${matchBox()}<div class="grid">${P.map(p => `<div class="show cvw ${F('follow').includes(p.id) ? 'isf' : ''}">${F('follow').includes(p.id) ? `<span class="fbadge">${I.bell}במעקב</span>` : ''}${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
-  <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>${folLine()}
-  <div class="tabs">${T('all', 'כולם')}${T('mine', 'במעקב')}${top.length ? T('top', 'הכי מושמעים') : ''}${T('saved', 'שמורים' + (n ? ` (${n})` : ''))}</div>
+  <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>
+  <div class="tabs">${T('all', 'כולם')}${T('mine', 'התראות' + cnt(fl.length))}${T('like', 'אהבתי' + cnt(nL))}${T('saved', 'שמורים' + cnt(nS))}${top.length ? T('top', 'הכי מושמעים') : ''}</div>
   <div class="eps">${body}</div></div>`;
 }
 /* מה שרואה מי שקיבל קישור לפרק או לקטע */
@@ -367,7 +369,6 @@ function show(id) {
   const p = P.find(x => x.id === id); if (!p) return list();
   return header() + `<div class="sh"><div class="hero"></div><div class="cvw"><img src="${img(p)}" alt=""></div><div><h1>${esc(p.name)}</h1><div class="meta">${p.total} פרקים</div>${folBtn(p)}${F('follow').includes(p.id) ? '' : '<div class="fx">התראה לטלפון על כל פרק חדש</div>'}</div></div>
   <div class="ds">${lovBox(p)}<p>${link(p.desc)}${p.apple ? `\n<a href="${esc(p.apple)}" target="_blank" rel="noopener">לעמוד הפודקאסט ב-Apple Podcasts</a>` : ''}</p></div>
-  ${F('follow').includes(p.id) ? whenBox() : ''}
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div>${F('follow').includes(p.id) ? `<div class="upd">${I.bell}מקבלים עדכון על כל פרק חדש</div>` : ''}<div class="eps">${pinRow(e => e.p.id === p.id)}${byMatch(p.eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow({ ...x.e, p })).join('')}${more(p.eps)}</div></div>`;
 }
 function draw() {
@@ -566,11 +567,11 @@ document.addEventListener('click', async ev => {
   else if (a === 'back-nav') back();
   else if (a === 'down' || a === 'close') history.back();
   else if (a === 'more-eps') { nShow += 30; draw(); }
-  else if (a === 'fl') { folOpen = !folOpen; draw(); }
+  else if (a === 'unpin') { save('pinX', pinId); pinId = ''; draw(); toast('הפרק ירד מראש הרשימה'); }
   else if (a === 'retry') { note = 'load'; draw(); loadAll(); }
   else if (a === 'dl' || a === 'app') act('dl', view.id);
   else if (a === 'tab') { tab = v; nShow = 20; draw(); }
-  else if (a === 'play') play(id);
+  else if (a === 'play') { if (id === load('pinX', '')) save('pinX', ''); play(id); }
   else if (a === 'playclip') playClip(F('clips').find(c => c.k === k));
   else if (a === 'landplay') view.c ? playClip(view.c) : play(view.id);
   else if (a === 'toggle') toggle();
@@ -580,14 +581,14 @@ document.addEventListener('click', async ev => {
   else if (a === 'fwd') skip(30);
   else if (a === 'stop') { keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
   else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; info(); }
-  else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); if (on) document.querySelector('.lov button')?.classList.add('pop'); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"שמורים"` : `${m}: הלב הוסר`); }
+  else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); if (on) document.querySelector('.lov button')?.classList.add('pop'); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"אהבתי"` : `${m}: הלב הוסר`); }
   else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
   else if (a === 'sleep') setSleep(!sleepOn);
   else if (a === 'save') {
     const i = id || cur.id, old = F('saved').find(x => x.id === i), e = epOf(i); if (!old && F('saved').length >= 1000) return toast('אפשר לשמור עד 1,000 פרקים');
     old ? drop('saved', old) : put('saved', { id: i, ...snap(e) }); info(); draw(); toast(old ? 'הפרק הוסר מהשמורים' : 'הפרק נשמר אצלכם ב"שמורים"');
   }
-  else if (a === 'like') { const on = flip('likeEps', id || cur.id); info(); draw(); toast(on ? 'אהבתם את הפרק. הוא מחכה לכם ב"שמורים"' : 'הלב הוסר מהפרק'); }
+  else if (a === 'like') { const on = flip('likeEps', id || cur.id); info(); draw(); toast(on ? 'אהבתם את הפרק. הוא מחכה לכם ב"אהבתי"' : 'הלב הוסר מהפרק'); }
   else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
   else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
   else if (a === 'nudge') { setCut(k, cut[k] + n); zoom(); drawCut(); }
@@ -611,7 +612,7 @@ document.addEventListener('click', async ev => {
     const on = flip('follow', id), m = P.find(x => x.id === id).name; act(on ? 'follow' : 'unfollow', '', id); draw();
     if (!on) return toast(`${m}: המעקב הופסק, לא יישלחו התראות`);
     const r = await askPush();
-    toast(r === 'ok' ? (fan.quiet === true ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, חוץ מבין 23:00 ל-08:00` : `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה. אפשר לבחור למטה לא לקבל בין 23:00 ל-08:00`) : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
+    toast(r === 'ok' ? (fan.quiet === true ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, חוץ מבין 23:00 ל-08:00` : `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה. אפשר לבחור בלשונית "התראות" לא לקבל בין 23:00 ל-08:00`) : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
   }
 });
 function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); setSleep(false); }, 18e5); sleepUi(); }
