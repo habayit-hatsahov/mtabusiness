@@ -84,9 +84,8 @@ export function transition(match, action, { by, now, kickoff, reason } = {}) {
   return { match: m, needsSeasonRecompute: action === 'void' && st === STATUS.PUBLISHED, writes: [{ path: `predMatches/${m.id}`, data: m }, audit(action, by, iso(now), m.id, before, after, reason)] };
 }
 
-// ── נעילה: פעולה חד-פעמית של ה-cron (מוגנת ב-createDocWithId על lockRuns/{matchId}) ──
-// כותבת "מה הצהובים חושבים" באחוזים ותמונות מצב לליגות - בלי ניקוד.
-export function buildLockSnapshot({ match, predictions, profiles = {}, leagues = [], now }) {
+// "מה הצהובים חושבים" באחוזים. §965: משותף לנעילה ולתמונה החיה בזמן שהמשחק פתוח (liveCrowd)
+export function crowdOf(match, predictions, now) {
   const uids = Object.keys(predictions).sort();
   const n = uids.length;
   const pct = (c) => (n ? Math.round((c * 100) / n) : 0);
@@ -99,7 +98,13 @@ export function buildLockSnapshot({ match, predictions, profiles = {}, leagues =
     for (const s of new Set(p.scorers || [])) scorerC[s] = (scorerC[s] || 0) + 1;
   }
   const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k).map(([v, c]) => ({ v, pct: pct(c) }));
-  const crowd = { matchId: match.id, count: n, dir: { W: pct(dirC.W), D: pct(dirC.D), L: pct(dirC.L) }, exact: top(exactC, 3), scorers: top(scorerC, 5), at: iso(now) };
+  return { matchId: match.id, count: n, dir: { W: pct(dirC.W), D: pct(dirC.D), L: pct(dirC.L) }, exact: top(exactC, 3), scorers: top(scorerC, 5), at: iso(now) };
+}
+
+// ── נעילה: פעולה חד-פעמית של ה-cron (מוגנת ב-createDocWithId על lockRuns/{matchId}) ──
+// כותבת "מה הצהובים חושבים" באחוזים ותמונות מצב לליגות - בלי ניקוד.
+export function buildLockSnapshot({ match, predictions, profiles = {}, leagues = [], now }) {
+  const crowd = crowdOf(match, predictions, now);
   const m = { ...match, status: STATUS.LOCKED, lockedAt: iso(now) };
   const writes = [{ path: `predCrowd/${match.id}`, data: crowd }, { path: `predMatches/${match.id}`, data: m }];
   for (const lg of leagues) {

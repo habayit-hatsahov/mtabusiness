@@ -3,7 +3,7 @@
 //   1. המשחק עצמו (סטטוס + scoredHash) נכתב אחרון, בתנאי שלא השתנה בינתיים. נפילה באמצע = ההרצה הבאה מתחילה מחדש ודורסת.
 //   2. העונה תמיד נסכמת מחדש מ-predTotals, אף פעם לא "מוסיפים" - אין דרך להכפיל נקודות.
 //   3. חכירה (predJobs/lease_*) מונעת משתי הרצות לחשב את אותה עונה במקביל.
-import { STATUS, buildLockSnapshot, buildScoringRun, recomputeSeason, enterResult } from '../engine/pipeline.mjs';
+import { STATUS, buildLockSnapshot, buildScoringRun, recomputeSeason, enterResult, crowdOf } from '../engine/pipeline.mjs';
 import { rank, QUESTION_ORDER } from '../engine/scoring.mjs';
 import { loadBlocked, safeName } from './names.mjs';
 
@@ -127,6 +127,22 @@ async function leagueSeasonWrites(store, leagues, published, totals, profiles, m
   });
 }
 const inSeasonAtLock = (lg, match) => lg.memberUids.filter((u) => Date.parse(lg.members?.[u]?.joinedAt || lg.createdAt) < Date.parse(match.lockAt));
+
+/* ───────── §965 מה הצהובים מנחשים - בזמן שהמשחק פתוח ─────────
+   predCrowd/{matchId} עם live: true, מתעדכן לכל היותר פעם ב-LIVE_EVERY (רק אחוזים, בלי שמות). הנעילה כותבת את אותו מסמך מחדש
+   במלואו (בלי live) - זו התמונה הסופית, וממנה אין יותר עדכון חי. מתחת ל-LIVE_MIN מנחשים הלקוח לא מציג כלום */
+export const LIVE_EVERY = 20 * 60000, LIVE_MIN = 10;
+export async function liveCrowd(store, match, { now }) {
+  if (match.status !== STATUS.OPEN || Date.parse(match.lockAt) <= Date.parse(now)) return { skipped: true };
+  const cur = (await store.get(`predCrowd/${match.id}`))?.data;
+  if (cur && cur.live !== true) return { skipped: true }; // כבר יש תמונה סופית
+  if (cur && Date.parse(now) - Date.parse(cur.at) < LIVE_EVERY) return { skipped: true };
+  const raw = await loadPredictions(store, match.id);
+  const profiles = await loadProfiles(store, Object.keys(raw));
+  const crowd = { ...crowdOf(match, activeOnly(raw, profiles), now), scorers: [], live: true };
+  await store.commit([{ path: `predCrowd/${match.id}`, data: crowd }]);
+  return { live: match.id, count: crowd.count };
+}
 
 /* ───────── נעילה ───────── */
 export async function lockMatch(store, matchId, { now }) {

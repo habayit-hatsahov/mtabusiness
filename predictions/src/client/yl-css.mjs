@@ -281,6 +281,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .zoomimg img{display:block;width:100%;height:auto}
 .qhint{font-size:13px;color:var(--ink3);text-align:center;margin-top:6px}
 .ylinfo{display:flex;gap:8px;align-items:flex-start;background:var(--lb);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.45}
+.lvc{padding:4px 0 12px}.lvc .fh small{font-size:13px;color:var(--ink3);font-weight:600}.lvc .meter{padding:0 14px}.lvc .mrow .tr i{transition:none}.lvc p{margin:4px 14px 0;font-size:14px;color:var(--ink2)} /* §965 */
 .ylinfo svg{flex:none;width:20px;height:20px}
 .ctl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px;width:100%;text-align:start;display:block}
 .ctl b{display:block;font-size:16px;font-weight:800}

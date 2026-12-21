@@ -4,7 +4,7 @@
 import { isDerby, against, toward } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
 import { answeredCount, questionCount } from '../client/pred-client.mjs';
-import { loadSettings, lockMatch, scoreMatch, rebuildSeason } from './season.mjs';
+import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd } from './season.mjs';
 import { scrubName } from './names.mjs';
 
 export const WAVE = 150;                 // נמענים בהרצה אחת. עד 3 בקשות רשת לנמען, 2 גלים בהרצה - מתחת ל-1,000 בקשות
@@ -190,6 +190,7 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   matches = await load();
   if (settings.autoOpen !== false) { await guard('open', 'next', () => autoOpen(store, matches, now)); matches = await load(); }
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('opened', m.id, () => openedWave(store, deps, m, settings, now));
+  for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('crowd', m.id, () => liveCrowd(store, m, { now })); // §965
   // §910: התזכורת לפי מה שנסגר קודם - הניחוש או חידון המכביסטים של אותו משחק
   // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי
   if (settings.autoPush === true) for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt) - 10 * 60000)) {
