@@ -222,6 +222,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .tr3 b{font-size:18px;font-weight:800}
 .tr3.me{background:var(--y);position:sticky;bottom:10px;box-shadow:0 6px 20px rgba(10,42,102,.2);transition:transform .3s}
 .tr3.me .rk{background:#fff}
+.rk.tm{background:transparent!important;box-shadow:none!important} /* §968 מקום משותף, לא הראשון בקבוצה - בלי עיגול */
 .dots{text-align:center;color:var(--ink3);font-size:22px;line-height:1;margin:2px 0 8px}
 
 /* גיליון */
