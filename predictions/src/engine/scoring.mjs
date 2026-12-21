@@ -233,20 +233,24 @@ export function scoreMatchAll(predictions, result, match = {}, config = DEFAULT_
 }
 
 /* ───────── דירוג: סך הכול, אחר כך יותר תוצאות מדויקות (החלטה 23), אחר כך בסיס, אחר כך מקום משותף ───────── */
+// §969 (רמי: "כל אחד והמקום שלו"): place = מקום אישי וייחודי, לתצוגה בטבלאות. בשוויון מלא - מי שניחש ראשון:
+// lead = כמה שניות לפני הנעילה נשמר הניחוש הסופי (בעונה/חודש - סכום מכל המשחקים). pos/shared הרשמיים בלי שינוי - הפרסים לפיהם.
 export function rank(entries) {
-  // entries: [{ id, total, base, exact? }]
-  const ex = (e) => e.exact || 0;
+  // entries: [{ id, total, base, exact?, lead? }]
+  const ex = (e) => e.exact || 0, ld = (e) => e.lead || 0;
   const same = (a, b) => a.total === b.total && ex(a) === ex(b) && a.base === b.base;
-  const sorted = [...entries].sort((a, b) => b.total - a.total || ex(b) - ex(a) || b.base - a.base || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const sorted = [...entries].sort((a, b) => b.total - a.total || ex(b) - ex(a) || b.base - a.base || ld(b) - ld(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   let pos = 0;
   return sorted.map((e, i) => {
     const prev = sorted[i - 1];
     if (!prev || !same(prev, e)) pos = i + 1;
     const next = sorted[i + 1];
     const shared = (prev && same(prev, e)) || (next && same(next, e));
-    return { ...e, pos, shared: !!shared };
+    return { ...e, pos, shared: !!shared, place: i + 1 };
   });
 }
+// §969 כמה שניות לפני הנעילה נשמר הניחוש הסופי (updatedAt מול lockAt). בלי זמן, או אחרי הנעילה = 0
+export const leadOf = (updatedAt, lockAt) => { const u = Date.parse(updatedAt), l = Date.parse(lockAt); return Number.isFinite(u) && Number.isFinite(l) && l > u ? Math.round((l - u) / 1000) : 0; };
 
 /** טבלה עונתית = סכום המשחקים. מחושבת מחדש מהסכום, לא מצטברת, כדי שתיקון של משחק יתוקן גם בעונה. */
 export function seasonTotals(matchScores) {
@@ -254,8 +258,8 @@ export function seasonTotals(matchScores) {
   const acc = {};
   for (const ms of matchScores) {
     for (const [uid, s] of Object.entries(ms)) {
-      if (!acc[uid]) acc[uid] = { id: uid, total: 0, base: 0, exact: 0, played: 0 };
-      acc[uid].total += s.total; acc[uid].base += s.base; acc[uid].exact += s.exact || 0; acc[uid].played++;
+      if (!acc[uid]) acc[uid] = { id: uid, total: 0, base: 0, exact: 0, lead: 0, played: 0 };
+      acc[uid].total += s.total; acc[uid].base += s.base; acc[uid].exact += s.exact || 0; acc[uid].lead += s.lead || 0; acc[uid].played++;
     }
   }
   return Object.values(acc);

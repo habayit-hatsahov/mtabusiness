@@ -151,7 +151,7 @@ export function enterResult(match, result, { by, now, publishNow = false }) {
 // §925 (רמי 19.12): "ניחש 2:1" בטבלאות לפי מחזור. רק התוצאה (או הכיוון, אם לא מולאה תוצאה), ורק אחרי הפרסום.
 // בטבלה הכללית - רק ממשחק שנפתח אחרי GUESS_PUBLIC_FROM
 export { guessOf };
-export function buildScoringRun({ match, result, predictions, profiles = {}, leagues = [], otherScores = {}, prevScores = null, prevSeason = {}, periods = [], kickoffs = {}, by, now, reason = null, config = DEFAULT_CONFIG }) {
+export function buildScoringRun({ match, result, predictions, profiles = {}, leagues = [], otherScores = {}, prevScores = null, prevSeason = {}, periods = [], kickoffs = {}, leads = {}, by, now, reason = null, config = DEFAULT_CONFIG }) {
   const hash = inputHash({ result: strip2(result), predictions: Object.fromEntries(Object.keys(predictions).sort().map((u) => [u, strip(predictions[u])])), bonusQ: match.bonusQ, voided: match.voided || [], config });
   if (match.scoredHash === hash) return { noop: true, hash, writes: [] }; // חישוב כפול על אותו קלט - לא נוגעים
   const isCorrection = (match.scoringRun || 0) > 0;
@@ -160,9 +160,10 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
   const at = iso(now);
   const { scores, crowd } = scoreMatchAll(predictions, result, match, config);
   const uids = Object.keys(scores).sort();
+  for (const u of uids) scores[u].lead = leads[u] || 0; // §969 שובר השוויון של המקום האישי - מחוץ ל-hash, לא משנה ניקוד
 
   // דירוג המשחק
-  const pick = (s) => ({ total: s.total, base: s.base, exact: s.exact || 0 });
+  const pick = (s) => ({ total: s.total, base: s.base, exact: s.exact || 0, lead: s.lead || 0 });
   const matchRank = rank(uids.map((u) => ({ id: u, ...pick(scores[u]) })));
   const matchPos = Object.fromEntries(matchRank.map((r) => [r.id, r]));
 
@@ -177,7 +178,7 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
       ? { from: prevScores[u].total, at } : null;
     writes.push({ path: `predScores/${match.id}_${u}`, data: {
       uid: u, matchId: match.id, seasonId: match.seasonId, rows: s.rows, base: s.base, bonus: s.bonus, total: s.total, exact: s.exact || 0,
-      pos: matchPos[u].pos, shared: matchPos[u].shared, of: uids.length, scoringRun: run, updated,
+      pos: matchPos[u].pos, shared: matchPos[u].shared, place: matchPos[u].place, of: uids.length, scoringRun: run, updated,
     } });
   }
   const nick = (u) => profiles[u]?.nickname || 'אוהד', pic = (u) => (profiles[u]?.photo ? { photo: profiles[u].photo } : {}); // §923 תמונה ליד השם
@@ -187,7 +188,7 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
   const shown = guessPublic(match), g = (u) => (shown && guessOf(predictions[u]) ? { g: guessOf(predictions[u]) } : {});
   writes.push({ path: `predStandings/${match.seasonId}_m_${match.id}`, data: {
     seasonId: match.seasonId, matchId: match.id, count: matchRank.length, scoringRun: run,
-    top: matchRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), ...g(r.id), total: r.total, pos: r.pos, shared: r.shared })),
+    top: matchRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), ...g(r.id), total: r.total, pos: r.pos, shared: r.shared, place: r.place })),
   } });
   // כמה צדקו בכל שאלה - לצד "מה הצהובים חושבים" (מיזוג למסמך הנעילה)
   const correctPct = {};
@@ -198,13 +199,13 @@ export function buildScoringRun({ match, result, predictions, profiles = {}, lea
   for (const lg of leagues) {
     const mem = [...lg.memberUids].sort();
     const lgMatch = rank(mem.filter((u) => scores[u]).map((u) => ({ id: u, ...pick(scores[u]) })));
-    const lgSeason = rank(seasonRank.filter((r) => mem.includes(r.id)).map((r) => ({ id: r.id, total: r.total, base: r.base, exact: r.exact })));
-    const posM = Object.fromEntries(lgMatch.map((r) => [r.id, r.pos]));
-    const posS = Object.fromEntries(lgSeason.map((r) => [r.id, r.pos]));
+    const lgSeason = rank(seasonRank.filter((r) => mem.includes(r.id)).map((r) => ({ id: r.id, total: r.total, base: r.base, exact: r.exact, lead: r.lead })));
+    const posM = Object.fromEntries(lgMatch.map((r) => [r.id, r.pos])), plM = Object.fromEntries(lgMatch.map((r) => [r.id, r.place]));
+    const posS = Object.fromEntries(lgSeason.map((r) => [r.id, r.pos])), plS = Object.fromEntries(lgSeason.map((r) => [r.id, r.place]));
     writes.push({ path: `leagues/${lg.id}/snaps/${match.id}`, data: {
       matchId: match.id, leagueId: lg.id, stage: 'scored', scoringRun: run, at,
       members: mem.map((u) => ({ uid: u, nickname: nick(u), filled: !!predictions[u], pred: predictions[u] ? strip(predictions[u]) : null,
-        total: scores[u]?.total ?? 0, matchPos: posM[u] ?? null, seasonTotal: seasonRank.find((r) => r.id === u)?.total ?? 0, seasonPos: posS[u] ?? null })),
+        total: scores[u]?.total ?? 0, matchPos: posM[u] ?? null, matchPlace: plM[u] ?? null, seasonTotal: seasonRank.find((r) => r.id === u)?.total ?? 0, seasonPos: posS[u] ?? null, seasonPlace: plS[u] ?? null })),
     } });
   }
 
@@ -223,20 +224,20 @@ function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, per
   const out = [];
   for (const r of seasonRank) {
     const prev = prevSeason[r.id]?.pos ?? null;
-    const data = { uid: r.id, seasonId, total: r.total, base: r.base, exact: r.exact || 0, played: r.played, pos: r.pos, shared: r.shared,
+    const data = { uid: r.id, seasonId, total: r.total, base: r.base, exact: r.exact || 0, played: r.played, pos: r.pos, shared: r.shared, place: r.place,
       of: seasonRank.length, change: prev == null ? null : prev - r.pos, scoringRun: run };
     const l = last(r.id);
     data.last = l === undefined ? (prevSeason[r.id]?.last ?? null) : l;
     // מקום בתקופות פרס (למשל "החודש הראשון") - בתוך מסמך העונה, בלי כתיבה נוספת לכל אוהד
     if (periodRanks.length) {
       data.periods = {};
-      for (const pr of periodRanks) { const me = pr.rank.find((x) => x.id === r.id); data.periods[pr.period.id] = me ? { pos: me.pos, shared: me.shared, total: me.total, of: pr.rank.length } : null; }
+      for (const pr of periodRanks) { const me = pr.rank.find((x) => x.id === r.id); data.periods[pr.period.id] = me ? { pos: me.pos, shared: me.shared, place: me.place, total: me.total, of: pr.rank.length } : null; }
     }
     out.push({ path: `predMe/${seasonId}_${r.id}`, data });
   }
   out.push({ path: `predStandings/${seasonId}`, data: {
     seasonId, count: seasonRank.length, updatedAt: at, scoringRun: run, prizeLeader: prizeLeader(seasonRank, nick, joined),
-    top: seasonRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played,
+    top: seasonRank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, place: r.place, played: r.played,
       change: prevSeason[r.id]?.pos != null ? prevSeason[r.id].pos - r.pos : null })),
   } });
   // טבלת תקופה: predStandings/{season}_p_{periodId}. closed = התקופה נגמרה, המקום הראשון הוא הזוכה
@@ -244,7 +245,7 @@ function seasonWrites(seasonId, seasonRank, nick, prevSeason, last, run, at, per
     out.push({ path: `predStandings/${seasonId}_p_${pr.period.id}`, data: {
       seasonId, periodId: pr.period.id, label: pr.period.label || null, from: pr.period.from, to: pr.period.to,
       matches: pr.matches, count: pr.rank.length, updatedAt: at, scoringRun: run, prizeLeader: prizeLeader(pr.rank, nick, joined), closed: !!at && Date.parse(at) >= Date.parse(pr.period.to),
-      top: pr.rank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, played: r.played })),
+      top: pr.rank.slice(0, TOP_N).map((r) => ({ nickname: nick(r.id), ...pic(r.id), total: r.total, exact: r.exact || 0, pos: r.pos, shared: r.shared, place: r.place, played: r.played })),
     } });
   }
   return out;

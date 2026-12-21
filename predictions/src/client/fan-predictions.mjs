@@ -5,7 +5,7 @@
 //   member  { firstName, lastName, approved, birthDate, parentOk }  - הליגה מגיל 13, הפרסים מגיל 18
 // אין כאן לוגיקת ניקוד או נעילה: הנעילה נאכפת בחוקים לפי שעון השרת, והניקוד מגיע מוכן.
 import { createFriends } from './friends.mjs';
-import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine, delta } from './photos.mjs';
+import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine, delta, own } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
 import { UI_CSS, inviteCard, nextBar } from './ui.mjs';
@@ -36,7 +36,7 @@ const names = (a) => [...new Set(a || [])].map((p) => { const n = a.filter((x) =
 const yn = (v) => (v === 'Y' || v === true ? 'כן' : v === 'N' || v === false ? 'לא' : null);
 const dirOf = (m, o) => (m > o ? 'W' : m < o ? 'L' : 'D');
 // §885: "=1" בשוויון נשאר צמוד ובסדר הנכון גם בשורה עברית (בלי bdi הסימן קפץ לשורה אחרת / לצד השני)
-const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${r.pos}</bdi>`);
+const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${own(r).pos}</bdi>`); // §969 המקום האישי
 const people = (n) => (n === 1 ? 'חבר אחד' : `${n} חברים`);
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 const points = (n) => (n === 10 ? 'נקודה אחת' : `${P(n)} נקודות`);
@@ -300,8 +300,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   let lgAt = 0, lgBad = false;
   const lgView = () => { const saved = mem.get('lgpos') || {}, list = S.leagues || lgSaved(), ids = S.profile?.leagueIds || []; return { loading: !S.leagues && ids.length > 0, failed: lgBad, list: list.map((l) => ({ id: l.id, name: l.name, photo: l.photo || null, n: l.memberUids.length, ...(S.lq?.[l.id] ? { ...lgPos(l), ch: FR.champLine(l) } : l.memberUids.length > 1 ? saved[l.id] : null) })) }; };
   function lgPos(l) {
-    const v = (u) => FR.pred(l, u) + (S.lq[l.id]?.[u]?.total || 0) * 10, all = l.memberUids.map(v), mine = v(uid);
-    return l.memberUids.length < 2 || !all.some((x) => x > 0) ? null : { pos: all.filter((x) => x > mine).length + 1, shared: all.filter((x) => x === mine).length > 1 };
+    const v = (u) => FR.pred(l, u) + (S.lq[l.id]?.[u]?.total || 0) * 10, all = l.memberUids.map(v);
+    return l.memberUids.length < 2 || !all.some((x) => x > 0) ? null : { pos: FR.order(l, l.memberUids, v).indexOf(uid) + 1, shared: false }; // §969 מקום משלו, כמו בטבלה של הליגה
   }
   // §932 (רמי 20.12): הפס הכחול בסיכום של המשחק האחרון - "ספוילר" למה שמחכה בליגה. אלוף המחזור בליגת חברים; אחרת המקום שלי והשינוי. pre = 'p:' כשהוא מוצג ב-yl.js (תוצאות החידון)
   function spoil(mid, pre = '') {
@@ -312,7 +312,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const g = l && lgPos(l);
     if (!me && !g) return '';
     if (pre && !g) return ''; // בתוצאות החידון המקום הכללי כבר מופיע בכרטיס
-    return `<button class="spl" ${to}><em>${g && (pre || !me) ? g.pos : me.pos}</em><div>${me && !pre ? `<small>המקום שלך בטבלת הניחוש</small><b>${me.change ? `${me.change > 0 ? 'עלית' : 'ירדת'} ${Math.abs(me.change) === 1 ? 'מקום אחד' : `${Math.abs(me.change)} מקומות`}` : 'בלי שינוי מהמחזור הקודם'}</b>${g ? `<p>מקום ${g.pos} בליגת "<bdi>${esc(l.name)}</bdi>"<br>${FR.champLine(l)}</p>` : '<p>לטבלה המלאה</p>'}` : `<small>המקום שלך בליגת "<bdi>${esc(l.name)}</bdi>"</small><b>${FR.champLine(l)}</b>`}</div><i aria-hidden="true">‹</i></button>`;
+    return `<button class="spl" ${to}><em>${g && (pre || !me) ? g.pos : own(me).pos}</em><div>${me && !pre ? `<small>המקום שלך בטבלת הניחוש</small><b>${me.change ? `${me.change > 0 ? 'עלית' : 'ירדת'} ${Math.abs(me.change) === 1 ? 'מקום אחד' : `${Math.abs(me.change)} מקומות`}` : 'בלי שינוי מהמחזור הקודם'}</b>${g ? `<p>מקום ${g.pos} בליגת "<bdi>${esc(l.name)}</bdi>"<br>${FR.champLine(l)}</p>` : '<p>לטבלה המלאה</p>'}` : `<small>המקום שלך בליגת "<bdi>${esc(l.name)}</bdi>"</small><b>${FR.champLine(l)}</b>`}</div><i aria-hidden="true">‹</i></button>`;
   }
   // הניקוד של החידון בליגות שמוצגות (עד 4), פעם אחת בכל פתיחה. גם הטבלה עצמה נפתחת אחר כך בלי המתנה
   // §964 - נקרא פעמיים כמעט באותו רגע (שתי טעינות של הליגות) ושלח כל בקשה פעמיים, ליגה אחרי ליגה. עכשיו: קריאה אחת בכל רגע, והליגות במקביל
@@ -413,11 +413,11 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
         const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
         return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${P(x.got)}${x.bonus ? ` +${P(x.bonus)}` : ''} <small>/ ${P(x.max)}</small></em>`}</div>`;
       }).join('');
-      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine && !yl ? `<div class="rankline">מקום <b id="rkN">${anim ? S.me.pos + ch : S.me.pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
+      set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine && !yl ? `<div class="rankline">מקום <b id="rkN">${anim ? own(S.me).pos + ch : own(S.me).pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
       <div id="spl">${spoil(id)}</div>${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
       if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
       if (yl && S.profile?.leagueIds?.length && !S.leagues?.every((l) => S.lq?.[l.id])) (S.leagues ? lgQuiz() : loadLeagues().then(() => lgQuiz())).then(() => { const el = alive() && $('#spl'); if (el) el.innerHTML = spoil(id); }).catch(() => {}); // נכנסו ישר לסיכום לפני שהליגות נטענו
-      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch && !yl) setTimeout(() => alive() && countUp($('#rkN'), S.me.pos + ch, S.me.pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
+      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch && !yl) setTimeout(() => alive() && countUp($('#rkN'), own(S.me).pos + ch, own(S.me).pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
     }
     requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
   };
@@ -448,10 +448,10 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const sid = S.settings.seasonId, [s, doc, ins] = await Promise.all([rnd ? pc.matchTable(sid, rid) : pc.season(sid), t === 'month' ? pc.period(sid, per.id) : null, insP]);
     const T = rnd ? s.t : month ? doc : s.standings, me = rnd ? s.me : month ? s.me?.periods?.[per.id] : s.me; rep = [];
     // §885: הטבלה הציבורית בלי uid - "אני" = הכינוי שלי באותו מקום. אם אני כבר ברשימה: מסומן שם "(אני)", בלי שורה כפולה אחרי ⋯
-    const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && r.pos === me.pos) : -1;
+    const myIdx = me?.pos ? (T?.top || []).findIndex((r) => r.nickname === S.profile.nickname && own(r).pos === own(me).pos) : -1;
     const z = zeroRows(ins, month ? 't' : 'p', T?.top?.length || 0, !!me?.pos), zMe = z.rows.some((x) => x.me); // §926 כולם עם 0 עד הניקוד הראשון
     const zero = z.rows.map((x) => `<div class="tr3${x.me ? ' me' : ''}">${rkHtml(null, null, '-')}${x.me ? meAv() : av(x.name, x.photo, { view: true })}<span>${x.me ? `<bdi>${esc(x.name)}</bdi> (אני)` : nm(x.name, { name: x.name }, x.photo)}</span><b>0</b></div>`).join('') + (z.more ? '<button class="btn ghost" data-a="inside">לכל המכביסטים שהצטרפו</button>' : '');
-    return `${placeLine(me, Math.max(ins?.n || 0, T?.count || 0), P(me?.total ?? 0), rnd ? 'במחזור הזה' : month ? 'בחודש הזה' : 'העונה', month ? 0 : me?.change)}${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), r.pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : zero ? '' : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${zero}${myIdx >= 0 || zMe ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? '' : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">${zero ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
+    return `${placeLine(me, Math.max(ins?.n || 0, T?.count || 0), P(me?.total ?? 0), rnd ? 'במחזור הזה' : month ? 'בחודש הזה' : 'העונה', month ? 0 : me?.change)}${rnd ? crowdLine(s.crowd) : ''}${T?.top?.length ? T.top.map((r, i) => `<div class="tr3${i === myIdx ? ' me' : ''}">${rkHtml(r, T.top, rankTxt(r), own(r).pos <= 3)}${i === myIdx ? meAv() : av(r.nickname, r.photo, { view: true })}<span>${i === myIdx ? `<bdi>${esc(r.nickname)}</bdi> (אני)` : nm(r.nickname, { name: r.nickname }, r.photo)}${gs(r)}</span><b>${P(r.total)}</b></div>`).join('') : zero ? '' : '<div class="card"><p class="empty">הטבלה תתמלא אחרי המשחק הראשון.</p></div>'}${zero}${myIdx >= 0 || zMe ? '' : `<div class="dots">⋯</div><div class="tr3 me">${rkHtml(me, T?.top, rankTxt(me))}${meAv()}<span><bdi>${esc(S.profile.nickname)}</bdi> (אני) ${me?.pos ? '' : rnd ? '· לא השתתפת במחזור הזה' : '· עוד אין ניקוד'}</span><b>${rnd && !me ? '' : P(me?.total ?? 0)}</b></div>`}<p class="note">${zero ? 'כל מי שהצטרף מופיע כאן. מי שעוד לא צבר נקודות - עם 0. ' : '100 המובילים. '}השורה שלך מסומנת, ואם אינך ביניהם - היא למטה. בשוויון: קודם התוצאות המדויקות.${T?.top?.some((r) => r.shared) ? ' מספר עם קו מתחתיו = מקום משותף, לחיצה עליו מסבירה.' : ''}${T?.top?.length ? `<br>${REPORT_TIP}` : ''}</p>`;
   }
 
   /* ───── ליגות חברים ───── */
@@ -496,7 +496,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     let body;
     if (t === 'season') {
       const by = Object.fromEntries((l.snap?.members || []).map((x) => [x.uid, x])), scored = l.memberUids.some((u) => by[u]?.played);
-      const list = [...l.memberUids].sort((a, b) => (by[a]?.pos ?? 999) - (by[b]?.pos ?? 999));
+      const list = [...l.memberUids].sort((a, b) => (by[a]?.place ?? by[a]?.pos ?? 999) - (by[b]?.place ?? by[b]?.pos ?? 999));
       body = list.map((u) => { const x = by[u]; return line(u, `<i class="rk ${scored && x?.pos <= 3 ? 'g' : ''}" style="font-style:normal">${scored ? rankTxt(x) : '-'}</i>`, scored && !x?.played ? 'עוד אין ניקוד בליגה הזאת' : '', `${scored ? delta(x?.change) : ''}<b>${P(x?.total ?? 0)}</b>`); }).join('') + (scored ? '' : '<p class="note">הניקוד יופיע אחרי המשחק הבא.</p>');
     } else if (t === 'next') {
       if (!m) body = empty('אין כרגע משחק פתוח לניחושים.');

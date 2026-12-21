@@ -20,6 +20,9 @@ export function createFriends(c) {
   const pred = (l, u) => S.lq?.[l.id]?.[u]?.pred ?? l.snap?.members?.find((x) => x.uid === u)?.total ?? 0;
   const pic = (l, u) => photoIn(l.members[u], u === uid ? S.profile?.photo : S.lq?.[l.id]?.[u]?.photo); // §923
   const qz = (l, u) => S.lq?.[l.id]?.[u]?.total || 0;
+  // §969 (רמי: "כל אחד והמקום שלו"): בשוויון - המקום האישי בטבלת העונה של הליגה (place מהשרת: מי שניחש ראשון), ואז uid
+  const tb = (l, u) => l.snap?.members?.find((x) => x.uid === u)?.place ?? 1e9;
+  const order = (l, list, val) => [...list].sort((a, b) => val(b) - val(a) || tb(l, a) - tb(l, b) || (a < b ? -1 : a > b ? 1 : 0));
   async function rows(id, mid) {
     const r = await c.call({ action: 'quizTable', leagueId: id, ...(mid ? { matchId: mid } : {}) });
     S.lq = { ...S.lq, [id]: r.rows }; S.lql = { ...S.lql, [id]: r.last || {} }; if (mid) at[id] = Date.now();
@@ -101,7 +104,7 @@ export function createFriends(c) {
     RD[l.id] = { at: Date.now(), rounds: r.rounds, rows: { ...(old?.rows || {}), ...(r.id ? { [r.id]: r.rows } : {}) } }; return r.id;
   }
   // המקום בעיגול הצהוב. משותף = לחיץ, עם הסבר
-  const rk = (inn, val, u, no) => { if (no) return '<i class="no"></i>'; const pos = inn.findIndex((w) => val(w) === val(u)) + 1, n = inn.filter((w) => val(w) === val(u)).length; return n > 1 ? `<button class="tie" data-a="tie:${pos}:${n}:" aria-label="מקום ${pos}, משותף. להסבר">${inn.indexOf(u) === pos - 1 ? pos : ''}</button>` : `<i>${pos}</i>`; }; // §967 מספר רק בראשון של השוויון
+  const rk = (inn, u, no) => (no ? '<i class="no"></i>' : `<i>${inn.indexOf(u) + 1}</i>`); // §969 לכל אחד מקום משלו (inn כבר ממוין עם שובר השוויון)
   function roundTable(l, v, rid, bad) {
     const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
     if (D && !r) return `${head}<div class="gtn">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</div></div>`;
@@ -109,23 +112,23 @@ export function createFriends(c) {
     if (!rows) return `${head}${nav}<p class="nolg" style="min-height:${l.memberUids.length * 53 + (r ? 45 : 110)}px">${bad ? 'הטבלה לא נטענה. ננסה שוב בכניסה הבאה.' : 'טוען...'}</p></div>`;
     if (v !== 'all' && !r[v]) return `${head}${nav}<div class="gtn">${CH[v]}: ${v === 'q' ? 'אין תוצאות של חידון במחזור הזה.' : 'התוצאות של המשחק הזה עוד לא פורסמו.'}</div></div>`;
     const x = (u) => rows[u] || { p: null, q: null }, val = (u) => ({ all: (x(u).p || 0) + (x(u).q || 0) * 10, p: x(u).p || 0, q: (x(u).q || 0) * 10 })[v], out = (u) => (v === 'all' ? x(u).p == null && x(u).q == null : x(u)[v] == null);
-    const list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), inn = list.filter((u) => !out(u));
+    const inn = order(l, l.memberUids.filter((u) => !out(u)), val), list = [...inn, ...l.memberUids.filter(out)];
     const part = (u, k) => (!r[k] ? '' : `${k === 'p' ? 'ניחוש' : 'חידון'} ${x(u)[k] == null ? '-' : k === 'p' ? P(x(u).p) : x(u).q}`);
-    return `${head}${nav}${list.map((u) => `<div class="gtr ${u === uid ? 'mine' : ''}">${rk(inn, val, u, out(u))}${avOf(l, u)}<div><b>${nameOf(l, u)}</b><small>${out(u) ? 'לא השתתף במחזור הזה' : v === 'all' ? [part(u, 'p'), part(u, 'q')].filter(Boolean).join(' · ') : ''}</small>${v !== 'q' && guessText(x(u).g) ? `<small class="gs">${guessText(x(u).g)}</small>` : ''}</div>${out(u) ? '' : `<strong>${P(val(u))}</strong>`}</div>`).join('')}<div class="gtn">${v === 'all' ? `הנקודות מהמשחק הזה בלבד${r.p && r.q ? ', משני האתגרים' : r.p ? ', מהניחוש הצהוב' : ', מחידון המכביסטים'}.` : 'הנקודות מהמשחק הזה בלבד.'}</div></div>`;
+    return `${head}${nav}${list.map((u) => `<div class="gtr ${u === uid ? 'mine' : ''}">${rk(inn, u, out(u))}${avOf(l, u)}<div><b>${nameOf(l, u)}</b><small>${out(u) ? 'לא השתתף במחזור הזה' : v === 'all' ? [part(u, 'p'), part(u, 'q')].filter(Boolean).join(' · ') : ''}</small>${v !== 'q' && guessText(x(u).g) ? `<small class="gs">${guessText(x(u).g)}</small>` : ''}</div>${out(u) ? '' : `<strong>${P(val(u))}</strong>`}</div>`).join('')}<div class="gtn">${v === 'all' ? `הנקודות מהמשחק הזה בלבד${r.p && r.q ? ', משני האתגרים' : r.p ? ', מהניחוש הצהוב' : ', מחידון המכביסטים'}.` : 'הנקודות מהמשחק הזה בלבד.'}</div></div>`;
   }
   function table(l, v, bad) {
     const R = S.lq?.[l.id], inQ = (u) => R?.[u]?.joined !== false, out = (u) => v === 'q' && !inQ(u);
     const val = { all: (u) => pred(l, u) + qz(l, u) * 10, p: (u) => pred(l, u), q: (u) => qz(l, u) * 10 }[v]; // הניחוש בעשיריות (P מחלק ב-10), החידון בנקודות שלמות
-    const list = [...l.memberUids].sort((a, b) => out(a) - out(b) || val(b) - val(a)), inn = list.filter((u) => !out(u)), any = !!R && inn.some((u) => val(u) > 0); // בלי תשובה מהשרת: רק שמות, לא "0" שנראה כמו ניקוד
+    const inn = order(l, l.memberUids.filter((u) => !out(u)), val), list = [...inn, ...l.memberUids.filter(out)], any = !!R && inn.some((u) => val(u) > 0); // בלי תשובה מהשרת: רק שמות, לא "0" שנראה כמו ניקוד
     // §928 המקום מול המחזור הקודם: בלי הנקודות של המחזור האחרון (בכל אתגר לבד - המחזור האחרון שלו)
     const L = S.lql?.[l.id] || {}, pts = { p: (u) => R?.[u]?.lp || 0, q: (u) => (R?.[u]?.lq || 0) * 10 }, off = (u) => (v === 'all' ? (L.p && L.p === L.all ? pts.p(u) : 0) + (L.q && L.q === L.all ? pts.q(u) : 0) : pts[v](u));
     const mv = any ? moves(inn, val, (u) => val(u) - off(u)) : {};
     // רמי: בלי חצים בשורות. שורה אחת סגורה מעל הטבלה, ובלחיצה נפתח מי עלה ומי ירד
-    const place = (u) => 1 + inn.filter((w) => val(w) > val(u)).length, ch = list.filter((u) => mv[u]).sort((a, b) => Math.abs(mv[b]) - Math.abs(mv[a])), op = !!c.cur().p?.mv;
+    const place = (u) => inn.indexOf(u) + 1, ch = list.filter((u) => mv[u]).sort((a, b) => Math.abs(mv[b]) - Math.abs(mv[a])), op = !!c.cur().p?.mv;
     const chg = ch.length ? `<div class="gmv"><button data-a="gmv" aria-expanded="${op}"><b>מה השתנה מהמחזור הקודם</b><i aria-hidden="true">${op ? '⌃' : '⌄'}</i></button>${op ? ch.map((u) => `<div class="${u === uid ? 'me' : ''}"><i aria-hidden="true">${mv[u] > 0 ? '▲' : '▼'}</i><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><span>ממקום ${place(u) + mv[u]} ל-${place(u)}</span></div>`).join('') : ''}</div>` : '';
     const line = (u) => {
       const sub = !R ? '' : v === 'all' ? `ניחוש ${P(pred(l, u))} · ${inQ(u) ? `חידון ${qz(l, u)}` : 'לא בחידון'}` : out(u) ? 'עוד לא בחידון המכביסטים' : '';
-      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? rk(inn, val, u, out(u)) : ''}${avOf(l, u)}<div><b>${nameOf(l, u)}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
+      return `<div class="gtr ${u === uid ? 'mine' : ''}">${any ? rk(inn, u, out(u)) : ''}${avOf(l, u)}<div><b>${nameOf(l, u)}</b>${sub ? `<small>${sub}</small>` : ''}</div>${out(u) || !R ? '' : `<strong>${P(val(u))}</strong>`}</div>`;
     };
     const note = { all: 'הציון = נקודות הניחוש + נקודות החידון.', p: 'רק הנקודות של הניחוש הצהוב.', q: 'רק הנקודות של חידון המכביסטים.' }[v];
     return `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('s')}${seg3(v)}${!R && !bad ? '<p class="nolg">טוען...</p>' : chg + list.map(line).join('')}<div class="gtn">${bad ? 'הניקוד לא התעדכן כרגע. ננסה שוב בכניסה הבאה.' : `${note} מי שמצטרף נכנס עם הנקודות שכבר צבר העונה.`}</div></div>`;
@@ -166,5 +169,5 @@ export function createFriends(c) {
     if (!alive()) return;
     const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; c.onChange?.();
   }
-  return { champ, champLine, champText, duo, pred, rows, invite, inviteText, remind, screen, banner };
+  return { champ, champLine, champText, duo, pred, order, rows, invite, inviteText, remind, screen, banner };
 }

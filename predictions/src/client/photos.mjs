@@ -14,7 +14,9 @@ export function tieOf(rows, pos) { const n = (rows || []).filter((r) => r.pos ==
 // §967 (רמי: "המון באותו מקום, לא נראה טוב"): במקום משותף המספר מופיע רק בשורה הראשונה של הקבוצה; בשאר - תא ריק (עדיין לחיץ להסבר).
 // שורה שלא נמצאת ברשימה (השורה שלי מחוץ לטבלה) - תמיד עם מספר
 const tieHead = (rows, r) => { const i = rows ? rows.indexOf(r) : -1; return i < 0 || rows.findIndex((x) => x.pos === r.pos) === i; };
-export const rkHtml = (r, rows, txt, g) => { if (!r?.shared || r.pos == null) return `<i class="rk ${g ? 'g' : ''}" style="font-style:normal">${txt}</i>`; const t = tieOf(rows, r.pos); const h = tieHead(rows, r); return `<button class="rk ${g ? 'g' : ''}${h ? '' : ' tm'}" data-a="tie:${r.pos}:${t.n}:${t.cut ? 1 : ''}" aria-label="מקום ${r.pos}, משותף. להסבר">${h ? txt : ''}</button>`; };
+// §969 (רמי: "כל אחד והמקום שלו"): שורה עם place (מקום אישי מהשרת) מוצגת במקום הזה, בלי שוויון. בלי place (החידון) - כמו קודם
+export const own = (r) => (r && r.place != null ? { ...r, pos: r.place, shared: false } : r);
+export const rkHtml = (r, rows, txt, g) => { if (r?.place != null || !r?.shared || r.pos == null) return `<i class="rk ${g ? 'g' : ''}" style="font-style:normal">${txt}</i>`; const t = tieOf(rows, r.pos); const h = tieHead(rows, r); return `<button class="rk ${g ? 'g' : ''}${h ? '' : ' tm'}" data-a="tie:${r.pos}:${t.n}:${t.cut ? 1 : ''}" aria-label="מקום ${r.pos}, משותף. להסבר">${h ? txt : ''}</button>`; };
 
 // §925 (רמי): "ניחש 2:1" מתחת לשם. g = '2:1', או W/D/L כשנבחר רק כיוון
 export const guessText = (g) => (/^\d+:\d+$/.test(g || '') ? `ניחש ${g}` : { W: 'ניחש ניצחון', D: 'ניחש תיקו', L: 'ניחש הפסד' }[g] || '');
@@ -37,7 +39,7 @@ export function moves(list, val, was) {
 // change (§928, רק בעונה): השינוי שלי מהמחזור הקודם, במילים. בשורות של הטבלה הכללית אין חצים (רמי: "יותר מדי")
 const moved = (c) => (c ? `<small>${c > 0 ? '▲ עלית' : '▼ ירדת'} ${Math.abs(c) === 1 ? 'מקום אחד' : `${Math.abs(c)} מקומות`} מהמחזור הקודם</small>` : '');
 // §929 (רמי: "אל תציג את המספר"): בלי כמה משתתפים יש, רק המקום שלי והשינוי
-export const placeLine = (me, of, total, where, change) => (me?.pos ? `<div class="card plm"><b>מקום ${me.pos}</b> · <span>${total} נק׳</span>${moved(change)}</div>` : of > 1 ? `<div class="card plm off">עוד אין לך ניקוד ${where}</div>` : '');
+export const placeLine = (me, of, total, where, change) => (me?.pos ? `<div class="card plm"><b>מקום ${own(me).pos}</b> · <span>${total} נק׳</span>${moved(change)}</div>` : of > 1 ? `<div class="card plm off">עוד אין לך ניקוד ${where}</div>` : '');
 
 export function createAvatars(hosts) {
   const names = {}; // §924 מזהה תמונה -> השם שלידה, לחלון התמונה הגדולה

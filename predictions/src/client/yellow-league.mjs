@@ -12,13 +12,13 @@ import { UI_CSS, CUP, TROPHY, TICKET, inviteBlock, nextBar, vsFan } from './ui.m
 import { FIXTURES } from './fixtures.mjs';
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
-import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta } from './photos.mjs';
+import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta, own } from './photos.mjs';
 
 const TZ = 'Asia/Jerusalem';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P10 = (n) => (n == null ? '-' : String(Math.round(n) / 10)); // ניקוד הניחושים נשמר ×10 (§871)
 // §885: "=1" בשוויון נשאר צמוד ובסדר הנכון גם בשורה עברית (בלי bdi הסימן קפץ לשורה אחרת / לצד השני)
-const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${r.pos}</bdi>`);
+const rankTxt = (r) => (r?.pos == null ? '-' : `<bdi dir="ltr" style="white-space:nowrap">${own(r).pos}</bdi>`); // §969 המקום האישי
 const sv = (p, a = 'stroke-width="2.2"') => `<svg viewBox="0 0 24 24" fill="none" stroke="#0A2A66" ${a} aria-hidden="true">${p}</svg>`;
 const SVG = {
   lock: '<svg viewBox="0 0 24 24" fill="#0A2A66" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#0A2A66" stroke-width="2.4"/></svg>',
@@ -701,7 +701,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   /* ───── 4 טבלאות: מחזור, חודש (קבועה, בלי פרס), עונה, תחרויות ───── */
   // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר נפתחת בגדול (§924). בלי תמונה - אותיות
   const tAv = (r, mine) => { const me = mine && pred?.snap?.().profile; if (me) return av(r.nickname, me.photo, { cls: 'ed', act: 'sheet:photo:me', label: 'להחליף את התמונה שלי' }); return av(r.nickname || 'אוהד', r.photo, { view: !!pred }); };
-  const trq = (r, mine, rows) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), r.pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
+  const trq = (r, mine, rows) => `<div class="trq ${mine ? 'me' : ''}">${rkHtml(r, rows, rankTxt(r), own(r).pos <= 3)}${tAv(r, mine)}<span><bdi>${esc(r.nickname || 'אוהד')}</bdi>${mine ? ' (אני)' : ''}</span><b>${r.total}</b></div>`;
   const tableHtml = (top100, myRow, empty, ins, g = 'q') => {
     const rows = (top100 || []).slice(0, 100), inTop = rows.some((r) => r.uid === uid);
     const z = zeroRows(ins, g, rows.length, inTop || !!myRow?.pos); // §926 כולם עם 0 עד הניקוד הראשון
@@ -719,6 +719,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // אין טבלה כללית משותפת: הפרסים הם של החידון בלבד, ולא כולם משחקים בשניהם
   const num = (n) => String(Math.round(n * 10) / 10);
   function standRow(cls, ico, name, me, cnt, rows, div, last, extra = '') {
+    me = own(me); rows = rows && rows.map(own); // §969 בניחוש: מקום אישי, בלי "ביחד עם"
     const hd = `<div class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></div>`;
     if (!me?.pos) return `<div class="wh tl ${cls}">${hd}<p class="empty">עוד אין לך ניקוד. המקום יופיע אחרי המשחק הראשון שתשחק.</p></div>`;
     const of = Math.max(cnt || 0, S.ins?.n || 0, me.pos), list = rows || [], same = list.filter((r) => r.pos === me.pos).length, cut = !same || list.at(-1)?.pos === me.pos && cnt > list.length; // of = כל מי שהצטרף (§927), cnt = מי שצבר ניקוד. // cut = לא כל השווים לי ברשימה של 100
