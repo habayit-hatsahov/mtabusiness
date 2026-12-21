@@ -2,11 +2,11 @@
 // השתתפות נקראת מ-predEntries (מסמך מרוכז שנכתב בנעילה), לא מכל הניחושים: 3,000 אוהדים × 30 משחקים = 90,000 קריאות בכל פתיחה של המסך.
 import { STATUS } from '../engine/pipeline.mjs';
 import { QUESTION_ORDER } from '../engine/scoring.mjs';
-import { loadEntries } from './season.mjs';
+import { loadEntries, isFull } from './season.mjs';
 import { memberNames } from './admin-read.mjs';
 import { PredError } from './leagues.mjs';
 
-const BASE_Q = 8, FULL_MASK = 255, RECENT = 3;
+const BASE_Q = 8, RECENT = 3;
 const pct = ([a, b]) => (b ? Math.round((a / b) * 100) : null);
 
 /* קבוצה אחת בדיוק לכל משתתף. h = משחקים שננעלו מאז שהצטרף, מהישן לחדש (true = הגיש); open = כבר ניחש למשחק שפתוח עכשיו.
@@ -47,8 +47,8 @@ export async function insights(store, by, _b, now, settings) {
       const mask = entries[m.id][id] || 0;
       if (!mask && joined >= Date.parse(m.lockAt)) { h += '-'; return; }
       const s = stat[i]; s.elig++;
-      if (mask) { s.sub++; if ((mask & FULL_MASK) === FULL_MASK) s.full++; QUESTION_ORDER.forEach((_, b) => { if (mask & (1 << b)) s.q[b]++; }); }
-      h += !mask ? '0' : (mask & FULL_MASK) === FULL_MASK ? '2' : '1';
+      if (mask) { s.sub++; if (isFull(mask)) s.full++; QUESTION_ORDER.forEach((_, b) => { if (mask & (1 << b)) s.q[b]++; }); }
+      h += !mask ? '0' : isFull(mask) ? '2' : '1';
       if (isOpen(m)) { if (mask) open = true; return; }
       past.push(!!mask); if (mask) sub++;
       if (recent.has(i)) for (const k of [lg ? 'league' : 'noLeague', p.pushOptIn ? 'push' : 'noPush']) { cmp[k][1]++; if (mask) cmp[k][0]++; }
@@ -58,7 +58,7 @@ export async function insights(store, by, _b, now, settings) {
   });
   return {
     now, approved, players, segs, recent: recent.size,
-    matches: matches.map((m, i) => ({ id: m.id, opponent: m.opponent, home: m.home, kickoff: m.kickoff, status: m.status, bonus: !!m.bonusQ, ...stat[i] })),
+    matches: matches.map((m, i) => ({ id: m.id, opponent: m.opponent, home: m.home, kickoff: m.kickoff, status: m.status, bonus: !!m.bonusQ, five: !!m.cards, ...stat[i] })),
     leagues: lDocs.map(({ id, data: l }) => ({ id, name: l.name, at: l.createdAt, manager: l.managerUid, uids: l.memberUids, nicks: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.name || ''])), joined: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.joinedAt || null])) /* §939 מתי כל חבר הצטרף לליגה הזאת */, by: invBy[l.code] || {} })), // §906: השם של כל חבר בתוך הליגה
     compare: Object.fromEntries(Object.entries(cmp).map(([k, v]) => [k, { pct: pct(v), of: v[1] }])),
   };

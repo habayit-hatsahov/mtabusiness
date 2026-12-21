@@ -6,9 +6,9 @@
 //   import * as F from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';
 //   const pc = createPredClient(F, db, uid);
 
-import { CARD_ANS } from '../engine/scoring.mjs';
-export const PRED_FIELDS = ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc'];
-export const QUESTION_COUNT = 8; // בלי שאלת הבונוס
+import { CARD_ANS, fiveOf } from '../engine/scoring.mjs';
+export const PRED_FIELDS = ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'ycp'];
+export const questionCount = (match) => (match?.cards ? 5 : 8); // §954 בלי שאלת הבונוס
 export const SAVE_DEBOUNCE_MS = 1500;
 
 /* ───────── השם בטבלאות ───────── */
@@ -50,28 +50,28 @@ export function toPredDoc(a = {}) {
   // מכבי לא כובשת = אין מבשל ואין מחליף שכובש. 0:0 = גם המחצית 0:0
   if (d.m === 0) { d.ast = 'NONE'; d.subsc = 'N'; if (d.o === 0) d.ht = { m: 0, o: 0 }; }
   if (CARD_ANS.yc.includes(a.yc)) d.yc = a.yc; // §951 צהובים: בכל תוצאה
-  if (d.m === 0 && d.o === 0 && CARD_ANS.rc.includes(a.rc)) d.rc = a.rc; // אדום: רק ב-0:0
+  if (d.m === 0 && isName(a.ycp)) d.ycp = a.ycp.trim(); // §954 רק כשמכבי לא כובשת
   return d;
 }
-// כמה מ-8 השאלות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)
+// כמה מהשאלות הקבועות נענו (כיוון נגזר מתוצאה; כובשים נחשבים כשמולאו לפי מספר השערים או כש-0 שערים)
 export function answeredCount(d, match = null) {
   let n = 0;
-  const zero = match?.cards && d.m === 0 && d.o === 0; // §951 צהובים במקום מחליף, ובניחוש 0:0 אדום במקום מבשל
+  if (match?.cards) return fiveOf(d).filter((k) => (k === 'dir' ? d.dir || d.m != null : k === 'exact' ? d.m != null : k === 'scorers' ? d.m > 0 && (d.scorers || []).length === d.m : d[k])).length;
   if (d.dir || d.m != null) n++;
   if (d.m != null) n++;
   if (d.m != null && (d.m === 0 || (d.scorers || []).length === d.m)) n++;
   if (d.ht) n++;
   if (d.cs) n++;
-  if (zero ? d.rc : d.ast) n++;
+  if (d.ast) n++;
   if (d.sub1) n++;
-  if (match?.cards ? d.yc : d.subsc) n++;
+  if (d.subsc) n++;
   return n;
 }
 
 /* ───────── טקסטים לאוהד ───────── */
 // הניקוד נשמר ×10 (83 = 8.3 נקודות) - §871
 const P10 = (n) => String(Math.round(n) / 10);
-const Q_TITLE = { dir: 'מי ינצח', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'תוצאת מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס', yc: 'כרטיסים צהובים', rc: 'כרטיסים אדומים' };
+const Q_TITLE = { dir: 'מי ינצח', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'תוצאת מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס', yc: 'כרטיסים צהובים', ycp: 'מי יקבל צהוב' };
 export function explainScore(score, { fmtDate } = {}) {
   const lines = score.rows.filter((r) => !r.voided).map((r) => {
     let why = !r.answered ? 'לא ענית' : r.full ? 'צדקת' : r.got ? 'צדקת בחלק' : 'לא הפעם';
@@ -145,7 +145,7 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
         st('error', { message: 'השמירה נכשלה - ננסה שוב בשינוי הבא' }); return 'error';
       }
       // "מי מילא" בליגות: כותבים רק כשהמצב משתנה (עד 2 כתיבות לליגה למשחק)
-      const state = answeredCount(d, match) >= QUESTION_COUNT ? 'complete' : 'started';
+      const state = answeredCount(d, match) >= questionCount(match) ? 'complete' : 'started';
       for (const lg of leagues) {
         if (lastStatus[lg] === state) continue;
         try {

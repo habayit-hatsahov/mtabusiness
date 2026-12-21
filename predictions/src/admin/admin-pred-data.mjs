@@ -59,7 +59,7 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
     const wk = (at) => now - Date.parse(at) < 7 * DAY, inL = ps.filter((p) => p.lg).length, solo = L.filter((l) => l.uids.length === 1).length;
     const recent = D.matches.map((x, i) => [x, i]).reverse(), c = D.compare;
     const lastQ = D.closed.slice(-3).map((i) => D.matches[i]).filter((x) => x.sub);
-    const qs = qOrder.map((k, i) => { const ms = k === 'bonusQ' ? lastQ.filter((x) => x.bonus) : lastQ; return [k, ms.reduce((a, x) => a + x.q[i], 0), ms.reduce((a, x) => a + x.sub, 0)]; }).filter((x) => x[2] && !['yc', 'rc'].includes(x[0])).map(([k, a, b]) => [k, pc(a, b)]).sort((a, b) => a[1] - b[1]);
+    const qs = qOrder.map((k, i) => { const ms = lastQ.filter((x) => (k === 'bonusQ' ? x.bonus : ['ht', 'cs', 'ast', 'subsc'].includes(k) ? !x.five : k !== 'yc' || x.five)); return [k, ms.reduce((a, x) => a + x.q[i], 0), ms.reduce((a, x) => a + x.sub, 0)]; }).filter((x) => x[2] && x[0] !== 'ycp').map(([k, a, b]) => [k, pc(a, b)]).sort((a, b) => a[1] - b[1]);
     const pair = (title, a, al, b, bl) => (a.of && b.of ? `<div style="padding:8px 0"><div class="pz-l">${title}</div>${[[al, a], [bl, b]].map(([l, x]) => `<div style="margin-bottom:8px"><div class="pzd-l"><span>${l}</span><b>${x.pct}%</b></div>${bar(x.pct)}</div>`).join('')}</div>` : '');
     const cmp = pair('ליגת חברים', c.league, 'נמצאים בליגת חברים', c.noLeague, 'לא נמצאים') + pair('תזכורת בפוש', c.push, 'אישרו תזכורת', c.noPush, 'לא אישרו');
     return `<div class="pzd-k">

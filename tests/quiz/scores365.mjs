@@ -13,5 +13,7 @@ const b = parseGame(G({ events: [ev(1, 50, 6), ev(1, 51, 3), ev(1, 52, 3), ev(10
 ok('שם פרטי זהה בלבד לא מנוחש', b.miss.length === 1 && b.miss[0].name === 'נועם כהן' && b.scorers.length === 2, b);
 const c = parseGame(G({ stages: [st(7, -1, -1), st(9, 0, 1)] }), N, info);
 ok('בלי פרטים: מחצית חוסמת, שום ניחוש', c.miss[0].role === 'מחצית' && c.subScored === null && !c.noAst && c.scorers.length === 0, c);
+const y = (t, id, x) => ev(2, t, id, x), d = parseGame(G({ events: [y(20, 3), y(30, 3), y(44, 99, { o: { competitorId: 1 } }), y(80, 4), y(105, 5, { o: { stageId: 11 } })] }), N, info);
+ok('§954 צהובים: כמה לכל קבוצה ומי ממכבי, בלי ההארכה ובלי צהוב שני', d.ym === 2 && d.yo === 1 && d.booked.join() === 'דור פרץ,אושר דוידה', d);
 let e = ''; try { parseGame(G({ stages: [st(9, -1, -1)] }), N, info); } catch (x) { e = x.message; } ok('אין תוצאה - הודעה', /תוצאת סיום/.test(e), e);
 console.log(bad ? `${bad} נכשלו` : 'הכול עבר'); process.exit(bad ? 1 : 0);

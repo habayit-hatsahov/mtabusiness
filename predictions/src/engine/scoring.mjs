@@ -4,7 +4,7 @@
 
 /* ───────── הגדרות ברירת מחדל (יעברו ל-settings/predictions) ───────── */
 export const DEFAULT_CONFIG = Object.freeze({
-  points: Object.freeze({ dir: 10, exact: 25, scorers: 25, ht: 10, cs: 7, ast: 8, sub1: 8, subsc: 7, bonusQ: 10, yc: 7, rc: 8 }),
+  points: Object.freeze({ dir: 10, exact: 25, scorers: 25, ht: 10, cs: 7, ast: 8, sub1: 8, subsc: 7, bonusQ: 10 }),
   // מדרגות בונוס נדירות: [סף עליון באחוזים (לא כולל), תוספת באחוזים]. חצי ומעלה = 0.
   tiers: Object.freeze([[10, 50], [25, 25], [50, 10]]),
   minAnswers: 30,
@@ -14,7 +14,7 @@ export const DEFAULT_CONFIG = Object.freeze({
 export const GUESS_PUBLIC_FROM = Date.parse('2026-12-19T22:00:00Z');
 // §927 (רמי): בליגת חברים רואים מה כל חבר ניחש גם לפני הנעילה. ממשחק שנפתח אחרי עדכון התקנון
 export const GUESS_FRIENDS_FROM = GUESS_PUBLIC_FROM;
-export const QUESTION_ORDER = ['dir', 'exact', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc']; // חדשים רק בסוף: predEntries שומר ביט לכל שאלה לפי הסדר
+export const QUESTION_ORDER = ['dir', 'exact', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'ycp']; // חדשים רק בסוף: predEntries שומר ביט לכל שאלה לפי הסדר
 export const OG = 'OG';        // "שער עצמי של היריבה" - נבחר ונספר ככובש רגיל
 export const NONE = 'NONE';    // "אף אחד לא יבשל"
 
@@ -24,13 +24,15 @@ export const isMinute = (v) => /^([1-9]|[1-8]\d|90)$/.test(v);
 /* §944 שאלת בונוס מסוג מספר: minute = דקה במשחק, added = דקות תוספת זמן (1 עד 30). near = כמה אפשר לפספס ולקבל חצי */
 export const BONUS_NUM = Object.freeze({ minute: { max: 90, near: MINUTE_NEAR }, added: { max: 30, near: 2 } });
 export const isBonusNum = (kind, v) => Object.hasOwn(BONUS_NUM, kind) && /^[1-9]\d?$/.test(v) && +v <= BONUS_NUM[kind].max;
-/* §951 (רמי): "למי יותר צהובים" היא שאלה קבועה לכולם, במקום "מחליף יכבוש". מי שניחש 0:0 עונה גם "מי ראשון אדום" במקום "מבשל", שנקבע ממילא מהתוצאה. המקסימום נשאר 100.
-   רק במשחק עם match.cards (נדלק בפתיחת המשחק), כדי שמשחק שכבר פתוח לא ישתנה */
-export const zeroCards = (match, p) => !!match?.cards && p?.m === 0 && p?.o === 0;
-// §948 התשובות: yc = 'm' מכבי / 'd' אותו מספר / 'o' היריבה (למי יותר צהובים); rc = 'm' / 'o' / 'n' אף אחד (מי ראשון אדום)
-export const CARD_ANS = Object.freeze({ yc: ['m', 'd', 'o'], rc: ['m', 'o', 'n'] });
+/* §954 (רמי 21.12): הניחוש כמו החידון - 5 שאלות, 10 נקודות. מי שניחש שמכבי לא תכבוש עונה "איזה שחקן של מכבי יקבל צהוב" במקום "מי יכבוש".
+   שאלת בונוס (לא בכל משחק) = שאלה 6, עוד 2 נקודות. רק במשחק עם match.cards (נדלק בפתיחת המשחק), כדי שמשחק שכבר פתוח לא ישתנה */
+export const POINTS5 = Object.freeze({ dir: 20, exact: 30, scorers: 25, ycp: 25, sub1: 15, yc: 10, bonusQ: 20 });
+export const pointsOf = (match, base = DEFAULT_CONFIG.points) => (match?.cards ? POINTS5 : base);
+export const noGoal = (p) => p?.m === 0;
+export const fiveOf = (p) => ['dir', 'exact', noGoal(p) ? 'ycp' : 'scorers', 'sub1', 'yc'];
+// §948 yc = 'm' מכבי / 'd' אותו מספר / 'o' היריבה (למי יותר צהובים). בתוצאה: yc = מספרים, booked = מי ממכבי קיבל צהוב
+export const CARD_ANS = Object.freeze({ yc: ['m', 'd', 'o'] });
 export const ycOf = (r) => (r?.yc ? (r.yc.m > r.yc.o ? 'm' : r.yc.m < r.yc.o ? 'o' : 'd') : null);
-export const rcOf = (r) => (!r?.rc ? null : !r.rc.m && !r.rc.o ? 'n' : !r.rc.o ? 'm' : !r.rc.m ? 'o' : CARD_ANS.rc.slice(0, 2).includes(r.rc.first) ? r.rc.first : null);
 
 /* ───────── עזרים ───────── */
 const isInt = (n) => Number.isInteger(n) && n >= 0;
@@ -70,8 +72,11 @@ export function validateResult(r, match = null) {
   if (!Array.isArray(r.assists)) errs.push('רשימת מבשלים חסרה (ריקה = אף אחד לא בישל)');
   if (!Array.isArray(r.firstSubs)) errs.push('ראשון מהספסל חסר (ריק = לא היו חילופים)');
   if (!match?.cards && typeof r.subScored !== 'boolean') errs.push('"מחליף כבש" חסר');
-  if (match?.cards) for (const [k, l] of [['yc', 'צהובים'], ['rc', 'אדומים']]) if (!(match.voided || []).includes(k) && (!r[k] || !isInt(r[k].m) || !isInt(r[k].o))) errs.push(`כרטיסים ${l} חסרים`);
-  if (match?.cards && !(match.voided || []).includes('rc') && r.rc?.m > 0 && r.rc?.o > 0 && !rcOf(r)) errs.push('לא סומן מי קיבל ראשון אדום');
+  if (match?.cards) {
+    const v = match.voided || [];
+    if (!v.includes('yc') && (!r.yc || !isInt(r.yc.m) || !isInt(r.yc.o))) errs.push('כרטיסים צהובים חסרים');
+    if (!v.includes('ycp') && (!Array.isArray(r.booked) || new Set(r.booked).size !== r.booked.length || (isInt(r.yc?.m) && r.booked.length !== r.yc.m))) errs.push('מי ממכבי קיבל צהוב: מספר השחקנים שונה ממספר הצהובים');
+  }
   if (errs.length) throw new Error('תוצאה לא תקינה: ' + errs.join('; '));
 }
 
@@ -79,7 +84,7 @@ export function validateResult(r, match = null) {
    לכל שאלה: answered (האם ענה), got (ניקוד בסיס לפני עיגול), max, full (נכונה במלואה),
    bonusEligible (האם מותר לתת עליה בונוס נדירות), detail (לטקסט ההסבר). */
 export function evaluate(pred, res, match = {}, config = DEFAULT_CONFIG) {
-  const P = config.points;
+  const P = pointsOf(match, config.points);
   const voided = new Set(match.voided || []);
   const out = {};
   const dirR = dirOf(res.m, res.o);
@@ -158,13 +163,15 @@ export function evaluate(pred, res, match = {}, config = DEFAULT_CONFIG) {
     const near = !full && isBonusNum(match.bonusQ.kind, pred.bonusQ) && isBonusNum(match.bonusQ.kind, res.bonusQ) && Math.abs(pred.bonusQ - res.bonusQ) <= BONUS_NUM[match.bonusQ.kind].near;
     out.bonusQ = { answered, max: P.bonusQ, got: full ? P.bonusQ : near ? P.bonusQ / 2 : 0, full, bonusEligible: full, detail: { mine: pred.bonusQ ?? null, right: res.bonusQ ?? null } };
   }
-  // 10. §944+§948+§951 כרטיסים: צהובים (למי יותר) לכולם במקום מחליף. אדום (מי ראשון) רק ב-0:0 במקום מבשל. רק מדויק
+  // 10. §954 חמש השאלות: יורדות מחצית, שער נקי, מבשל ומחליף. בלי שער של מכבי - צהוב לשחקן במקום כובש
   if (match.cards) {
-    const zero = zeroCards(match, pred) && exactConsistent;
-    delete out.subsc; if (zero) delete out.ast;
-    for (const [k, of] of [['yc', ycOf], ...(zero ? [['rc', rcOf]] : [])]) {
-      const a = pred[k], b = of(res), max = P[k] ?? DEFAULT_CONFIG.points[k], answered = CARD_ANS[k].includes(a), full = answered && a === b;
-      out[k] = { answered, max, got: full ? max : 0, full, bonusEligible: full, detail: { mine: answered ? a : null, right: b } };
+    for (const k of ['ht', 'cs', 'ast', 'subsc']) delete out[k];
+    const a = pred.yc, b = ycOf(res), answered = CARD_ANS.yc.includes(a), full = answered && a === b;
+    out.yc = { answered, max: P.yc, got: full ? P.yc : 0, full, bonusEligible: full, detail: { mine: answered ? a : null, right: b } };
+    if (noGoal(pred)) {
+      delete out.scorers;
+      const l = res.booked || [], said = has(pred.ycp), ok = said && (pred.ycp === NONE ? !l.length : l.includes(pred.ycp));
+      out.ycp = { answered: said, max: P.ycp, got: ok ? P.ycp : 0, full: ok, bonusEligible: ok, detail: { mine: pred.ycp ?? null, right: l } };
     }
   }
   // שאלה שבוטלה: 0 לכולם, לא נספרת בכלל (גם לא במכנה הנדירות)

@@ -54,9 +54,9 @@ const Q_B = [
 const RIGHT = { mc: (q) => q.answer, image: (q) => q.answer, year: (q) => q.answer, score: (q) => [...q.answer], typed: (q) => q.accept[0], hints: (q) => q.accept[0], order: (q) => q.items.map((x) => x.id) };
 const WRONG = { mc: (q) => (q.answer + 1) % q.options.length, image: (q) => (q.answer + 1) % q.options.length, year: (q) => q.answer + 1, score: (q) => [q.answer[0], q.answer[1] + 1], typed: () => 'לא יודע', hints: () => 'לא יודע', order: (q) => [...q.items].reverse().map((x) => x.id) };
 const SQ = ['אסטר סוקלר', 'דור פרץ', 'הליו וארלה', 'אושר דוידה', 'שגיב יחזקאל', 'אלעד מדמון', 'איתמר נוי', 'עילאי בן סימון', 'דן גלזר', 'רז שלמה', 'רועי משפתי', 'יונס מלדה'];
-const FULL = { dir: 'W', m: 2, o: 1, scorers: [SQ[0], SQ[1]], ht: { m: 1, o: 0 }, cs: 'N', ast: SQ[3], sub1: SQ[6], subsc: 'N' };
+const FULL = { dir: 'W', m: 2, o: 1, scorers: [SQ[0], SQ[1]], ht: { m: 1, o: 0 }, cs: 'N', ast: SQ[3], sub1: SQ[6], subsc: 'N', yc: 'o' };
 const PART = { dir: 'W', m: 2, o: 1 };
-const RES = { m: 2, o: 1, ht: { m: 1, o: 0 }, scorers: [SQ[0], SQ[1]], assists: [SQ[3]], firstSubs: [SQ[6]], subScored: false };
+const RES = { m: 2, o: 1, ht: { m: 1, o: 0 }, scorers: [SQ[0], SQ[1]], assists: [SQ[3]], firstSubs: [SQ[6]], subScored: false, yc: { m: 1, o: 2 }, booked: [SQ[8]] };
 const FANS = { F2: 'עידן כהן', F3: 'יוסי לוי', F4: 'נועה פ.', F5: 'שי א.', F6: 'גיל ר.' };
 const ME = 'U1';
 

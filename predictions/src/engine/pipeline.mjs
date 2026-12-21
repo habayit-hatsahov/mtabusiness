@@ -70,7 +70,7 @@ export function transition(match, action, { by, now, kickoff, reason } = {}) {
   if ((action === 'reopen' || action === 'void' || action === 'cancel') && !reason) throw new Error('חובה לכתוב סיבה');
   const m = { ...match };
   const before = { status: match.status, kickoff: match.kickoff, lockAt: match.lockAt };
-  if (action === 'open') { m.status = STATUS.OPEN; m.cards = true; } // §944 שאלות הכרטיסים ל-0:0: ממשחק שנפתח מעכשיו
+  if (action === 'open') { m.status = STATUS.OPEN; m.cards = true; } // §954 חמש שאלות (ולא 8): ממשחק שנפתח מעכשיו
   if (action === 'reschedule' || action === 'reopen') {
     if (!kickoff || isNaN(Date.parse(kickoff))) throw new Error('חסר מועד חדש');
     if (Date.parse(kickoff) <= Date.parse(now)) throw new Error('המועד החדש כבר עבר');
@@ -110,7 +110,7 @@ export function buildLockSnapshot({ match, predictions, profiles = {}, leagues =
   }
   return { crowd, match: m, writes };
 }
-function strip(p) { const o = {}; for (const k of ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'rc']) if (p[k] !== undefined) o[k] = p[k]; return o; }
+function strip(p) { const o = {}; for (const k of ['dir', 'm', 'o', 'scorers', 'ht', 'cs', 'ast', 'sub1', 'subsc', 'bonusQ', 'yc', 'ycp']) if (p[k] !== undefined) o[k] = p[k]; return o; }
 
 // ── הזנת תוצאה: נשמרת כ"ממתינה" ולא מתפרסמת מיד ──
 // תיקון בחלון ההמתנה = שקט (לא "תיקון רשמי"). אחרי פרסום - correctResult עם סיבה.
@@ -119,7 +119,7 @@ export function enterResult(match, result, { by, now, publishNow = false }) {
   if (st === STATUS.OPEN && Date.parse(now) >= Date.parse(match.lockAt)) st = STATUS.LOCKED;
   if (![STATUS.LOCKED, STATUS.PENDING].includes(st)) throw new Error(st === STATUS.PUBLISHED ? 'כבר פורסם - השתמשו ב"תיקון רשמי"' : `אי אפשר להזין תוצאה כשהמשחק ${st}`);
   validateResult(result, match);
-  for (const s of [...result.scorers, ...(result.assists || []), ...(result.firstSubs || [])]) {
+  for (const s of [...result.scorers, ...(result.assists || []), ...(result.firstSubs || []), ...(result.booked || [])]) {
     if (s !== 'OG' && s !== 'NONE' && !match.squad.includes(s)) throw new Error('שחקן לא מהסגל: ' + s);
   }
   // דקה: 'NONE' = לא קרה, ואף אחד לא מקבל נקודות

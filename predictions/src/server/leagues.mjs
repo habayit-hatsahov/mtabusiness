@@ -1,6 +1,6 @@
 // ליגות חברים - פתיחה, קוד, הצטרפות, הסרה ועזיבה. רק מכאן: החוקים סוגרים כתיבה מהמכשיר.
 // כל פעולה היא טרנזקציה אחת, כדי ששני אוהדים שמצטרפים באותו רגע לא יעברו את התקרה או ידרסו זה את זה.
-import { nicknameProblem, normalizeNickname, answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
+import { nicknameProblem, normalizeNickname, answeredCount, questionCount } from '../client/pred-client.mjs';
 import { loadSettings, publishedMatches } from './season.mjs';
 import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
 import { setPhoto, purgePhotos, photoIn } from './photos.mjs';
@@ -262,7 +262,7 @@ export async function leagueQuiz(store, uid, { leagueId, matchId }) {
   // §927 (רמי: "לא אכפת לי שיעתיקו"): מה כל חבר ניחש, גם לפני הנעילה. התוצאה (או הכיוון) והכובשים בלבד. בחידון אין תשובות לפני הפרסום
   const open = Date.parse(docs.get(`predMatches/${mid}`)?.data.openedAt) >= GUESS_FRIENDS_FROM;
   const said = (u) => { const d = docs.get(`predictions/${mid}_${u}`)?.data; return open && d && guessOf(d) && !docs.get(`gameProfiles/${u}`)?.data?.disqualified ? { guess: { g: guessOf(d), s: Array.isArray(d.scorers) ? d.scorers : [] } } : {}; };
-  const now = (u) => { const n = answeredCount(docs.get(`predictions/${mid}_${u}`)?.data || {}, docs.get(`predMatches/${mid}`)?.data), a = docs.get(`quizAttempts/${mid}_${u}`)?.data; return { p: n >= QUESTION_COUNT ? 'done' : n ? 'started' : 'none', q: !a ? 'none' : a.done || a.idx >= (a.order?.length || 5) ? 'done' : 'started' }; };
+  const now = (u) => { const n = answeredCount(docs.get(`predictions/${mid}_${u}`)?.data || {}, docs.get(`predMatches/${mid}`)?.data), a = docs.get(`quizAttempts/${mid}_${u}`)?.data; return { p: n >= questionCount(docs.get(`predMatches/${mid}`)?.data) ? 'done' : n ? 'started' : 'none', q: !a ? 'none' : a.done || a.idx >= (a.order?.length || 5) ? 'done' : 'started' }; };
   const rows = {};
   for (const u of l.memberUids) { const p = docs.get(`quizProfiles/${u}`)?.data, me = docs.get(`quizMe/${sid}_${u}`)?.data, pic = photoIn(l.members[u], docs.get(`gameProfiles/${u}`)?.data?.photo); rows[u] = { ...(pic ? { photo: pic } : {}), joined: !!p && p.disqualified !== true, total: me?.total || 0, played: me?.played || 0, pred: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predMe/${ps}_${u}`)?.data?.total || 0,
     lp: docs.get(`gameProfiles/${u}`)?.data?.disqualified ? 0 : docs.get(`predScores/${last.p}_${u}`)?.data.total || 0, lq: docs.get(`quizResults/${last.q}_${u}`)?.data.points || 0, ...(mid ? { now: now(u), ...said(u) } : {}) }; }

@@ -3,7 +3,7 @@
 // cron שהתפספס משלים בהרצה הבאה.
 import { isDerby, against, toward } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
-import { answeredCount, QUESTION_COUNT } from '../client/pred-client.mjs';
+import { answeredCount, questionCount } from '../client/pred-client.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason } from './season.mjs';
 import { scrubName } from './names.mjs';
 
@@ -26,7 +26,7 @@ const points = (n) => (n === 10 ? 'נקודה אחת' : `${Math.round(n) / 10} �
 export function reminderText({ match, missing, last, lastOpponent, pos, now }) {
   const days = Math.round((Date.parse(ilDay(match.lockAt)) - Date.parse(ilDay(now))) / 86400000);
   const when = (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(match.lockAt)}`;
-  const title = missing >= QUESTION_COUNT ? `עוד לא ניחשת ${against(match.opponent)}` : missing === 1 ? `חסרה לך שאלה אחת ${against(match.opponent)}` : `חסרות לך ${missing} שאלות ${against(match.opponent)}`;
+  const title = missing >= questionCount(match) ? `עוד לא ניחשת ${against(match.opponent)}` : missing === 1 ? `חסרה לך שאלה אחת ${against(match.opponent)}` : `חסרות לך ${missing} שאלות ${against(match.opponent)}`;
   const prev = last && lastOpponent ? `צברת ${points(last.total)} ${against(lastOpponent)}${pos ? ` ואתה במקום ${pos}` : ''}. ` : '';
   return { title, body: `${prev}הניחושים ננעלים ${when}.` };
 }
@@ -92,10 +92,10 @@ async function reminderWave(store, deps, match, settings, now, quiz = null) {
     if (!hasTokens(m)) return bump('no_token');
     const answered = answeredCount(docs.get(`predictions/${match.id}_${p.id}`)?.data || {}, match);
     const a = quiz ? docs.get(`quizAttempts/${match.id}_${p.id}`)?.data : null;
-    const pTodo = answered < QUESTION_COUNT, qTodo = !!quiz && !(a && (a.done || a.idx >= (a.order?.length || 5))); // §910: מי שלא במבחן - גם 'חסר' (הקישור מזמין אותו)
+    const pTodo = answered < questionCount(match), qTodo = !!quiz && !(a && (a.done || a.idx >= (a.order?.length || 5))); // §910: מי שלא במבחן - גם 'חסר' (הקישור מזמין אותו)
     if (!pTodo && !qTodo) return bump('complete');
     const me = docs.get(`predMe/${match.seasonId}_${p.id}`)?.data;
-    const text = qTodo ? comboText({ match, pTodo, qTodo, qLock: quiz.lockAt, now }) : reminderText({ match, missing: QUESTION_COUNT - answered, last: me?.last, lastOpponent: lastMatches.get(`predMatches/${me?.last?.matchId}`)?.data.opponent, pos: me?.pos, now });
+    const text = qTodo ? comboText({ match, pTodo, qTodo, qLock: quiz.lockAt, now }) : reminderText({ match, missing: questionCount(match) - answered, last: me?.last, lastOpponent: lastMatches.get(`predMatches/${me?.last?.matchId}`)?.data.opponent, pos: me?.pos, now });
     if (qTodo) bump(pTodo ? 'both' : 'quiz_only');
     bump(await deliver(store, deps, { uid: p.id, itemId, text, link: qTodo ? '/home.html?pred=yl' : '/home.html?pred=1', push: true, tokens: m.nativePushTokens }, now));
   });

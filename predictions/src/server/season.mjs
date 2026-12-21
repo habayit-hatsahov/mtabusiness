@@ -61,9 +61,11 @@ export async function loadTotals(store, matchIds) {
   return out;
 }
 /* מי הגיש ועל מה ענה: { matchId: { uid: mask } }, ביט לכל שאלה לפי QUESTION_ORDER. נכתב בנעילה, למסך הנתונים בלבד */
-const ANSWERED = { dir: (p) => p.dir || p.m != null, exact: (p) => p.m != null, scorers: (p) => p.m != null && (p.m === 0 || (p.scorers || []).length === p.m),
-  /* §951 במשחק עם כרטיסים: הביט של 'מחליף' = צהובים, ובניחוש 0:0 הביט של 'מבשל' = אדום. כך 'מלא' (8 ביטים) נשאר נכון */
-  ast: (p, cards) => !!(cards && p.m === 0 && p.o === 0 ? p.rc : p.ast), subsc: (p, cards) => !!(cards ? p.yc : p.subsc) };
+const ANSWERED = { dir: (p) => p.dir || p.m != null, exact: (p) => p.m != null, scorers: (p, cards) => p.m != null && (p.m === 0 ? !cards || !!p.ycp : (p.scorers || []).length === p.m),
+  /* §954 בחמש השאלות: ארבע הישנות לא נספרות, ובלי שער של מכבי הביט של 'כובשים' = מי יקבל צהוב */
+  ...Object.fromEntries(['ht', 'cs', 'ast', 'subsc'].map((k) => [k, (p, cards) => !cards && !!p[k]])) };
+const FULL8 = 255, FULL5 = ['dir', 'exact', 'scorers', 'sub1', 'yc'].reduce((n, q) => n | (1 << QUESTION_ORDER.indexOf(q)), 0);
+export const isFull = (mask) => (mask & FULL8) === FULL8 || (mask & FULL5) === FULL5; // yc קיים רק בחמש השאלות
 export const entryMask = (p, cards = false) => QUESTION_ORDER.reduce((n, q, i) => ((ANSWERED[q] ? ANSWERED[q](p, cards) : p[q]) ? n | (1 << i) : n), 0);
 const entriesOf = (preds, cards) => Object.fromEntries(Object.entries(preds).map(([u, p]) => [u, entryMask(p, cards)]));
 function entriesWrites(match, predictions) {

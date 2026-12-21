@@ -14,8 +14,8 @@ const check = async (n, p) => { try { await p; pass++; console.log('  ✓ ' + n)
     await setDoc(doc(d, 'predMatches/M'), { status: 'open', lockAt: Timestamp.fromMillis(Date.now() + 864e5) }); });
   const db = env.authenticatedContext('u1').firestore(), w = (x) => setDoc(doc(db, 'predictions/M_u1'), { uid: 'u1', matchId: 'M', m: 0, o: 0, dir: 'D', updatedAt: serverTimestamp(), ...x });
   await check('בלי כרטיסים - עובר (ניחוש כמו היום)', assertSucceeds(w({})));
-  await check('§948 צהובים m/d/o ואדום m/o/n - עובר', Promise.all([assertSucceeds(w({ yc: 'm', rc: 'n' })), assertSucceeds(w({ yc: 'd', rc: 'o' }))]));
-  await check('ערך אחר - נחסם', Promise.all([assertFails(w({ yc: 'n' })), assertFails(w({ rc: 'd' })), assertFails(w({ yc: 'x' }))]));
-  await check('המבנה הישן (מספרים) - נחסם', Promise.all([assertFails(w({ yc: { m: 2, o: 3 } })), assertFails(w({ rc: 3 }))]));
+  await check('§954 צהובים m/d/o ושחקן - עובר', Promise.all([assertSucceeds(w({ yc: 'm', ycp: 'NONE' })), assertSucceeds(w({ yc: 'd', ycp: 'דור פרץ', sub1: 'דור פרץ', bonusQ: '7' }))]));
+  await check('ערך אחר - נחסם', Promise.all([assertFails(w({ yc: 'n' })), assertFails(w({ ycp: '' })), assertFails(w({ ycp: 'x'.repeat(61) })), assertFails(w({ rc: 'n' })), assertFails(w({ yc: 'x' }))]));
+  await check('המבנה הישן (מספרים) - נחסם', Promise.all([assertFails(w({ yc: { m: 2, o: 3 } })), assertFails(w({ ycp: 3 }))]));
   await env.cleanup(); console.log(fail ? `❌ ${pass}/${pass + fail}` : `✅ ${pass}/${pass}`); process.exit(fail ? 1 : 0);
 })();
