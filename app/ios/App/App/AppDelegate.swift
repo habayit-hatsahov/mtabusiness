@@ -102,6 +102,7 @@ class MainViewController: CAPBridgeViewController {
         // §559 — תמונת הפתיחה כבר בפריים הראשון (לפני שהאתר נטען), והתוסף שהאתר מוריד איתו אותה
         YZSplash.shared.attach(to: host)
         bridge?.registerPluginInstance(YZSplashPlugin())
+        bridge?.registerPluginInstance(YZExtrasPlugin())  // רטט, מספר על האייקון, דירוג (YZExtras.swift)
         bridge?.registerPluginInstance(YZAudioPlugin())   // נגן הפודקאסטים (YZAudio.swift)
     }
 

@@ -351,8 +351,8 @@ export async function firestoreListDocs(env, accessToken, path, maxDocs = 2000) 
 // ── §860 — שאילתה חופשית (structuredQuery כפי שהוא) ושליפת מסמכים רבים בבקשה אחת ──────────────
 export const fsValue = toFirestoreValue;
 // ספירה בצד השרת (קריאה אחת לכל 1000), בלי למשוך את המסמכים
-export async function firestoreCount(env, accessToken, structuredQuery) {
-  const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:runAggregationQuery`, {
+export async function firestoreCount(env, accessToken, structuredQuery, parent = '') {   // parent = תת-אוסף של מסמך (§999)
+  const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}${parent ? '/' + parent : ''}:runAggregationQuery`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredAggregationQuery: { structuredQuery, aggregations: [{ alias: 'n', count: {} }] } }),

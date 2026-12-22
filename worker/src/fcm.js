@@ -25,7 +25,7 @@ const FCM_ENDPOINT = (projectId) =>
 //  ואותו **חייבים למחוק**, אחרת מפת הטוקנים מתמלאת מכשירים שאינם קיימים והשליחה הבאה
 //  מבזבזת עליהם קריאה. לעומת זאת כשל רשת או 500 הם זמניים, ומחיקה עליהם הייתה מוחקת
 //  מכשיר חי בגלל תקלה חולפת. ר' אותה הבחנה בדיוק ב-push.js (404/410).
-export async function sendFcmToToken(env, accessToken, token, { title, body, data, link }) {
+export async function sendFcmToToken(env, accessToken, token, { title, body, data, link, badge }) {
   const message = {
     message: {
       token,
@@ -52,7 +52,7 @@ export async function sendFcmToToken(env, accessToken, token, { title, body, dat
       // בטוקן של אנדרואיד, ולהפך - כך ששליחה אחת משרתת את שתי הפלטפורמות.
       apns: {
         headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-        payload: { aps: { sound: 'default' } },
+        payload: { aps: { sound: 'default', ...(badge ? { badge } : {}) } },   // §999
       },
     },
   };
@@ -94,11 +94,13 @@ export async function sendFcmToMember(env, accessToken, tokensMap, payload) {
   const deadKeys = [];
   let sent = 0, failed = 0;
   const results = [];
+  // §999 - payload.badge = פונקציה שסופרת; רצה רק כשיש מכשיר שמסומן badge, וכשל בה לא עוצר את הפוש
+  const badge = payload.badge && entries.some(([, e]) => e && e.badge === true) ? await payload.badge().catch((e) => { console.error('badge count failed', e); return null; }) : null;
 
   for (const [key, entry] of entries) {
     const token = entry && (entry.token || entry.value);
     if (!token) { deadKeys.push(key); continue; }
-    const r = await sendFcmToToken(env, accessToken, token, payload);
+    const r = await sendFcmToToken(env, accessToken, token, { ...payload, badge: entry.badge === true ? badge : null });
     if (r.ok) sent++;
     else {
       failed++;

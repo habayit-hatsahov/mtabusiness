@@ -23,6 +23,7 @@ import { runMigrateBizTokens } from './migrate-biz-tokens.js';
 import { runDeletionLogPurge, PURGE_CRON } from './purge.js';
 import { sendWebPush } from './push.js';
 import { sendFcmToMember } from './fcm.js';
+import { memberBadge } from './badge.js';
 import { sendOnce, sendKey } from './msgonce.js';   // §953
 import { handleDownloadImage, handleViewImage } from './download.js';
 import { handleUploadBizMedia } from './bizmedia.js';
@@ -1727,6 +1728,7 @@ async function handleNotifyConvReply({ idToken, convId, text }, env) {
         title: 'יש לך תשובה מהצוות',
         body: (name ? name + ', ' : '') + 'הצוות של Yellow Zone ענה להודעה שלך. לחצו לקריאה.',
         data: { link: `/profile.html?conv=${encodeURIComponent(convId)}` },
+        badge: () => memberBadge(env, accessToken, memberId),
       });
       out.push = r.sent ? 'sent' : 'failed';
       out.pushDevices = r.sent;
@@ -2046,7 +2048,7 @@ async function sendMessageChunk({ env, accessToken, messageId, block, recipients
       if (o.app !== 'written') continue;
       if (!Object.keys(o.tokens).length) { o.push = 'noToken'; continue; }
       // §913 - בפוש ישיר הקישור נושא mi=<מזהה ההודעה>: home.html רושם pushOpenedAt על הפריט בתיבה (אחרת "נפתח מהפוש" = 0 תמיד)
-      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: P.direct ? withMsgId(A.link.path, messageId) : `/profile.html?tab=msgs&item=${messageId}` } });
+      const res = await sendFcmToMember(env, accessToken, o.tokens, { title: P.title, body: P.body, data: { link: P.direct ? withMsgId(A.link.path, messageId) : `/profile.html?tab=msgs&item=${messageId}` }, badge: () => memberBadge(env, accessToken, o.memberId) });
       o.push = res.sent ? 'sent' : 'failed';
       o.pushDevices = res.sent;
       if (res.deadKeys.length) {
@@ -2205,7 +2207,7 @@ export async function tplDeliver(env, accessToken, templates, { id, rowId, t, me
         const tokens = mf.nativePushTokens || {};
         if (!Object.keys(tokens).length) row.push = 'noToken';
         else {
-          const res = await sendFcmToMember(env, accessToken, tokens, { title: tplFill(P.title, v).trim().slice(0, 60), body: tplFill(P.body, v).trim().slice(0, 160), data: { link: `/profile.html?tab=msgs&item=${msgId}` } });
+          const res = await sendFcmToMember(env, accessToken, tokens, { title: tplFill(P.title, v).trim().slice(0, 60), body: tplFill(P.body, v).trim().slice(0, 160), data: { link: `/profile.html?tab=msgs&item=${msgId}` }, badge: () => memberBadge(env, accessToken, member.id) });
           row.push = res.sent ? 'sent' : 'failed';
           row.pushDevices = res.sent || 0;
           if (res.deadKeys && res.deadKeys.length) {

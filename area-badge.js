@@ -60,6 +60,7 @@
   var last = null;   // §962 - המספר האחרון, למקומות שנוספו לדף אחרי שהוא הגיע
   function set(n) {
     n = Math.max(0, n | 0); last = n;
+    window.YZFeel?.badge(n);   // §999 - אותו מספר גם על האייקון
     var cs = document.querySelectorAll('.yz-menu-count');
     for (var i = 0; i < cs.length; i++) { cs[i].hidden = !n; cs[i].textContent = n === 1 ? 'הודעה חדשה' : n + ' הודעות חדשות'; }   // §785 - היה "חדש אחד" / "N חדשים"
     var d = document.querySelector('.yz-hbg-dot'); if (d) d.hidden = !n;
@@ -99,5 +100,7 @@
   if (!memberId()) return;   // אורח — אין אזור, אין סימון
   mount();
   load();
+  // §999 - חזרה לאפליקציה: הפוש שהגיע בינתיים כבר שינה את המספר על האייקון, אז הפעמון מתעדכן יחד איתו
+  if (window.YZFeel?.on) document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
 })();

@@ -13,6 +13,7 @@
 import { getGoogleAccessToken, uidFromIdToken, verifyAdminIdToken } from './jwt.js';
 import { firestoreGetDoc, firestorePatch, firestoreCreateDoc, firestoreCreateDocWithId, firestoreRunQuery, firestoreListDocs, bizIdFromToken } from './firestore.js';
 import { sendFcmToMember } from './fcm.js';
+import { memberBadge } from './badge.js';
 import { sendBroadcastEmail } from './brevo.js';
 
 export const CODE_TTL_MS = 15 * 60 * 1000;
@@ -163,7 +164,7 @@ async function notifyBiz(d, env, t, b, dealId, key, title, text) {
       pushed: true, sentAt: new Date(d.now()), readAt: null, clickedAt: null, pushOpenedAt: null, deal: dealId,
     });
     const tokens = owner.fields.nativePushTokens || {};
-    if (Object.keys(tokens).length) { const r = await d.push(env, t, tokens, { title: title.slice(0, 60), body: text.slice(0, 160), data: { link } }).catch(() => null); pushed = !!(r && r.sent); }
+    if (Object.keys(tokens).length) { const r = await d.push(env, t, tokens, { title: title.slice(0, 60), body: text.slice(0, 160), data: { link }, badge: () => memberBadge(env, t, owner.id) }).catch(() => null); pushed = !!(r && r.sent); }
   }
   if (!pushed && bf.ownerEmail) {
     await d.mail(env, { toEmail: bf.ownerEmail, toName: String(bf.ownerFirst || ''), subject: title, body: `${text}\n\n{link}`, vars: { link: SITE + link }, msgTag: 'deal' }).catch((e) => console.error('deal mail', e));

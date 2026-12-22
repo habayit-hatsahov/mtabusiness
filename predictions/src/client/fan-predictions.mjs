@@ -433,7 +433,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       <div id="spl">${spoil(id)}</div>${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
       if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
       if (yl && S.profile?.leagueIds?.length && !S.leagues?.every((l) => S.lq?.[l.id])) (S.leagues ? lgQuiz() : loadLeagues().then(() => lgQuiz())).then(() => { const el = alive() && $('#spl'); if (el) el.innerHTML = spoil(id); }).catch(() => {}); // נכנסו ישר לסיכום לפני שהליגות נטענו
-      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch && !yl) setTimeout(() => alive() && countUp($('#rkN'), own(S.me).pos + ch, own(S.me).pos, 300), 900); if (party) setTimeout(() => alive() && confetti(), 350); }
+      if (anim) { countUp($('#bigN'), 0, sc.total, 900, true); if (ch && !yl) setTimeout(() => alive() && countUp($('#rkN'), own(S.me).pos + ch, own(S.me).pos, 300), 900); if (party) { setTimeout(() => alive() && confetti(), 350); window.YZFeel?.good(3500); } }
     }
     requestAnimationFrame(() => requestAnimationFrame(() => A.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
   };
@@ -759,6 +759,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
         const r = await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(() => x('slow'), 4000))]); if (r === 'locked') return;
         const nx = onSent?.();
         if (nx) { await new Promise((ok) => { const h = () => { window.removeEventListener('popstate', h); setTimeout(ok, 0); }; window.addEventListener('popstate', h); history.go(-stack.length); }); nx(); return; }
+        window.YZFeel?.ok(); // §999
         toast(unsaved() ? 'נשמר במכשיר ויישלח כשהחיבור יחזור' : 'הניחוש נשמר. אפשר לשנות עד הנעילה', 2600);
       }
       if (stack.length > 1) history.back(); else go('league', {}, true);
