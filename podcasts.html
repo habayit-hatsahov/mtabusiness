@@ -467,7 +467,7 @@ function watchUi() { $('full').classList.toggle('w', vOn); $('vBox').hidden = !v
 const vBad = {}; let vPlay = false;
 const autoWatch = p => { if (!vOn && !clip && !cut && cur?.y && !vBad[cur.id] && !$('full').hidden && !document.hidden) watch(p ?? !au.paused); };
 // §989 הסרטון לא נמחק ביציאה, רק נעצר. בחזרה הקול ממשיך עד שהתמונה זזה, ואז הסרטון לוקח את הקול - בלי שקט באמצע
-let vId = '', vSeen = '', vTry = 0;
+let vId = '', vSeen = '', vTry = 0, vOff = 0, vWarm = 0, vBack = false;
 const ytDo = (m, ...x) => { try { return yt?.[m]?.(...x); } catch {} };
 function vKill() { try { yt?.destroy(); } catch {} yt = null; vId = vSeen = ''; $('vid').innerHTML = ''; }
 function vBadNow(m) { if (!vOn) return vKill(); vBad[cur.id] = 1; const p = vPlay; unwatch(p); vKill(); toast(m); }
@@ -477,14 +477,16 @@ function vState(x) {
     const was = vPlay; vPlay = true; vSeen = vId; if (vLive) { state(); if (vMin && !was) draw(); return; }
     const t = au.currentTime, d = Math.abs(ytDo('getCurrentTime') - t); if (!au.paused && d > .8 && vTry++ < 2) return ytDo('seekTo', t + .3, true);
     vT = ytDo('getCurrentTime') || t; vLive = true; keep(); au.pause(); state();
-  } else if (vLive && (x.data === 2 || x.data === 0)) { vPlay = false; state(); if (vMin) draw(); }
+  } else if (vLive && (x.data === 2 || x.data === 0)) { if (vPlay && x.data === 2) vOff = Date.now(); vPlay = false; state(); if (vMin) draw(); }
 }
+// §993 בזמן הסרטון הקול שלנו עצור אבל קרוב לאותה נקודה וטעון. בלי זה, ביציאה מהאפליקציה הוא מוריד מהרשת והטלפון מקפיא אותו לפני שהתחיל
+function warm() { vWarm = Date.now(); if (au.paused && !pend && au.readyState) au.currentTime = vT; }
 async function watch(p) {
   const e = cur, my = ++vN, back = yt && vSeen === e.y;
   vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
   if (!back) { vLive = true; au.pause(); }   // פתיחה ראשונה: יכולה להיות פרסומת, אז הקול שלנו נעצר מיד
   watchUi(); $('full').scrollTop = 0; clearInterval(vTick); let n = 0;
-  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
+  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (vPlay && Date.now() - vWarm > 15000) warm(); if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
   if (back) { if (p) { ytDo('seekTo', vT + .3, true); ytDo('playVideo'); } else { vLive = true; if (Math.abs(ytDo('getCurrentTime') - vT) > 1.5) ytDo('seekTo', vT, true); } return; }
   try { await ytApi(); } catch { if (my === vN) vBadNow('הסרטון לא נטען, ממשיכים בקול'); return; }
   if (my !== vN || !vOn) return; vId = e.y; const at = Math.floor(vT);
@@ -498,7 +500,18 @@ function unwatch(go) {
   if (live) { if (pend) pend = vT || .01; else au.currentTime = vT; } else if (!on) au.pause();
   watchUi(); tick(); if (on && au.paused) start();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) unwatch(); else autoWatch(); });
+// יציאה: הטלפון לפעמים עוצר את הסרטון רגע לפני שהוא מודיע לנו, וזו לא עצירה של האוהד. חזרה: לאותו מצב, גם בנגן הקטן
+let vGone = false;
+function vLeave() { vGone = true; if (!vOn) return; vBack = vMin; unwatch(vPlay || Date.now() - vOff < 800); }
+async function vReturn() {
+  if (document.hidden) return; vGone = false;
+  if (au.native) await Promise.race([au.restore(), new Promise(r => setTimeout(r, 800))]);   // אולי עצרו ממסך הנעילה
+  if (document.hidden || vGone || vOn) return; const m = vBack; vBack = false;
+  if (m && $('full').hidden && cur?.y && !clip && !cut && !vBad[cur.id] && !au.paused) { vMin = true; watch(true); } else autoWatch();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) vLeave(); else vReturn(); });
+// באפליקציה יש הודעה מוקדמת יותר, לפני הירידה לרקע. שם הקול עוד יכול להתחיל
+try { if (window.Capacitor?.isPluginAvailable?.('App')) window.Capacitor.addListener('App', 'appStateChange', x => { x.isActive ? vReturn() : vLeave(); }); } catch {}
 /* תיאורי הפרקים במסמך נפרד (podcastNotes) - נטענים פעם אחת לכל פודקאסט, רק כשיש מה להציג */
 const N = {};
 function notes(e) {
