@@ -115,7 +115,7 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
 
   console.log('\n— "סיכום ושליחה": עסק מאושר —');
   {
-    const b = { id: 'nrg', name: 'N.r.g gas', status: 'approved', ownerFirst: 'נריה', ownerPhone: '0502224596', accessToken: 'tok' };
+    const b = { id: 'nrg', name: 'N.r.g gas', status: 'approved', ownerFirst: 'נריה', ownerPhone: '0501234567', accessToken: 'tok' };
     const t = build(b, { decided: { nrg: [{ label: 'תמונות', decision: 'remark', note: 'התמונה חתוכה' }] } });
     ok(JSON.stringify(t.bsOutcomes(b)) === '["save","fixStay","fixHide","reject"]', '4 אפשרויות: לשמור / צריך לתקן נשאר / יורד / דחייה');
     t.w.bsOpen('nrg', 'fix');
@@ -135,7 +135,7 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
     ok(t.logs.some(l => l.type === 'fixRound' && l.fixRound.hidden === true), 'הסבב נשמר ביומן (fixRound)');
     const href = (/href="([^"]*wa\.me[^"]*)"/.exec(t.modal.innerHTML) || [])[1] || '';
     const waMsg = decodeURIComponent((href.replace(/&amp;/g, '&').split('?text=')[1]) || '');
-    ok(/wa\.me\/0502224596/.test(href) && /היי נריה/.test(waMsg) && /תמונה ראשית/.test(waMsg) && /token=tok/.test(waMsg), 'מסך הסיום: כפתור וואטסאפ – "היי נריה", מה חסר, קישור לדשבורד');
+    ok(/wa\.me\/0501234567/.test(href) && /היי נריה/.test(waMsg) && /תמונה ראשית/.test(waMsg) && /token=tok/.test(waMsg), 'מסך הסיום: כפתור וואטסאפ – "היי נריה", מה חסר, קישור לדשבורד');
   }
   {
     const b = { id: 'a', name: 'א', status: 'approved' };
