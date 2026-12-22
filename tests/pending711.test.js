@@ -67,7 +67,7 @@ const butcher = () => ({
     ok(d.pendingChangesAt === 'T', 'התאריך של הבקשה נשאר');
     ok(d.additionalDiscounts.length === 0, 'ההטבה עוד לא נכתבה לעסק');
     ok(t.s.biz.hasPendingChange === true, 'העסק עדיין ברשימת הבקשות');
-    ok((t.s.biz.pendingChangeDiff || {}).additionalDiscounts?.old === '–', 'בדיף "היום" ריק, לא הערך המבוקש');
+    ok((t.s.biz.pendingChangeDiff || {}).additionalDiscounts?.old === '-', 'בדיף "היום" ריק, לא הערך המבוקש');
 
     console.log('— ואז הכרעה בהטבה עצמה —');
     const a = build({ ...d }, snapshot);
