@@ -94,7 +94,7 @@ export function createFriends(c) {
     return `<div class="box"><div class="sech"><b>מה ניחשו ${esc(against(S.open.opponent))}?</b></div>${few.map((u) => { const g = G(u); return `<div class="whr">${avOf(l, u)}<div><b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b><small>${guessText(g.g)}${g.s.length ? ` · כובשים: ${esc(c.names(g.s))}` : ''}</small></div></div>`; }).join('')}${list.length > few.length ? `<button class="rw more" data-a="saidall"><span>עוד ${list.length - few.length} ניחושים</span></button>` : ''}</div>`;
   }
   // §923 (רמי): אותה טבלה, שתי דרכים לראות - כל העונה, או מחזור אחד. בכל אחת: ביחד / כל אתגר לבד
-  const seg2 = (w) => `<div class="sg3 two">${[['s', 'כל העונה'], ['r', 'לפי מחזור']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
+  const seg2 = (w) => `<div class="sg3 two">${[['r', 'לפי מחזור'], ['s', 'כל העונה']].map(([k, x]) => `<button class="${w === k ? 'on' : ''}" aria-pressed="${w === k}" data-a="gview:${k}">${x}</button>`).join('')}</div>`;
   const seg3 = (v) => `<div class="sg3 ch">${[['all', 'ביחד'], ['p', CH.p], ['q', CH.q]].map(([k, x]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="gsub:${k}">${x}</button>`).join('')}</div>`;
   const avOf = (l, u) => (u === uid ? av(l.members[u]?.name, pic(l, u), { cls: 'ed', act: `sheet:photo:m:${l.id}`, label: 'להחליף את התמונה שלי בליגה' }) : av(l.members[u]?.name, pic(l, u), { view: true }));
   const nameOf = (l, u) => (u === uid ? `${bdi(l.members[u]?.name)} (אני)` : nm(l.members[u]?.name, { leagueId: l.id, memberUid: u }, pic(l, u)));
@@ -145,6 +145,8 @@ export function createFriends(c) {
     const when = d === day(now) ? 'היום' : d === day(now - 864e5) ? 'אתמול' : `${+d.slice(8)}.${+d.slice(5, 7)}`;
     return `<p class="nwm">הצטרפות אחרונה: <b>${bdi(l.members[u]?.name)}${u === uid ? ' (אני)' : ''}</b> · ${when}</p>`;
   }
+  // §984 (רמי): ברירת המחדל = המחזור האחרון שיש לו תוצאות; העונה בלחיצה. ליגה בלי אף מחזור עם תוצאות - העונה
+  const wOf = (id, st) => st.w || (RD[id] && !RD[id].rounds.length ? 's' : 'r');
   async function screen({ id }, alive) {
     if (!group(id)) set('<p class="load">טוען...</p>');
     const l = await getGroup(id); if (!alive()) return; if (!l) { lost(); return; }
@@ -157,13 +159,13 @@ export function createFriends(c) {
       const me = d ? myCard(d) : '';
       const inv = inviteBlock(c.bull('welcome'), solo ? 'הליגה מוכנה. עכשיו החברים' : 'חסר פה מישהו?', solo ? 'שולחים קישור אחד לכולם. גם למי שעוד לא באפליקציה. צהובים בלבד.' : 'גם מי שעוד לא באפליקציה. צהובים בלבד.', ['להזמין חברים', `sheet:invite:${id}`], 'r');
       const last = S.last && ['locked', 'pending', 'published'].includes(S.last.status) ? `<div class="box gl">${rw('מה כל אחד ניחש במשחק האחרון', `go:glast:${id}`, esc(label(S.last.opponent)))}</div>` : ''; // §968 (רמי): למעלה, מתחת לאלוף המחזור - לא בתחתית
-      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + champCard(l) + last + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${st.w === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
+      set(`${banner(l, solo ? 'רק אתה בינתיים' : people(n), true)}${solo ? inv + me : me + champCard(l) + last + (known ? whoCard(l, n, no, okN, st.all) : '') + (d?.pOpen && S.open?.id === d.mid ? saidCard(l, st.said) : '')}${wOf(id, st) === 'r' ? roundTable(l, st.v || 'all', st.r, st.rbad) : table(l, st.v || 'all', bad)}${newest(l)}${solo ? '' : inv}
         <div class="box">${rw('השם והתמונה שלי', 'go:names', bdi(l.members[uid]?.name))}${rw('תמונת הרקע של הליגה', `sheet:photo:${id}`, l.photo ? 'להחליף' : 'להוסיף')}${rw(boss ? (solo ? 'עריכת השם או מחיקת הליגה' : 'עריכת הליגה, חברים ויציאה') : 'חברים ויציאה מהליגה', `go:manage:${id}`)}</div>${solo ? '' : `<p class="note">${c.REPORT_TIP}</p>`}${boss && !l.photo ? '' : lgLink(l.name, { leagueId: id, what: 'league' }, l.photo)}`);
     };
     draw();
     // §923 לפי מחזור: נטען רק כשמבקשים. רשימת המחזורים מתרעננת אחרי 5 דקות
     const st = c.cur().p || {}, D = RD[id];
-    if (st.w === 'r' && !(D && Date.now() - D.at < 3e5 && (!D.rounds.length || D.rows[st.r || D.rounds[0]?.id]))) (async () => { st.rbad = false; try { await loadRound(l, st.r); } catch { st.rbad = true; } if (alive()) { const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; } })();
+    if (wOf(id, st) === 'r' && !(D && Date.now() - D.at < 3e5 && (!D.rounds.length || D.rows[st.r || D.rounds[0]?.id]))) (async () => { st.rbad = false; try { await loadRound(l, st.r); } catch { st.rbad = true; } if (alive()) { const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; } })();
     if (S.lq?.[id] && Date.now() - (at[id] || 0) < FRESH) return;
     try { await rows(id, duo()?.mid); } catch { bad = true; }
     if (!alive()) return;
