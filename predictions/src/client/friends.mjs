@@ -105,10 +105,21 @@ export function createFriends(c) {
   }
   // המקום בעיגול הצהוב. משותף = לחיץ, עם הסבר
   const rk = (inn, u, no) => (no ? '<i class="no"></i>' : `<i>${inn.indexOf(u) + 1}</i>`); // §969 לכל אחד מקום משלו (inn כבר ממוין עם שובר השוויון)
+  // §985 (רמי: "שיהיה אפשר לזוז למשחק הבא"): אחרי המחזור האחרון עם תוצאות - המשחק הפתוח. מי השלים, מה ניחש. ניקוד - אחרי המשחק
+  const nextOpen = () => { const d = duo(); return d?.mid && (d.pOpen || d.qOpen) ? d : null; };
+  function nextRound(l, D) {
+    const d = nextOpen(), m = S.open?.id === d.mid ? S.open : null, G = (u) => (u === uid ? c.mine() : S.lq?.[l.id]?.[u]?.guess);
+    const nav = `<div class="rnav"><button data-a="ground:${D?.rounds[0]?.id || ''}" ${D?.rounds[0] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>${esc(label(d.opp))}</b><small>${m ? c.when(m) : 'המשחק הבא'}</small></div><button disabled aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>`;
+    const miss = (u) => lacks(l, u, d), done = (u) => miss(u) && !miss(u).length;
+    const list = [...l.memberUids].sort((a, b) => (b === uid) - (a === uid) || done(b) - done(a) || !!G(b) - !!G(a));
+    const st = (u) => { const x = miss(u); return !x ? '' : !x.length ? 'השלים' : x.length === 2 ? 'עוד לא' : `חסר ${x[0] === 'p' ? 'ניחוש' : 'חידון'}`; };
+    return `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${nav}${list.map((u) => { const g = G(u); return `<div class="gtr ${u === uid ? 'mine' : ''}">${avOf(l, u)}<div><b>${nameOf(l, u)}</b>${g && guessText(g.g) ? `<small class="gs">${guessText(g.g)}</small>` : ''}</div>${st(u) ? `<em class="pill ${done(u) ? 'y' : ''}" style="font-style:normal">${st(u)}</em>` : ''}</div>`; }).join('')}<div class="gtn">המשחק עוד לא שוחק: רואים מי השלים ומה ניחש. הניקוד יופיע אחרי המשחק.</div></div>`;
+  }
   function roundTable(l, v, rid, bad) {
-    const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
+    if (rid === 'next' && nextOpen()) return nextRound(l, RD[l.id]);
+    const D = RD[l.id], i = D ? Math.max(0, D.rounds.findIndex((x) => x.id === rid)) : 0, r = D?.rounds[i], nx = !!nextOpen() && nextOpen().mid !== r?.id, rows = r && D.rows[r.id], head = `<div class="box"><div class="sech"><b>הטבלה</b></div>${seg2('r')}${seg3(v)}`;
     if (D && !r) return `${head}<div class="gtn">הטבלה של המחזור תופיע אחרי שהתוצאות של המשחק הראשון יפורסמו.</div></div>`;
-    const nav = r ? `<div class="rnav"><button data-a="ground:${D.rounds[i + 1]?.id || ''}" ${D.rounds[i + 1] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>${esc(label(r.opponent))}</b><small>${c.when(r)}</small></div><button data-a="ground:${D.rounds[i - 1]?.id || ''}" ${D.rounds[i - 1] ? '' : 'disabled'} aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>` : '';
+    const nav = r ? `<div class="rnav"><button data-a="ground:${D.rounds[i + 1]?.id || ''}" ${D.rounds[i + 1] ? '' : 'disabled'} aria-label="למחזור הקודם">› <span>הקודם</span></button><div><b>${esc(label(r.opponent))}</b><small>${c.when(r)}</small></div><button data-a="ground:${D.rounds[i - 1]?.id || (nx ? 'next' : '')}" ${D.rounds[i - 1] || nx ? '' : 'disabled'} aria-label="למחזור הבא"><span>הבא</span> ‹</button></div>` : '';
     if (!rows) return `${head}${nav}<p class="nolg" style="min-height:${l.memberUids.length * 53 + (r ? 45 : 110)}px">${bad ? 'הטבלה לא נטענה. ננסה שוב בכניסה הבאה.' : 'טוען...'}</p></div>`;
     if (v !== 'all' && !r[v]) return `${head}${nav}<div class="gtn">${CH[v]}: ${v === 'q' ? 'אין תוצאות של חידון במחזור הזה.' : 'התוצאות של המשחק הזה עוד לא פורסמו.'}</div></div>`;
     const x = (u) => rows[u] || { p: null, q: null }, val = (u) => ({ all: (x(u).p || 0) + (x(u).q || 0) * 10, p: x(u).p || 0, q: (x(u).q || 0) * 10 })[v], out = (u) => (v === 'all' ? x(u).p == null && x(u).q == null : x(u)[v] == null);
@@ -165,7 +176,7 @@ export function createFriends(c) {
     draw();
     // §923 לפי מחזור: נטען רק כשמבקשים. רשימת המחזורים מתרעננת אחרי 5 דקות
     const st = c.cur().p || {}, D = RD[id];
-    if (wOf(id, st) === 'r' && !(D && Date.now() - D.at < 3e5 && (!D.rounds.length || D.rows[st.r || D.rounds[0]?.id]))) (async () => { st.rbad = false; try { await loadRound(l, st.r); } catch { st.rbad = true; } if (alive()) { const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; } })();
+    if (wOf(id, st) === 'r' && st.r !== 'next' && !(D && Date.now() - D.at < 3e5 && (!D.rounds.length || D.rows[st.r || D.rounds[0]?.id]))) (async () => { st.rbad = false; try { await loadRound(l, st.r); } catch { st.rbad = true; } if (alive()) { const app = c.$('#app'), y = app.scrollTop; draw(); app.scrollTop = y; } })();
     if (S.lq?.[id] && Date.now() - (at[id] || 0) < FRESH) return;
     try { await rows(id, duo()?.mid); } catch { bad = true; }
     if (!alive()) return;
