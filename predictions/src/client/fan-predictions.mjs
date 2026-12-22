@@ -686,7 +686,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const typeMinute = (e) => { const v = e.value.replace(/\D/g, ''), n = String(+v), ok = isMinute(n); e.value = v; if (ok) ans.bonusQ = n; else delete ans.bonusQ; change(); showSave(); if (v && !ok) fail('הדקה צריכה להיות בין 1 ל-90'); else $('#err').style.display = 'none'; };
   const pushOn = () => $('[data-a="push"]').getAttribute('aria-checked') === 'true';
   const ACT = {
-    back: () => history.back(), exit: () => history.go(-stack.length), enter: () => open({}), close: () => closeSheet(),
+    back: () => history.back(), exit: () => (yl && onHome ? toHome() : history.go(-stack.length)), /* §982 (רמי): ב-Yellow League הבית = מסך הליגה */ enter: () => open({}), close: () => closeSheet(),
     retry: async () => { await load(); drawCard(); show(); },
     go: (id, x) => go(id, x ? { id: x } : {}), reveal: (id) => go('reveal', { id }), group: (id) => go('group', { id }), sheet, terms: () => sheet('terms'),
     tab: (t) => { cur().p = { t }; show(); }, gtab: (t) => { cur().p = { ...cur().p, t }; show(); }, gsub: (v) => { cur().p = { ...cur().p, v }; show(true); }, gmv: () => { cur().p = { ...cur().p, mv: !cur().p?.mv }; show(true); }, gview: (w) => { cur().p = { ...cur().p, w }; show(true); }, ground: (r) => { if (r) { cur().p = { ...cur().p, r }; show(true); } }, // §923: בלי קפיצה לראש המסך
