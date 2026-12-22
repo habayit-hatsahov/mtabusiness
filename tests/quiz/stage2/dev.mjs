@@ -135,6 +135,12 @@ async function seed(o) {
     await padm({ action: 'result', matchId: 'M0', result: RES }, kick + 2 * 36e5);
     await cron(kick + 2 * 36e5 + 31 * 6e4); await cron(kick + 2 * 36e5 + 36 * 6e4);
     if (sc === 'void') await qadm({ action: 'void', matchId: 'M0', qid: qs[3].id, reason: 'בדיקה: התשובה הייתה שגויה' }, kick + 3 * 36e5);
+    if (o.next) { // §979 next=1: המחזור הבא כבר פתוח (משחק בעוד יומיים), כמו אחרי שרמי פותח אותו
+      const k2 = atIL(dayOf(2), 19, 30), t2 = now - 60e3;
+      await padm({ action: 'create', match: { id: 'M1', opponent: 'הפועל תל אביב', competition: 'ליגת העל', home: true, kickoff: T(k2), squad: SQ, ready: true } }, t2 - 864e5);
+      await padm({ action: 'transition', matchId: 'M1', to: 'open' }, t2 - 864e5);
+      await upsertQs('M1', Q_B, t2 - 864e5); await qadm({ action: 'approve', matchId: 'M1' }, t2 - 864e5); await cron(t2 - 864e5 + 1000);
+    }
     const st = (await store.get('quizzes/M0')).data.status, ps = (await store.get('predMatches/M0')).data.status;
     return { ok: true, scenario: sc, quiz: st, pred: ps };
   }

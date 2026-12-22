@@ -388,6 +388,26 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   function autoNext(k) { setTimeout(() => { if (cur().id === 'predict' && S.open && !sum && qs(S.open)[qi] === k) step(1); }, 260); }
 
   /* ───── סיכום משחק ───── */
+  // §979: השורות ומד "מה הצהובים חשבו" משותפים למסך הזה ולסיכום המחזור האחד ב-Yellow League (roundPart)
+  const crowdMeter = (cr, dir) => `<div class="meter">${[['ניצחון', 'W'], ['תיקו', 'D'], ['הפסד', 'L']].map(([l, d]) => `<div class="mrow ${d === dir ? 'me' : ''}"><span>${l}</span><div class="tr"><i data-w="${cr.dir[d]}"></i></div><b>${cr.dir[d]}%</b></div>`).join('')}</div>${cr.exact?.length ? `<p class="empty" style="margin-top:8px">התוצאות הכי נפוצות: ${cr.exact.map((x) => `${x.v.replace('-', ':')} (${x.pct}%)`).join(', ')}</p>` : ''}`;
+  const scoreRows = (m, sc, res, pred, anim, from = 0, to) => sc.rows.slice(from, to).map((x, j) => {
+    const i = from + j, fact = res ? ` · בפועל ${real(x.q, res, m)}` : '';
+    const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
+    return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${P(x.got)}${x.bonus ? ` +${P(x.bonus)}` : ''} <small>/ ${P(x.max)}</small></em>`}</div>`;
+  }).join('');
+  // §979 סיכום המחזור האחד: מה שמסך הסיכום מראה, בלי המסגרת. null = אין מה להראות (המשחק עוד לא ננעל / הניחוש כבוי). הכניסה מסמנת את הסיכום כנצפה, כמו המסך המלא
+  async function roundPart(id) {
+    await ready; if (!S.on) return null;
+    const m = [S.last, S.open].find((x) => x?.id === id) || await pc.match(id).catch(() => null);
+    if (!m || m.status === 'draft' || (m.status === 'open' && ms(m.lockAt) > now())) return null;
+    const [r, pred] = await Promise.all([pc.matchResults(id), pc.myPrediction(id)]);
+    const voided = m.status === 'void', sc = voided ? null : r.score, res = r.result;
+    if (sc && id === S.last?.id) { mem.set('seen', id); drawCard(); }
+    const mine = S.me?.last?.matchId === id;
+    return { m, res: voided ? null : res, voided, joined: joined(), pred: !!pred, total: sc ? P(sc.total) : null, base: sc ? P(sc.base) : null, bonus: sc ? P(sc.bonus) : null, avg: r.crowd?.avg != null ? P(r.crowd.avg) : null,
+      rows: sc ? scoreRows(m, sc, res, pred, false, 0, 4) : '', more: sc ? scoreRows(m, sc, res, pred, false, 4) : '', nMore: sc ? Math.max(0, sc.rows.length - 4) : 0,
+      meter: r.crowd && !voided ? crowdMeter(r.crowd, res ? dirOf(res.m, res.o) : null) : '', season: S.me?.pos != null || S.me?.place != null ? S.me : null, change: mine ? S.me.change || 0 : 0, up: (mine && S.me.change > 0) || (sc && r.crowd?.avg != null && sc.total > r.crowd.avg) };
+  }
   R.reveal = async ({ id }, alive) => {
     set('<p class="load">טוען את הסיכום...</p>');
     const m = [S.last, S.open].find((x) => x?.id === id) || await pc.match(id);
@@ -402,17 +422,13 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const bar = yl && quiz ? nextBar(quiz.duo?.(), 'p', { p: 'go:predict', q: 'qplay' }, esc) : '';
     const next = bar || (!yl || !quiz) && S.open && S.open.id !== id ? bar || `<button class="btn" data-a="go:predict">לנחש את ${esc(gameOf(S.open.opponent))}</button>` : `<button class="btn ghost" data-a="go:league">${yl ? 'חזרה ל-Yellow League' : 'לניחוש הצהוב'}</button>`;
     const dir = res ? dirOf(res.m, res.o) : null;
-    const meter = !cr ? '' : `<div class="card"><div class="h2">מה הצהובים חשבו</div><div class="meter">${[['ניצחון', 'W'], ['תיקו', 'D'], ['הפסד', 'L']].map(([l, d]) => `<div class="mrow ${d === dir ? 'me' : ''}"><span>${l}</span><div class="tr"><i data-w="${cr.dir[d]}"></i></div><b>${cr.dir[d]}%</b></div>`).join('')}</div>${cr.exact?.length ? `<p class="empty" style="margin-top:8px">התוצאות הכי נפוצות: ${cr.exact.map((x) => `${x.v.replace('-', ':')} (${x.pct}%)`).join(', ')}</p>` : ''}</div>`;
+    const meter = !cr ? '' : `<div class="card"><div class="h2">מה הצהובים חשבו</div>${crowdMeter(cr, dir)}</div>`;
     if (!sc || voided) {
       set(`${head}<div class="card">${voided ? row(ICO.info, 'המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות') : pred ? row(ICO.lock, 'הניחושים ננעלו', 'הניקוד יופיע כאן כשהתוצאה תאושר') : `<div class="prow"><img class="ebull" style="margin:0" src="${bull('encourage')}" alt=""><div class="ptxt"><b>לא ניחשת במשחק הזה</b><span>קורה לכולם.${S.open || S.next ? ' הבא כבר מחכה.' : ''}</span></div></div>`}</div>
       ${pred ? `<div class="card"><div class="h2">הניחוש שלך</div>${qs(m, pred).map((k) => `<div class="qr" style="opacity:1;animation:none"><div><b>${esc(short(k, m))}</b></div><span>${esc(said(k, pred, m) || 'לא מולא')}</span></div>`).join('')}</div>` : ''}${voided ? '' : meter}${next}`);
     } else {
       const anim = !seen(id) && id === S.last?.id, mine = S.me?.last?.matchId === id && S.me.pos, ch = mine ? S.me.change || 0 : 0, party = ch > 0 || (cr?.avg != null && sc.total > cr.avg);
-      const rows = sc.rows.map((x, i) => {
-        const fact = res ? ` · בפועל ${real(x.q, res, m)}` : '';
-        const why = x.voided ? 'השאלה בוטלה לכולם ולא נספרת' : `${x.answered && said(x.q, pred, m) ? `ניחשת ${said(x.q, pred, m)}` : 'לא ענית'}${fact}${x.bonus ? `. רק ${x.sharePct}% צדקו` : ''}`;
-        return `<div class="qr" style="animation-delay:${anim ? 0.9 + i * 0.08 : 0}s"><span class="mk ${x.voided ? '' : x.full ? 'ok' : x.got ? 'half' : ''}">${x.voided ? '-' : x.full ? '✓' : x.got ? '½' : '0'}</span><div><b>${esc(short(x.q, m))}</b><span>${esc(why)}</span></div>${x.voided ? '' : `<em>${P(x.got)}${x.bonus ? ` +${P(x.bonus)}` : ''} <small>/ ${P(x.max)}</small></em>`}</div>`;
-      }).join('');
+      const rows = scoreRows(m, sc, res, pred, anim);
       set(`${head}<div class="card rev ${party ? '' : 'nob'}"><div class="rvg"><div><div class="lbl">צברת במשחק הזה</div><div class="big" id="bigN">${anim ? 0 : P(sc.total)}</div><div class="lbl">בסיס ${P(sc.base)} · בונוס נדירות ${P(sc.bonus)}</div>${mine && !yl ? `<div class="rankline">מקום <b id="rkN">${anim ? own(S.me).pos + ch : own(S.me).pos}</b> ${delta(ch)}</div>` : ''}${cr?.avg != null ? `<div class="avg">ממוצע המשחק: ${P(cr.avg)} נק'</div>` : ''}</div>${party ? `<img class="rbull" src="${bull('celebrate')}" alt="" ${anim ? '' : 'style="animation:none"'}>` : ''}</div></div>
       <div id="spl">${spoil(id)}</div>${sc.updated ? `<div class="info">${ICO.info}<span>הניקוד עודכן בעקבות תיקון רשמי. לפני התיקון היה ${P(sc.updated.from)}.</span></div>` : ''}<div class="card"><div class="h2">שאלה אחרי שאלה</div>${rows}</div>${meter}${next}`);
       if (id === S.last?.id) { mem.set('seen', id); drawCard(); }
@@ -842,7 +858,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ready = load().then(drawCard).catch((e) => { console.error('pred load', e); return e; }); // מוחזר ל-home.js: אם הוצג "הליגה נטענת" הוא הופך ל"לנסות שוב", אחרת הכרטיס פשוט לא מופיע
   return {
     ready, refresh, open,
-    spoil, warmLeagues: () => { if (S.profile?.leagueIds?.length && Date.now() - lgAt > 60000) loadLeagues(); }, // §918: הליגות נטענות כבר כשנכנסים ל-Yellow League
+    spoil, roundPart, warmLeagues: () => { if (S.profile?.leagueIds?.length && Date.now() - lgAt > 60000) loadLeagues(); }, // §918: הליגות נטענות כבר כשנכנסים ל-Yellow League
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     // §920 למסך הליגה: גיליון (התראות / חוקי ניקוד / דיווח), הטבלה הכללית והתקופה

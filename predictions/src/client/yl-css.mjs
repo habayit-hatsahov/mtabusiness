@@ -303,4 +303,20 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .duo2+.prz.sm{margin:10px 0 0;background:#fff;border:2px solid #F2D64B;box-shadow:none;padding:8px 12px}.strip~.ylsec{margin:12px 2px 0}.strip~.btn{margin-top:8px}
 .box+.przall .pah,.duo2+.przall .pah{margin-bottom:4px}.box+.przall .pah b,.duo2+.przall .pah b{font-size:16px}
 .ylall{margin-top:12px}.ylall .rw span{font-size:16px;font-weight:900}.ylall .nw{font-style:normal;font-size:11px;font-weight:800;background:#0A2A66;color:#FFD400;border-radius:6px;padding:2px 6px;margin-inline-end:6px;vertical-align:2px}
+/* §979 סיכום המחזור - דף אחד */
+.rhero{background:linear-gradient(160deg,#0A2A66,#0F3A85);color:#fff;border-radius:20px;padding:14px 14px 12px;margin-top:2px}
+.rhero .sc{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:17px;text-align:center}.rhero .sc em{font-style:normal;font-size:40px;color:var(--y);line-height:1}.rhero .sc i{font-style:normal;font-weight:600;opacity:.8}
+.rhero .cm{text-align:center;font-size:13px;opacity:.85;margin-top:2px}
+.rhero .two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}.rhero .two2.one{grid-template-columns:1fr}
+.rhero .k{display:block;width:100%;background:#fff;color:var(--ink);border-radius:14px;padding:10px 10px 9px;text-align:start}.rhero .k.q{background:var(--y)}
+.rhero .k small{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800}.rhero .k small img{width:20px;height:20px;object-fit:contain}
+.rhero .k b{display:block;font-size:30px;font-weight:900;line-height:1.05;margin-top:4px}.rhero .k b span{font-size:16px;opacity:.6}
+.rhero .k i{display:block;font-style:normal;font-size:13px;font-weight:700;margin-top:3px;min-height:1em}
+.rhero .k.off{background:rgba(255,255,255,.12);color:#fff}.rhero .k.off b{font-size:16px;margin-top:8px;line-height:1.25}
+.rhero .bt{font-size:14px;font-weight:700;margin-top:10px;text-align:center}
+.rjump{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;background:var(--bg);padding:8px 0 2px}
+.rjump button{min-height:42px;border-radius:99px;font-size:15px;font-weight:800;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.rsec{scroll-margin-top:60px}.rsec .h2 small{font-size:13px;font-weight:700;color:var(--ink2)}
+.rmore summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;font-weight:800;text-decoration:underline;border-top:1px solid var(--line);cursor:pointer}.rmore summary::-webkit-details-marker{display:none}.rmore[open] summary{display:none}
+.rseas{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));text-align:center;gap:6px}.rseas b{display:block;font-size:20px;font-weight:900}.rseas span{font-size:12.5px;color:var(--ink2)}
 `;

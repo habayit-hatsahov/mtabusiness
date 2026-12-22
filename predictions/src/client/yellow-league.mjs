@@ -32,7 +32,7 @@ const SVG = {
 };
 const JER = (fill, n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 10 44 6q6 8 12 0l12 4 22 16-10 16-10-6v56H30V36l-10 6L10 26z" fill="${fill}" stroke="#0A2A66" stroke-width="3" stroke-linejoin="round"/><text x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="36" font-weight="900" fill="${fill === '#FFD400' ? '#0A2A66' : '#fff'}" font-family="Rubik,Arial">${n}</text></svg>`;
 const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "חדש" על "הליגה של כולם" - שבועיים
-const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
+const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', round: 'סיכום המחזור', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
 export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null }) {
@@ -223,7 +223,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       const w = !z && S.profile && quizOf(l.id); if (w && ['open', 'locked'].includes(w.status) && S.att[l.id]) items.push({ k: 'תוצאות החידון', pts: 'בקרוב' });
       if (!items.length) return { opp: l.opponent, items, res, fresh: true, kick: ms(l.kickoff) };
     }
-    return items.length ? { opp: P || !z ? l.opponent : z.opponent, items, res, up: (P && M.p.me?.change > 0) || (z && (M.q.me?.change > 0 || S.res[z.matchId].points >= 8)), kick: ms((P || !z ? l : z)?.kickoff), fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
+    return items.length ? { mid: P ? l.id : z?.matchId, opp: P || !z ? l.opponent : z.opponent, items, res, up: (P && M.p.me?.change > 0) || (z && (M.q.me?.change > 0 || S.res[z.matchId].points >= 8)), kick: ms((P || !z ? l : z)?.kickoff), fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
   }
   // הסיכום במסך הליגה (§932): כחול, התוצאה בצהוב, ושתי כניסות. השור - רק כשיש סיבה לחגוג (כמו בכרטיס של הבית)
   // §972 (רמי: "אחרי שצפיתי בסיכום אל תציג אותו במסך הבית"): מה שכבר נפתח יורד מכרטיס הבית (נשמר במכשיר). במסך הליגה - נשאר
@@ -234,7 +234,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const homeWin = (M, s) => (Number.isFinite(s.kick) ? M.t - s.kick < 3 * 864e5 : s.fresh);
   // §978 (רמי: "כשנכנסים לסיכום - שלא יופיע יותר בדף הבית, לא רק חידון אחד"): כניסה לאחד מהשניים מורידה את כל הסיכום מהבית
   const homeSum = (s) => { const v = [...sumSeen(), `p${predSeen()}`]; return s.items.some((i) => i.vk && v.includes(i.vk)) ? '' : sumHub(s, 1); };
-  const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}"${i.vk ? ` data-v="${i.vk}"` : ''}>${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
+  const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? (s.mid ? `<button class="sum1" data-a="q:round:${esc(s.mid)}"><span class="pt">${s.items.map((i) => `<i class="${/חידון/.test(i.n || i.k) ? 'q' : ''}">${/חידון/.test(i.n || i.k) ? 'חידון' : 'ניחוש'} ${i.pts}</i>`).join('')}</span><b>לסיכום המחזור ›</b></button>` : `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => `<div>${i.k}<strong>${i.pts}</strong></div>`).join('')}</div>`) : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`; // §979 כפתור אחד לדף הסיכום
   const shutTxt = (M, x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`);
   // §942 (רמי: "דרך 2 הריבועים"): הריבוע של הצעד הבא נדלק, ותמיד רק אחד. קודם מה שהתחיל ולא סיים (חידון, ניחוש), ואז מה שעוד לא נפתח (החידון קודם, כי הוא נסגר ראשון)
   function dueOf(M) {
@@ -417,7 +417,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       : p && !(p.joined && q.joined) ? `<div class="ylsec">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</div>` : '';
     const tiles = `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M) : ''}${tileQ(M)}</div>`;
     const nick = p?.P.profile?.nickname;
-    const ls = lastSum(M, true), sum = !ls ? '' : ls.fresh ? sumHub(ls) : `<div class="box"><div class="fh"><b>${isDerby(ls.opp) ? 'סיכום הדרבי' : `הסיכום מול ${esc(ls.opp)}`}</b></div>${ls.items.map((i) => rw(i.n, i.act, i.pts)).join('')}</div>`;
+    const ls = lastSum(M, true), sum = !ls ? '' : ls.fresh ? sumHub(ls) : `<div class="box"><div class="fh"><b>${isDerby(ls.opp) ? 'סיכום הדרבי' : `הסיכום מול ${esc(ls.opp)}`}</b></div>${ls.mid ? rw('סיכום המחזור', `q:round:${esc(ls.mid)}`, ls.items.map((i) => `${/חידון/.test(i.n || i.k) ? 'חידון' : 'ניחוש'} ${i.pts}`).join(' · ')) : ls.items.map((i) => rw(i.n, i.act, i.pts)).join('')}</div>`;
     const rows = [none ? '' : rw('טבלאות ודירוג', 'q:table'), q.joined ? rw('החידונים הקודמים', 'q:mine') : '',
       p?.joined ? rw('השם והתמונה שלי', 'p:names', `<bdi>${esc(nick)}</bdi>`) : '', p?.joined ? rw('התראות', 'sheet:me', p.P.profile?.pushOptIn ? 'פועלות' : 'כבויות') : '',
       rw('איך זה עובד', 'sheet:how', p ? 'וחוקי הניקוד' : ''), rw('התקנון', 'sheet:terms'), rw('כתבו לנו', 'sheet:write')].join('');
@@ -680,6 +680,19 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §889 (רמי: "כמה צדק ביחס לכולם"): שורה שנייה מהממוצע של המחזור (quizCrowd.avg, בנקודות - כבר מחושב בשרת)
   const avgLine = (r, cr) => (cr?.avg == null ? '' : `<span class="sav">הממוצע של כולם: <b>${String(cr.avg)}</b> נק׳ · ${r.points > cr.avg ? 'היית מעל הממוצע' : r.points === cr.avg ? 'בדיוק בממוצע' : 'הפעם מתחת לממוצע'}</span>`);
   const standLine = (r, cr) => { if (r.roundPos == null || !r.roundN) return cr?.avg != null ? `<div class="stand">${avgLine(r, cr)}</div>` : ''; const better = !r.roundShared && r.roundN > 1 ? Math.round(((r.roundN - r.roundPos) / (r.roundN - 1)) * 100) : null; return `<div class="stand"><b>מקום <bdi dir="ltr">${r.roundPos}</bdi></b>${better != null && better > 0 ? `<span>יותר טוב מ-${better}% מהמשתתפים</span>` : r.roundShared ? '<span>בשוויון עם אחרים</span>' : ''}${avgLine(r, cr)}</div>`; };
+  // §979: "שאלה אחרי שאלה" של החידון - משותף לתוצאות החידון ולסיכום המחזור
+  function quizList(mid, r, rev, cr) {
+    const pct = cr?.pct || {};
+    const rows = r ? r.rows : rev.map((q) => ({ id: q.id, given: null, ok: false, voided: q.voided, ms: null, pts: q.voided ? 2 : 0, none: true }));
+    return rows.map((x) => {
+      const q = rev.find((y) => y.id === x.id); if (!q) return '';
+      const vd = x.voided || q.voided, mine = fmtAnswer(q, x.given);
+      // §886 (רמי: "המון תוכן"): סגור = שורה אחת (✓/✗, השאלה בקצרה, התשובה הנכונה, נקודות). פתוח = השאלה המלאה, מה ענית (רק כשטעית), תמונה, הסבר, ושורה קטנה אחת של אחוז+זמן
+      // §886 (רמי: "בנקודות, לא לספר סיפור. ומה ענו נכון תדגיש"): התשובה הנכונה בתגית, אחוז שצדקו לידה, ההסבר בנקודות (bullets)
+      const meta = x.ok && x.ms != null ? `ענית ב-${(x.ms / 1000).toFixed(1)} שנ׳` : '', pc = pct[x.id] != null && !vd ? `<span class="pc">${pct[x.id]}% צדקו</span>` : '';
+      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '✗'}</span><div><small>${esc(q.text)}</small><span class="ar"><b class="ans">${vd ? 'השאלה נפסלה' : `✓ ${rightAnswer(q)}`}</b>${pc}</span>${vd ? '' : moment(q.explain)}</div>${r ? `<em>${x.pts}</em>` : ''}<i class="chv" aria-hidden="true">‹</i></summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}<span class="qfull">${esc(q.text)}</span>${r && !vd && !x.ok ? `ענית: <b>${mine ?? 'לא ענית'}</b>` : ''}${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${bullets(q.explain)}${meta ? `<small class="meta">${meta}</small>` : ''}</div></details>`;
+    }).join('');
+  }
   QR.results = async ({ mid }) => {
     mid ||= curM()?.id;
     qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
@@ -688,16 +701,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (top()?.id !== 'results') return;
     if (!rev) return qset(`<div class="card">${row(SVG.cal, 'התוצאות עוד לא פורסמו', 'הן יתפרסמו אחרי המשחק, יחד עם תוצאות הניחושים.')}</div>`);
     S.res[mid] = r || null; markSum(`q${mid}`);
-    const me = S.me, pct = cr?.pct || {};
-    const rows = r ? r.rows : rev.map((q) => ({ id: q.id, given: null, ok: false, voided: q.voided, ms: null, pts: q.voided ? 2 : 0, none: true }));
-    const list = rows.map((x) => {
-      const q = rev.find((y) => y.id === x.id); if (!q) return '';
-      const vd = x.voided || q.voided, mine = fmtAnswer(q, x.given);
-      // §886 (רמי: "המון תוכן"): סגור = שורה אחת (✓/✗, השאלה בקצרה, התשובה הנכונה, נקודות). פתוח = השאלה המלאה, מה ענית (רק כשטעית), תמונה, הסבר, ושורה קטנה אחת של אחוז+זמן
-      // §886 (רמי: "בנקודות, לא לספר סיפור. ומה ענו נכון תדגיש"): התשובה הנכונה בתגית, אחוז שצדקו לידה, ההסבר בנקודות (bullets)
-      const meta = x.ok && x.ms != null ? `ענית ב-${(x.ms / 1000).toFixed(1)} שנ׳` : '', pc = pct[x.id] != null && !vd ? `<span class="pc">${pct[x.id]}% צדקו</span>` : '';
-      return `<details class="qa"><summary><span class="mk ${vd ? 'vd' : x.ok ? 'ok' : ''}">${vd ? '+' : x.ok ? '✓' : '✗'}</span><div><small>${esc(q.text)}</small><span class="ar"><b class="ans">${vd ? 'השאלה נפסלה' : `✓ ${rightAnswer(q)}`}</b>${pc}</span>${vd ? '' : moment(q.explain)}</div>${r ? `<em>${x.pts}</em>` : ''}<i class="chv" aria-hidden="true">‹</i></summary><div class="qd">${vd ? `<span class="vdn">השאלה נפסלה. כל מי שהתחיל את החידון מקבל עליה 2 נקודות.</span>` : ''}<span class="qfull">${esc(q.text)}</span>${r && !vd && !x.ok ? `ענית: <b>${mine ?? 'לא ענית'}</b>` : ''}${q.type === 'image' && (q.revealImage || q.image) ? qimgTag(q.revealImage || q.image, mid, 'rimg', true) : ''}${bullets(q.explain)}${meta ? `<small class="meta">${meta}</small>` : ''}</div></details>`;
-    }).join('');
+    const me = S.me, list = quizList(mid, r, rev, cr);
     const bar = nextBar(duoNow(), 'q', {}, esc); // §932
     if (!r) return qset(`<div class="card">${row(SVG.cal, 'לא השתתפת בחידון הזה', 'אלה היו השאלות והתשובות. נתראה בחידון הבא.')}</div><div class="card"><div class="h2">השאלות והתשובות</div>${list}</div><button class="btn ghost" data-a="q:table" style="margin-top:12px">לטבלאות</button>${bar}`);
     const high = r.points >= 8, up = me?.change > 0 || (cr?.avg != null && r.points > cr.avg);
@@ -708,6 +712,42 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       <div class="two"><button class="btn ghost" data-a="q:share:${esc(mid)}">שיתוף התוצאה</button><button class="btn ghost" data-a="q:table">לטבלאות</button></div><p class="note">בשיתוף: ניקוד ומקום. בלי התשובות.</p>${bar}`);
     if (high || up) confetti();
   };
+
+  /* ───── §979 סיכום המחזור: הניחוש והחידון בדף אחד (רמי: "דף אחד שלא יצטרכו להיכנס גם לזה וגם לזה"). המחזור הבא - למטה, בריבועים ובפס הקבוע ───── */
+  QR.round = async ({ mid }) => {
+    qset('<p class="empty" style="text-align:center;margin-top:30px">טוען...</p>');
+    const qz = S.quizzes.find((x) => x.matchId === mid) || S.pub?.find((x) => x.matchId === mid) || null, qPub = qz?.status === 'published';
+    const [Pp, Qq] = await Promise.all([pred?.roundPart ? pred.roundPart(mid).catch(() => null) : null, qPub ? Promise.all([qc.result(mid), qc.reveal(mid), qc.crowd(mid)]).catch(() => null) : null]);
+    if (top()?.id !== 'round' || top().p?.mid !== mid) return;
+    const [r, rev, cr] = Qq || [], Q = rev ? { r: r || null, rev, cr } : null;
+    if (Q) S.res[mid] = Q.r;
+    markSum(`q${mid}`); markSum(`p${mid}`);
+    const opp = Pp?.m?.opponent || qz?.opponent || '', res = Pp?.res, d = duoNow();
+    const kP = !Pp ? '' : Pp.total != null ? `<button class="k" data-a="q:jump:rp"><small>${ICO.ball}הניחוש הצהוב</small><b>${Pp.total} <span>נק׳</span></b><i>${Pp.avg != null ? `הממוצע: ${Pp.avg}` : ''}</i></button>`
+      : `<div class="k off"><small>${ICO.ball}הניחוש הצהוב</small><b>${Pp.voided ? 'המשחק לא נספר' : !Pp.pred ? 'הפעם לא ניחשת' : 'הניקוד אחרי שהתוצאה תאושר'}</b></div>`;
+    const kQ = !qz ? '' : Q?.r ? `<button class="k q" data-a="q:jump:rq"><small>${ICO.wreath}חידון המכביסטים</small><b><bdi dir="ltr">${Q.r.points}<span>/${MAX}</span></bdi></b><i>${Q.r.roundPos != null ? `מקום ${Q.r.roundPos} במחזור` : ''}</i></button>`
+      : `<div class="k off"><small>${ICO.wreath}חידון המכביסטים</small><b>${Q ? 'הפעם לא שיחקת' : 'התוצאות עוד לא פורסמו'}</b></div>`;
+    const both = !!(Pp?.total != null && Q?.r), high = (Q?.r?.points >= 8) || Pp?.up;
+    const secP = !Pp ? '' : Pp.total != null ? `<div class="card rsec" id="rp"><div class="h2">הניחוש הצהוב <small>בסיס ${Pp.base} · בונוס ${Pp.bonus}</small></div>${Pp.rows}${Pp.nMore ? `<details class="rmore"><summary>עוד ${Pp.nMore === 1 ? 'ניחוש אחד' : `${Pp.nMore} ניחושים`}</summary>${Pp.more}</details>` : ''}${Pp.meter ? `<div class="h2" style="margin-top:14px">מה הצהובים חשבו</div>${Pp.meter}` : ''}</div>`
+      : `<div class="card rsec" id="rp">${row(ICO.ball, 'הניחוש הצהוב', Pp.voided ? 'אף אחד לא מקבל על המשחק הזה נקודות' : !Pp.pred ? 'לא ניחשת במשחק הזה' : 'הניקוד יופיע כאן כשהתוצאה תאושר')}${Pp.meter ? `<div class="h2" style="margin-top:14px">מה הצהובים חשבו</div>${Pp.meter}` : ''}</div>`;
+    const secQ = !qz ? '' : !Q ? `<div class="card rsec" id="rq">${row(SVG.cal, 'חידון המכביסטים', 'התוצאות יתפרסמו אחרי המשחק')}</div>`
+      : `<div class="card rsec" id="rq"><div class="h2">חידון המכביסטים <small>${Q.r ? `${Q.r.correct} נכונות מתוך 5${Q.cr?.avg != null ? ` · הממוצע ${Q.cr.avg}` : ''}` : 'לא שיחקת. אלה השאלות והתשובות'}</small></div><p class="qhint">לוחצים על שאלה להסבר קצר</p>${quizList(mid, Q.r, Q.rev, Q.cr)}</div>`;
+    const pS = Pp?.season, qS = S.me;
+    const seas = (pS || qS?.pos != null) ? `<div class="card"><div class="h2">בעונה</div><div class="rseas">${pS ? `<div><b>מקום ${rankTxt(pS)} ${delta(Pp.change)}</b><span>הניחוש הצהוב</span></div>` : ''}${qS?.pos != null ? `<div><b>מקום ${rankTxt(qS)} ${delta(qS.change)}</b><span>חידון המכביסטים</span></div>` : ''}</div></div>` : '';
+    const next = d && (d.pOpen || d.qOpen) && d.opp ? `<div class="h2" style="margin:18px 2px 0">המחזור הבא · ${esc(vsFan(d.opp))}</div>${d.tiles}` : '';
+    qset(`<div class="rhero"><div class="sc"><span>מכבי</span>${res ? `<em>${res.m}</em><em>:</em><em>${res.o}</em>` : '<i>נגד</i>'}<span>${esc(opp)}</span></div>${Pp?.m?.competition ? `<div class="cm">${esc(Pp.m.competition)}</div>` : ''}<div class="two2 ${kP && kQ ? '' : 'one'}">${kP}${kQ}</div>${both && high ? '<div class="bt">רואים שאתה חי את מכבי</div>' : ''}</div>
+      ${secP && secQ ? '<div class="rjump"><button data-a="q:jump:rp">הניחוש</button><button data-a="q:jump:rq">החידון</button></div>' : ''}${secP}${secQ}${seas}
+      <div class="box gl" style="margin-top:12px"><button class="rw" data-a="q:all"><span>הליגה של כולם</span><em>ומה כל אחד ניחש</em><u aria-hidden="true">‹</u></button></div>
+      ${Q?.r || Pp?.total != null ? `<button class="btn ghost" data-a="q:rshare:${esc(mid)}" style="margin-top:12px">שיתוף המחזור</button>` : ''}${next}${nextBar(d, 'p', {}, esc)}`);
+    S.rshare = { mid, opp, p: Pp?.total, q: Q?.r ? `${Q.r.points}/${MAX}` : null, pos: Q?.r?.roundPos };
+    requestAnimationFrame(() => requestAnimationFrame(() => QV.r.querySelectorAll('.meter i').forEach((i) => { i.style.width = i.dataset.w + '%'; })));
+    if (both && high) confetti();
+  };
+  async function rshare(mid) {
+    const x = S.rshare; if (!x || x.mid !== mid) return;
+    const text = `Yellow League, ${isDerby(x.opp) ? 'הדרבי' : `מכבי נגד ${x.opp}`}: ${[x.p != null && `הניחוש הצהוב ${x.p} נק׳`, x.q && `חידון המכביסטים ${x.q}${x.pos != null ? ` (מקום ${x.pos} במחזור)` : ''}`].filter(Boolean).join(' · ')}`;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('הועתק'); } } catch (e) { if (e.name !== 'AbortError') toast(text, 4000); }
+  }
 
   /* ───── 4 טבלאות: מחזור, חודש (קבועה, בלי פרס), עונה, תחרויות ───── */
   // §923: התמונה שלי לחיצה (החלפה), תמונה של אחר נפתחת בגדול (§924). בלי תמונה - אותיות
@@ -944,6 +984,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     'q:start': () => startQuiz(),
     'q:results': () => openQ('results', { mid: model().m?.id }),
     'q:res': (mid) => openQ('results', { mid }),
+    'q:round': (mid) => openQ('round', { mid }), 'q:rshare': (mid) => rshare(mid), // §979
+    'q:jump': (id) => { const a = QV.$('.app'), el = QV.$('#' + id); if (a && el) a.scrollTop += el.getBoundingClientRect().top - a.getBoundingClientRect().top - (QV.$('.top')?.offsetHeight || 0) - (QV.$('.rjump')?.offsetHeight || 0) - 6; }, // קפיצה מיידית: גלילה חלקה לא זזה בתוך השכבה
     'q:table': () => openQ('table', { g: model().p?.joined ? 'p' : 'q' }),
     'q:all': () => openQ('table', model().p?.joined ? { g: 'p', t: 'round' } : { g: 'q' }),
     'q:mine': () => openQ('mine'),
