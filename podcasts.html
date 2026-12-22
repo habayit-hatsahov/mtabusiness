@@ -27,6 +27,7 @@
 <meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
 <meta name="theme-color" content="#0A2A66"><link rel="icon" href="icons/favicon-32.png">
 <style>
+* { touch-action: manipulation; }   /* לחיצה כפולה לא מקרבת את הדף */
 @font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-hebrew.woff2') format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 @font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('fonts/rubik-latin.woff2') format('woff2'); }
 :root { --acc:#FFD400; --ink:#0A2A66; --ink-2:#3A4C7A; --ink-3:#5F6E90; --bg:#F6F6F2; --surface:#fff; --field:#F2F2EC; --line:#E7E7E0; --safe:env(safe-area-inset-bottom,0px); }
@@ -157,28 +158,20 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 #sheet .bx { width: 100%; max-width: 460px; max-height: 94dvh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 18px calc(18px + var(--safe)); }
 #sheet .bh { display: flex; align-items: center; justify-content: space-between; } #sheet .bh h3 { margin: 0; font-size: 18px; } #sheet .bh button { width: 44px; height: 44px; display: grid; place-items: center; }
 .hint { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
-/* §955 חיתוך: פס אחד, שני קצוות, והקטע מתנגן לבד אחרי כל שינוי */
-.dur { text-align: center; font-size: 26px; font-weight: 800; margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
-.trk { position: relative; height: 76px; direction: ltr; margin: 0 28px; touch-action: none; border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(10,42,102,.16) 0 2px, transparent 2px 10%) var(--field); }
-.trk .sel { position: absolute; inset-block: 0; background: var(--acc); cursor: grab; touch-action: none; } .trk .now { position: absolute; inset-block: 8px; width: 3px; margin-left: -1.5px; border-radius: 3px; background: var(--ink); pointer-events: none; }
-.trk .h { position: absolute; inset-block: -4px; width: 28px; background: var(--ink); cursor: ew-resize; touch-action: none; } .trk .h::after { content: ''; position: absolute; inset: 28px 12px; width: 4px; border-radius: 4px; background: var(--acc); }
-.trk [data-h=from] { margin-left: -28px; border-radius: 12px 0 0 12px; } .trk [data-h=to] { border-radius: 0 12px 12px 0; }
-.trk .h::before { content: ''; position: absolute; inset: -4px 0 -4px -18px; } .trk [data-h=to]::before { inset: -4px -18px -4px 0; }
-.stp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; direction: ltr; margin: 14px 0; } .stp > div > span { display: block; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
-.st { display: flex; gap: 4px; } .st button { width: 44px; min-height: 44px; border-radius: 10px; background: var(--field); font-size: 20px; font-weight: 700; text-align: center; flex: none; }
-.edg { display: grid; gap: 10px; margin: 14px 0 4px; } .edg > div { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; background: var(--field); border-radius: 14px; padding: 8px; } .edg button { min-height: 48px; border-radius: 10px; background: #fff; border: 1.5px solid var(--line); font-size: 14px; font-weight: 700; text-align: center; } .edg button small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); } .edg .m { min-width: 84px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); } .edg .m b { display: block; font-size: 19px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.topic { width: 100%; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); padding: 8px 14px; margin-top: 8px; font-size: 14px; font-weight: 600; } .topic[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; } .topic b { display: block; font-size: 12.5px; }
-.pbar { height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; margin-top: 10px; } .pbar i { display: block; height: 100%; width: 0; background: var(--ink); }
-.fine { margin-top: 12px; border-top: 1px solid var(--line); } .fine summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; font-size: 14px; cursor: pointer; } .fine summary::after { content: '+'; margin-inline-start: auto; font-size: 22px; } .fine[open] summary::after { content: '−'; }
+/* §987 חיתוך כמו בסטורי: פס אחד, מסגרת צהובה עם שני קצוות, והקטע מתנגן בלופ */
+.dur { text-align: center; font-size: 30px; font-weight: 800; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+.trk { position: relative; height: 84px; direction: ltr; margin: 0 24px; border-radius: 4px; background: var(--ink); cursor: grab; } .trk, .trk * { touch-action: none; user-select: none; -webkit-user-select: none; }
+.trk .wv { position: absolute; inset: 0; overflow: hidden; } .trk .wv i { position: absolute; top: 50%; width: 3px; margin-left: -1.5px; border-radius: 3px; transform: translateY(-50%); background: rgba(255,255,255,.34); } .trk .wv i.on { background: var(--acc); }
+.trk .sel { position: absolute; inset-block: -5px; border-block: 5px solid var(--acc); pointer-events: none; } .trk .now { position: absolute; inset-block: 3px; width: 3px; margin-left: -1.5px; border-radius: 3px; background: #fff; pointer-events: none; }
+.trk .h { position: absolute; inset-block: -5px; width: 24px; background: var(--acc); cursor: ew-resize; } .trk .h::after { content: ''; position: absolute; inset: 32px 10px; width: 4px; border-radius: 4px; background: var(--ink); } .trk .h::before { content: ''; position: absolute; inset: -10px -14px; }
+.trk [data-h=from] { margin-left: -24px; border-radius: 12px 0 0 12px; } .trk [data-h=to] { border-radius: 0 12px 12px 0; }
+.cr { display: flex; align-items: center; justify-content: space-between; direction: ltr; margin: 14px 0 6px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .cr span { min-width: 72px; } .cr span:last-child { text-align: right; } .cr button { width: 64px; height: 64px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; }
 /* נושאים בפרק וצפייה */
 .chs { margin-top: 18px; border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; } .chs:empty { display: none; } .chs h4 { margin: 0 0 8px; font-size: 16px; } .chs .c { display: flex; align-items: stretch; border-radius: 12px; } .chs .c.on { background: rgba(255,255,255,.14); }
 .chs .j { flex: 1; min-width: 0; min-height: 48px; display: flex; gap: 12px; align-items: center; padding: 8px 10px; text-align: start; font-size: 14.5px; line-height: 1.35; } .chs .j b { flex: none; min-width: 48px; color: var(--acc); font-variant-numeric: tabular-nums; direction: ltr; text-align: start; } .chs .j span { min-width: 0; overflow-wrap: anywhere; } .chs .c.on .j span { font-weight: 700; } .chs .s { flex: none; width: 48px; display: grid; place-items: center; } .chs .all { width: 100%; min-height: 48px; font-weight: 700; color: var(--acc); text-align: center; }
 .vid { margin-top: 14px; position: relative; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: #000; } .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; } .vn { font-size: 13px; margin: 8px 0 14px; color: #E3E9F6; text-align: center; }
 #full.w .hero { display: none; } #full.w .tr { margin-top: 18px; } #full.w .tr .art, #full.w > .in > .seek, #full.w .tm, #full.w .ct .sk, #full.w .ct .pl, #full.w .caps, #full.w .cnote { display: none !important; } #full.w .ct { justify-content: center; gap: 28px; margin-bottom: 14px; }
 .lens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .lens button { min-height: 44px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 13.5px; font-weight: 700; text-align: center; } .lens button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
-#sheet .hear { background: var(--acc); border-color: var(--acc); min-height: 54px; font-size: 16px; margin-top: 14px; }
-#sheet .ti { flex: 1; min-width: 0; width: 100%; min-height: 44px; border: 1.5px solid #B9C0D0; border-radius: 10px; padding: 0 4px; font-size: 16px; font-weight: 700; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; background: #fff; } #sheet .ti[aria-invalid=true] { border-color: var(--ink); background: #FFF7DB; }
-#sheet #cN { width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px solid #B9C0D0; border-radius: 12px; padding: 0 14px; font-size: 16px; background: #fff; } #sheet input::placeholder { color: var(--ink-3); }
 #sheet .wide { border: 2px solid var(--ink); } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card { display: flex; gap: 12px; align-items: center; background: var(--acc); border-radius: 14px; padding: 12px; margin: 6px 0 4px; } .card img { width: 64px; height: 64px; border-radius: 10px; flex: none; } .card b { display: block; font-size: 15px; overflow-wrap: anywhere; } .card span { font-size: 13px; }
 
@@ -190,6 +183,7 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 #toast { position: fixed; z-index: 60; left: 50%; bottom: calc(184px + var(--safe)); transform: translateX(-50%); width: max-content; max-width: min(400px, calc(100% - 32px)); background: var(--ink); color: #fff; border: 2px solid #fff; font-weight: 600; font-size: 14px; padding: 12px 16px; border-radius: 12px; box-shadow: 0 6px 20px rgba(10,42,102,.3); text-align: center; }
 .more { display: block; width: 100%; min-height: 52px; font-weight: 700; font-size: 14.5px; text-align: center; border-top: 1px solid var(--line); }
 .guest #fLk, .guest #fCut, .guest #fSv { display: none; } 
+.ep[data-a], .mr button { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -248,7 +242,8 @@ const F = k => fan[k] || [];      // follow / likeShows / likeEps / saved / clip
 const img = p => esc(p.art);
 /* §956 התמונה במסך הנעילה: השור באולפן + עטיפת הפודקאסט, בלי הלוגו (§957). פודקאסט חדש בלי תמונה כזו = העטיפה שלו */
 const LOCK = ['analysts', 'kontra', 'kol', 'kometz', 'pb8871a5328', 'pf41c22b6fc'], lockArt = p => new URL(LOCK.includes(p.id) ? `images/podcasts/lock-${p.id}.jpg?v=957` : p.art, location.href).href;
-const setShows = L => { P = L; ALL = P.flatMap(p => p.eps.map(e => ({ ...e, p }))).sort((a, b) => b.d.localeCompare(a.d)); };
+let tvOk = false;   // §987 מי רואה סרטונים: podcasts/_index.tv = 'team' (מנהלים ובודקים) או 'on'
+const setShows = L => { P = L; ALL = P.flatMap(p => p.eps.map(e => ({ ...e, p, y: tvOk ? EX.vids?.[e.id] : undefined }))).sort((a, b) => b.d.localeCompare(a.d)); };
 // פרק שכבר יצא מ-150 האחרונים נשאר זמין למי ששמר אותו או חתך ממנו - השמירה מחזיקה את פרטי הפרק
 const epOf = id => ALL.find(e => e.id === id) || [...F('saved'), ...F('clips').map(c => ({ ...c, id: c.ep }))].filter(x => x.id === id).map(x => ({ id: x.id, t: x.t, d: x.d, s: x.s, u: x.u, p: P.find(p => p.id === x.show) })).find(x => x.p);
 const snap = e => ({ show: e.p.id, t: e.t, d: e.d, s: e.s, u: e.u });
@@ -284,7 +279,7 @@ const lovBox = p => { const on = F('likeShows').includes(p.id), n = loveN(p.id),
 function epRow(e, showName) {
   const at = pos[e.id] || 0, left = e.s - at, act = cur?.id === e.id && !clip, playing = act && !au.paused, sv = F('saved').some(x => x.id === e.id), lk = F('likeEps').includes(e.id);
   const done = at && left < 60;
-  return `<div class="ep">${showName ? `<img src="${img(e.p)}" alt="">` : ''}<div class="tx">${showName ? `<div class="nm">${esc(e.p.name)}</div>` : ''}
+  return `<div class="ep" data-a="open" data-id="${e.id}">${showName ? `<img src="${img(e.p)}" alt="">` : ''}<div class="tx">${showName ? `<div class="nm">${esc(e.p.name)}</div>` : ''}
     <div class="et" dir="auto">${esc(e.t)}</div>
     <div class="meta">${isNew(e.d) && !at ? '<span class="new">חדש</span>' : ''}${when(e.d)} · ${done ? 'שמעתם' : at > 30 ? 'נשארו ' + len(left) : len(e.s)}</div>
     ${at > 30 && !done ? `<div class="bar"><i style="width:${at / e.s * 100}%"></i></div>` : ''}
@@ -294,7 +289,7 @@ function epRow(e, showName) {
 function clipRow(c) {
   const e = epOf(c.ep); if (!e) return '';
   const playing = clip?.k === c.k && !au.paused;
-  return `<div class="ep"><img src="${img(e.p)}" alt=""><div class="tx"><div class="nm">${esc(e.p.name)}</div>
+  return `<div class="ep" data-a="openclip" data-k="${c.k}"><img src="${img(e.p)}" alt=""><div class="tx"><div class="nm">${esc(e.p.name)}</div>
     <div class="et" dir="auto">${esc(c.name || e.t)}</div><div class="meta">קטע של ${span(c.to - c.from)} · מדקה <bdi>${clock(c.from)}</bdi></div>
     <div class="acts"><button class="lk" data-a="share" data-k="${c.k}">${I.share}שיתוף</button><button class="lk" data-a="delclip" data-k="${c.k}">הסרה</button></div></div>
     <button class="pb ${clip?.k === c.k ? 'act' : ''}" data-a="playclip" data-k="${c.k}" aria-label="${playing ? 'השהיה' : 'האזנה לקטע'}">${playing ? I.pause(20) : I.play(20)}</button></div>`;
@@ -339,7 +334,7 @@ function matchBox() {
   if (!L.length && n < ka + 120 * HR) { m = a; ph = 'post'; L = of(a, 'post'); if (!L.length && n < ka + 24 * HR) { ph = 'now'; L = of(a, 'pre'); } }
   if (!L.length) return '';
   L = L.slice(0, 8); const d = Math.round((day(kb) - day(n)) / 864e5);
-  return `<section class="mt"><h2>${ph === 'post' ? 'אחרי ' : ph === 'pre' ? 'לפני ' : ''}${esc(vsOf(m))}${ph === 'pre' ? ` <span>${d === 0 ? 'היום' : d === 1 ? 'מחר' : d === 2 ? 'מחרתיים' : `בעוד ${d} ימים`}</span>` : ''}</h2><div class="mr">${L.map(e => { const on = cur?.id === e.id && !clip && !au.paused; return `<button data-a="play" data-id="${e.id}" aria-label="${on ? 'השהיה' : 'האזנה'}: ${esc(e.t)}"><img src="${img(e.p)}" alt=""><div><b dir="auto">${esc(e.t)}</b><span>${esc(e.p.name)} · ${len(e.s)}</span></div><i>${on ? I.pause(17) : I.play(17)}</i></button>`; }).join('')}</div></section>`;
+  return `<section class="mt"><h2>${ph === 'post' ? 'אחרי ' : ph === 'pre' ? 'לפני ' : ''}${esc(vsOf(m))}${ph === 'pre' ? ` <span>${d === 0 ? 'היום' : d === 1 ? 'מחר' : d === 2 ? 'מחרתיים' : `בעוד ${d} ימים`}</span>` : ''}</h2><div class="mr">${L.map(e => { const on = cur?.id === e.id && !clip && !au.paused; return `<button data-a="open" data-id="${e.id}" aria-label="פתיחת הפרק: ${esc(e.t)}"><img src="${img(e.p)}" alt=""><div><b dir="auto">${esc(e.t)}</b><span>${esc(e.p.name)} · ${len(e.s)}</span></div><i data-a="play" data-id="${e.id}">${on ? I.pause(17) : I.play(17)}</i></button>`; }).join('')}</div></section>`;
 }
 const topEps = () => { const L = (EX.top || []).map(epOf).filter(Boolean).slice(0, 5); return L.length >= 3 ? L : []; };   // פחות משלושה = אין לשונית
 const more = a => a.length > nShow ? '<button class="more" data-a="more-eps">עוד פרקים</button>' : '';
@@ -401,7 +396,7 @@ const total = () => (isFinite(au.duration) && au.duration) || cur?.s || 0;
 const rng = () => clip && clip.k !== '_prev' ? [clip.from, clip.to] : [0, total()];
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 let pend = 0, lastK = 0, sleepOn = false;
-const start = () => { au.range?.(clip); return au.play().catch(err => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); }); };
+const start = () => { au.range?.(clip?.k === '_prev' ? null : clip); return au.play().catch(err => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); }); };
 function loadEp(e, from) {
   unwatch(false);
   if (cur?.id === e.id && au.readyState) au.currentTime = from;
@@ -479,7 +474,7 @@ function notes(e) {
   getDoc(doc(db, 'podcastNotes', e.p.id)).then(d => { N[e.p.id] = d.exists() ? JSON.parse(d.data().json) : {}; put(); }).catch(() => {});
 }
 function tick() {
-  au.range?.(clip);
+  au.range?.(clip?.k === '_prev' ? null : clip);
   if (!cur || dragging) return; const [a, b] = rng(), t = Math.min(b, Math.max(a, pend || au.currentTime || 0));
   if (!vOn && chAt(cur, t) !== chI) chDraw(); caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
 }
@@ -511,7 +506,7 @@ function openFull() { if (!cur || !$('full').hidden) return; history.pushState({
 au.addEventListener('loadedmetadata', () => { if (pend) { au.currentTime = pend; pend = 0; } tick(); });
 au.addEventListener('timeupdate', () => {
   heardWeb();
-  if (clip && !pend && au.currentTime >= clip.to) { au.pause(); au.currentTime = clip.from; }
+  if (cut) loopCut(); else if (clip && !pend && au.currentTime >= clip.to) { au.pause(); au.currentTime = clip.from; }
   tick(); if (cut) drawNow(); if (Date.now() - lastK > 5000) { lastK = Date.now(); keep(); }
 });
 ['play', 'pause'].forEach(k => au.addEventListener(k, () => { keep(); if (k === 'pause') flush(); state(); draw(); if (cut) drawCut(); }));
@@ -522,86 +517,64 @@ addEventListener('pagehide', () => { keep(); flush(); });
 document.addEventListener('visibilitychange', () => flush());
 setInterval(() => { if (!document.hidden) flush(); }, 60000);
 document.addEventListener('input', e => { const x = e.target; if (x.matches('.seek')) { dragging = true; paintT(+x.value, +x.max); } });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.ti')) e.target.blur(); });
-document.addEventListener('focusin', e => { if (e.target.matches('.ti')) e.target.select(); });
-document.addEventListener('change', e => { const x = e.target; if (x.matches('.ti')) return typed(x); if (x.matches('.seek')) { dragging = false; if (clip?.k === '_prev') clip = null; const t = rng()[0] + +x.value; if (pend) pend = t || .01; else au.currentTime = t; tick(); if (cut) drawCut(); } });
+document.addEventListener('change', e => { const x = e.target; if (x.matches('.seek')) { dragging = false; if (clip?.k === '_prev') clip = null; const t = rng()[0] + +x.value; if (pend) pend = t || .01; else au.currentTime = t; tick(); if (cut) drawCut(); } });
 
 /* ── גיליון ── */
 const sheetTop = t => `<div class="bh"><h3>${t}</h3><button data-a="close" aria-label="סגירה">${I.x}</button></div>`;
 function showSheet() { if ($('sheet').hidden) { history.pushState({ ...view, sheet: 1 }, ''); $('sheet').hidden = false; document.body.style.overflow = 'hidden'; } }
 function hideSheet() { endCut(); $('sheet').hidden = true; autoWatch(); if ($('full').hidden) document.body.style.overflow = ''; }
 
-/* ── חיתוך קטע (§955): נפתח על 30 השניות האחרונות ששמעו. גוררים קצה (או את כל הקטע), והקטע מתנגן לבד ── */
-const MIN = 3, LENS = [[15, '15 שנ\''], [30, '30 שנ\''], [60, 'דקה'], [120, '2 דקות']];
+/* ── חיתוך קטע (§987, כמו בסטורי): גוררים קצה או את כל הקטע, והוא מתנגן בלופ. הפס מראה 2 דקות ונגלל כשמגיעים לקצה ── */
+const MIN = 3, MAX = 120;
 function openCut() {
   unwatch();
   const t = Math.floor(au.currentTime || 0), b = Math.floor(total()), was = !au.paused; keep(); au.pause();
   const to = Math.min(b, Math.max(t, 30));
-  cut = { ep: cur.id, from: Math.max(0, to - 30), to, b, clip0: clip, t0: au.currentTime, was, fix: 'to' };
-  if (clip) { cut.from = clip.from; cut.to = clip.to; }
-  clip = null; zoom();
-  const e = epOf(cut.ep), tp = chOf(e).L[chAt(e, t)]; cut.tp = tp;
-  const row = (k, l) => `<div><button data-a="edge" data-k="${k}" data-n="-5" aria-label="${l}: 5 שניות מוקדם יותר">מוקדם יותר<small>5 שניות</small></button><span class="m">${l}<b id="m_${k}"></b></span><button data-a="edge" data-k="${k}" data-n="5" aria-label="${l}: 5 שניות מאוחר יותר">מאוחר יותר<small>5 שניות</small></button></div>`;
-  const edge = (k, l) => `<div><span>${l}</span><div class="st"><button data-a="nudge" data-k="${k}" data-n="-1" aria-label="${l}: שנייה אחורה">−</button><input class="ti" id="i_${k}" data-k="${k}" type="text" autocomplete="off" maxlength="8" aria-label="${l}: הקלדת דקה"><button data-a="nudge" data-k="${k}" data-n="1" aria-label="${l}: שנייה קדימה">+</button></div></div>`;
-  $('bx').innerHTML = sheetTop('חיתוך קטע') + `<p class="hint">${cut.clip0 ? 'זה הקטע ששמעתם. אפשר לשנות את האורך:' : 'כמה לקחת ממה ששמעתם עכשיו?'}</p>
-  <div class="lens" role="group" aria-label="אורך הקטע">${LENS.map(([n, l]) => `<button data-a="len" data-n="${n}">${l}</button>`).join('')}</div>
-  ${tp ? `<button class="topic" data-a="topic"><b>או את כל הנושא (${span(tp.to - tp.from)})</b><span dir="auto">${esc(tp.n)}</span></button>` : ''}
-  <button class="wide hear" data-a="prev" id="cP"></button><div class="pbar"><i id="cB"></i></div>
-  <div class="edg">${row('from', 'מתחיל ב-')}${row('to', 'נגמר ב-')}</div>
-  <button class="wide dk" data-a="saveclip" data-n="1">${I.share}שליחה לחברים</button><button class="wide" data-a="saveclip">רק לשמור אצלי</button>
-  <details class="fine"><summary>שם לקטע וכיוון מדויק</summary>
-  <input type="text" id="cN" maxlength="60" placeholder="שם לקטע (לא חובה)" aria-label="שם לקטע">
-  <div class="dur" id="cL" style="margin-top:14px"></div>
-  <div class="trk" id="trk"><div class="sel" data-h="all"></div><div class="now"></div><div class="h" data-h="from" role="slider" tabindex="0" aria-label="תחילת הקטע"></div><div class="h" data-h="to" role="slider" tabindex="0" aria-label="סוף הקטע"></div></div>
-  <div class="stp">${edge('from', 'התחלה')}${edge('to', 'סוף')}</div></details>`;
-  showSheet(); drawCut();
-  const trk = $('trk'); let h = null, off = 0, moved = false;
-  const at = ev => { const r = trk.getBoundingClientRect(); return cut.w0 + (ev.clientX - r.left) / r.width * cut.w; };
-  trk.addEventListener('pointerdown', ev => { ev.preventDefault(); const s = at(ev), k = ev.target.dataset.h; moved = !k; h = k || (Math.abs(s - cut.from) < Math.abs(s - cut.to) ? 'from' : 'to'); off = k ? cut[k === 'all' ? 'from' : k] - s : 0; try { trk.setPointerCapture(ev.pointerId); } catch {} if (!k) setCut(h, s); });
-  trk.addEventListener('pointermove', ev => { if (h) { moved = true; h === 'all' ? shift(at(ev) + off) : setCut(h, at(ev) + off); } });
-  for (const n of ['pointerup', 'pointercancel']) trk.addEventListener(n, () => { if (h) { const k = h; h = null; zoom(); drawCut(); if (moved) audition(k); } });
-  trk.addEventListener('keydown', ev => { const k = ev.target.dataset.h, n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k && n) { ev.preventDefault(); setCut(k, cut[k] + n); zoom(); drawCut(); } });
+  cut = { ep: cur.id, from: Math.max(0, to - 30), to, b, clip0: clip, t0: au.currentTime, was, drag: false };
+  if (clip) { cut.from = Math.round(clip.from); cut.to = Math.round(clip.to); }
+  const L = cut.to - cut.from; cut.max = Math.max(MAX, L); cut.w = Math.min(b, Math.max(MAX, L * 1.3)); cut.w0 = Math.max(0, Math.min(b - cut.w, (cut.from + cut.to) / 2 - cut.w * .6)); clip = null;
+  $('bx').innerHTML = sheetTop('חיתוך קטע') + `<p class="hint">גוררים את הקצוות הצהובים. את כל הקטע אפשר להזיז מהאמצע.</p>
+  <div class="dur" id="cL"></div>
+  <div class="trk" id="trk"><div class="wv" aria-hidden="true"></div><div class="sel"></div><div class="now"></div><div class="h" data-h="from" role="slider" tabindex="0" aria-label="תחילת הקטע"></div><div class="h" data-h="to" role="slider" tabindex="0" aria-label="סוף הקטע"></div></div>
+  <div class="cr"><span id="m_from"></span><button data-a="prev" id="cP"></button><span id="m_to"></span></div>
+  <button class="wide dk" data-a="saveclip" data-n="1">${I.share}שליחה לחברים</button><button class="wide" data-a="saveclip">רק לשמור אצלי</button>`;
+  showSheet(); hear(cut.from);
+  const trk = $('trk'); let h = null, off = 0, x = 0, tm = null;
+  const at = () => { const r = trk.getBoundingClientRect(); return cut.w0 + (x - r.left) / r.width * cut.w; };
+  const move = () => { h === 'all' ? shift(at() + off) : setCut(h, Math.max(cut.w0, Math.min(cut.w0 + cut.w, at() + off))); };
+  const stop = () => { clearInterval(tm); tm = null; };
+  // מגיעים לקצה הפס ומחזיקים: הפס נגלל
+  const roll = () => { if (!cut || !h) return stop(); const r = trk.getBoundingClientRect(), d = x < r.left + 4 ? -1 : x > r.right - 4 ? 1 : 0, w = Math.max(0, Math.min(cut.b - cut.w, cut.w0 + d)); if (d && w !== cut.w0) { cut.w0 = w; move(); } };
+  trk.addEventListener('pointerdown', ev => {
+    if (h) return; ev.preventDefault(); x = ev.clientX; const s = at(); h = ev.target.dataset.h || 'all';
+    off = h !== 'all' ? cut[h] - s : s >= cut.from && s <= cut.to ? cut.from - s : (cut.from - cut.to) / 2;
+    cut.drag = true; hush(); try { trk.setPointerCapture(ev.pointerId); } catch {} move(); tm = setInterval(roll, 50);
+  });
+  trk.addEventListener('pointermove', ev => { if (h) { x = ev.clientX; move(); } });
+  for (const n of ['pointerup', 'pointercancel']) trk.addEventListener(n, () => { if (!h) return; const k = h; h = null; stop(); cut.drag = false; hear(k === 'to' ? Math.max(cut.from, cut.to - 3) : cut.from); });
+  trk.addEventListener('keydown', ev => { const k = ev.target.dataset.h, n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k && n) { ev.preventDefault(); hush(); setCut(k, cut[k] + n); seeWin(); drawCut(); } });
+  const run = () => { if (!cut || $('trk') !== trk) return; loopCut(); drawNow(); requestAnimationFrame(run); }; run();
 }
-// אחרי שינוי: שומעים מההתחלה, ואם הזיזו את הסוף - את 4 השניות האחרונות
-const hear = (from, whole) => { clip = { k: '_prev', ep: cut.ep, from, to: cut.to, whole }; au.currentTime = from; start(); drawCut(); };
-const audition = k => k === 'to' ? hear(Math.max(cut.from, cut.to - 4), false) : hear(cut.from, true);
-function shift(v) { const L = cut.to - cut.from; cut.from = Math.round(Math.max(0, Math.min(cut.b - L, v))); cut.to = cut.from + L; hush(); drawCut(); }
+const hear = from => { clip = { k: '_prev', ep: cut.ep, from: cut.from, to: cut.to }; au.currentTime = from; start(); drawCut(); };
 const hush = () => { if (clip) { clip = null; au.pause(); } };
-function setLen(L) {
-  L = Math.min(L, cut.b); if (cut.fix === 'to') cut.from = Math.max(0, cut.to - L); else cut.to = Math.min(cut.b, cut.from + L);
-  if (cut.fix === 'to') cut.to = cut.from + L; else cut.from = cut.to - L;
-  hush(); zoom(); drawCut();
-}
-function zoom() { const L = cut.to - cut.from; cut.w = Math.min(cut.b, Math.max(60, L * 1.8)); cut.w0 = Math.max(0, Math.min(cut.b - cut.w, (cut.from + cut.to) / 2 - cut.w / 2)); }
+const loopCut = () => { if (cut && clip?.k === '_prev' && !cut.drag && !au.paused && au.currentTime >= cut.to) au.currentTime = cut.from; };
+const seeWin = () => { cut.w0 = Math.max(0, Math.min(cut.b - cut.w, cut.from < cut.w0 ? cut.from : cut.to > cut.w0 + cut.w ? cut.to - cut.w : cut.w0)); };
+function shift(v) { const L = cut.to - cut.from; cut.from = Math.round(Math.max(cut.w0, Math.min(cut.w0 + cut.w - L, v))); cut.from = Math.max(0, Math.min(cut.b - L, cut.from)); cut.to = cut.from + L; drawCut(); }
 function setCut(k, v) {
   v = Math.round(Math.max(0, Math.min(cut.b, v)));
-  cut[k] = k === 'from' ? Math.max(0, Math.min(v, cut.to - MIN)) : Math.min(cut.b, Math.max(v, cut.from + MIN));
-  cut.fix = k; hush(); drawCut();
-}
-/* "12:30", "1:02:15", "12.30", "1230" (ארבע ספרות = דקות ושניות) או "12" (דקות) */
-function parseT(v) {
-  v = v.trim().replace(/[.,\s-]+/g, ':'); if (/^\d{3,4}$/.test(v)) v = v.slice(0, -2) + ':' + v.slice(-2);
-  if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(v)) return null;
-  const a = v.split(':').map(Number); if (a.slice(1).some(x => x > 59)) return null;
-  return a.length === 1 ? a[0] * 60 : a.reduce((s, x) => s * 60 + x, 0);
-}
-function typed(i) {
-  const k = i.dataset.k, t = parseT(i.value);
-  if (t == null || t > cut.b) { i.setAttribute('aria-invalid', true); toast(t == null ? 'כותבים דקה ושנייה, למשל 12:30' : 'הפרק נגמר ב-' + clock(cut.b)); return; }
-  hush(); cut.fix = k;
-  if (k === 'from') { cut.from = Math.min(t, cut.b - MIN); if (cut.to < cut.from + MIN) cut.to = Math.min(cut.b, cut.from + 30); }
-  else { cut.to = Math.max(t, MIN); if (cut.from > cut.to - MIN) cut.from = Math.max(0, cut.to - 30); }
-  zoom(); drawCut(); i.value = clock(cut[k]); i.removeAttribute('aria-invalid');
+  if (k === 'from') { cut.from = Math.max(0, Math.min(v, cut.to - MIN)); cut.to = Math.min(cut.to, cut.from + cut.max); }
+  else { cut.to = Math.min(cut.b, Math.max(v, cut.from + MIN)); cut.from = Math.max(cut.from, cut.to - cut.max); }
+  drawCut();
 }
 const pc = s => Math.max(0, Math.min(100, (s - cut.w0) / cut.w * 100));
 function drawCut() {
-  const T = $('trk'); if (!T || !cut) return;
-  T.querySelector('.sel').style.cssText = `left:${pc(cut.from)}%;width:${pc(cut.to) - pc(cut.from)}%`;
-  for (const k of ['from', 'to']) { const h = T.querySelector(`[data-h=${k}]`); h.style.left = pc(cut[k]) + '%'; h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', cut.b); h.setAttribute('aria-valuenow', cut[k]); h.setAttribute('aria-valuetext', clock(cut[k])); const i = $('i_' + k); if (document.activeElement !== i) { i.value = clock(cut[k]); i.removeAttribute('aria-invalid'); } }
-  const L = cut.to - cut.from; $('cL').textContent = span(L); document.querySelectorAll('[data-a=len]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === L));
-  $('cP').innerHTML = clip && !au.paused ? I.pause(20) + 'עצירה' : I.play(20) + 'לשמוע את הקטע (' + span(L) + ')'; for (const k of ['from', 'to']) $('m_' + k).textContent = clock(cut[k]); document.querySelector('.topic')?.setAttribute('aria-pressed', cut.from === cut.tp?.from && cut.to === cut.tp?.to); drawNow();
+  const T = $('trk'); if (!T || !cut) return; const L = cut.to - cut.from, st = cut.w / 48; let H = '';
+  for (let i = Math.ceil(cut.w0 / st); i * st < cut.w0 + cut.w; i++) { const m = (i + .5) * st, v = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; H += `<i class="${m >= cut.from && m <= cut.to ? 'on' : ''}" style="left:${pc(m)}%;height:${Math.round(16 + v * 52)}%"></i>`; }
+  T.querySelector('.wv').innerHTML = H; T.querySelector('.sel').style.cssText = `left:${pc(cut.from)}%;width:${pc(cut.to) - pc(cut.from)}%`;
+  for (const k of ['from', 'to']) { const h = T.querySelector(`[data-h=${k}]`); h.style.left = pc(cut[k]) + '%'; h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', cut.b); h.setAttribute('aria-valuenow', cut[k]); h.setAttribute('aria-valuetext', clock(cut[k])); $('m_' + k).textContent = clock(cut[k]); }
+  $('cL').textContent = span(L); const on = !!clip && !au.paused; $('cP').innerHTML = on ? I.pause(26) : I.play(26); $('cP').setAttribute('aria-label', on ? 'עצירה' : 'לשמוע את הקטע'); drawNow();
 }
-function drawNow() { const B = $('cB'); if (B && cut) B.style.width = (clip ? Math.max(0, Math.min(100, (au.currentTime - cut.from) / (cut.to - cut.from) * 100)) : 0) + '%'; const n = $('trk')?.querySelector('.now'); if (n) { const t = au.currentTime; n.hidden = t < cut.w0 || t > cut.w0 + cut.w; n.style.left = pc(t) + '%'; } }
+function drawNow() { const n = $('trk')?.querySelector('.now'); if (n && cut) { const t = au.currentTime; n.hidden = cut.drag || t < cut.from || t > cut.to; n.style.left = pc(t) + '%'; } }
 // יוצאים מהחיתוך בדיוק לאן שהיו: אותו מקום בפרק, וממשיך לנגן אם ניגן
 function endCut(quiet) { if (!cut) return; const c = cut; au.pause(); cut = null; clip = c.clip0; au.currentTime = c.t0; if (c.was && !quiet) start(); info(); }
 
@@ -629,6 +602,8 @@ document.addEventListener('click', async ev => {
   else if (a === 'dl' || a === 'app') act('dl', view.id);
   else if (a === 'tab') { tab = v; nShow = 20; draw(); }
   else if (a === 'play') { if (id === load('pinX', '')) save('pinX', ''); play(id); if (cur?.y && !au.paused) openFull(); }
+  else if (a === 'open') { if (id === load('pinX', '')) save('pinX', ''); if (cur?.id !== id || clip) play(id); else if (au.paused) start(); openFull(); }
+  else if (a === 'openclip') { const c = F('clips').find(c => c.k === k); if (clip?.k !== k || au.paused) playClip(c); openFull(); }
   else if (a === 'playclip') playClip(F('clips').find(c => c.k === k));
   else if (a === 'landplay') { if (view.c) playClip(view.c); else { play(view.id); if (cur?.y && !au.paused) openFull(); } }
   else if (a === 'toggle') toggle();
@@ -648,17 +623,13 @@ document.addEventListener('click', async ev => {
   else if (a === 'like') { const on = flip('likeEps', id || cur.id); info(); draw(); toast(on ? 'אהבתם את הפרק. הוא מחכה לכם ב"אהבתי"' : 'הלב הוסר מהפרק'); }
   else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
   else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
-  else if (a === 'edge') { setCut(k, cut[k] + n); zoom(); audition(k); }
-  else if (a === 'topic') { cut.from = cut.tp.from; cut.to = cut.tp.to; hush(); zoom(); hear(cut.from, true); if (!$('cN').value) $('cN').value = cut.tp.n.slice(0, 60); }
   else if (a === 'cha') { chAll = true; chDraw(); }
   else if (a === 'ch') { const c = chOf(cur).L[n]; if (vOn) { vT = c.from; yt?.seekTo?.(c.from, true); yt?.playVideo?.(); chDraw(); $('full').scrollTop = 0; } else { clip = null; if (pend) pend = c.from || .01; else au.currentTime = c.from; info(); start(); chDraw(); } }
   else if (a === 'chs') { const c = chOf(cur).L[n]; openShare(cur, { from: c.from, to: c.to, name: c.n.slice(0, 60) }); }
-  else if (a === 'nudge') { setCut(k, cut[k] + n); zoom(); drawCut(); }
-  else if (a === 'len') { setLen(n); hear(cut.from, true); }
-  else if (a === 'prev') { if (clip?.whole && !au.paused) toggle(); else hear(cut.from, true); }
+  else if (a === 'prev') { if (clip && !au.paused) au.pause(); else hear(cut.from); }
   else if (a === 'saveclip') {
     if (F('clips').length >= 300) return toast('אפשר לשמור עד 300 קטעים');
-    const e = epOf(cut.ep), c = { k: Date.now().toString(36), ep: cut.ep, from: cut.from, to: cut.to, name: $('cN').value.trim(), ...snap(e) }; put('clips', c); act('cut', c.ep); endCut(!!n); draw();
+    const e = epOf(cut.ep), c = { k: Date.now().toString(36), ep: cut.ep, from: cut.from, to: cut.to, name: '', ...snap(e) }; put('clips', c); act('cut', c.ep); endCut(!!n); draw();
     if (n) openShare(e, c, 1); else { history.back(); toast('הקטע נשמר אצלכם ב"שמורים"'); }
   }
   else if (a === 'delclip') { const c = F('clips').find(x => x.k === k); if (c) drop('clips', c); draw(); toast('הקטע הוסר'); }
@@ -757,9 +728,16 @@ async function pullAll() {
   return { x, L: L.filter(Boolean) };
 }
 function apply({ x, L }) {
-  EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {} }; save('ex', EX);
+  EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {}, vids: x.vids || {}, tv: x.tv || 'team' }; tvSet(); save('ex', EX);
   const A = L.filter(y => y.eps?.length).map(y => { return { id: y.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
   save('shows', A.map(p => ({ ...p, eps: p.eps.slice(0, 40) }))); note = A.length ? '' : 'soon'; setShows(A);
+}
+// הצוות: בודק (fan.tester) או מנהל. התשובה על מנהל נשמרת ליום, כדי לא לקרוא את כרטיס החבר בכל כניסה
+function tvSet() { const c = load('tvAdm', {}); tvOk = EX.tv === 'on' || (EX.tv === 'team' && !!uid && (fan.tester === true || (c.u === uid && c.v === true))); }
+async function tvTeam() {
+  if (!uid || EX.tv !== 'team' || !Object.keys(EX.vids || {}).length) return; const c = load('tvAdm', {});
+  if (fan.tester !== true && !(c.u === uid && Date.now() - c.at < 864e5)) try { const m = await limit(getDoc(doc(db, 'members', uid)), 12000); save('tvAdm', { u: uid, v: m.exists() && m.data().isAdmin === true, at: Date.now() }); } catch { return; }
+  const was = tvOk; tvSet(); if (tvOk !== was) { setShows(P); if (cur) cur = epOf(cur.id) || cur; }
 }
 let got = null;
 async function loadShows() {
@@ -779,6 +757,7 @@ async function signIn() {
 async function loadAll() {
   for (let i = 0; i < 2; i++) try { if (i && !uid) { await signIn(); if (uid) { guest = false; document.body.classList.remove('guest'); await loadFan(); } } await loadShows(); break; } catch (e) { console.warn('podcasts', e.code || e.message); got = null; if (i) { if (!P.length) note = 'err'; } else await wait(1200); }
   if (cur) cur = epOf(cur.id) || cur; setPin(); draw();
+  await tvTeam();
 }
 // נכשל ואז הרשת חזרה, או חזרו לאפליקציה - מנסים שוב לבד
 const again = () => { if (note === 'err' && !P.length && !document.hidden) { note = 'load'; draw(); loadAll(); } };

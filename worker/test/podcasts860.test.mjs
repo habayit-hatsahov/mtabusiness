@@ -1,7 +1,7 @@
 // §860 – פודקאסטים: הוורקר האמיתי (podcasts.js) מול Firestore בזיכרון ופידים מפוברקים.
 // הרצה: node worker/test/podcasts860.test.mjs
 import assert from 'node:assert/strict';
-import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, refreshExtras, refreshLikes, runPodcasts, SEED } from '../src/podcasts.js';
+import { parseFeed, sendAtFor, refreshPodcasts, sendPodcastPushes, handleAdminPodcasts, handlePodLog, refreshExtras, refreshLikes, refreshVideos, matchVideos, TUBE, runPodcasts, SEED } from '../src/podcasts.js';
 let n = 0; const ok = (m) => { n++; console.log('✓', m); };
 const env = { FIREBASE_PROJECT_ID: 'x' };
 const item = (g, t, d, x = '') => `<item><title><![CDATA[${t}]]></title><description><![CDATA[<p>שורה &amp; ראשונה</p><p>שנייה</p>]]></description><guid isPermaLink="false">\n${g}\n</guid><pubDate>${new Date(d).toUTCString()}</pubDate><enclosure url="http://a.co/${g}.mp3?x=1&amp;y=2" length="1" type="audio/mpeg"/><itunes:duration>01:02:03</itunes:duration>${x}</item>`;
@@ -197,5 +197,16 @@ const NOON = IL('2026-12-14T12:00:00');
   assert.equal(await refreshLikes(env, 't', d), true); assert.deepEqual(docs.get('podcasts/_index').likes, { kol: 2, kontra: 0 }); assert.equal(docs.get('podcasts/_index').mode, 'team');
   assert.equal(await refreshLikes(env, 't', d), false); docs.set('podcastFans/b', { likeShows: [] }); assert.equal(await refreshLikes(env, 't', d), true); assert.equal(docs.get('podcasts/_index').likes.kol, 1);
   ok('לבבות: ספירה לכל פודקאסט מוצג, וכתיבה רק כשהמספר השתנה');
+}
+// §987 סרטון לכל פרק
+{
+  const E = (id, ti, at, short) => `<entry><yt:videoId>${id}</yt:videoId><title>${ti}</title><link rel="alternate" href="https://www.youtube.com/${short ? 'shorts/' : 'watch?v='}${id}"/><published>${at}</published></entry>`;
+  const eps = [{ id: 'e1', t: 'פרק 87 - חצי הכוס המלאה | מכבי גבוה בפסגה!', d: '2026-12-22T12:33:00.000Z' }, { id: 'e2', t: 'פרק 80 - משהו אחר לגמרי', d: '2026-12-21T12:33:00.000Z' }];
+  const xml = E('mkh7r39T4Cc', 'חצי הכוס המלאה - מכבי גבוה בפסגה!', '2026-12-22T12:30:00+00:00') + E('aaaaaaaaaaa', 'פרק 80 - משהו אחר לגמרי', '2026-12-21T12:30:00+00:00', true) + E('bbbbbbbbbbb', 'חצי הכוס המלאה - מכבי גבוה בפסגה!', '2026-11-01T12:30:00+00:00');
+  assert.deepEqual(matchVideos(eps, xml), { e1: 'mkh7r39T4Cc' }); ok('סרטון מתחבר לפי שם ותאריך; שורטס, תאריך רחוק ושם אחר לא');
+  const { s, d } = mk(Date.parse('2026-12-22T13:00:00Z')); s.docs.set('podcasts/_index', { shows: [{ id: 'pf41c22b6fc', last: eps[0] }] }); s.docs.set('podcasts/pf41c22b6fc', { eps });
+  const u = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + TUBE.pf41c22b6fc; s.feeds[u] = xml;
+  await refreshVideos(env, 't', d); const x = s.docs.get('podcasts/_index'); assert.deepEqual(x.vids, { e1: 'mkh7r39T4Cc' }); assert.equal(x.tv, 'team');
+  const n0 = s.fetches.length; await refreshVideos(env, 't', d); assert.equal(s.fetches.length, n0); ok('סרטונים: נשמר לצוות בלבד, ובלי פנייה ליוטיוב כשאין פרק חדש');
 }
 console.log(`\n${n} בדיקות עברו`);

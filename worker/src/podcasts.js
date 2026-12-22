@@ -195,8 +195,50 @@ export async function sendPodcastPushes(env, t, d = DF) {
 export async function runPodcasts(env, t, d = DF) {
   const r = await refreshPodcasts(env, t, d), push = await sendPodcastPushes(env, t, d);
   try { r.extras = await refreshExtras(env, t, d); } catch (e) { r.errors.push('extras: ' + String(e.message || e).slice(0, 120)); }   // אחרון: תקלה כאן לא נוגעת בפרקים ובהתראות
+  try { r.videos = await refreshVideos(env, t, d); } catch (e) { r.errors.push('videos: ' + String(e.message || e).slice(0, 120)); }
   try { r.likes = await refreshLikes(env, t, d); } catch (e) { r.errors.push('likes: ' + String(e.message || e).slice(0, 120)); }
   return { ...r, push };
+}
+// ── §987 הסרטון של כל פרק ביוטיוב → podcasts/_index.vids {מזהה פרק: מזהה סרטון} ─────────────
+// הפיד הציבורי של הערוץ (15 העלאות אחרונות). רק פודקאסטים מצולמים. מי רואה: _index.tv ('team' / 'on'), נבדק בדף.
+export const TUBE = { kontra: 'UCfq6lwKCnlIV91miLL6ORxw', pf41c22b6fc: 'UCWB9YpzsMaNpzyGlmAVPOLw', kol: 'UC-CQf3M5Ce76kFYLtN-JLnQ', pb8871a5328: 'UCSaKRMQl3yX0MgB27G3_e2g' };
+const DAY = 864e5, VID_GAP = 20 * 6e4;
+const bare = (s) => String(s).replace(/(הקונטרה|קונטרה|חוצים את הכביש)/g, ' ').replace(/פרק\s*#?\d+/g, ' ').toLowerCase().replace(/[^\u05d0-\u05eaa-z0-9]/g, '');
+function same(a, b) {   // 0-1: כמה הכותרות דומות (זוגות אותיות)
+  a = bare(a); b = bare(b); if (a.length < 4 || b.length < 4) return 0; if (a === b) return 1;
+  const g = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = g(a), B = g(b); let n = 0; for (const [k, v] of A) n += Math.min(v, B.get(k) || 0); return 2 * n / (a.length + b.length - 2);
+}
+export function matchVideos(eps, xml) {
+  const V = [...xml.matchAll(/<entry>[\s\S]*?<\/entry>/g)].map((m) => ({ id: tag(m[0], 'yt:videoId'), t: tag(m[0], 'title'), at: Date.parse(tag(m[0], 'published')), short: /\/shorts\//.test(attr(m[0], 'link', 'href')) }))
+    .filter((v) => /^[\w-]{11}$/.test(v.id) && !v.short && v.at);
+  const out = {}, used = new Set(), P = [];
+  for (const e of eps) for (const v of V) { if (Math.abs(v.at - new Date(e.d)) > 4 * DAY) continue; const n = same(e.t, v.t); if (n >= 0.8) P.push([n, e.id, v.id]); }
+  P.sort((a, b) => b[0] - a[0]).forEach(([, e, v]) => { if (!out[e] && !used.has(v)) { out[e] = v; used.add(v); } });
+  return out;
+}
+export async function refreshVideos(env, t, d = DF) {
+  const idx = (await d.get(env, t, 'podcasts/_index'))?.fields, now = d.now(); if (!idx) return false;
+  const old = idx.vids || {}, shows = (idx.shows || []).filter((s) => TUBE[s.id]);
+  // יש מה לחפש רק כשהפרק האחרון חדש ועוד בלי סרטון (או בפעם הראשונה), ולא יותר מפעם ב-20 דקות
+  if (idx.vids && !shows.some((s) => s.last && !old[s.last.id] && now - new Date(s.last.d) < 4 * DAY)) return false;
+  const st = (await d.get(env, t, 'podcastState/_videos'))?.fields || {};
+  if (st.at && now - new Date(st.at) < VID_GAP) return false;
+  const vids = {}, errors = [];
+  await Promise.all(shows.map(async (s) => {
+    const eps = ((await d.get(env, t, 'podcasts/' + s.id))?.fields.eps || []).slice(0, 60);
+    for (const e of eps) if (old[e.id]) vids[e.id] = old[e.id];
+    if (idx.vids && eps[0] && old[eps[0].id]) return;
+    try {
+      const r = await d.fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + TUBE[s.id], { headers: { Accept: 'application/atom+xml, text/xml' }, signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('http_' + r.status);
+      Object.assign(vids, { ...matchVideos(eps.filter((e) => !old[e.id]), await r.text()) });
+    } catch (e) { errors.push(s.id + ': ' + String(e.message || e).slice(0, 80)); }
+  }));
+  const changed = !idx.vids || Object.keys(vids).length !== Object.keys(old).length || Object.entries(vids).some(([k, v]) => old[k] !== v);
+  if (changed && (Object.keys(vids).length || !errors.length)) await d.patch(env, t, 'podcasts/_index', { vids, tv: idx.tv || 'team' });
+  await d.patch(env, t, 'podcastState/_videos', { at: new Date(now), errors, count: Object.keys(vids).length });
+  return changed;
 }
 // §956 כמה לבבות לכל פודקאסט → podcasts/_index.likes {id: מספר}. נכתב רק כשהשתנה
 export async function refreshLikes(env, t, d = DF) {
