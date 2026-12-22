@@ -975,7 +975,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     hub: () => openHub(),
     fb: () => sheet('write'), fwsend: () => sendWrite(), inside: () => S.ins && pred?.sheet('inside', S.ins), pic: (id) => pred?.sheet('pic', id, avNames[id]), // §923
     back: () => history.back(),
-    exit: () => { if (Qs && top()?.id === 'q') return; backTo(0); },
+    exit: () => { if (Qs && top()?.id === 'q') return; if (top()?.l === 'q') return home(); backTo(0); }, // §981 (רמי): הבית במסך פנימי = מסך הליגה; ממסך הליגה - לבית של האפליקציה
     'q:retry': () => render(),
     // §910: אוהד שעוד לא באף משחק - גם מכפתור המבחן מגיע להרשמה המשותפת (לשני המשחקים), לא להרשמה למבחן לבד
     'q:join': () => { const p = model().p; if (!S.profile && pred && p && !p.joined && member.approved !== false) return goPred('join'); return S.profile ? home() : openQ('join'); },
