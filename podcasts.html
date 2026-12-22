@@ -495,8 +495,15 @@ async function watch(p) {
   yt = new YT.Player('yt', { videoId: e.y, host: 'https://www.youtube-nocookie.com', playerVars: { autoplay: p ? 1 : 0, playsinline: 1, rel: 0, hl: 'he', start: at }, events: { onReady: () => { ytDo('setPlaybackRate', load('rate', 1)); if (!vOn) ytDo('pauseVideo'); }, onStateChange: vState, onError: () => vBadNow('אי אפשר לצפות בפרק הזה כאן, ממשיכים בקול') } });
 }
 // חוזרים לקול מאותה שנייה. go = להמשיך לנגן
+const natSt = () => window.Capacitor.nativePromise('YZAudio', 'state', {});
+// §995 ביציאה: הסרטון נעצר רק אחרי שהקול שלנו כבר נשמע (עד 0.7 שנ'), בלי שקט באמצע
+async function fade() {
+  const end = Date.now() + 700, my = vN;
+  while (Date.now() < end) { await new Promise(r => setTimeout(r, 40)); const r = await Promise.race([natSt().catch(() => null), new Promise(x => setTimeout(x, 200, null))]); if (r?.playing && !r.buffering) break; }
+  if (!vOn && my === vN) ytDo('pauseVideo');
+}
 function unwatch(go, near) {
-  if (!vOn) return; const on = go ?? vPlay, live = vLive; vN++; clearInterval(vTick); vOn = vLive = vMin = false; ytDo('pauseVideo');
+  if (!vOn) return; const on = go ?? vPlay, live = vLive; vN++; clearInterval(vTick); vOn = vLive = vMin = false; if (near && on && live && au.native) fade(); else ytDo('pauseVideo');
   if (live) { if (pend) pend = vT || .01; else if (!near || Math.abs(au.currentTime - vT) > 6) au.currentTime = vT; }   // near = ביציאה: כבר טעון ליד הנקודה, מתחילים בלי קפיצה else if (!on) au.pause();
   watchUi(); tick(); if (on && au.paused) start();
 }
@@ -504,7 +511,6 @@ function unwatch(go, near) {
 let vGone = false;
 // §994 בדיקה זמנית, לצוות בלבד (tv=team): מה הנגן של האפליקציה עשה בזמן שהיינו בחוץ. להוריד כשהיציאה עובדת
 let vSpy = null;
-const natSt = () => window.Capacitor.nativePromise('YZAudio', 'state', {});
 function spy(p, near) {
   if (!au.native || EX.tv !== 'team') return; const o = vSpy = { at: Date.now(), p, near, hid: -1, go: -1, last: 0, n: 0, t0: null }, my = o;
   const f = () => { if (vSpy !== my || o.n++ > 40) return; if (document.hidden && o.hid < 0) o.hid = Date.now() - o.at; natSt().then(r => { o.last = Date.now() - o.at; o.t0 ??= r.t; if (o.go < 0 && r.playing && !r.buffering && r.t > o.t0 + .1) o.go = o.last; }).catch(() => {}); setTimeout(f, 200); }; f();
