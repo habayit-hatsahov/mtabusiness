@@ -230,7 +230,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 
 <script src="app-links.js?v=913" defer></script>
 <script src="native-push.js?v=833b"></script>
-<script src="native-audio.js?v=860"></script>
+<script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
 <!-- §983 שעון הזמן באפליקציה (visit/engaged) רץ גם כאן. סופר רק כשהדף על המסך; האזנה במסך נעול נמדדת ב-podcastPlays. הסדר חשוב -->
 <script src="signup-source.js"></script>
@@ -474,13 +474,13 @@ function vBadNow(m) { if (!vOn) return vKill(); vBad[cur.id] = 1; const p = vPla
 function vState(x) {
   if (!vOn) { if (x.data === 1) ytDo('pauseVideo'); return; }
   if (x.data === 1) {
-    const was = vPlay; vPlay = true; vSeen = vId; if (vLive) { state(); if (vMin && !was) draw(); return; }
+    const was = vPlay; vPlay = true; vSeen = vId; if (vLive) { if (!was) vWarm = 0; state(); if (vMin && !was) draw(); return; }
     const t = au.currentTime, d = Math.abs(ytDo('getCurrentTime') - t); if (!au.paused && d > .8 && vTry++ < 2) return ytDo('seekTo', t + .3, true);
     vT = ytDo('getCurrentTime') || t; vLive = true; keep(); au.pause(); state();
-  } else if (vLive && (x.data === 2 || x.data === 0)) { if (vPlay && x.data === 2) vOff = Date.now(); vPlay = false; state(); if (vMin) draw(); }
+  } else if (vLive && (x.data === 2 || x.data === 0)) { if (vPlay && x.data === 2) vOff = Date.now(); setTimeout(() => { if (vOn && !vPlay && !document.hidden) au.unshadow?.(); }, 400); vPlay = false; state(); if (vMin) draw(); }
 }
 // §993 בזמן הסרטון הקול שלנו עצור אבל קרוב לאותה נקודה וטעון. בלי זה, ביציאה מהאפליקציה הוא מוריד מהרשת והטלפון מקפיא אותו לפני שהתחיל
-function warm() { vWarm = Date.now(); if (au.paused && !pend && au.readyState) au.currentTime = vT + 2; }
+function warm() { vWarm = Date.now(); if (au.shadow?.(vT)) return; if (au.paused && !pend && au.readyState) au.currentTime = vT + 2; }
 async function watch(p) {
   const e = cur, my = ++vN, back = yt && vSeen === e.y;
   vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
@@ -503,28 +503,19 @@ async function fade() {
   if (!vOn && my === vN) ytDo('pauseVideo');
 }
 function unwatch(go, near) {
-  if (!vOn) return; const on = go ?? vPlay, live = vLive; vN++; clearInterval(vTick); vOn = vLive = vMin = false; if (near && on && live && au.native) fade(); else ytDo('pauseVideo');
+  if (!vOn) return; const on = go ?? vPlay, live = vLive, sh = near && on && au.shadowOn;
+  if (sh) { vN++; clearInterval(vTick); vOn = vLive = vMin = false; au.reveal(); ytDo('pauseVideo'); watchUi(); tick(); return; }
+  au.unshadow?.(); vN++; clearInterval(vTick); vOn = vLive = vMin = false; if (near && on && live && au.native) fade(); else ytDo('pauseVideo');
   if (live) { if (pend) pend = vT || .01; else if (!near || Math.abs(au.currentTime - vT) > 6) au.currentTime = vT; }   // near = ביציאה: כבר טעון ליד הנקודה, מתחילים בלי קפיצה else if (!on) au.pause();
   watchUi(); tick(); if (on && au.paused) start();
 }
 // יציאה: הטלפון לפעמים עוצר את הסרטון רגע לפני שהוא מודיע לנו, וזו לא עצירה של האוהד. חזרה: לאותו מצב, גם בנגן הקטן
 let vGone = false;
-// §994 בדיקה זמנית, לצוות בלבד (tv=team): מה הנגן של האפליקציה עשה בזמן שהיינו בחוץ. להוריד כשהיציאה עובדת
-let vSpy = null;
-function spy(p, near) {
-  if (!au.native || EX.tv !== 'team') return; const o = vSpy = { at: Date.now(), p, near, hid: -1, go: -1, last: 0, n: 0, t0: null }, my = o;
-  const f = () => { if (vSpy !== my || o.n++ > 40) return; if (document.hidden && o.hid < 0) o.hid = Date.now() - o.at; natSt().then(r => { o.last = Date.now() - o.at; o.t0 ??= r.t; if (o.go < 0 && r.playing && !r.buffering && r.t > o.t0 + .1) o.go = o.last; }).catch(() => {}); setTimeout(f, 200); }; f();
-}
-async function spyEnd() {
-  const o = vSpy; if (!o || Date.now() - o.at < 3000) return; vSpy = null; const out = Math.round((Date.now() - o.at) / 1000);
-  const r = await Promise.race([natSt().catch(() => null), new Promise(x => setTimeout(x, 1500, null))]);
-  const b = document.createElement('button'); b.dir = 'ltr'; b.style.cssText = 'position:fixed;z-index:70;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;padding:10px 12px;border-radius:12px;background:#fff;color:#0A2A66;border:2px solid #0A2A66;font-size:14px;font-weight:600;text-align:left';
-  b.textContent = `${/android/i.test(navigator.userAgent) ? 'A' : 'I'} | out ${out}s | heard ${r && o.t0 != null ? Math.round(r.t - o.t0) : '?'}s | play ${+o.p} near ${o.near.toFixed(1)} | hid ${o.hid} go ${o.go} last ${o.last} | now ${r ? (r.playing ? 'P' : '-') + (r.buffering ? 'B' : '') + (r.failed ? 'F' : '') : '?'}`;
-  b.onclick = () => b.remove(); document.body.append(b); setTimeout(() => b.remove(), 30000);
-}
-function vLeave() { vGone = true; if (!vOn) return; vBack = vMin; const p = vPlay, on = p || Date.now() - vOff < 800, near = Math.abs(au.currentTime - vT); unwatch(on, true); if (on) spy(p, near); }
+function vLeave() {
+  if (au.shadowOn && !document.hidden) return;   // האפליקציה תחליף קול לבד כשתרד באמת לרקע
+  vGone = true; if (!vOn) return; vBack = vMin; unwatch(vPlay || Date.now() - vOff < 800, true); }
 async function vReturn() {
-  if (document.hidden) return; vGone = false; spyEnd();
+  if (document.hidden) return; vGone = false;
   if (au.native) await Promise.race([au.restore(), new Promise(r => setTimeout(r, 800))]);   // אולי עצרו ממסך הנעילה
   if (document.hidden || vGone || vOn) return; const m = vBack; vBack = false;
   if (m && $('full').hidden && cur?.y && !clip && !cut && !vBad[cur.id]) { vMin = true; watch(!au.paused); state(); } else autoWatch();
@@ -588,13 +579,13 @@ document.addEventListener('change', e => { const x = e.target; if (x.matches('.s
 /* ── גיליון ── */
 const sheetTop = t => `<div class="bh"><h3>${t}</h3><button data-a="close" aria-label="סגירה">${I.x}</button></div>`;
 function showSheet() { if ($('sheet').hidden) { history.pushState({ ...view, sheet: 1 }, ''); $('sheet').hidden = false; document.body.style.overflow = 'hidden'; } }
-function hideSheet() { endCut(); $('sheet').hidden = true; autoWatch(); if ($('full').hidden) document.body.style.overflow = ''; }
+function hideSheet() { const was = cut ? cut.was : undefined; endCut(); $('sheet').hidden = true; autoWatch(was); if ($('full').hidden) document.body.style.overflow = ''; }
 
 /* ── חיתוך קטע (§987, כמו בסטורי): גוררים קצה או את כל הקטע, והוא מתנגן בלופ. הפס מראה 2 דקות ונגלל כשמגיעים לקצה ── */
 const MIN = 3, MAX = 120;
 function openCut() {
-  unwatch();
-  const t = Math.floor(au.currentTime || 0), b = Math.floor(total()), was = !au.paused; keep(); au.pause();
+  const was = isOn(); unwatch();   // לפני unwatch: באפליקציה התשובה "מתנגן" מגיעה רק אחר כך
+  const t = Math.floor(au.currentTime || 0), b = Math.floor(total()); keep(); au.pause();
   const to = Math.min(b, Math.max(t, 30));
   cut = { ep: cur.id, from: Math.max(0, to - 30), to, b, clip0: clip, t0: au.currentTime, was, drag: false };
   if (clip) { cut.from = Math.round(clip.from); cut.to = Math.round(clip.to); }

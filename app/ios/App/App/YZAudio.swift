@@ -16,6 +16,9 @@ final class YZAudio: NSObject {
     private var itemObserver: NSKeyValueObservation?
     private var commandsReady = false
     private var resumeAfterInterruption = false
+    // §997 "צל": סרטון יוטיוב מתנגן בדף, והנגן הזה רץ לצידו מושתק באותה נקודה. ביציאה לרקע רק מחזירים קול,
+    // כי התחלה מאפס ברקע לקחה באייפון 1.4 שנ' של שקט
+    private var shadow = false
 
     private(set) var id = ""
     private var title = "", artist = ""
@@ -39,6 +42,7 @@ final class YZAudio: NSObject {
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] _ in self?.tick() }
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        nc.addObserver(self, selector: #selector(wentToBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
         nc.addObserver(self, selector: #selector(reachedEnd(_:)), name: .AVPlayerItemDidPlayToEndTime, object: nil)
         nc.addObserver(self, selector: #selector(stalledForGood(_:)), name: .AVPlayerItemFailedToPlayToEndTime, object: nil)
@@ -60,6 +64,7 @@ final class YZAudio: NSObject {
             "id": id, "title": title, "t": position, "duration": duration,
             "playing": wantsPlay, "buffering": wantsPlay && player.timeControlStatus != .playing,
             "ended": ended, "failed": failed, "rate": Double(rate), "from": rangeFrom, "to": rangeTo,
+            "shadow": shadow,   // עצם קיום השדה אומר לאתר שהגרסה תומכת בצל
         ]
     }
 
@@ -67,6 +72,7 @@ final class YZAudio: NSObject {
 
     func open(id: String, url: URL, title: String, artist: String, artwork art: String, at: Double, rate: Float, from: Double, to: Double) {
         save()
+        clearShadow()
         self.id = id
         self.title = title
         self.artist = artist
@@ -91,6 +97,7 @@ final class YZAudio: NSObject {
     func play() {
         guard player.currentItem != nil else { return }
         if player.currentItem?.status == .failed { reload(); return }
+        clearShadow()
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -108,6 +115,7 @@ final class YZAudio: NSObject {
         wantsPlay = false
         resumeAfterInterruption = false
         player.pause()
+        clearShadow()
         save()
         changed()
     }
@@ -121,7 +129,7 @@ final class YZAudio: NSObject {
             DispatchQueue.main.async {
                 guard let self = self, done else { return }   // קפיצה חדשה יותר החליפה אותה
                 self.pendingSeek = nil
-                if self.wantsPlay && self.player.rate == 0 { self.player.rate = self.rate }
+                if (self.wantsPlay || self.shadow) && self.player.rate == 0 { self.player.rate = self.rate }
                 self.changed()
             }
         }
@@ -130,9 +138,60 @@ final class YZAudio: NSObject {
 
     func setRate(_ r: Float) {
         rate = max(0.5, min(3, r))
-        if wantsPlay && pendingSeek == nil { player.rate = rate }
+        if (wantsPlay || shadow) && pendingSeek == nil { player.rate = rate }
         changed()
     }
+
+    // MARK: - צל (סרטון בדף)
+
+    private func clearShadow() {
+        shadow = false
+        player.isMuted = false
+    }
+
+    // הדף קורא כל כמה שניות עם הנקודה של הסרטון. קופצים רק כשנוצר פער
+    func startShadow(at t: Double) {
+        guard let item = player.currentItem, item.status == .readyToPlay, !wantsPlay else { return }
+        if !shadow {
+            shadow = true
+            player.isMuted = true
+            // בלי mixWithOthers הנגן הזה היה עוצר את הסרטון
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch {
+                CAPLog.print("YZAudio shadow: \(error.localizedDescription)")
+                clearShadow()
+                return
+            }
+        }
+        if abs(position - t) > 0.7 { seek(t) } else if pendingSeek == nil && player.rate == 0 { player.rate = rate }
+    }
+
+    func stopShadow() {
+        guard shadow else { return }
+        player.pause()
+        clearShadow()
+    }
+
+    // הנגן כבר רץ, אז קודם מחזירים קול ורק אחר כך לוקחים את מסך הנעילה (דורש שמע שלא מתערבב)
+    func reveal() {
+        guard shadow else { return }
+        clearShadow()
+        wantsPlay = true
+        lastTick = nil
+        if pendingSeek == nil && player.rate == 0 { player.rate = rate }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            CAPLog.print("YZAudio reveal: \(error.localizedDescription)")   // ממשיכים לנגן במצב מעורבב
+        }
+        changed()
+    }
+
+    // לא מחכים לדף: iOS עלול להקפיא אותו בדיוק ברגע הזה
+    @objc private func wentToBackground() { reveal() }
 
     func setRange(from: Double, to: Double) { rangeFrom = from; rangeTo = to }
     func setSleep(seconds: Double) { sleepAt = seconds > 0 ? Date().addingTimeInterval(seconds) : nil }
@@ -141,6 +200,7 @@ final class YZAudio: NSObject {
         save()
         wantsPlay = false
         player.pause()
+        clearShadow()
         itemObserver = nil
         player.replaceCurrentItem(with: nil)
         id = ""
@@ -173,6 +233,7 @@ final class YZAudio: NSObject {
         case .readyToPlay:
             if let p = pendingSeek { seek(p) }
         case .failed:
+            if shadow { stopShadow(); return }   // הסרטון ממשיך; play() יטען מחדש אם יצטרכו קול
             failed = true
             wantsPlay = false
         default: break
@@ -186,7 +247,7 @@ final class YZAudio: NSObject {
     }
 
     private func tick() {
-        guard player.timeControlStatus == .playing, pendingSeek == nil else { lastTick = nil; return }
+        guard player.timeControlStatus == .playing, pendingSeek == nil, !shadow else { lastTick = nil; return }
         let now = Date()
         if let l = lastTick {
             let d = min(2, max(0, now.timeIntervalSince(l)))
@@ -202,6 +263,7 @@ final class YZAudio: NSObject {
     @objc private func reachedEnd(_ n: Notification) {
         guard let item = n.object as? AVPlayerItem, item === player.currentItem else { return }
         DispatchQueue.main.async {
+            if self.shadow { self.stopShadow(); return }
             self.ended = true
             self.wantsPlay = false
             self.save()
@@ -212,6 +274,7 @@ final class YZAudio: NSObject {
     @objc private func stalledForGood(_ n: Notification) {
         guard let item = n.object as? AVPlayerItem, item === player.currentItem else { return }
         DispatchQueue.main.async {
+            if self.shadow { self.stopShadow(); return }
             self.failed = true
             self.wantsPlay = false
             self.changed()
@@ -255,10 +318,14 @@ final class YZAudio: NSObject {
         guard !commandsReady else { return }
         commandsReady = true
         let c = MPRemoteCommandCenter.shared()
-        c.playCommand.addTarget { [weak self] _ in self?.play(); return .success }
+        c.playCommand.addTarget { [weak self] _ in
+            guard let self = self, !self.shadow else { return .commandFailed }
+            self.play()
+            return .success
+        }
         c.pauseCommand.addTarget { [weak self] _ in self?.pause(); return .success }
         c.togglePlayPauseCommand.addTarget { [weak self] _ in
-            guard let self = self else { return .commandFailed }
+            guard let self = self, !self.shadow else { return .commandFailed }
             if self.wantsPlay { self.pause() } else { self.play() }
             return .success
         }
@@ -282,7 +349,7 @@ final class YZAudio: NSObject {
     }
 
     private func updateNowPlaying() {
-        guard !id.isEmpty else { return }
+        guard !id.isEmpty, !shadow else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: artist,
@@ -349,6 +416,9 @@ public class YZAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "sleep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeLog", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shadow", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unshadow", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "reveal", returnType: CAPPluginReturnPromise),
     ]
 
     public override func load() {
@@ -382,6 +452,9 @@ public class YZAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func sleep(_ call: CAPPluginCall) { let s = call.getDouble("seconds") ?? 0; run(call) { $0.setSleep(seconds: s) } }
     @objc func state(_ call: CAPPluginCall) { run(call) { _ in } }
+    @objc func shadow(_ call: CAPPluginCall) { let t = call.getDouble("t") ?? 0; run(call) { $0.startShadow(at: t) } }
+    @objc func unshadow(_ call: CAPPluginCall) { run(call) { $0.stopShadow() } }
+    @objc func reveal(_ call: CAPPluginCall) { run(call) { $0.reveal() } }
     @objc func takeLog(_ call: CAPPluginCall) {
         let clear = call.getBool("clear") ?? false
         DispatchQueue.main.async { call.resolve(["items": YZAudio.shared.takeLog(clear: clear)]) }

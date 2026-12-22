@@ -48,6 +48,10 @@
         const o = k === '0-0' ? { from: 0, to: 0 } : { from: c.from, to: c.to };
         if (meta) Object.assign(meta, o); else quiet(call('range', o));
       },
+      // §997 באפליקציה שתומכת (iOS 1.0.4): הנגן רץ מושתק לצד הסרטון, וביציאה לרקע האפליקציה מחזירה לו קול בעצמה
+      shadow(t) { if (!('shadow' in s) || meta || s.playing) return false; quiet(call('shadow', { t })); return true; },
+      unshadow() { if (s.shadow) { s = { ...s, shadow: false }; quiet(call('unshadow')); } },
+      reveal() { quiet(call('reveal')); },
       sleep(sec) { quiet(call('sleep', { seconds: sec })); },
       // מה שכבר מתנגן כשהדף נטען, או null
       restore() { return call('state').then(r => { if (!r.id) return null; loaded = true; rangeKey = r.to > r.from ? r.from + '-' + r.to : '0-0'; return r; }).catch(() => null); },
@@ -58,6 +62,7 @@
     });
     Object.defineProperties(T, {
       paused: { get: () => !s.playing },
+      shadowOn: { get: () => !!s.shadow },
       currentTime: {
         get: () => s.playing && !s.buffering ? s.t + Math.min(2, (Date.now() - at) / 1000) * s.rate : s.t,
         set: t => { s = { ...s, t, ended: false }; at = Date.now(); if (meta) meta.at = t; else quiet(call('seek', { t })); emit('timeupdate'); }
