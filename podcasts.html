@@ -166,6 +166,15 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 .trk .h::before { content: ''; position: absolute; inset: -4px 0 -4px -18px; } .trk [data-h=to]::before { inset: -4px -18px -4px 0; }
 .stp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; direction: ltr; margin: 14px 0; } .stp > div > span { display: block; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
 .st { display: flex; gap: 4px; } .st button { width: 44px; min-height: 44px; border-radius: 10px; background: var(--field); font-size: 20px; font-weight: 700; text-align: center; flex: none; }
+.edg { display: grid; gap: 10px; margin: 14px 0 4px; } .edg > div { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; background: var(--field); border-radius: 14px; padding: 8px; } .edg button { min-height: 48px; border-radius: 10px; background: #fff; border: 1.5px solid var(--line); font-size: 14px; font-weight: 700; text-align: center; } .edg button small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); } .edg .m { min-width: 84px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); } .edg .m b { display: block; font-size: 19px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.topic { width: 100%; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); padding: 8px 14px; margin-top: 8px; font-size: 14px; font-weight: 600; } .topic[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; } .topic b { display: block; font-size: 12.5px; }
+.pbar { height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; margin-top: 10px; } .pbar i { display: block; height: 100%; width: 0; background: var(--ink); }
+.fine { margin-top: 12px; border-top: 1px solid var(--line); } .fine summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; font-size: 14px; cursor: pointer; } .fine summary::after { content: '+'; margin-inline-start: auto; font-size: 22px; } .fine[open] summary::after { content: '−'; }
+/* נושאים בפרק וצפייה */
+.chs { margin-top: 18px; border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; } .chs:empty { display: none; } .chs h4 { margin: 0 0 8px; font-size: 16px; } .chs .c { display: flex; align-items: stretch; border-radius: 12px; } .chs .c.on { background: rgba(255,255,255,.14); }
+.chs .j { flex: 1; min-width: 0; min-height: 48px; display: flex; gap: 12px; align-items: center; padding: 8px 10px; text-align: start; font-size: 14.5px; line-height: 1.35; } .chs .j b { flex: none; min-width: 48px; color: var(--acc); font-variant-numeric: tabular-nums; direction: ltr; text-align: start; } .chs .j span { min-width: 0; overflow-wrap: anywhere; } .chs .c.on .j span { font-weight: 700; } .chs .s { flex: none; width: 48px; display: grid; place-items: center; } .chs .all { width: 100%; min-height: 48px; font-weight: 700; color: var(--acc); text-align: center; }
+.vid { margin-top: 14px; position: relative; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: #000; } .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; } .vn { font-size: 13px; margin: 8px 0 14px; color: #E3E9F6; text-align: center; }
+#full.w .hero { display: none; } #full.w .tr { margin-top: 18px; } #full.w .tr .art, #full.w > .in > .seek, #full.w .tm, #full.w .ct .sk, #full.w .ct .pl, #full.w .caps, #full.w .cnote { display: none !important; } #full.w .ct { justify-content: center; gap: 28px; margin-bottom: 14px; }
 .lens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .lens button { min-height: 44px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 13.5px; font-weight: 700; text-align: center; } .lens button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #sheet .hear { background: var(--acc); border-color: var(--acc); min-height: 54px; font-size: 16px; margin-top: 14px; }
 #sheet .ti { flex: 1; min-width: 0; width: 100%; min-height: 44px; border: 1.5px solid #B9C0D0; border-radius: 10px; padding: 0 4px; font-size: 16px; font-weight: 700; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; background: #fff; } #sheet .ti[aria-invalid=true] { border-color: var(--ink); background: #FFF7DB; }
@@ -200,12 +209,14 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
   <div class="hd"><button data-a="down" aria-label="מזעור הנגן"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><span style="width:44px"></span></div>
   <div class="hero"></div>
   <div class="tr"><img class="art" id="fImg" alt=""><div><h3 id="fT"></h3><div class="sn" id="fS"></div></div></div>
+  <div id="vBox" hidden><div class="vid" id="vid"></div><div class="vn">סוגרים את הנגן או נועלים את הטלפון? הפרק ממשיך בקול מאותה נקודה.</div></div>
   <div class="caps" id="caps" tabindex="0" aria-label="כתוביות"></div><div class="cnote" id="cNote"></div>
   <input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק">
   <div class="tm"><span data-t="c">0:00</span><span data-t="d">0:00</span></div>
   <div class="ct"><button class="ht" data-a="save" id="fSv"></button><button class="sk" data-a="back" aria-label="15 שניות אחורה"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="M12 4a8.5 8.5 0 1 1-8.2 6.3M12 4l3-2.5M12 4l3 2.5"/></g><text x="12" y="15.4" text-anchor="middle">15</text></svg></button><button class="pl" data-a="toggle" data-pp></button><button class="sk" data-a="fwd" aria-label="30 שניות קדימה"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)"><path d="M12 4a8.5 8.5 0 1 1-8.2 6.3M12 4l3-2.5M12 4l3 2.5"/></g><text x="12" y="15.4" text-anchor="middle">30</text></svg></button><button class="ht" data-a="like" id="fLk"></button></div>
   <button class="wide dk" id="fWhole" data-a="whole" style="margin:0 0 10px" hidden>להמשיך לפרק המלא</button>
   <div class="ex"><button data-a="cut" id="fCut"></button><button data-a="share" id="fSh"></button><button data-a="speed" id="fSp"></button><button data-a="sleep" id="fSl"></button></div>
+  <div class="chs" id="fC"></div>
   <div class="fnote" id="fX"></div>
 </div></div>
 
@@ -381,7 +392,7 @@ function draw() {
 // d = כמה מסכים נפתחו בתוך הדף. 0 = "חזרה" יוצאת לדף הבית
 function go(v, id) { view = { v, id, d: (view.d || 0) + 1 }; history.pushState(view, ''); nShow = 20; setPin(v === 'show' && id); draw(); scrollTo(0, 0); }
 function back() { if (view.d) history.back(); else if (view.v !== 'list') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
-addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { $('full').hidden = true; document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; setPin(view.v === 'show' && view.id); draw(); scrollTo(0, 0); });
+addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { unwatch(); $('full').hidden = true; document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; setPin(view.v === 'show' && view.id); draw(); scrollTo(0, 0); });
 
 let tT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3500); };
 
@@ -392,6 +403,7 @@ const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 let pend = 0, lastK = 0, sleepOn = false;
 const start = () => { au.range?.(clip); return au.play().catch(err => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); }); };
 function loadEp(e, from) {
+  unwatch(false);
   if (cur?.id === e.id && au.readyState) au.currentTime = from;
   else if (au.native) { cur = e; au.open({ id: e.id, url: e.u, title: clip?.name || e.t, artist: e.p.name, artwork: lockArt(e.p), at: from, rate: load('rate', 1), duration: e.s }); }
   else {
@@ -422,19 +434,54 @@ function info() {
   notes(cur); $('fWhole').hidden = !clip; const sv = F('saved').some(x => x.id === cur.id), lk = F('likeEps').includes(cur.id); $('fSv').innerHTML = I.mark; $('fSv').setAttribute('aria-label', 'שמירת הפרק'); $('fSv').classList.toggle('on', sv); $('fSv').setAttribute('aria-pressed', sv); $('fLk').innerHTML = I.heart; $('fLk').classList.toggle('on', lk); $('fLk').setAttribute('aria-pressed', lk); $('fLk').setAttribute('aria-label', 'לב לפרק');
   const rt = load('rate', 1); document.querySelector('[data-rate]').textContent = rt + 'x';
   $('fSh').innerHTML = I.share + (clip ? 'שיתוף הקטע' : 'שיתוף'); $('fCut').innerHTML = I.cut + 'חיתוך קטע'; $('fSp').innerHTML = `<b>${rt}x</b>מהירות`; sleepUi();
-  state(); tick();
+  watchUi(); state(); tick();
 }
+/* ── נושאים בפרק: שורות עם דקה שהפודקאסט כתב בתיאור ("12:45 - ...", "(01:30-2:30) - ..."). פחות מ-3 = אין חלוקה ── */
+const CH = {}, T_ = '\\d{1,3}(?::\\d{2}){1,2}', CHL = new RegExp('^[\\s(\\[•*-]{0,4}(' + T_ + ')\\s*\\)?\\s*(?:[-–]\\s*' + T_ + ')?[\\s)\\]:–-]*(.*)$');
+const sec_ = v => v.split(':').reduce((s, x) => s * 60 + +x, 0);
+function chOf(e) {
+  const x = N[e.p.id]?.[e.id]; if (x == null) return { L: [], rest: '' }; if (CH[e.id]) return CH[e.id];
+  const L = [], rest = []; for (const l of x.split('\n')) { const m = CHL.exec(l), t = m && sec_(m[1]), n = m && m[2].trim(); if (m && n && t < e.s && (!L.length || t > L[L.length - 1].from)) L.push({ from: t, n }); else rest.push(l); }
+  L.forEach((c, i) => c.to = i + 1 < L.length ? L[i + 1].from : Math.floor(e.s));
+  return CH[e.id] = L.length < 3 ? { L: [], rest: x } : { L, rest: rest.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+}
+let chI = -1, chAll = false, chFor = null;
+const chAt = (e, t) => chOf(e).L.findIndex(c => t >= c.from && t < c.to);
+function chDraw() {
+  if (chFor !== cur.id) { chFor = cur.id; chAll = false; }
+  const L = chOf(cur).L, i = chI = chAt(cur, now()), a = chAll || L.length <= 7 ? 0 : Math.max(0, Math.min(i - 1, L.length - 5)), S = chAll || L.length <= 7 ? L : L.slice(a, a + 5);
+  $('fC').innerHTML = L.length ? `<h4>על מה מדברים בפרק</h4>` + S.map((c, k) => `<div class="c ${a + k === i ? 'on' : ''}"><button class="j" data-a="ch" data-n="${a + k}"><b>${clock(c.from)}</b><span dir="auto">${esc(c.n)}</span></button><button class="s" data-a="chs" data-n="${a + k}" aria-label="שיתוף הנושא">${I.share}</button></div>`).join('') + (S.length < L.length ? `<button class="all" data-a="cha">לכל ${L.length} הנושאים</button>` : '') : '';
+}
+/* ── צפייה: הסרטון של הפודקאסט עצמו ביוטיוב (e.y), מאותה שנייה. נגן אחד בכל רגע ── */
+let yt = null, vT = 0, vOn = false, vTick = null, vN = 0;
+const now = () => vOn ? vT : pend || au.currentTime || 0;
+const ytApi = () => window.YT?.Player ? Promise.resolve() : new Promise((ok, no) => { window.onYouTubeIframeAPIReady = ok; const x = document.createElement('script'); x.src = 'https://www.youtube.com/iframe_api'; x.onerror = () => { x.remove(); no(); }; document.head.append(x); setTimeout(no, 12000); });
+function watchUi() { $('full').classList.toggle('w', vOn); $('vBox').hidden = !vOn; }
+// נגן פתוח = סרטון (אם יש). נגן סגור או טלפון נעול = קול, מאותה שנייה. בלי כפתור בחירה (רמי, 22.12)
+const vBad = {}; let vPlay = false;
+const autoWatch = p => { if (!vOn && !clip && !cut && cur?.y && !vBad[cur.id] && !$('full').hidden && !document.hidden) watch(p ?? !au.paused); };
+async function watch(p) {
+  const e = cur, my = ++vN, bad = m => { if (my !== vN) return; vBad[e.id] = 1; unwatch(vPlay); toast(m); };
+  vT = pend || au.currentTime || 0; keep(); au.pause(); vPlay = p; vOn = true; watchUi(); $('vid').innerHTML = '<div id="yt"></div>'; $('full').scrollTop = 0;
+  try { await ytApi(); } catch { return bad('הסרטון לא נטען, ממשיכים בקול'); }
+  if (my !== vN || !vOn) return;
+  yt = new YT.Player('yt', { videoId: e.y, host: 'https://www.youtube-nocookie.com', playerVars: { autoplay: p ? 1 : 0, playsinline: 1, rel: 0, hl: 'he', start: Math.floor(vT) }, events: { onReady: () => yt?.setPlaybackRate?.(load('rate', 1)), onStateChange: x => { if (x.data === 1) vPlay = true; else if (x.data === 2 || x.data === 0) vPlay = false; }, onError: () => bad('אי אפשר לצפות בפרק הזה כאן, ממשיכים בקול') } });
+  vTick = setInterval(() => { const t = yt?.getCurrentTime?.(); if (t > 0) { vT = t; if (chAt(cur, t) !== chI) chDraw(); } }, 500);
+}
+// חוזרים לקול מאותה שנייה. go = להמשיך לנגן
+function unwatch(go) { if (!vOn) return; const on = go ?? vPlay; vN++; clearInterval(vTick); try { yt?.destroy(); } catch {} yt = null; $('vid').innerHTML = ''; vOn = false; if (pend) pend = vT || .01; else au.currentTime = vT; watchUi(); tick(); if (on) start(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) unwatch(); else autoWatch(); });
 /* תיאורי הפרקים במסמך נפרד (podcastNotes) - נטענים פעם אחת לכל פודקאסט, רק כשיש מה להציג */
 const N = {};
 function notes(e) {
-  const put = () => { if (cur?.id === e.id) $('fX').innerHTML = link(N[e.p.id]?.[e.id] || ''); };
-  if (N[e.p.id]) return put(); $('fX').innerHTML = '';
+  const put = () => { if (cur?.id === e.id) { $('fX').innerHTML = link(chOf(e).rest); chDraw(); } };
+  if (N[e.p.id]) return put(); $('fX').innerHTML = $('fC').innerHTML = '';
   getDoc(doc(db, 'podcastNotes', e.p.id)).then(d => { N[e.p.id] = d.exists() ? JSON.parse(d.data().json) : {}; put(); }).catch(() => {});
 }
 function tick() {
   au.range?.(clip);
   if (!cur || dragging) return; const [a, b] = rng(), t = Math.min(b, Math.max(a, pend || au.currentTime || 0));
-  caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
+  if (!vOn && chAt(cur, t) !== chI) chDraw(); caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
 }
 function paintT(t, d) {
   document.querySelectorAll('.seek').forEach(x => x.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'));
@@ -460,7 +507,7 @@ function state() {
 }
 function keep() { if (cur && !clip && !cut && !pend && au.currentTime > 5) { pos[cur.id] = Math.floor(au.currentTime); save('pos', pos); const R = load('recent', []); if (R[0] !== cur.id) save('recent', [cur.id, ...R.filter(x => x !== cur.id)].slice(0, 30)); } }
 const skip = n => { if (pend) return; const [a, b] = rng(); au.currentTime = Math.min(b - .2, Math.max(a, au.currentTime + n)); tick(); };
-function openFull() { if (!cur || !$('full').hidden) return; history.pushState({ ...view, full: 1 }, ''); $('full').hidden = false; $('full').scrollTop = 0; document.body.style.overflow = 'hidden'; capI = -1; tick(); }
+function openFull() { if (!cur || !$('full').hidden) return; history.pushState({ ...view, full: 1 }, ''); $('full').hidden = false; $('full').scrollTop = 0; document.body.style.overflow = 'hidden'; capI = -1; tick(); autoWatch(); }
 au.addEventListener('loadedmetadata', () => { if (pend) { au.currentTime = pend; pend = 0; } tick(); });
 au.addEventListener('timeupdate', () => {
   heardWeb();
@@ -482,25 +529,31 @@ document.addEventListener('change', e => { const x = e.target; if (x.matches('.t
 /* ── גיליון ── */
 const sheetTop = t => `<div class="bh"><h3>${t}</h3><button data-a="close" aria-label="סגירה">${I.x}</button></div>`;
 function showSheet() { if ($('sheet').hidden) { history.pushState({ ...view, sheet: 1 }, ''); $('sheet').hidden = false; document.body.style.overflow = 'hidden'; } }
-function hideSheet() { endCut(); $('sheet').hidden = true; if ($('full').hidden) document.body.style.overflow = ''; }
+function hideSheet() { endCut(); $('sheet').hidden = true; autoWatch(); if ($('full').hidden) document.body.style.overflow = ''; }
 
 /* ── חיתוך קטע (§955): נפתח על 30 השניות האחרונות ששמעו. גוררים קצה (או את כל הקטע), והקטע מתנגן לבד ── */
 const MIN = 3, LENS = [[15, '15 שנ\''], [30, '30 שנ\''], [60, 'דקה'], [120, '2 דקות']];
 function openCut() {
+  unwatch();
   const t = Math.floor(au.currentTime || 0), b = Math.floor(total()), was = !au.paused; keep(); au.pause();
   const to = Math.min(b, Math.max(t, 30));
   cut = { ep: cur.id, from: Math.max(0, to - 30), to, b, clip0: clip, t0: au.currentTime, was, fix: 'to' };
   if (clip) { cut.from = clip.from; cut.to = clip.to; }
   clip = null; zoom();
+  const e = epOf(cut.ep), tp = chOf(e).L[chAt(e, t)]; cut.tp = tp;
+  const row = (k, l) => `<div><button data-a="edge" data-k="${k}" data-n="-5" aria-label="${l}: 5 שניות מוקדם יותר">מוקדם יותר<small>5 שניות</small></button><span class="m">${l}<b id="m_${k}"></b></span><button data-a="edge" data-k="${k}" data-n="5" aria-label="${l}: 5 שניות מאוחר יותר">מאוחר יותר<small>5 שניות</small></button></div>`;
   const edge = (k, l) => `<div><span>${l}</span><div class="st"><button data-a="nudge" data-k="${k}" data-n="-1" aria-label="${l}: שנייה אחורה">−</button><input class="ti" id="i_${k}" data-k="${k}" type="text" autocomplete="off" maxlength="8" aria-label="${l}: הקלדת דקה"><button data-a="nudge" data-k="${k}" data-n="1" aria-label="${l}: שנייה קדימה">+</button></div></div>`;
-  $('bx').innerHTML = sheetTop('חיתוך קטע') + `<p class="hint">${cut.clip0 ? 'זה הקטע ששמעתם.' : 'בחרנו את מה ששמעתם עכשיו.'} גוררים את הקצוות עד שזה מדויק.</p>
-  <div class="dur" id="cL"></div>
-  <div class="trk" id="trk"><div class="sel" data-h="all"></div><div class="now"></div><div class="h" data-h="from" role="slider" tabindex="0" aria-label="תחילת הקטע"></div><div class="h" data-h="to" role="slider" tabindex="0" aria-label="סוף הקטע"></div></div>
-  <div class="stp">${edge('from', 'התחלה')}${edge('to', 'סוף')}</div>
+  $('bx').innerHTML = sheetTop('חיתוך קטע') + `<p class="hint">${cut.clip0 ? 'זה הקטע ששמעתם. אפשר לשנות את האורך:' : 'כמה לקחת ממה ששמעתם עכשיו?'}</p>
   <div class="lens" role="group" aria-label="אורך הקטע">${LENS.map(([n, l]) => `<button data-a="len" data-n="${n}">${l}</button>`).join('')}</div>
-  <button class="wide hear" data-a="prev" id="cP"></button>
+  ${tp ? `<button class="topic" data-a="topic"><b>או את כל הנושא (${span(tp.to - tp.from)})</b><span dir="auto">${esc(tp.n)}</span></button>` : ''}
+  <button class="wide hear" data-a="prev" id="cP"></button><div class="pbar"><i id="cB"></i></div>
+  <div class="edg">${row('from', 'מתחיל ב-')}${row('to', 'נגמר ב-')}</div>
+  <button class="wide dk" data-a="saveclip" data-n="1">${I.share}שליחה לחברים</button><button class="wide" data-a="saveclip">רק לשמור אצלי</button>
+  <details class="fine"><summary>שם לקטע וכיוון מדויק</summary>
   <input type="text" id="cN" maxlength="60" placeholder="שם לקטע (לא חובה)" aria-label="שם לקטע">
-  <div class="two"><button class="wide" data-a="saveclip">שמירה</button><button class="wide dk" data-a="saveclip" data-n="1">${I.share}שמירה ושיתוף</button></div>`;
+  <div class="dur" id="cL" style="margin-top:14px"></div>
+  <div class="trk" id="trk"><div class="sel" data-h="all"></div><div class="now"></div><div class="h" data-h="from" role="slider" tabindex="0" aria-label="תחילת הקטע"></div><div class="h" data-h="to" role="slider" tabindex="0" aria-label="סוף הקטע"></div></div>
+  <div class="stp">${edge('from', 'התחלה')}${edge('to', 'סוף')}</div></details>`;
   showSheet(); drawCut();
   const trk = $('trk'); let h = null, off = 0, moved = false;
   const at = ev => { const r = trk.getBoundingClientRect(); return cut.w0 + (ev.clientX - r.left) / r.width * cut.w; };
@@ -546,9 +599,9 @@ function drawCut() {
   T.querySelector('.sel').style.cssText = `left:${pc(cut.from)}%;width:${pc(cut.to) - pc(cut.from)}%`;
   for (const k of ['from', 'to']) { const h = T.querySelector(`[data-h=${k}]`); h.style.left = pc(cut[k]) + '%'; h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', cut.b); h.setAttribute('aria-valuenow', cut[k]); h.setAttribute('aria-valuetext', clock(cut[k])); const i = $('i_' + k); if (document.activeElement !== i) { i.value = clock(cut[k]); i.removeAttribute('aria-invalid'); } }
   const L = cut.to - cut.from; $('cL').textContent = span(L); document.querySelectorAll('[data-a=len]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === L));
-  $('cP').innerHTML = clip && !au.paused ? I.pause(20) + 'עצירה' : I.play(20) + 'לשמוע את הקטע'; drawNow();
+  $('cP').innerHTML = clip && !au.paused ? I.pause(20) + 'עצירה' : I.play(20) + 'לשמוע את הקטע (' + span(L) + ')'; for (const k of ['from', 'to']) $('m_' + k).textContent = clock(cut[k]); document.querySelector('.topic')?.setAttribute('aria-pressed', cut.from === cut.tp?.from && cut.to === cut.tp?.to); drawNow();
 }
-function drawNow() { const n = $('trk')?.querySelector('.now'); if (n) { const t = au.currentTime; n.hidden = t < cut.w0 || t > cut.w0 + cut.w; n.style.left = pc(t) + '%'; } }
+function drawNow() { const B = $('cB'); if (B && cut) B.style.width = (clip ? Math.max(0, Math.min(100, (au.currentTime - cut.from) / (cut.to - cut.from) * 100)) : 0) + '%'; const n = $('trk')?.querySelector('.now'); if (n) { const t = au.currentTime; n.hidden = t < cut.w0 || t > cut.w0 + cut.w; n.style.left = pc(t) + '%'; } }
 // יוצאים מהחיתוך בדיוק לאן שהיו: אותו מקום בפרק, וממשיך לנגן אם ניגן
 function endCut(quiet) { if (!cut) return; const c = cut; au.pause(); cut = null; clip = c.clip0; au.currentTime = c.t0; if (c.was && !quiet) start(); info(); }
 
@@ -575,16 +628,16 @@ document.addEventListener('click', async ev => {
   else if (a === 'retry') { note = 'load'; draw(); loadAll(); }
   else if (a === 'dl' || a === 'app') act('dl', view.id);
   else if (a === 'tab') { tab = v; nShow = 20; draw(); }
-  else if (a === 'play') { if (id === load('pinX', '')) save('pinX', ''); play(id); }
+  else if (a === 'play') { if (id === load('pinX', '')) save('pinX', ''); play(id); if (cur?.y && !au.paused) openFull(); }
   else if (a === 'playclip') playClip(F('clips').find(c => c.k === k));
-  else if (a === 'landplay') view.c ? playClip(view.c) : play(view.id);
+  else if (a === 'landplay') { if (view.c) playClip(view.c); else { play(view.id); if (cur?.y && !au.paused) openFull(); } }
   else if (a === 'toggle') toggle();
-  else if (a === 'whole') { clip = null; info(); draw(); }
+  else if (a === 'whole') { clip = null; info(); draw(); autoWatch(); }
   else if (a === 'full') openFull();
   else if (a === 'back') skip(-15);
   else if (a === 'fwd') skip(30);
   else if (a === 'stop') { keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
-  else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; info(); }
+  else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; yt?.setPlaybackRate?.(r); info(); }
   else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); if (on) document.querySelector('.lov button')?.classList.add('pop'); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"אהבתי"` : `${m}: הלב הוסר`); }
   else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
   else if (a === 'sleep') setSleep(!sleepOn);
@@ -595,6 +648,11 @@ document.addEventListener('click', async ev => {
   else if (a === 'like') { const on = flip('likeEps', id || cur.id); info(); draw(); toast(on ? 'אהבתם את הפרק. הוא מחכה לכם ב"אהבתי"' : 'הלב הוסר מהפרק'); }
   else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
   else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
+  else if (a === 'edge') { setCut(k, cut[k] + n); zoom(); audition(k); }
+  else if (a === 'topic') { cut.from = cut.tp.from; cut.to = cut.tp.to; hush(); zoom(); hear(cut.from, true); if (!$('cN').value) $('cN').value = cut.tp.n.slice(0, 60); }
+  else if (a === 'cha') { chAll = true; chDraw(); }
+  else if (a === 'ch') { const c = chOf(cur).L[n]; if (vOn) { vT = c.from; yt?.seekTo?.(c.from, true); yt?.playVideo?.(); chDraw(); $('full').scrollTop = 0; } else { clip = null; if (pend) pend = c.from || .01; else au.currentTime = c.from; info(); start(); chDraw(); } }
+  else if (a === 'chs') { const c = chOf(cur).L[n]; openShare(cur, { from: c.from, to: c.to, name: c.n.slice(0, 60) }); }
   else if (a === 'nudge') { setCut(k, cut[k] + n); zoom(); drawCut(); }
   else if (a === 'len') { setLen(n); hear(cut.from, true); }
   else if (a === 'prev') { if (clip?.whole && !au.paused) toggle(); else hear(cut.from, true); }
@@ -619,7 +677,7 @@ document.addEventListener('click', async ev => {
     toast(r === 'ok' ? (fan.quiet === true ? `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, חוץ מבין 23:00 ל-08:00` : `מעכשיו תקבלו התראה על כל פרק חדש של ${m}, בכל שעה. אפשר לבחור בלשונית "התראות" לא לקבל בין 23:00 ל-08:00`) : r === 'web' ? `${m} במעקב. ההתראות מגיעות לאפליקציה בטלפון` : `${m} במעקב, אבל ההתראות כבויות בטלפון. מדליקים: הגדרות הטלפון ← אפליקציות ← Yellow Zone ← התראות`);
   }
 });
-function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); setSleep(false); }, 18e5); sleepUi(); }
+function setSleep(on) { sleepOn = on; clearTimeout(sleepT); au.sleep?.(on ? 1800 : 0); if (on) sleepT = setTimeout(() => { au.pause(); yt?.pauseVideo?.(); setSleep(false); }, 18e5); sleepUi(); }
 function sleepUi() { $('fSl').classList.toggle('on', sleepOn); $('fSl').setAttribute('aria-pressed', sleepOn); $('fSl').innerHTML = I.moon + (sleepOn ? 'עוצר עוד 30 דק\'' : 'טיימר שינה'); }
 
 
