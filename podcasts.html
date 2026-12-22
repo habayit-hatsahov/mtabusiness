@@ -451,23 +451,45 @@ function chDraw() {
   $('fC').innerHTML = L.length ? `<h4>על מה מדברים בפרק</h4>` + S.map((c, k) => `<div class="c ${a + k === i ? 'on' : ''}"><button class="j" data-a="ch" data-n="${a + k}"><b>${clock(c.from)}</b><span dir="auto">${esc(c.n)}</span></button><button class="s" data-a="chs" data-n="${a + k}" aria-label="שיתוף הנושא">${I.share}</button></div>`).join('') + (S.length < L.length ? `<button class="all" data-a="cha">לכל ${L.length} הנושאים</button>` : '') : '';
 }
 /* ── צפייה: הסרטון של הפודקאסט עצמו ביוטיוב (e.y), מאותה שנייה. נגן אחד בכל רגע ── */
-let yt = null, vT = 0, vOn = false, vTick = null, vN = 0;
-const now = () => vOn ? vT : pend || au.currentTime || 0;
+let yt = null, vT = 0, vOn = false, vLive = false, vTick = null, vN = 0;   // vOn = מסך סרטון. vLive = הסרטון הוא שמשמיע (עד אז הקול ממשיך בנגן)
+const now = () => vLive ? vT : pend || au.currentTime || 0;
 const ytApi = () => window.YT?.Player ? Promise.resolve() : new Promise((ok, no) => { window.onYouTubeIframeAPIReady = ok; const x = document.createElement('script'); x.src = 'https://www.youtube.com/iframe_api'; x.onerror = () => { x.remove(); no(); }; document.head.append(x); setTimeout(no, 12000); });
 function watchUi() { $('full').classList.toggle('w', vOn); $('vBox').hidden = !vOn; }
 // נגן פתוח = סרטון (אם יש). נגן סגור או טלפון נעול = קול, מאותה שנייה. בלי כפתור בחירה (רמי, 22.12)
 const vBad = {}; let vPlay = false;
 const autoWatch = p => { if (!vOn && !clip && !cut && cur?.y && !vBad[cur.id] && !$('full').hidden && !document.hidden) watch(p ?? !au.paused); };
+// §989 הסרטון לא נמחק ביציאה, רק נעצר. בחזרה הקול ממשיך עד שהתמונה זזה, ואז הסרטון לוקח את הקול - בלי שקט באמצע
+let vId = '', vSeen = '', vTry = 0;
+const ytDo = (m, ...x) => { try { return yt?.[m]?.(...x); } catch {} };
+function vKill() { try { yt?.destroy(); } catch {} yt = null; vId = vSeen = ''; $('vid').innerHTML = ''; }
+function vBadNow(m) { if (!vOn) return vKill(); vBad[cur.id] = 1; const p = vPlay; unwatch(p); vKill(); toast(m); }
+function vState(x) {
+  if (!vOn) { if (x.data === 1) ytDo('pauseVideo'); return; }
+  if (x.data === 1) {
+    vPlay = true; vSeen = vId; if (vLive) return;
+    const t = au.currentTime, d = Math.abs(ytDo('getCurrentTime') - t); if (!au.paused && d > .8 && vTry++ < 2) return ytDo('seekTo', t + .3, true);
+    vT = ytDo('getCurrentTime') || t; vLive = true; keep(); au.pause();
+  } else if (vLive && (x.data === 2 || x.data === 0)) vPlay = false;
+}
 async function watch(p) {
-  const e = cur, my = ++vN, bad = m => { if (my !== vN) return; vBad[e.id] = 1; unwatch(vPlay); toast(m); };
-  vT = pend || au.currentTime || 0; keep(); au.pause(); vPlay = p; vOn = true; watchUi(); $('vid').innerHTML = '<div id="yt"></div>'; $('full').scrollTop = 0;
-  try { await ytApi(); } catch { return bad('הסרטון לא נטען, ממשיכים בקול'); }
-  if (my !== vN || !vOn) return;
-  yt = new YT.Player('yt', { videoId: e.y, host: 'https://www.youtube-nocookie.com', playerVars: { autoplay: p ? 1 : 0, playsinline: 1, rel: 0, hl: 'he', start: Math.floor(vT) }, events: { onReady: () => yt?.setPlaybackRate?.(load('rate', 1)), onStateChange: x => { if (x.data === 1) vPlay = true; else if (x.data === 2 || x.data === 0) vPlay = false; }, onError: () => bad('אי אפשר לצפות בפרק הזה כאן, ממשיכים בקול') } });
-  vTick = setInterval(() => { const t = yt?.getCurrentTime?.(); if (t > 0) { vT = t; if (chAt(cur, t) !== chI) chDraw(); } }, 500);
+  const e = cur, my = ++vN, back = yt && vSeen === e.y;
+  vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
+  if (!back) { vLive = true; au.pause(); }   // פתיחה ראשונה: יכולה להיות פרסומת, אז הקול שלנו נעצר מיד
+  watchUi(); $('full').scrollTop = 0; clearInterval(vTick); let n = 0;
+  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
+  if (back) { if (p) { ytDo('seekTo', vT + .3, true); ytDo('playVideo'); } else { vLive = true; if (Math.abs(ytDo('getCurrentTime') - vT) > 1.5) ytDo('seekTo', vT, true); } return; }
+  try { await ytApi(); } catch { if (my === vN) vBadNow('הסרטון לא נטען, ממשיכים בקול'); return; }
+  if (my !== vN || !vOn) return; vId = e.y; const at = Math.floor(vT);
+  if (yt?.loadVideoById) return ytDo(p ? 'loadVideoById' : 'cueVideoById', { videoId: e.y, startSeconds: at });
+  vKill(); vId = e.y; $('vid').innerHTML = '<div id="yt"></div>';
+  yt = new YT.Player('yt', { videoId: e.y, host: 'https://www.youtube-nocookie.com', playerVars: { autoplay: p ? 1 : 0, playsinline: 1, rel: 0, hl: 'he', start: at }, events: { onReady: () => { ytDo('setPlaybackRate', load('rate', 1)); if (!vOn) ytDo('pauseVideo'); }, onStateChange: vState, onError: () => vBadNow('אי אפשר לצפות בפרק הזה כאן, ממשיכים בקול') } });
 }
 // חוזרים לקול מאותה שנייה. go = להמשיך לנגן
-function unwatch(go) { if (!vOn) return; const on = go ?? vPlay; vN++; clearInterval(vTick); try { yt?.destroy(); } catch {} yt = null; $('vid').innerHTML = ''; vOn = false; if (pend) pend = vT || .01; else au.currentTime = vT; watchUi(); tick(); if (on) start(); }
+function unwatch(go) {
+  if (!vOn) return; const on = go ?? vPlay, live = vLive; vN++; clearInterval(vTick); vOn = vLive = false; ytDo('pauseVideo');
+  if (live) { if (pend) pend = vT || .01; else au.currentTime = vT; } else if (!on) au.pause();
+  watchUi(); tick(); if (on && au.paused) start();
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) unwatch(); else autoWatch(); });
 /* תיאורי הפרקים במסמך נפרד (podcastNotes) - נטענים פעם אחת לכל פודקאסט, רק כשיש מה להציג */
 const N = {};
@@ -479,7 +501,7 @@ function notes(e) {
 function tick() {
   au.range?.(clip?.k === '_prev' ? null : clip);
   if (!cur || dragging) return; const [a, b] = rng(), t = Math.min(b, Math.max(a, pend || au.currentTime || 0));
-  if (!vOn && chAt(cur, t) !== chI) chDraw(); caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
+  if (!vLive && chAt(cur, t) !== chI) chDraw(); caps(t); paintT(t - a, b - a); document.querySelectorAll('.seek').forEach(x => { x.max = Math.floor(b - a); x.value = t - a; });
 }
 function paintT(t, d) {
   document.querySelectorAll('.seek').forEach(x => x.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'));
@@ -627,7 +649,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'share') { const c = k ? F('clips').find(x => x.k === k) : !id && clip ? clip : null; openShare(epOf(c ? c.ep : id || cur.id), c); }
   else if (a === 'cut') { if (pend || !au.readyState) toast('הפרק עוד נטען, נסו שוב בעוד רגע'); else openCut(); }
   else if (a === 'cha') { chAll = true; chDraw(); }
-  else if (a === 'ch') { const c = chOf(cur).L[n]; if (vOn) { vT = c.from; yt?.seekTo?.(c.from, true); yt?.playVideo?.(); chDraw(); $('full').scrollTop = 0; } else { clip = null; if (pend) pend = c.from || .01; else au.currentTime = c.from; info(); start(); chDraw(); } }
+  else if (a === 'ch') { const c = chOf(cur).L[n]; if (vOn) { if (!vLive) { vLive = true; au.pause(); } vT = c.from; yt?.seekTo?.(c.from, true); yt?.playVideo?.(); chDraw(); $('full').scrollTop = 0; } else { clip = null; if (pend) pend = c.from || .01; else au.currentTime = c.from; info(); start(); chDraw(); } }
   else if (a === 'chs') { const c = chOf(cur).L[n]; openShare(cur, { from: c.from, to: c.to, name: c.n.slice(0, 60) }); }
   else if (a === 'prev') { if (clip && !au.paused) au.pause(); else hear(cut.from); }
   else if (a === 'saveclip') {
