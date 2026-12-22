@@ -1,5 +1,6 @@
 // §671 — הסל + "סיכום ושליחה". הקוד נחתך מ-admin-dashboard.html לפי תוכן (§361) ומורץ מול Firestore מדומה:
-// ✅/❌ על בקשה לא נוגעים בעסק עד השליחה; השליחה כותבת הכול פעם אחת; 4 התוצאות לעסק מאושר ו-3 לממתין.
+// §705: ✅/❌ על בקשה נכתבים לעסק מיד, והסל הוא רק להודעה. סימונים ישנים ב-settings/bizStaged עוד נכתבים בשליחה.
+// 4 התוצאות לעסק מאושר ו-3 לממתין (§675: מוסתר = "נשאר מוסתר"). עודכן ב-22.12 - הבדיקה נשארה על הכללים של §671.
 const fs = require('fs');
 const path = require('path');
 
@@ -15,6 +16,9 @@ const QJ = cut('const QJ_LINE_PREFIX', '// §659ג — רמי');
 const WAIT = cut('var WAIT_REASONS = [', '// הפס בראש הכרטיס');
 const STAGE = cut('// ══ §671 — "הסל"', '// קפיצה מתקציר-השינויים');
 const SUM = cut('// ══ §671 — "סיכום ושליחה"', '// הפס למעלה בכרטיס');
+// פונקציות עזר אמיתיות מהדף (לא חיקוי), עד הסוגר שבתחילת שורה
+const fnSrc = (head) => cut(head, '\n}') + '\n}';
+const HELP = ['function kosherMissing(b) {', 'function bizOwnerVerifStatus(b) {', 'function bizOwnerVerifOpen(b) {'].map(fnSrc).join('\n').replace(/\r/g, '');
 const ROUTES = cut('window.approveBiz = async function(id) {', 'async function doApproveBiz') + cut('window.rejectApprovedBiz', 'window.restoreBizToPending');
 
 function build(biz, opts = {}) {
@@ -59,9 +63,11 @@ function build(biz, opts = {}) {
     confirmSuspectEmail: () => true, confirm: () => true,
     waLink: (p, m) => 'https://wa.me/' + p + '?text=' + encodeURIComponent(m), applyBizTpl: (t, n) => t.replace('{name}', n || ''), bizDashUrl: (t) => 'https://x/bd?token=' + t,
     bumpWaNudge: () => {}, setTimeout: (f) => f(), pendingLiveValue: (o, k) => o[k],
-    _bn: null,
+    _bn: null, bsDrafts: {}, _bizSummaries: {}, CURRENT_ADMIN: { uid: 'u', name: 'מנהל' },   // §684 · §685
+    collection: (_db, ...p) => p.join('/'), addDoc: async (ref, d) => { writes.push(['addDoc', ref, d]); },
+    alert: (m) => { calls.push(['alert', m]); }, ownerFanOfBiz: () => null, ownerKeepFanBtnsHtml: () => '',   // §822
   };
-  const body = `${QJ}\n${WAIT}\nfunction bizStagedOf(id) { return bizStaged[id] || {}; }\n${STAGE}\n${SUM}\n${ROUTES}
+  const body = `${HELP}\n${QJ}\n${WAIT}\nfunction bizStagedOf(id) { return bizStaged[id] || {}; }\n${STAGE}\n${SUM}\n${ROUTES}
     return { w: window, commitBizStaged, bizStagedEntry, bsBuildText, bsOutcomes, bizInFix, getBn: () => _bn, setBn: (v) => { _bn = v; } };`;
   const fn = new Function(...Object.keys(env), body);
   return { ...fn(...Object.values(env)), env, writes, logs, sent, calls, modal, els };
@@ -72,37 +78,45 @@ function ok(cond, msg) { if (cond) { pass++; console.log('  ✓ ' + msg); } else
 const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsWith('businesses/'));
 
 (async () => {
-  console.log('\n— ✅/❌ על בקשה = סימון בסל, העסק לא משתנה —');
+  const pc = () => ({ phone: '052', coverPhoto: 'new.jpg', coverPhotoThumb: 'new_t.jpg', discountText: 'הנחה' });
+  console.log('\n— §705: ✅/❌ על בקשה נכתב לעסק מיד —');
   {
-    const b = { id: 'b1', name: 'גז', status: 'approved', phone: '050', coverPhoto: 'old.jpg', pendingChanges: { phone: '052', coverPhoto: 'new.jpg', coverPhotoThumb: 'new_t.jpg', discountText: 'הנחה' } };
+    const b = { id: 'b1', name: 'גז', status: 'approved', phone: '050', coverPhoto: 'old.jpg', discountText: 'ישן', pendingChanges: pc() };
     const t = build(b);
     await t.w.approveChangeField('b1', 'phone');
+    ok(bizW(t.writes).length === 1 && bizW(t.writes)[0][2].phone === '052' && b.phone === '052', 'אישור נכתב לעסק מיד');
+    ok(b.pendingChanges && !('phone' in b.pendingChanges) && b.pendingChanges.coverPhoto === 'new.jpg' && b.coverPhoto === 'old.jpg', 'שאר הבקשות נשארו פתוחות');
     await t.w.approveChangeField('b1', 'coverPhoto');
     await t.w.rejectChangeField('b1', 'discountText');
-    ok(bizW(t.writes).length === 0, 'אין שום כתיבה לעסק');
-    ok(t.writes.filter(w => w[0] === 'setDoc' && w[1] === 'settings/bizStaged').length === 3, '3 סימונים נשמרו ב-settings/bizStaged');
-    ok(b.phone === '050' && b.coverPhoto === 'old.jpg', 'הערכים בעסק לא השתנו');
-    ok((t.env.QJ_DECIDED.b1 || []).length === 3, '3 פריטים בסל');
-    ok(t.logs.every(l => /יישמר בשליחה/.test(l.title)) && t.logs.every(l => l.noteItem), 'ביומן: "סומן… (יישמר בשליחה)" עם noteItem');
-    ok(t.calls.filter(c => c === 'noteOpen').length === 3, 'חלון ההערה קופץ אחרי כל סימון (כמו היום)');
+    ok(b.coverPhoto === 'new.jpg' && b.coverPhotoThumb === 'new_t.jpg', 'התמונה אושרה עם הממוזערת');
+    ok(b.discountText === 'ישן' && !bizW(t.writes).some(w => 'discountText' in w[2]), 'הבקשה שנדחתה לא נכתבה');
+    ok(b.pendingChanges === null && b.changeDecisions.length === 3, 'הבקשות התרוקנו, 3 החלטות לבעל העסק');
+    ok(!t.writes.some(w => w[1] === 'settings/bizStaged'), 'שום דבר לא נכנס ל-settings/bizStaged');
+    ok((t.env.QJ_DECIDED.b1 || []).length === 3, '3 פריטים בסל להודעה');
+    ok(t.logs.filter(l => /^אושר שינוי/.test(l.title)).length === 2 && t.logs.filter(l => /^נדחה שינוי/.test(l.title)).length === 1 && t.logs.filter(l => l.noteItem).length === 3, 'ביומן: "אושר שינוי" ×2, "נדחה שינוי" ×1, 3 פריטי סל');
+    ok(t.calls.filter(c => c === 'noteOpen').length === 3, 'חלון ההערה קופץ אחרי כל החלטה');
+    const n = bizW(t.writes).length;
+    t.w.bsOpen('b1'); await t.w.bsGo();
+    ok(bizW(t.writes).length === n && t.sent.length === 1 && t.sent[0].mode === 'changes', '"סיכום ושליחה": הודעה אחת, בלי כתיבה נוספת לעסק');
+  }
 
-    console.log('\n— ביטול סימון —');
-    await t.w.unstageChangeField('b1', 'discountText');
-    ok(!t.env.bizStaged.b1.discountText && t.env.QJ_DECIDED.b1.length === 2, 'הסימון ירד מהסל');
-    ok(t.logs.at(-1).noteItem.decision === 'unstaged', 'נרשם "unstaged" ביומן (כדי שרענון לא יחזיר אותו)');
-
-    console.log('\n— השליחה כותבת הכול פעם אחת —');
-    await t.w.rejectChangeField('b1', 'discountText');
-    t.writes.length = 0; t.logs.length = 0;
+  console.log('\n— סימונים ישנים שנשארו ב-settings/bizStaged (§671) —');
+  {
+    const st = () => ({ b1: { phone: { d: 'approved', req: '052', label: 'טלפון' }, coverPhoto: { d: 'approved', req: 'new.jpg', label: 'תמונה מייצגת' }, discountText: { d: 'rejected', req: 'הנחה', label: 'ההטבה' } } });
+    const b = { id: 'b1', name: 'גז', status: 'approved', phone: '050', pendingChanges: pc() };
+    const t = build(b, { staged: st() });
     const okc = await t.commitBizStaged(b);
     const w = bizW(t.writes);
     ok(okc && w.length === 1, 'עדכון אחד לעסק');
     const u = w[0][2];
     ok(u.phone === '052' && u.coverPhoto === 'new.jpg' && u.coverPhotoThumb === 'new_t.jpg', 'אושרו: טלפון + תמונה עם הממוזערת');
-    ok(!('discountText' in u) && u.pendingChanges === null, 'ההטבה נדחתה, pendingChanges התרוקן');
-    ok(u.changeDecisions.length === 3, 'changeDecisions לבעל העסק – 3 החלטות');
-    ok(t.writes.some(x => x[0] === 'setDoc' && x[2].b1 === '__del__'), 'הסל נמחק אחרי הכתיבה');
-    ok(t.logs.filter(l => /^אושר שינוי/.test(l.title)).length === 2 && t.logs.filter(l => /^נדחה שינוי/.test(l.title)).length === 1, 'ביומן: "אושר שינוי" ×2, "נדחה שינוי" ×1');
+    ok(!('discountText' in u) && u.pendingChanges === null && u.changeDecisions.length === 3, 'ההטבה נדחתה, pendingChanges התרוקן, 3 החלטות');
+    ok(t.writes.some(x => x[0] === 'setDoc' && x[2].b1 === '__del__') && !t.env.bizStaged.b1, 'הסל הישן נמחק אחרי הכתיבה');
+
+    const b2 = { ...b, pendingChanges: pc() }, t2 = build(b2, { staged: st() });
+    await t2.w.unstageChangeField('b1', 'discountText');
+    ok(!t2.env.bizStaged.b1.discountText && t2.env.bizStaged.b1.phone && bizW(t2.writes).length === 0, 'ביטול סימון מוריד רק אותו');
+    ok(t2.logs.at(-1).noteItem.decision === 'unstaged', 'נרשם "unstaged" ביומן (כדי שרענון לא יחזיר אותו)');
   }
   {
     // בעל העסק שלח ערך אחר לאותו שדה אחרי הסימון – הסימון לא חל
@@ -120,17 +134,17 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
     ok(JSON.stringify(t.bsOutcomes(b)) === '["save","fixStay","fixHide","reject"]', '4 אפשרויות: לשמור / צריך לתקן נשאר / יורד / דחייה');
     t.w.bsOpen('nrg', 'fix');
     ok(t.getBn().outcome === null, '"צריך לתקן" על עסק מאושר – לא נבחר מראש נשאר/יורד');
-    ok(t.getBn().other === 'התמונה חתוכה', 'ההערה על השלב נכנסה ל"מה עוד חסר"');
+    // §675ד - ההערה על שלב התמונות בולעת את הסיבות האוטומטיות של אותו שלב: שורה אחת
+    const LINE = 'תמונה ראשית, לוגו - התמונה חתוכה';
+    ok(t.getBn().other === LINE && !t.getBn().reasons.includes('cover') && !t.getBn().reasons.includes('logo'), 'הערה על שלב + הסיבות שלו = שורה אחת');
     t.w.bsSet('outcome', 'fixHide');
-    t.w.bsReason({ checked: true, value: 'cover' });
-    t.w.bsSet('reasons', t.getBn().reasons);
     // החלון מצויר מחדש – הטקסט נבנה מהסל
-    ok(/תמונה ראשית לכרטיס/.test(t.els.bnText.value) && /התמונה חתוכה/.test(t.els.bnText.value), 'ההודעה: תמונה ראשית + ההערה');
+    ok(t.els.bnText.value.split('התמונה חתוכה').length === 2 && t.els.bnText.value.includes('• ' + LINE), 'ההודעה: השורה המשולבת, פעם אחת');
     ok(/מוסתר מהאתר/.test(t.els.bnText.value), 'ההודעה אומרת שהעסק מוסתר');
     await t.w.bsGo();
     const u = bizW(t.writes)[0][2];
     ok(u.status === 'pending' && u.approvedAt === null && u.fixHidden === true, 'יורד מהאתר: pending + fixHidden');
-    ok(u.inReview === true && u.inReviewReasons.includes('cover') && u.inReviewReasons.includes('other') && u.inReviewOther === 'התמונה חתוכה', 'inReview + cover + other – מה שמסך "העסק שלך אצלנו" קורא');
+    ok(u.inReview === true && u.inReviewReasons.includes('deal') && u.inReviewReasons.includes('other') && u.inReviewOther === LINE, 'inReview + הסיבות + other – מה שמסך "העסק שלך אצלנו" קורא');
     ok(t.sent.length === 1 && t.sent[0].mode === 'fix' && t.sent[0].closes === true, 'הודעה אחת יצאה (fix), והסל נסגר');
     ok(t.logs.some(l => l.type === 'fixRound' && l.fixRound.hidden === true), 'הסבב נשמר ביומן (fixRound)');
     const href = (/href="([^"]*wa\.me[^"]*)"/.exec(t.modal.innerHTML) || [])[1] || '';
@@ -152,7 +166,7 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
     t.w.bsOpen('a', 'fix'); t.w.bsSet('outcome', 'fixStay');
     t.getBn().reasons = []; t.getBn().other = '';
     await t.w.bsGo();
-    ok(bizW(t.writes).length === 0 && /סמן מה חסר/.test(t.els.bnErr.textContent), '"צריך לתקן" בלי לסמן מה חסר – לא נשמר');
+    ok(bizW(t.writes).length === 0 && /אין כלום ברשימת/.test(t.els.bnErr.textContent), '"צריך לתקן" בלי לסמן מה חסר – לא נשמר');
   }
   {
     const b = { id: 'a', name: 'א', status: 'approved', pendingChanges: { phone: '1' } };
@@ -178,7 +192,8 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
   {
     const b = { id: 'p', name: 'פ', status: 'pending', inReview: true, inReviewReasons: ['cover'], fixHidden: true };
     const t = build(b);
-    ok(JSON.stringify(t.bsOutcomes(b)) === '["approve","fix","reject"]', '3 אפשרויות: אישור / צריך לתקן / דחייה');
+    ok(JSON.stringify(t.bsOutcomes({ id: 'p', status: 'pending' })) === '["approve","fix","reject"]', '3 אפשרויות: אישור / צריך לתקן / דחייה');
+    ok(JSON.stringify(t.bsOutcomes(b)) === '["approve","fixHide","reject"]', '§675: עסק מוסתר – "צריך לתקן" משאיר אותו מוסתר');
     t.w.approveBiz('p');
     ok(t.getBn().outcome === 'approve', '"✅ אשר" פותח את החלון עם אישור');
     await t.w.bsGo();
