@@ -4,6 +4,9 @@
 // המסך מצייר את עצמו לתוך #yzpRoot; admin-dashboard לא מצייר אותו מחדש כשהוא כבר על המסך, כדי לא לקטוע הקלדה.
 let C = null, root = null;
 let tab = 'data', per = 7, who = 'all', sort = 'l', loaded = 0, busy = '', err = '', msg = '', dirty = false, draft = null, testQ = '', note = '', folQ = '', folG = 'all', folAll = false;
+// §983 זמן באפליקציה: מהיום שבו השעון התחיל לרוץ גם בדף הפודקאסטים. לפני כן ביקור עם פודקאסט נראה קצר מדי
+const T0 = '2026-12-23';
+let TV = null, tvFor = '', tvErr = '';   // TV = ביקורים באפליקציה [{at, who, m: האבן הגבוהה בשניות}]
 let SH = [], IX = {}, RUN = {}, PU = [], FANS = [], PL = [], AC = [], M = null, EP = new Map();
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +39,25 @@ async function load() {
     EP = new Map(SH.flatMap(s => (s.eps || []).map(e => [e.id, { ...e, p: s }])));
     if (!dirty) M = { mode: IX.mode || 'off', pushTitle: IX.pushTitle || '', pushBody: IX.pushBody || '', quiet: IX.quiet !== false, shows: SH.map(s => ({ id: s.id, name: s.name || '', visible: s.visible === true, push: s.push !== false })) };
   } catch (e) { console.error(e); err = e.code || e.message; }
-  busy = ''; draw();
+  busy = ''; draw(); if (!err) loadTime();
+}
+// ביקור = אירוע visit; כל אבן-דרך (engaged) שייכת לביקור האחרון של אותו מכשיר שהתחיל לפניה (כמו auCompute במרכז הניהול)
+async function loadTime() {
+  const id = per + '|' + loaded, a = dkey(dnum(key(Date.now())) - per + 1), from = a > T0 ? a : T0; tvFor = id; TV = null; tvErr = ''; paintTime();
+  try {
+    const { collection, getDocs, query, where, orderBy, limit, startAfter } = C.fs, E = [], N = 5000; let last = null, full = false;
+    for (let i = 0; i < 10; i++) {
+      const c = [where('type', 'in', ['visit', 'engaged']), where('createdAt', '>=', new Date(from + 'T00:00:00+02:00')), orderBy('createdAt', 'desc')]; if (last) c.push(startAfter(last));
+      const s = await getDocs(query(collection(C.db, 'events'), ...c, limit(N))); if (tvFor !== id) return;
+      s.docs.forEach(d => { const x = d.data(), p = String(x.channel || '').split(':'); if (p[0] === 'app') E.push({ at: ms(x.createdAt), v: x.type === 'visit', dev: x.blockId, who: x.memberId || '', m: { '30s': 30, '2m': 120, '5m': 300, '15m': 900, '30m': 1800 }[p[1]] || 0 }); });
+      if (s.docs.length < N) { full = true; break; } last = s.docs[N - 1];
+    }
+    if (!full) throw new Error('יותר מדי ביקורים בתקופה. בחרו תקופה קצרה יותר');
+    const by = new Map(), V = []; E.sort((x, y) => x.at - y.at || y.v - x.v);
+    for (const e of E) { if (e.v) { const v = { at: e.at, who: e.who, m: 0 }; by.set(e.dev, v); V.push(v); continue; } const v = by.get(e.dev); if (v) { v.m = Math.max(v.m, e.m); v.who ||= e.who; } }
+    TV = V;
+  } catch (e) { console.error(e); if (tvFor !== id) return; tvErr = e.code || e.message; }
+  paintTime();
 }
 
 /* ── חישוב ── האזנה = אדם אחד ששמע פרק אחד ביום אחד לפחות 30 שניות */
@@ -62,6 +83,27 @@ function folView(F) {
   return `<div class="yzp-c"><h2>מי במעקב</h2><div class="mut">מי שלא יכול לקבל פוש: לא אישר התראות, או שאין לו אפליקציה.</div>${F.length ? `<div class="flt" style="margin:12px 0 10px">${p('all', 'כולם', F.length)}${p('ok', 'יכולים לקבל פוש', nOk)}${p('no', 'לא יכולים לקבל', F.length - nOk)}<input class="fld" id="yzpF" style="max-width:240px" placeholder="שם או טלפון" aria-label="חיפוש במעקב" value="${esc(folQ)}"></div>
   <div class="sw"><table><thead><tr><th>אוהד</th><th>פודקאסטים במעקב</th><th>פוש</th></tr></thead><tbody>${cut.map(x => `<tr><td><b>${esc(x.n)}</b><div class="mut" dir="ltr" style="text-align:right">${esc(x.phone)}</div></td><td>${esc(x.shows.join(', '))}</td><td>${x.ok ? 'יכול לקבל' + (x.quiet ? '<div class="mut">לא בין 23:00 ל-08:00</div>' : '') : '<span class="mut">לא יכול לקבל</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">לא נמצאו אוהדים.</td></tr>'}</tbody></table></div>${cut.length < R.length ? `<button class="btn" data-folall style="margin-top:10px">להציג את כל ה-${nf(R.length)}</button>` : ''}` : '<div class="mut" style="margin-top:8px">עוד אין אוהדים במעקב.</div>'}</div>`;
 }
+// §983 אותם אוהדים, שני סוגי ביקורים: כאלה שנכנסו בהם לפודקאסטים, וכל השאר. מנהלים לא נספרים
+function timeCmp(a) {
+  const adm = new Set((C.fans ? C.fans() : []).filter(f => f.isAdmin === true).map(f => f.id)), by = new Map();
+  for (const v of TV) if (v.who && !adm.has(v.who) && key(v.at) >= a) (by.get(v.who) || by.set(v.who, []).get(v.who)).push(v);
+  const pod = new Set(), ppl = new Set();
+  for (const x of AC) { if (x.act !== 'open' || x.day < T0 || x.day < a) continue; const t = ms(x.at) + 6e4, v = (by.get(x.who) || []).filter(v => v.at <= t).pop(); if (v) { pod.add(v); ppl.add(x.who); } }   // דקה: הכניסה והביקור נרשמים כמעט יחד
+  const W = [...pod], O = [...ppl].flatMap(w => by.get(w).filter(v => !pod.has(v))), sh = (L, s) => L.length ? L.filter(v => v.m >= s).length / L.length : 0;
+  return { ppl: ppl.size, w: W.length, o: O.length, rows: [[120, 'נשארו מעל 2 דקות'], [300, 'נשארו מעל 5 דקות'], [900, 'נשארו מעל 15 דקות']].map(([s, t]) => ({ s, t, w: sh(W, s), o: sh(O, s) })) };
+}
+// רק הכרטיס הזה מתחלף, כדי לא לקטוע הקלדה בחיפוש או בטופס
+const paintTime = () => { const el = root && root.querySelector('#yzpTime'); if (el) el.outerHTML = timeView(dkey(dnum(key(Date.now())) - per + 1)); };
+function timeView(a) {
+  if (who !== 'all') return '';
+  const box = x => `<div class="yzp-c" id="yzpTime"><h2>כמה זמן נשארים באפליקציה</h2>${x}</div>`, mut = t => `<div class="mut">${t}</div>`;
+  if (tvErr) return box(mut('הנתון לא נטען: ' + esc(tvErr)));
+  if (!TV) return box(mut('טוען…'));
+  const t = timeCmp(a); if (!t.w) return box(mut(`נמדד מ-${dstr(T0)}. עוד אין ביקורים עם פודקאסטים בתקופה הזאת.`));
+  const bar = (l, v, c) => `<div class="hb"><span>${l}</span><span><i style="width:${v * 100}%${c}"></i></span><span class="n">${pct(v)}</span></div>`, r = t.rows[1], d = Math.round((r.w - r.o) * 100);
+  const sum_ = t.w < 30 || t.o < 30 ? 'עוד מוקדם למסקנה. צריך לפחות 30 ביקורים מכל סוג.' : Math.abs(d) < 5 ? 'אין הבדל של ממש בין שני סוגי הביקורים.' : `כשנכנסים לפודקאסטים, ${pct(r.w)} מהביקורים נמשכים מעל 5 דקות. בביקורים האחרים של אותם אוהדים: ${pct(r.o)}.`;
+  return box(mut(`אותם ${t.ppl === 1 ? 'אוהד אחד' : nf(t.ppl) + ' אוהדים'}: ${nf(t.w)} ביקורים עם פודקאסטים, ${nf(t.o)} ביקורים בלי.`) + `<b style="display:block;margin:10px 0 4px">${sum_}</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 28px;margin-top:10px">${t.rows.map(x => `<div><div style="font-weight:600;margin-bottom:4px">${x.t}</div>${bar('עם פודקאסטים', x.w, '')}${bar('בלי פודקאסטים', x.o, ';background:#B9C3D6')}</div>`).join('')}</div>` + `<div class="mut" style="margin-top:10px">נספר רק זמן שהאפליקציה פתוחה על המסך. האזנה במסך נעול לא נכללת. נמדד מ-${dstr(T0)}.</div>`);
+}
 const cmp = (n, o) => !o ? 'אין עדיין תקופה קודמת להשוואה' : (n >= o ? '↑ ' : '↓ ') + pct(Math.abs(n - o) / o) + ' מהתקופה הקודמת';
 
 function dataView() {
@@ -70,7 +112,7 @@ function dataView() {
   const flt = `<div class="flt">${[[1, 'היום'], [7, '7 ימים'], [30, '30 ימים']].map(x => `<button class="pill" data-per="${x[0]}" aria-pressed="${per === x[0]}">${x[1]}</button>`).join('')}<span class="gap"></span><button class="pill" data-who="all" aria-pressed="${who === 'all'}">כל הפודקאסטים</button>${SH.map(p => `<button class="pill" data-who="${esc(p.id)}" aria-pressed="${who === p.id}">${esc(p.name)}</button>`).join('')}<span class="gap"></span><button class="pill" data-reload>רענון</button></div>`;
   const likes = x => sum(FANS, f => (f.likeEps || []).filter(i => x === 'all' || EP.get(i)?.p.id === x).length), loves = sum(SH.filter(p => who === 'all' || p.id === who), p => fanN('likeShows', p.id));
   const F = folList(), sv = FANS.map(f => (f.saved || []).filter(s => who === 'all' || s.show === who || EP.get(s.id)?.p.id === who).length);
-  const kp = `<div class="kp">${k('אוהדים שהאזינו', nf(A.uniq), A.guests ? `מהם ${nf(A.guests)} בלי חשבון, מקישור ששותף` : cmp(A.uniq, B.uniq))}${k('האזנות', nf(A.l), cmp(A.l, B.l))}${k('זמן האזנה', span(A.hrs), cmp(A.hrs, B.hrs))}${k('כמה שומעים מפרק', A.l ? pct(A.keep) : '-', 'בממוצע')}${k('במעקב ועדכונים', nf(followers()), `${A.fol >= 0 ? '+' : '-'}${nf(Math.abs(A.fol))} בתקופה`)}${k('יכולים לקבל פוש', nf(F.filter(x => x.ok).length), `מתוך ${nf(F.length)} במעקב`)}${k('פרקים שנשמרו', nf(sum(sv, x => x)), sv.filter(Boolean).length === 1 ? 'אוהד אחד שמר, מאז ההתחלה' : `${nf(sv.filter(Boolean).length)} אוהדים שמרו, מאז ההתחלה`)}${k('לבבות', nf(likes(who)), `על פרקים. ועוד ${nf(loves)} על הפודקאסטים, מאז ההתחלה`)}</div>
+  const kp = `<div class="kp">${k('אוהדים שהאזינו', nf(A.uniq), A.guests ? `מהם ${nf(A.guests)} בלי חשבון, מקישור ששותף` : who === 'all' ? `מתוך ${nf(new Set(AC.filter(x => x.act === 'open' && x.day >= a).map(x => x.who)).size)} שנכנסו לדף` : cmp(A.uniq, B.uniq))}${k('האזנות', nf(A.l), cmp(A.l, B.l))}${k('זמן האזנה', span(A.hrs), cmp(A.hrs, B.hrs))}${k('כמה שומעים מפרק', A.l ? pct(A.keep) : '-', 'בממוצע')}${k('במעקב ועדכונים', nf(followers()), `${A.fol >= 0 ? '+' : '-'}${nf(Math.abs(A.fol))} בתקופה`)}${k('יכולים לקבל פוש', nf(F.filter(x => x.ok).length), `מתוך ${nf(F.length)} במעקב`)}${k('פרקים שנשמרו', nf(sum(sv, x => x)), sv.filter(Boolean).length === 1 ? 'אוהד אחד שמר, מאז ההתחלה' : `${nf(sv.filter(Boolean).length)} אוהדים שמרו, מאז ההתחלה`)}${k('לבבות', nf(likes(who)), `על פרקים. ועוד ${nf(loves)} על הפודקאסטים, מאז ההתחלה`)}</div>
   <div class="mut" style="margin:-4px 0 14px">האזנה = אוהד אחד ששמע פרק אחד ביום אחד, לפחות 30 שניות.</div>`;
   if (!PL.length && !AC.length) return flt + kp + folView(F) + `<div class="yzp-c"><h2>עוד אין האזנות</h2><div class="mut">${IX.mode === 'on' ? 'הסקשן פתוח. ברגע שאוהדים יאזינו, המספרים יופיעו כאן.' : 'הסקשן עוד לא פתוח לאוהדים. פותחים אותו בלשונית "ניהול".'}</div></div>`;
 
@@ -91,7 +133,7 @@ function dataView() {
   const ins = `<div class="yzp-c"><h2>מה כדאי לדעת</h2>${I.length ? `<div class="ins">${I.map(x => `<div><b dir="auto">${esc(x[0])}</b>${esc(x[1])}<div class="do">${esc(x[2])}</div></div>`).join('')}</div>` : `<div class="mut">${who !== 'all' ? 'המסקנות מוצגות כשמסתכלים על כל הפודקאסטים יחד.' : 'עוד מוקדם. המסקנות יופיעו מ-30 האזנות בתקופה, כדי לא להסיק ממקרה אחד או שניים.'}</div>`}</div>`;
   const pe = PU.filter(x => okW(x) && key(ms(x.createdAt)) >= a && x.status !== 'cancelled'), pid = new Set(pe.map(x => x.ep)), sent = sum(pe, x => x.sent || 0), opened = new Set(A.A.filter(x => x.act === 'pushOpen' && pid.has(x.ep)).map(x => x.who + x.ep)).size, heard = new Set(A.L.filter(x => x.src === 'push' && pid.has(x.ep)).map(x => x.who + x.ep)).size;
   const lands = new Set(A.A.filter(x => x.act === 'land').map(x => x.who + x.ep)).size, lg = new Set(A.L.filter(x => x.who.startsWith('g_')).map(x => x.who + x.ep)).size, dl = new Set(A.A.filter(x => x.act === 'dl').map(x => x.who)).size, sm = Math.max(A.shares, lands, 1);
-  return flt + kp + ins + `<div class="two"><div class="yzp-c"><h2>האזנות לפי יום</h2><div class="ch"><span class="ymax">${nf(mx)}</span><div class="cols">${days.map((d, i) => `<i tabindex="0" style="--h:${dv[i] / mx * 100}%" data-tip="${dstr(d)}\n${nf(dv[i])} האזנות"></i>`).join('')}</div><div class="ax"><span>${dstr(a)}</span>${per > 1 ? `<span>${dstr(b)}</span>` : ''}</div></div></div>
+  return flt + kp + ins + timeView(a) + `<div class="two"><div class="yzp-c"><h2>האזנות לפי יום</h2><div class="ch"><span class="ymax">${nf(mx)}</span><div class="cols">${days.map((d, i) => `<i tabindex="0" style="--h:${dv[i] / mx * 100}%" data-tip="${dstr(d)}\n${nf(dv[i])} האזנות"></i>`).join('')}</div><div class="ax"><span>${dstr(a)}</span>${per > 1 ? `<span>${dstr(b)}</span>` : ''}</div></div></div>
   <div class="yzp-c"><h2>מתי מאזינים</h2><div class="ch"><span class="ymax">${nf(hm)}</span><div class="cols">${hr.map((v, i) => `<i tabindex="0" style="--h:${v / hm * 100}%" data-tip="${String(i * 2).padStart(2, '0')}:00-${String(i * 2 + 2).padStart(2, '0')}:00\n${nf(v)} האזנות"></i>`).join('')}</div><div class="ax"><span>00:00</span><span>12:00</span><span>24:00</span></div></div></div></div>
   <div class="yzp-c"><h2>השוואה בין הפודקאסטים</h2><div class="sw"><table><thead><tr><th>פודקאסט</th><th>האזנות</th><th>זמן האזנה</th><th>שומעים מפרק</th><th>במעקב</th><th>לבבות לפודקאסט</th><th>שיתופים</th><th>קטעים שנחתכו</th></tr></thead><tbody>${vis.map(x => `<tr><td><div class="who"><img src="${img(x.p)}" alt=""><b>${esc(x.p.name)}</b></div></td><td class="n">${nf(x.l)}</td><td class="n">${span(x.hrs)}</td><td class="n">${x.l ? pct(x.keep) : '-'}</td><td class="n">${nf(fanN('follow', x.p.id))}</td><td class="n">${nf(fanN('likeShows', x.p.id))}</td><td class="n">${nf(x.shares)}</td><td class="n">${nf(x.cuts)}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="yzp-c"><h2>הפרקים</h2><div class="mut">לוחצים על כותרת כדי למיין, ועל פרק כדי לראות איפה הפסיקו להאזין. לבבות ושמירות: מאז ההתחלה.</div><div class="sw"><table><thead><tr><th>פרק</th>${th('d', 'עלה')}${th('l', 'האזנות')}${th('keep', 'שומעים מהפרק')}${th('hearts', 'לבבות')}${th('saves', 'שמירות')}${th('shares', 'שיתופים')}${th('cuts', 'קטעים')}</tr></thead><tbody>${rows.map(r => `<tr class="lnk" data-ep="${esc(r.id)}"><td><div class="who">${r.e ? `<img src="${img(r.e.p)}" alt="">` : ''}<div><button dir="auto">${esc(r.e?.t || 'פרק ישן')}</button><div class="mut">${esc(r.e?.p.name || '')}</div></div></div></td><td class="n">${r.d ? dstr(key(new Date(r.d))) : '-'}</td><td class="n">${nf(r.l)}</td><td class="n">${r.l ? pct(r.keep) : '-'}</td><td class="n">${nf(r.hearts)}</td><td class="n">${nf(r.saves)}</td><td class="n">${nf(r.shares)}</td><td class="n">${nf(r.cuts)}</td></tr>`).join('') || '<tr><td colspan="8" class="mut">אין האזנות בתקופה הזאת.</td></tr>'}</tbody></table></div></div>
