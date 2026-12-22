@@ -33,7 +33,7 @@
        ואי-ודאות בסדר-הריצה היא בדיוק §310/§312. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-signup.js. -->
-  <script src="native-google.js?v=829"></script>
+  <script src="native-google.js?v=990"></script>
   <script src="signup-source.js"></script>
   <!-- §486 — מדידת שימוש. signup-source.js חייב לפני usage-track.js (os/surface). -->
   <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
@@ -3236,8 +3236,18 @@
     if (!step1Ok || !step2Ok || !step3Ok || !step4Ok || !step5Ok) {
       const failedStep = !step1Ok ? 1 : !step2Ok ? 2 : !step3Ok ? 3 : !step4Ok ? 4 : 5;
       showStep(failedStep);
-      const firstErr = document.querySelector('#step' + failedStep + ' .error, #step' + failedStep + ' .field-error[style*="block"], #step' + failedStep + ' .field-warn.show');
+      // §990 — רק שגיאה ש**נראית** (ר' fan-register). אם כולן מוסתרות בשלב 5 - אומרים את זה ליד הכפתור.
+      const firstErr = [...document.querySelectorAll('#step' + failedStep + ' .error, #step' + failedStep + ' .field-error[style*="block"], #step' + failedStep + ' .field-warn.show')]
+        .find(el => el.getClientRects().length);
+      setSubmitWait('');
       if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else {
+        console.error('business: הבדיקה נכשלה על שדה מוסתר, שלב ' + failedStep);
+        if (failedStep === 5) {
+          setSubmitWait('הבקשה לא נשלחה - חסר פרט באימות. בחרו שוב אם אתם מנויים ואת הענף, והשדות החסרים ייפתחו.', 'err');
+          document.getElementById('submitWait').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
       return;
     }
     if (!document.getElementById('agreeTerms').checked) {
@@ -4561,8 +4571,13 @@
     // מעבר בין המסלולים אחרי שכבר נבחר "שניהם": שאלת-ההמשך רלוונטית רק למנוי, אחרת לא-מנוי
     // היה נתקע עם שדה-חובה מוסתר ש-runValidation דורש.
     if (val !== true) document.getElementById('bizVerifiedSportRow').style.display = 'none';
-    else if (document.getElementById('bizFanSport').value === 'both') {
-      document.getElementById('bizVerifiedSportRow').style.display = 'block';
+    // §990 — "לא" ← ענף ← "כן, אני מנוי" השאיר את השער ודרך האימות (שדות חובה) מוסתרים, ו"שלח"
+    // לא עשה כלום. הענף שכבר נבחר מופעל מחדש. ר' ההערה המקבילה ב-handleSubscriber ב-fan-register.
+    else {
+      const sport = document.getElementById('bizFanSport').value;
+      const prevVerified = document.getElementById('bizVerifiedSport').value;
+      if (sport) setBizFanSport(sport);
+      if (sport === 'both' && prevVerified) setBizVerifiedSport(prevVerified);   // setBizFanSport('both') מאפס אותו
     }
   }
 

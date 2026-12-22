@@ -26,7 +26,7 @@
   <!-- ⚠️ בלי defer, כמו phone-check.js/social-links.js שלידו: הקריאה ל-init יושבת בסקריפט
        מודול בתחתית העמוד, ואי-ודאות בסדר-הריצה כאן היא בדיוק §310/§312. -->
   <!-- §435 — כניסה נייטיב עם Google באפליקציה; חייב לפני google-signup.js. -->
-  <script src="native-google.js?v=829"></script>
+  <script src="native-google.js?v=990"></script>
   <script src="signup-source.js"></script>
   <script src="google-signup.js?v=829"></script>
   <!-- §430 — התחברות עם Apple. **אין כאן תגית לספרייה של אפל, בכוונה**: המודול מטעין
@@ -2309,8 +2309,17 @@
         // שדות האימות קודם - הם השאלה, ובלי זה החיתוך ל-50 תווים היה מעלים אותם אחרי שדות הזהות
         .sort((a, b) => ['firstName', 'lastName', 'phone', 'email'].includes(a) - ['firstName', 'lastName', 'phone', 'email'].includes(b));
       if (bad.length) markStep(('invalid:' + bad.join(',')).slice(0, 50));
-      const firstErr = document.querySelector('#mainCard .error, #mainCard .field-error[style*="block"], #mainCard .field-warn.show');
+      // §990 — רק שגיאה ש**נראית**: גלילה לשדה מוסתר לא עושה כלום, והכפתור נראה מת. אם כולן
+      // מוסתרות (לא אמור לקרות) - אומרים את זה ליד הכפתור במקום לשתוק.
+      const firstErr = [...document.querySelectorAll('#mainCard .error, #mainCard .field-error[style*="block"], #mainCard .field-warn.show')]
+        .find(el => el.getClientRects().length);
       if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else {
+        console.error('fan-register: הבדיקה נכשלה על שדה מוסתר');
+        setSubmitStatus('הבקשה לא נשלחה - חסר פרט באימות. בחרו שוב אם אתם מנויים ואת הענף, והשדות החסרים ייפתחו.', 'err');
+        showHelpCta(statusEl, 'submitFail', 'לא הצליח? ספרו לנו מה קרה');
+        statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return;
     }
 
@@ -2673,8 +2682,14 @@
     // מעבר בין המסלולים אחרי שכבר נבחר "שניהם": שאלת-ההמשך של האימות רלוונטית רק למנוי,
     // אחרת לא-מנוי היה נתקע עם שדה-חובה מוסתר ש-runValidation דורש.
     if (val !== 'yes') document.getElementById('verifiedSportRow').classList.remove('show');
-    else if (document.getElementById('fanSport').value === 'both') {
-      document.getElementById('verifiedSportRow').classList.add('show');
+    // §990 — 🔴 מי שבחר "לא מנוי" ← ענף ← ואז עבר ל"מנוי" נשאר עם ענף מסומן אבל **בלי** השער
+    // ודרך האימות: setFanSport יוצא מוקדם ללא-מנוי, ואיש לא פתח אותם במעבר. שני שדות חובה
+    // מוסתרים = "שלח" שלא עושה כלום. לכן הענף שכבר נבחר מופעל מחדש, כאילו נלחץ עכשיו.
+    else {
+      const sport = document.getElementById('fanSport').value;
+      const prevVerified = document.getElementById('verifiedSport').value;
+      if (sport) setFanSport(sport);
+      if (sport === 'both' && prevVerified) setVerifiedSport(prevVerified);   // setFanSport('both') מאפס אותו
     }
   }
 

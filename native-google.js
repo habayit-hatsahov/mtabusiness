@@ -39,6 +39,9 @@
   // ⏱️ לא המתנת-רשת אלא המתנה לאדם שבוחר חשבון — ולכן ארוך. אבל לא אינסופי: קריאה נייטיב
   // שלא חוזרת לעולם הייתה משאירה כפתור נעול בלי שום מוצא. ר' [[feedback_bound_every_network_await]].
   var SIGNIN_TIMEOUT_MS = 180000;
+  // §990 — ההכנה (initialize) היא קריאה מקומית לתוסף, לא המתנה לאדם. היא רצה **לפני** המירוץ מול
+  // SIGNIN_TIMEOUT_MS, ולכן תוסף שלא ענה השאיר "מתחבר…" וכפתור נעול בלי סוף.
+  var INIT_TIMEOUT_MS = 15000;
   // §650 — ר' signIn: "ביטול" שחוזר מהר מזה לא יכול להיות אדם שסגר את הגיליון.
   var FAST_CANCEL_MS = 1200;
 
@@ -111,8 +114,14 @@
   function ensureInit(c) {
     if (!initPromise) {
       // ⚠️ כשל מאפס את ההבטחה — אחרת initialize שנכשל פעם אחת היה נעול לתמיד.
-      initPromise = c.nativePromise(PLUGIN, 'initialize', { clientId: CLIENT_ID })
-        .catch(function (e) { initPromise = null; throw e; });
+      var timer = null;
+      initPromise = Promise.race([
+        c.nativePromise(PLUGIN, 'initialize', { clientId: CLIENT_ID }),
+        new Promise(function (_, reject) {
+          timer = setTimeout(function () { reject({ code: 'INIT_TIMEOUT' }); }, INIT_TIMEOUT_MS);
+        }),
+      ]).then(function (r) { clearTimeout(timer); return r; },
+              function (e) { clearTimeout(timer); initPromise = null; throw e; });
     }
     return initPromise;
   }
