@@ -1,6 +1,6 @@
 /* §943 הכנת חידון המכביסטים מתוך המשחק: ממלאים שאלה שאלה, או מדביקים את כל החידון בבת אחת. נשמר כטיוטה, ונפתח רק אחרי אישור. */
 import { isDerby } from '../engine/derby.mjs';
-import { approveBy, quizLockAt, TIMES } from '../quiz/engine.mjs';
+import { approveBy, quizLockAt, TIMES, timesOf, sourceProblems } from '../quiz/engine.mjs';
 import { N, LV, AB, KIND, fresh, toEngine, fromEngine, check, parseText, brief, shareText } from './quiz-text.mjs';
 
 // תמונה: עד 1200 פיקסלים ו-600KB (תקרת השרת)
@@ -54,10 +54,13 @@ export function createQuizEdit({ root, quizApi, esc, fmt, btn, top, draw, go, ru
   };
   function vView() {
     const z = X.quiz, late = z.status === 'draft' && now() > approveBy(z.lockAt);
+    const tm = ['draft', 'approved'].includes(z.status) ? TIMES : timesOf(z); // §976 חידון שנפתח - הזמנים שנחתמו בו
+    const link = (u, t) => /^https?:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${t}</a>` : '';
+    const src = (q) => { const p = ['draft', 'approved'].includes(z.status) ? sourceProblems(q) : []; const l = [link(q.source, 'למקור'), link(q.source2, 'למקור השני')].filter(Boolean).join(' · '); return `${l ? `<div class="pz-note">${l}</div>` : ''}${p.length ? `<div class="pz-iss">${p.map(esc).join(' · ')}</div>` : ''}`; };
     const bar = z.status === 'draft' ? `<div class="pz-card"><div class="pz-h">${late ? 'עבר הזמן לאשר' : 'החידון מחכה לאישור'}</div><div class="pz-note">${late ? 'מאשרים עד 24 שעות לפני הסגירה. אם יש עוד זמן למשחק, פותחים עריכה וקובעים סגירה מאוחרת יותר.' : lockLine(z.lockAt)}</div>${late ? '' : btn('qeApprove', 'אישור החידון', 'main')}${btn('qeEdit', 'עריכה')}</div>`
       : z.status === 'approved' ? `<div class="pz-card"><div class="pz-h">החידון אושר</div><div class="pz-note">ייפתח לבד, ונסגר ${fmt(z.lockAt)}. אם עורכים, צריך לאשר שוב.</div>${btn('qeEdit', 'עריכה')}</div>`
         : `<div class="pz-card pz-note">${z.status === 'open' ? 'החידון כבר פתוח לאוהדים' : 'החידון כבר לא פתוח'}, ולכן אי אפשר לשנות את השאלות.</div>`;
-    return bar + shareCard() + (X.questions || []).map((q, i) => `<div class="pz-card"><div class="pz-h"><span>שאלה ${i + 1}</span><small>${LV[i]?.[0] || ''} · ${KIND[q.type]} · ${TIMES[q.type]} שניות · ${shareOne(i)}</small></div><div class="pzq-p">${esc(q.text)}</div>${q.type === 'image' ? '<div class="pz-note" style="margin-bottom:8px">עם תמונה</div>' : ''}${answer(q)}${q.explain ? `<div class="pz-note" style="white-space:pre-line">${esc(q.explain)}</div>` : ''}${/^https?:\/\//.test(q.source || '') ? `<div class="pz-note"><a href="${esc(q.source)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">למקור</a></div>` : ''}</div>`).join('');
+    return bar + shareCard() + (X.questions || []).map((q, i) => `<div class="pz-card"><div class="pz-h"><span>שאלה ${i + 1}</span><small>${LV[i]?.[0] || ''} · ${KIND[q.type]} · ${tm[q.type]} שניות · ${shareOne(i)}</small></div><div class="pzq-p">${esc(q.text)}</div>${q.type === 'image' ? '<div class="pz-note" style="margin-bottom:8px">עם תמונה</div>' : ''}${answer(q)}${q.explain ? `<div class="pz-note" style="white-space:pre-line">${esc(q.explain)}</div>` : ''}${src(q)}</div>`).join('');
   }
 
   /* ── עריכה ── */
@@ -80,12 +83,12 @@ export function createQuizEdit({ root, quizApi, esc, fmt, btn, top, draw, go, ru
   function vEdit() {
     const c = check(E.qs);
     return `${E.back ? '<div class="pz-alert"><span>ממשיכים ממה שהתחלת. זה שמור רק בדפדפן הזה.</span><button data-a="qeReset">להתחיל מחדש</button></div>' : ''}
-      <div class="pz-card"><div class="pz-h">5 שאלות ${isDerby(m.opponent) ? 'על הדרבי' : `על מכבי מול ${esc(m.opponent)}`}</div><div class="pz-note">כל שאלה קשורה לשתי הקבוצות. 2 קלות, 2 בינוניות ואחת קשה. מומלץ 3 סוגים. לכל שאלה הסבר וקישור למקור.<br>${lockLine(lockOf())}</div></div>
+      <div class="pz-card"><div class="pz-h">5 שאלות ${isDerby(m.opponent) ? 'על הדרבי' : `על מכבי מול ${esc(m.opponent)}`}</div><div class="pz-note">כל שאלה קשורה לשתי הקבוצות. 2 קלות, 2 בינוניות ואחת קשה. מומלץ 3 סוגים. לכל שאלה הסבר וקישור למקור, ובשאלה על "ראשון", "יחיד" או "שיא" שני מקורות.<br>${lockLine(lockOf())}</div></div>
       <div class="pz-card"><div class="pz-h">להדביק את כל החידון</div><div class="pz-note">מעתיקים את ההנחיות ל-ChatGPT, ומדביקים כאן את התשובה שלו. השאלות יתמלאו לבד, ואז עוברים עליהן.</div>${btn('qeBrief', 'העתקת ההנחיות')}
       ${E.paste ? `<div class="pz-f" style="margin:12px 0 0"><label for="qeRaw">השאלות</label><textarea id="qeRaw" class="pzq-paste" data-qeraw>${esc(E.raw)}</textarea></div>${E.perr ? `<div class="pz-iss" role="alert">${esc(E.perr)}</div>` : ''}${btn('qeParse', 'מילוי השאלות', 'navy')}` : btn('qePaste', 'הדבקת שאלות')}</div>
       ${E.qs.map((f, i) => `<div class="pz-card" data-sec="qe${i}"><div class="pz-h"><span>שאלה ${i + 1}</span><small>${LV[i][0]}, רמה ${LV[i][1]} · ${shareOne(i)}</small></div>
         <div class="pz-f"><label for="qe${i}type">סוג</label><select id="qe${i}type" data-qet="${i}">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${k === f.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-        ${area(i, 'text', f.text, 'השאלה')}${fields(f, i)}${area(i, 'explain', f.explain, 'הסבר לתוצאות. שורה שמתחילה ב-★ היא הרגע, ומתחתיה עד 3 נקודות', '★ הרגע שכולם זוכרים\n- עובדה קצרה')}${inp(i, 'source', f.source, 'קישור למקור', 'dir="ltr" inputmode="url"')}<div data-qei="${i}">${issues(c, i)}</div></div>`).join('')}
+        ${area(i, 'text', f.text, 'השאלה')}${fields(f, i)}${area(i, 'explain', f.explain, 'הסבר לתוצאות. שורה שמתחילה ב-★ היא הרגע, ומתחתיה עד 3 נקודות', '★ הרגע שכולם זוכרים\n- עובדה קצרה')}${inp(i, 'source', f.source, 'קישור למקור', 'dir="ltr" inputmode="url"')}${inp(i, 'source2', f.source2 || '', 'מקור שני. חובה בשאלה על "ראשון", "יחיד", "שיא" או "מעולם"', 'dir="ltr" inputmode="url"')}<div data-qei="${i}">${issues(c, i)}</div></div>`).join('')}
       ${shareCard()}
       <div class="pz-card"><div class="pz-f" style="margin:0"><label for="qeLock">מתי החידון נסגר, שעון ישראל. ריק = 00:00 ביום המשחק</label><input id="qeLock" type="datetime-local" data-qelock value="${esc(E.lock)}"></div></div>
       <div class="pzq-s" data-qefoot>${foot(c)}</div>`;

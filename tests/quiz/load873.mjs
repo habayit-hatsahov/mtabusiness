@@ -15,11 +15,11 @@ const T = (ms) => new Date(ms).toISOString();
 let seed = 7; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 
 const Q = [
-  { id: 'a', type: 'mc', text: 'x', options: ['1', '2', '3', '4'], answer: 1 },
-  { id: 'b', type: 'year', text: 'x', answer: 1906, range: [1900, 2030] },
-  { id: 'c', type: 'score', text: 'x', answer: [2, 1] },
-  { id: 'd', type: 'typed', text: 'x', accept: ['ערן זהבי', 'זהבי'], tests: { pos: ['ערן זהבו'], neg: ['זהב'] } },
-  { id: 'e', type: 'order', text: 'x', items: [{ id: 'x', t: '1' }, { id: 'y', t: '2' }, { id: 'z', t: '3' }] },
+  { id: 'a', source: 'https://example.org/s', type: 'mc', text: 'x', options: ['1', '2', '3', '4'], answer: 1 },
+  { id: 'b', source: 'https://example.org/s', type: 'year', text: 'x', answer: 1906, range: [1900, 2030] },
+  { id: 'c', source: 'https://example.org/s', type: 'score', text: 'x', answer: [2, 1] },
+  { id: 'd', source: 'https://example.org/s', type: 'typed', text: 'x', accept: ['ערן זהבי', 'זהבי'], tests: { pos: ['ערן זהבו'], neg: ['זהב'] } },
+  { id: 'e', source: 'https://example.org/s', type: 'order', text: 'x', items: [{ id: 'x', t: '1' }, { id: 'y', t: '2' }, { id: 'z', t: '3' }] },
 ];
 const VAL = { mc: () => Math.floor(rnd() * 4), year: () => 1900 + Math.floor(rnd() * 20), score: () => [Math.floor(rnd() * 3), 1], typed: () => (rnd() < 0.6 ? 'זהבי' : 'לא יודע'), order: () => (rnd() < 0.5 ? ['x', 'y', 'z'] : ['z', 'y', 'x']) };
 const KICK = Date.parse('2027-02-10T18:00:00Z');

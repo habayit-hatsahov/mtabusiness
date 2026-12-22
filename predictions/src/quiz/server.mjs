@@ -12,7 +12,7 @@
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
+import { TIMES, timesOf, sourceProblems, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, checkQuestion, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
 import { putQuizImage, imageRefsOf } from './images.mjs';
 import { createFeedback } from './feedback.mjs';
@@ -166,7 +166,7 @@ function settle(a, qz, qs, t, go = false) {
       if (a.missed != null && !go) return changed; // מחכה ללחיצה. שום דבר מהשאלה הבאה לא יוצא מהשרת
       a.missed = null;
       const q = qs.find((x) => x.id === qid);
-      const deadline = Math.min(t + TIMES[q.type] * 1000 + GRACE_MS, lockAt); // הנעילה בלי סובלנות
+      const deadline = Math.min(t + timesOf(qz)[q.type] * 1000 + GRACE_MS, lockAt); // הנעילה בלי סובלנות
       a.q[qid] = { shownAt: iso(t), deadline: iso(deadline), last: null, lastAt: null, seq: 0, final: false, lockedAt: null };
       changed = true;
     }
@@ -179,7 +179,7 @@ function view(a, qz, qs, uid, now) {
   if (a.done) return { ...base, done: true, missed: a.missed ?? null };
   const qid = a.order[a.idx], s = a.q[qid], q = qs.find((x) => x.id === qid);
   if (!s?.shownAt) return { ...base, done: false, wait: { missed: a.missed, n: a.idx + 1, of: a.order.length } }; // §879: בלי תוכן השאלה
-  return { ...base, done: false, q: { ...publicQuestion(q, uid), n: a.idx + 1, of: a.order.length, shownAt: s.shownAt, deadline: s.deadline, last: s.last, seq: s.seq } };
+  return { ...base, done: false, q: { ...publicQuestion(q, uid, timesOf(qz)), n: a.idx + 1, of: a.order.length, shownAt: s.shownAt, deadline: s.deadline, last: s.last, seq: s.seq } };
 }
 async function withAttempt(store, uid, matchId, now, fn) {
   const mid = okId(matchId), t = Date.parse(now);
@@ -312,6 +312,11 @@ async function approve(store, by, { matchId }, now) {
     const cur = (await tx.get(`quizzes/${mid}`))?.data;
     if (!cur || cur.status !== QSTATUS.DRAFT) bad('bad_state', 'אפשר לאשר רק טיוטה');
     if (Date.parse(now) > approveBy(cur.lockAt)) bad('too_late', 'פחות מ-24 שעות לנעילה - החידון ידולג במחזור הזה');
+    // §976: בלי מקור לא מאשרים, ו"ראשון"/"יחיד"/"שיא" צריכים שני מקורות
+    const sec = (await tx.get(`quizSecrets/${mid}`))?.data, qs = sec ? JSON.parse(sec.questions) : [];
+    if (!qs.length) bad('bad_state', 'אין שאלות לחידון');
+    const miss = qs.flatMap((q, i) => sourceProblems(q).map((p) => `שאלה ${i + 1}: ${p}`));
+    if (miss.length) bad('no_source', `אי אפשר לאשר: ${miss.join(' · ')}`);
     tx.set(`quizzes/${mid}`, { status: QSTATUS.APPROVED, approvedAt: now, approvedBy: by, opensAt: cur.opensAt || now }, { merge: true });
     const w = audit(mid, 'approve', by, now); tx.set(w.path, w.data);
     return { matchId: mid, status: QSTATUS.APPROVED };
@@ -429,7 +434,7 @@ export async function publishQuiz(store, matchId, { now, mode, by = 'cron' }) {
 
     // המחזור הזה
     const per = {};
-    for (const a of attempts) if (keep(a.uid)) per[a.uid] = scoreAttempt(qs, a, voided);
+    for (const a of attempts) if (keep(a.uid)) per[a.uid] = scoreAttempt(qs, a, voided, timesOf(qz));
     const round = rankRows(Object.entries(per).map(([uid, r]) => ({ uid, total: r.points, perfects: r.perfect ? 1 : 0, time: r.time })));
     const mine = Object.fromEntries(Object.entries(per).map(([u, r]) => [u, [r.points, r.perfect ? 1 : 0, r.time, r.correct]]));
     const allTotals = { ...totals, [matchId]: mine };
@@ -585,7 +590,7 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
       const qs = JSON.parse((await tx.get(`quizSecrets/${q.matchId}`)).data.questions);
       validateQuestions(qs);
       await requireImages(store, qs, (p) => tx.get(p));
-      tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.OPEN, openedAt: now, frozenHash: questionsHash(qs) }, { merge: true });
+      tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.OPEN, openedAt: now, frozenHash: questionsHash(qs), times: { ...TIMES } }, { merge: true }); // §976 הזמנים נחתמים בפתיחה
       return { opened: true };
     }));
     if (r?.opened) { quizzes = await load(); break; }

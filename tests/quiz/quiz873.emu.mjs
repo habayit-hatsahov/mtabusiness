@@ -45,14 +45,14 @@ badC('תחרות: תאריך לא תקין נדחה', { id: 'x', name: 'x', from
 badC('תחרות: בלי שם נדחה', { id: 'x', name: ' ', from: '2026-12-01', to: '2026-12-31' });
 ok('תחרות: חידון נספר לפי יום הנעילה בישראל (כולל הקצוות)', E.inContest({ from: '2026-12-21', to: '2026-12-21' }, '2026-12-20T22:00:00.000Z') && !E.inContest({ from: '2026-12-22', to: '2026-12-31' }, '2026-12-20T22:00:00.000Z'));
 
-const qMc = { id: 'mc1', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2, explain: 'כי.' };
-const qImg = { id: 'im1', type: 'image', text: 'המספר?', image: 'https://example.com/a.jpg', options: ['7', '9', '10', '11'], answer: 2 };
-const qYear = { id: 'yr1', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] };
-const qScore = { id: 'sc1', type: 'score', text: 'תוצאה?', answer: [6, 2] };
-const qTyped = { id: 'ty1', type: 'typed', text: 'מאמן?', accept: ['אוסקר גארסיה', 'גארסיה', 'אוסקר גרסיה', 'oscar garcia'], near: ['פאולו סוזה', 'גארסיה פרנו'],
+const qMc = { id: 'mc1', source: 'https://example.org/s', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2, explain: 'כי.' };
+const qImg = { id: 'im1', source: 'https://example.org/s', type: 'image', text: 'המספר?', image: 'https://example.com/a.jpg', options: ['7', '9', '10', '11'], answer: 2 };
+const qYear = { id: 'yr1', source: 'https://example.org/s', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] };
+const qScore = { id: 'sc1', source: 'https://example.org/s', type: 'score', text: 'תוצאה?', answer: [6, 2] };
+const qTyped = { id: 'ty1', source: 'https://example.org/s', type: 'typed', text: 'מאמן?', accept: ['אוסקר גארסיה', 'גארסיה', 'אוסקר גרסיה', 'oscar garcia'], near: ['פאולו סוזה', 'גארסיה פרנו'],
   tests: { pos: ['אוסקר גארסיה!', 'אוסקר גארסיא', 'OSCAR GARCIA', 'אוֹסְקָר גַּרְסִיָּה'], neg: ['אוסקר', 'גרסיה פרנו', 'סוזה', 'גרס'] } };
-const qHints = { id: 'hn1', type: 'hints', text: 'מי השחקן?', clues: ['שוער', 'הגיע ב-2010'], accept: ['פרדראג ראייקוביץ', 'ראייקוביץ'], tests: { pos: ['ראיקוביץ'], neg: ['רקוביץ', 'פרדי'] } };
-const qOrder = { id: 'or1', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] };
+const qHints = { id: 'hn1', source: 'https://example.org/s', type: 'hints', text: 'מי השחקן?', clues: ['שוער', 'הגיע ב-2010'], accept: ['פרדראג ראייקוביץ', 'ראייקוביץ'], tests: { pos: ['ראיקוביץ'], neg: ['רקוביץ', 'פרדי'] } };
+const qOrder = { id: 'or1', source: 'https://example.org/s', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] };
 const ALL7 = [qMc, qImg, qYear, qScore, qTyped, qHints, qOrder];
 const RIGHT = { mc: (q) => q.answer, image: (q) => q.answer, year: (q) => q.answer, score: (q) => [...q.answer], typed: (q) => q.accept[0], hints: (q) => q.accept[0], order: (q) => q.items.map((x) => x.id) };
 const WRONG = { mc: (q) => (q.answer + 1) % q.options.length, image: (q) => (q.answer + 1) % q.options.length, year: (q) => q.answer + 1, score: (q) => [q.answer[0], q.answer[1] + 1], typed: () => 'לא יודע', hints: () => 'לא יודע', order: (q) => [...q.items].reverse().map((x) => x.id) };
@@ -103,7 +103,7 @@ const v3 = E.scoreAttempt(Q5, att([true, true, true, true, false]), ['or1']);
 ok('פסולה הופכת חידון למושלם', v3.perfect && v3.points === 10);
 const allVoid = E.scoreAttempt(Q5, att([false, false, null, null, null]), Q5.map((q) => q.id));
 ok('כל השאלות פסולות: 10 לכולם, מושלם', allVoid.points === 10 && allVoid.perfect && allVoid.correct === 0, allVoid);
-eq('כל השאלות פסולות: הזמן = זמן השאלה המלא בכל אחת', allVoid.time, Q5.reduce((s, q) => s + E.TIMES[q.type] * 1000, 0));
+eq('כל השאלות פסולות: הזמן = זמן השאלה המלא בכל אחת', allVoid.time, Q5.reduce((s, q) => s + E.LEGACY_TIMES[q.type] * 1000, 0));
 const R = E.rankRows([{ uid: 'a', total: 8, perfects: 0, time: 9000 }, { uid: 'b', total: 8, perfects: 1, time: 20000 }, { uid: 'c', total: 8, perfects: 0, time: 7000 }, { uid: 'd', total: 8, perfects: 0, time: 7000 }, { uid: 'e', total: 10, perfects: 0, time: 99999 }]);
 eq('שוויון: נקודות ← מושלמים ← זמן ← מקום משותף', R.map((r) => `${r.uid}${r.pos}${r.shared ? '=' : ''}`), ['e1', 'b2', 'c3=', 'd3=', 'a5']);
 

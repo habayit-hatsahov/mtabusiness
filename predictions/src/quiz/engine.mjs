@@ -4,7 +4,12 @@
 //   §879 (רמי 16.12): אין יותר תקרה של 120 שניות לכל החידון. יציאה מהאפליקציה לא עוצרת את השאלה הפתוחה, אבל השאלה הבאה מחכה ללחיצה
 //   נעילה ב-00:00 (ישראל) ביום המשחק · שאלה פסולה = 2 לכל מי שלחץ "התחל" (החלטה 7) · הקלדה לפי חלופות (החלטה 8)
 
-export const TIMES = Object.freeze({ mc: 13, year: 13, score: 13, typed: 18, hints: 18, image: 18, order: 25 }); // שניות (§884 רמי 17.12: "יותר שניות קצת" - היה 10/15/20)
+// §976 (רמי 22.12): בחיפה 30% לא הספיקו ברמזים ו-16% בהקלדה - הקלדה ורמזים 25, תוצאה 16.
+// הזמנים נחתמים בחידון כשהוא נפתח (quizzes.times), כך שחידון פתוח לא משנה זמנים באמצע. חידון בלי חתימה = LEGACY_TIMES
+export const TIMES = Object.freeze({ mc: 13, year: 13, score: 16, typed: 25, hints: 25, image: 18, order: 25 }); // שניות
+export const LEGACY_TIMES = Object.freeze({ mc: 13, year: 13, score: 13, typed: 18, hints: 18, image: 18, order: 25 }); // §884 17.12 - עד §976
+/** הזמנים של חידון מסוים: מה שנחתם בפתיחה, ובלי חתימה - הישנים */
+export const timesOf = (qz) => (qz?.times && typeof qz.times === 'object' ? { ...LEGACY_TIMES, ...qz.times } : LEGACY_TIMES);
 // AWAY_MS: חזרה יותר מ-3 שניות אחרי שהזמן של השאלה עבר = האוהד לא היה מול המסך. השאלה הבאה מחכה ללחיצה (wait) ולא נחשפת לבד
 export const GRACE_MS = 1000, AWAY_MS = 3000, PTS = 2, COUNT = 5, MAX_PTS = PTS * COUNT;
 export const QSTATUS = Object.freeze({
@@ -149,6 +154,7 @@ export function checkQuestion(q, at = '', ids = new Set()) {
     if (!str(q.text, 300)) bad('bad_quiz', at + 'חסר נוסח');
     if (q.explain != null && !str(q.explain, 600)) bad('bad_quiz', at + 'הסבר ארוך מדי');
     if (q.revealImage != null && q.type !== 'image') bad('bad_quiz', at + 'תמונת חשיפה רק בשאלת תמונה');
+    for (const k of ['source', 'source2']) if (q[k] != null && q[k] !== '' && !isUrl(q[k])) bad('bad_quiz', at + 'הקישור למקור לא תקין');
     switch (q.type) {
       case 'image':
         if (!imgSrcOk(q.image)) bad('bad_quiz', at + 'חסרה תמונה (qimg:<id> או https)');
@@ -186,10 +192,21 @@ export function checkQuestion(q, at = '', ids = new Set()) {
     }
 }
 
+/* ───── §976 מקורות: בלי מקור לא מאשרים. "ראשון", "יחיד", "שיא" = שני מקורות שונים ───── */
+// הלקח מחיפה 21.12: "הניצחון הראשון בסמי עופר" נכנס בלי מקור עם תשובה שגויה. טענות כאלה הכי קל לפספס
+const isUrl = (v) => typeof v === 'string' && /^https?:\/\/\S{4,500}$/.test(v.trim());
+export const STRONG_RX = /ראשון|ראשונה|לראשונה|יחיד|שיא|מעולם|אף פעם|בכל הזמנים|הכי /;
+export const needsTwoSources = (q) => STRONG_RX.test(String(q?.text || ''));
+export function sourceProblems(q) {
+  if (!isUrl(q?.source)) return ['חסר קישור למקור'];
+  if (needsTwoSources(q) && !(isUrl(q.source2) && q.source2.trim() !== q.source.trim())) return ['שאלה על "ראשון", "יחיד" או "שיא" צריכה מקור שני, שונה מהראשון'];
+  return [];
+}
+
 /* ───── מה האוהד רואה (בלי תשובות) ───── */
 /** השאלה הנוכחית בלבד. התמונה נשלחת רק כאן, עם החשיפה (החלטה 6) */
-export function publicQuestion(q, uid) {
-  const v = { id: q.id, type: q.type, text: q.text, time: TIMES[q.type] };
+export function publicQuestion(q, uid, times = LEGACY_TIMES) {
+  const v = { id: q.id, type: q.type, text: q.text, time: times[q.type] };
   if (q.type === 'mc' || q.type === 'image') v.options = shuffle(q.options.map((t, i) => ({ id: i, t })), hash(uid + q.id));
   if (q.type === 'image') v.image = q.image;
   if (q.type === 'hints') v.clues = [...q.clues];
@@ -204,7 +221,7 @@ export function publicQuestion(q, uid) {
 
 /* ───── ניקוד ניסיון אחד ───── */
 /** a.q[qid] = { shownAt, deadline, last, lastAt, lockedAt, final } . הבחירה האחרונה שנקלטה בתוך הזמן היא התשובה */
-export function scoreAttempt(qs, a, voided = []) {
+export function scoreAttempt(qs, a, voided = [], TIMES = LEGACY_TIMES) {
   const vo = new Set(voided);
   const rows = qs.map((q) => {
     const s = a.q?.[q.id] || {}, isVoid = vo.has(q.id);

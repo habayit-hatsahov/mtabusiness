@@ -59,11 +59,11 @@ await store.commitAll([
     .map(([id, opponent, k]) => ({ path: `predMatches/${id}`, data: { id, seasonId: 'test1', opponent, kickoff: T(k), lockAt: T(k), status: 'open' } })),
 ]);
 const Q5 = [
-  { id: 'q1', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2 },
-  { id: 'q2', type: 'mc', text: 'מה?', options: ['א', 'ב', 'ג'], answer: 1 },
-  { id: 'q3', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] },
-  { id: 'q4', type: 'score', text: 'תוצאה?', answer: [6, 0] },
-  { id: 'q5', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] },
+  { id: 'q1', source: 'https://example.org/s', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2 },
+  { id: 'q2', source: 'https://example.org/s', type: 'mc', text: 'מה?', options: ['א', 'ב', 'ג'], answer: 1 },
+  { id: 'q3', source: 'https://example.org/s', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] },
+  { id: 'q4', source: 'https://example.org/s', type: 'score', text: 'תוצאה?', answer: [6, 0] },
+  { id: 'q5', source: 'https://example.org/s', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] },
 ];
 const RIGHT = { mc: (q) => q.answer, year: (q) => q.answer, score: (q) => [...q.answer], order: (q) => q.items.map((x) => x.id) };
 const qOf = (id) => Q5.find((q) => q.id === id);

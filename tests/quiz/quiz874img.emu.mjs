@@ -36,11 +36,11 @@ eq('jpeg לפי הבייטים', I.sniff(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0
 eq('png לפי הבייטים', I.sniff(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0])), 'image/png');
 eq('html עם סיומת תמונה נדחה', I.sniff(new TextEncoder().encode('<html><script>x</script>')), null);
 const base5 = [
-  { id: 'a1', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2 },
-  { id: 'a2', type: 'image', text: 'מה בתמונה?', image: 'qimg:' + QID, revealImage: 'qimg:' + RID, options: ['שור', 'אריה', 'נשר'], answer: 0, explain: 'השור.' },
-  { id: 'a3', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] },
-  { id: 'a4', type: 'score', text: 'תוצאה?', answer: [6, 2] },
-  { id: 'a5', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] },
+  { id: 'a1', source: 'https://example.org/s', type: 'mc', text: 'מי?', options: ['א', 'ב', 'ג', 'ד'], answer: 2 },
+  { id: 'a2', source: 'https://example.org/s', type: 'image', text: 'מה בתמונה?', image: 'qimg:' + QID, revealImage: 'qimg:' + RID, options: ['שור', 'אריה', 'נשר'], answer: 0, explain: 'השור.' },
+  { id: 'a3', source: 'https://example.org/s', type: 'year', text: 'שנה?', answer: 1906, range: [1900, 2030] },
+  { id: 'a4', source: 'https://example.org/s', type: 'score', text: 'תוצאה?', answer: [6, 2] },
+  { id: 'a5', source: 'https://example.org/s', type: 'order', text: 'סדרו', items: [{ id: 'x', t: '2013' }, { id: 'y', t: '2015' }, { id: 'z', t: '2016' }] },
 ];
 ok('qimg:<16 hex> עובר אימות (שאלה + חשיפה)', E.validateQuestions(base5).length === 5);
 const badQ = (n, patch) => { try { E.validateQuestions(base5.map((q) => (q.id === 'a2' ? { ...q, ...patch } : q))); ok(n, false, 'עבר'); } catch (e) { ok(n, e.code === 'bad_quiz', String(e)); } };

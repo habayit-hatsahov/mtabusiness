@@ -1,18 +1,19 @@
 /* §943 חידון המכביסטים: מהטופס ומהטקסט שמודבק ← למבנה של המנוע, ובדיקה לפי הכללים שקבענו. בלי מסך ובלי רשת.
    כללי התוכן: _private/predictions/quiz-bank/QUESTION_FORMAT.md. הבדיקה הסופית בשרת (validateQuestions). */
 import { isDerby } from '../engine/derby.mjs';
-import { validateQuestions } from '../quiz/engine.mjs';
+import { validateQuestions, sourceProblems } from '../quiz/engine.mjs';
 
 export const N = 5, LV = [['קלה', 1], ['קלה', 1], ['בינונית', 2], ['בינונית', 2], ['קשה', 3]], AB = 'אבגד', LONG = 90;
 export const KIND = { mc: 'בחירה', year: 'שנה', score: 'תוצאה', typed: 'הקלדה', hints: 'רמזים', order: 'סידור', image: 'תמונה' };
 const list = (s) => String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
-export const blank = (type = 'mc') => ({ type, text: '', explain: '', source: '', opts: ['', '', '', ''], ans: -1, year: '', m: '', o: '', accept: '', near: '', clues: ['', '', ''], items: ['', '', '', ''], image: '', reveal: '' });
+export const blank = (type = 'mc') => ({ type, text: '', explain: '', source: '', source2: '', opts: ['', '', '', ''], ans: -1, year: '', m: '', o: '', accept: '', near: '', clues: ['', '', ''], items: ['', '', '', ''], image: '', reveal: '' });
 export const fresh = () => ['mc', 'score', 'hints', 'mc', 'typed'].map(blank);
 // בסידור המזהים נשלחים לאוהד, ולכן אסור שיגלו את הסדר
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => (b % 36).toString(36)).join('');
 
 export function toEngine(f, i) {
   const q = { id: `q0${i + 1}`, type: f.type, text: f.text.trim(), explain: f.explain.trim(), source: f.source.trim() };
+  if ((f.source2 || '').trim()) q.source2 = f.source2.trim(); // §976
   if (f.type === 'mc' || f.type === 'image') Object.assign(q, { options: f.opts.map((x) => x.trim()), answer: f.ans });
   if (f.type === 'image') { q.image = f.image; if (f.reveal) q.revealImage = f.reveal; }
   if (f.type === 'year') Object.assign(q, { range: [1906, new Date().getFullYear()], answer: parseInt(f.year, 10) });
@@ -25,7 +26,7 @@ export function toEngine(f, i) {
 export function fromEngine(q) {
   if (!q || !Object.hasOwn(KIND, q.type)) throw new Error('יש שאלה מסוג לא מוכר');
   const f = blank(q.type), pad = (a, n) => [...a, ...Array(Math.max(0, n - a.length)).fill('')];
-  Object.assign(f, { text: q.text || '', explain: q.explain || '', source: q.source || '' });
+  Object.assign(f, { text: q.text || '', explain: q.explain || '', source: q.source || '', source2: q.source2 || '' });
   if (q.options) { f.opts = pad(q.options, 4); f.ans = q.answer; }
   if (q.type === 'image') { f.image = /^qimg:/.test(q.image || '') ? q.image : ''; f.reveal = /^qimg:/.test(q.revealImage || '') ? q.revealImage : ''; }
   if (q.type === 'year') f.year = String(q.answer);
@@ -50,7 +51,7 @@ export function check(qs) {
     if (f.type === 'hints' && f.clues.filter((x) => x.trim()).length !== 3) e.push('צריך 3 רמזים');
     if (f.type === 'order' && f.items.filter((x) => x.trim()).length < 3) e.push('צריך 3 או 4 אירועים');
     if (!f.explain.trim()) e.push('חסר הסבר');
-    if (!/^https?:\/\/\S+$/.test(f.source.trim())) e.push('חסר קישור למקור');
+    e.push(...sourceProblems({ text: f.text.trim(), source: f.source.trim(), source2: (f.source2 || '').trim() })); // §976
     if (f.text.trim().length > LONG) warn[i].push(`השאלה ארוכה (${f.text.trim().length} תווים). מומלץ עד ${LONG}`);
     if (f.explain.trim() && !/^\s*★/m.test(f.explain)) warn[i].push('אין בהסבר שורת רגע (★)');
   });
@@ -61,11 +62,12 @@ export function check(qs) {
 }
 
 /* ───── הדבקה: המבנה שנשלח ל-ChatGPT, או engine-import.json ───── */
-const KEYS = [['num', /^מספר/], ['level', /^רמה/], ['type', /^סוג/], ['accept', /^(?:חלופות|תשובות שמתקבלות)/], ['opts', /^תשובות/], ['ans', /^ה?תשובה(?: ה?נכונה)?/], ['near', /^שמות קרובים/], ['clues', /^רמזים/], ['items', /^אירועים/], ['explain', /^הסבר/], ['source', /^מקור(?:ות)?/], ['text', /^(?:ה?שאלה|נוסח)(?!\s*\d)/]];
+const KEYS = [['num', /^מספר/], ['level', /^רמה/], ['type', /^סוג/], ['accept', /^(?:חלופות|תשובות שמתקבלות)/], ['opts', /^תשובות/], ['ans', /^ה?תשובה(?: ה?נכונה)?/], ['near', /^שמות קרובים/], ['clues', /^רמזים/], ['items', /^אירועים/], ['explain', /^הסבר/], ['source2', /^מקור שני/], ['source', /^מקור(?:ות)?/], ['text', /^(?:ה?שאלה|נוסח)(?!\s*\d)/]];
 const parts = (s, re) => String(s || '').split(re).map((x) => x.trim().replace(/[,;]$/, '').trim()).filter(Boolean);
 const numbered = (s) => parts(s, /(?:^|\s)\d{1,2}[.)]\s+/);
 const bare = (x) => x.replace(/^["״”“]|["״”“]$/g, '').trim();
 const url = (s) => /https?:\/\/[^\s)\]>]+/.exec(s || '')?.[0] || '';
+const urls = (s) => String(s || '').match(/https?:\/\/[^\s)\]>]+/g) || [];
 export function parseText(raw) {
   const t = String(raw || '').trim(); if (!t) throw new Error('לא הודבק טקסט');
   const js = t.replace(/^```\w*\s*|```$/g, '').trim();
@@ -83,7 +85,7 @@ export function parseText(raw) {
   const qs = blocks.filter((b) => b.type || b.text); if (!qs.length) throw new Error('לא זיהיתי שאלות. צריך את המבנה שמופיע בהנחיות');
   return qs.map((b) => {
     const at = (x) => (b.type || '').indexOf(KIND[x]), type = Object.keys(KIND).filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y))[0] || (b.clues ? 'hints' : b.opts ? 'mc' : 'typed'), f = blank(type), a = bare((b.ans || '').trim());
-    Object.assign(f, { text: (b.text || '').replace(/\n/g, ' '), explain: b.explain || '', source: url(b.source) });
+    Object.assign(f, { text: (b.text || '').replace(/\n/g, ' '), explain: b.explain || '', source: url(b.source), source2: url(b.source2) || urls(b.source)[1] || '' });
     if (type === 'mc' || type === 'image') {
       const o = parts(b.opts, /(?:^|\s)[אבגדABCD][.)]\s+/).slice(0, 4), m = /^([אבגד])(?:[.)׳']|\s|$)/.exec(a), txt = bare(a.replace(/^[אבגדABCD][.)]\s*/, ''));
       const right = o.find((x) => x === txt) || (m && o[AB.indexOf(m[1])]);
@@ -108,6 +110,7 @@ export const brief = (m, where) => `אני מכין חידון לאוהדי מכ
 4. שאלה קצרה, עד ${LONG} תווים. הקהל הוא אוהדי מכבי מגיל 13. בלי עלבונות, אלימות, פציעות או טרגדיות.
 5. תשובה אחת ברורה, שלא תשתנה עד המשחק.
 6. לכל שאלה קישור למקור שבו כתובה העובדה: אתר המועדון, ויקיפדיה, ההתאחדות או ONE. תפתח את הדף ותוודא. אם אין מקור, או ששני מקורות סותרים, תוותר על השאלה. לא להמציא.
+7. שאלה על "ראשון", "יחיד", "שיא" או "מעולם" צריכה שני מקורות שונים שאומרים את אותו דבר. אם יש רק אחד, תוותר עליה.
 
 סוגי השאלות:
 בחירה - 4 תשובות סבירות מאותו תחום, אחת נכונה.
@@ -131,7 +134,8 @@ export const brief = (m, where) => `אני מכין חידון לאוהדי מכ
 הסבר: ★ משפט קצר שמחזיר את האוהד לרגע
 - עובדה קצרה
 - עוד עובדה קצרה
-מקור: https://...`;
+מקור: https://...
+מקור שני: https://... (רק בשאלה על ראשון, יחיד, שיא או מעולם)`;
 
 /* ───── §944 שיתוף להתייעצות עם חברים: טקסט מוכן לוואטסאפ. ans = עם התשובות והמקורות. only = שאלה אחת (אינדקס) ───── */
 const HOW = { mc: 'אמריקאית, 4 תשובות', year: 'מקלידים שנה', score: 'בוחרים תוצאה', typed: 'מקלידים שם', hints: '3 רמזים, ומקלידים שם', order: 'מסדרים מהמוקדם למאוחר', image: 'תמונה ו-4 תשובות' };
@@ -143,7 +147,7 @@ export function shareText(qs, m, { ans = false, only = null } = {}) {
     if (f.type === 'order') [...its].sort((a, b) => a.localeCompare(b, 'he')).forEach((x) => q.push(`- ${x}`)); // לפי א-ב, שלא יגלה את הסדר
     if (ans) {
       const a = { mc: () => o[f.ans], image: () => o[f.ans], year: () => f.year, score: () => f.m !== '' && f.o !== '' && `מכבי ${f.m}, היריבה ${f.o}`, order: () => its.join(' ← ') }[f.type] || (() => list(f.accept)[0]);
-      q.push(`תשובה: ${a() || 'עוד אין'}`); if (f.source.trim()) q.push(`מקור: ${f.source.trim()}`);
+      q.push(`תשובה: ${a() || 'עוד אין'}`); if (f.source.trim()) q.push(`מקור: ${f.source.trim()}`); if ((f.source2 || '').trim()) q.push(`מקור שני: ${f.source2.trim()}`);
     }
     return q.join('\n');
   };
