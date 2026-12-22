@@ -121,7 +121,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
     try {
       const [o, d] = await Promise.all([api({ action: 'overview' }), LOAD[v] ? LOAD[v]() : null]);
       if (my !== seq) return; // עברו למסך אחר בזמן הטעינה
-      O = o; D = d; draw(); if (v === 'matches') loadFx();
+      O = o; D = d; draw(); if (v === 'matches') loadFx(); if (v === 'match' && d.match.status !== 'draft') loadViews(a);
     } catch (e) { if (my === seq) main.innerHTML = `<div class="pz-card"><div class="pz-h">הטעינה נכשלה</div><div class="pz-note">${esc(e.message)}</div>${btn('reload', 'לנסות שוב', 'main')}</div>`; }
   }
   // פעולה אחת בכל פעם: לחיצה כפולה לא שולחת פעמיים. כשל = ההודעה של השרת, והטופס נשאר כמו שהיה
@@ -248,6 +248,22 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
       ? `<div class="pz-note" style="margin-top:10px">${Date.parse(m.publishAt) > now() ? `התוצאה נשמרה ותפורסם בסביבות ${hhmm(m.publishAt)}.` : 'התוצאה נשמרה ומתפרסמת בדקות הקרובות.'}</div>${btn('match', 'לבדיקה ולפרסום', 'main', `data-id="${esc(m.id)}"`)}`
       : `<div class="pz-note" style="margin-top:10px">${now() < Date.parse(m.kickoff) + 105 * 6e4 ? 'המשחק עוד לא הסתיים. ממלאים אחרי שריקת הסיום.' : 'המשחק הסתיים ועוד אין תוצאה.'}</div>${fillBtn(m, `data-id="${esc(m.id)}"`)}${btn('match', 'למשחק', '', `data-id="${esc(m.id)}"`)}`}</div>`).join('');
   }
+  // §991 צפיות: נטען אחרי המסך, כדי לא לעכב את מילוי התוצאה
+  const LV = {}, LV_N = { card: 'כרטיס בדף הבית', hub: 'מסך הליגה', predict: 'מילוי ניחוש', quiz: 'חידון', table: 'טבלאות', results: 'סיכום ותוצאות', friends: 'ליגות חברים', join: 'הצטרפות' };
+  async function loadViews(id) {
+    try { LV[id] = await api({ action: 'views', matchId: id }); } catch (e) { LV[id] = { err: e.message }; }
+    const el = root.querySelector('[data-lv]'); if (el?.dataset.lv === id) el.innerHTML = vViews(id);
+  }
+  function vViews(id) {
+    const v = LV[id], hd = (s) => `<div class="pz-h">מי ראה את הליגה <small>${s}</small></div>`;
+    if (!v) return hd('') + '<div class="pz-note">טוען…</div>';
+    if (v.err) return hd('') + `<div class="pz-note">${esc(v.err)}</div>${btn('lvLoad', 'לנסות שוב')}`;
+    if (!v.fans) return hd('') + '<div class="pz-note">אין נתוני צפייה למשחק הזה. נמדדים רק מחזורים שהתחילו אחרי שהמדידה עלתה.</div>';
+    const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0), rows = Object.entries(LV_N).filter(([k]) => v.screens[k]?.fans);
+    return hd('בלי מנהלים') + `<div class="pz-k"><div><b>${v.fans}</b><span>אוהדים ראו</span></div><div><b>${v.inside}</b><span>נכנסו לליגה (${pc(v.inside, v.fans)}%)</span></div><div><b>${v.seenPlayed}</b><span>ראו ושיחקו (${pc(v.seenPlayed, v.fans)}%)</span></div></div>`
+      + rows.map(([k, n]) => `<div class="pz-r"><span>${n}<br><span class="pz-note">${v.screens[k].views === 1 ? 'צפייה אחת' : `${v.screens[k].views} צפיות`}, ${(v.screens[k].views / v.screens[k].fans).toFixed(1)} לאוהד</span></span><b>${v.screens[k].fans === 1 ? 'אוהד אחד' : `${v.screens[k].fans} אוהדים`}</b></div>`).join('')
+      + `<div class="pz-note" style="margin-top:8px">סך הכול ${v.views} צפיות. צפייה נספרת אחרי שנייה על המסך, פעם אחת למסך ביום בכל ביקור. אוהד שראה כמה מסכים נספר פעם אחת ב"אוהדים ראו".${v.played > v.seenPlayed ? ` ${v.played - v.seenPlayed} שיחקו בלי שנרשמה צפייה (למשל לפני שהמדידה עלתה, או באפליקציה שלא התרעננה).` : ''}</div>`;
+  }
   function vMatch() {
     const m = D.match, st = status(m);
     let h = top(esc(vs(m))) + `<div class="pz-card"><div class="pz-h"><span>${esc(m.competition)}</span>${pill(m)}</div><div class="pz-note">שריקה ונעילה: <b>${fmt(m.kickoff)}</b><br>${m.home ? 'בית, ' + HOME_STADIUM : 'חוץ, ' + esc(m.stadium)} · ${m.squad.length} שחקנים לבחירה${m.bonusQ ? `<br>שאלת בונוס: ${esc(m.bonusQ.text)} (${isMin(m) ? 'כותבים דקה' : isAdd(m) ? 'בוחרים מספר, 1 עד 30' : m.bonusQ.options.map(esc).join(' / ')})` : ''}${m.voided?.length ? '<br>שאלות שבוטלו: ' + m.voided.map((q) => Q[q]).join(', ') : ''}${D.reminder ? `<br>תזכורת בפוש: נשלחה ל-${D.reminder.push || 0}` : ''}</div></div>`;
@@ -264,6 +280,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
       if (c.length) h += `<div class="pz-card"><div class="pz-h">כמה צדקו בכל שאלה</div>${c.map(([q, p]) => bar(Q[q] || esc(q), p)).join('')}</div>`;
       h += `<div class="pz-card"><div class="pz-h">שינוי אחרי הפרסום</div>${btn('result', 'תיקון רשמי של התוצאה')}<div class="pz-two">${btn('askQ', 'ביטול שאלה')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>`;
     }
+    if (st !== 'draft') h += `<div class="pz-card" data-lv="${esc(m.id)}">${vViews(m.id)}</div>`;
     h += predQs() + quizCard();
     if (st === 'void') h += '<div class="pz-card pz-note">המשחק לא נספר: הניקוד שלו לא נכנס לעונה.</div>';
     if (st === 'cancelled') h += '<div class="pz-card pz-note">המשחק בוטל.</div>';
@@ -517,6 +534,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   /* ── אירועים: מאזין אחד לכל המסך ── */
   const CLICK = {
     reload: () => go(view, arg),
+    lvLoad: () => { delete LV[arg]; draw(); loadViews(arg); },
     exOn: () => { XP.on = !XP.on; XP.err = null; XP.raw = ''; draw(); },
     exAdd: () => {
       const raw = root.querySelector('#exRaw')?.value || ''; XP.raw = raw; let add;

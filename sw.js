@@ -658,7 +658,7 @@
 // §913 - v817 (פוש ישיר נרשם כ"נפתח מהפוש": mi=<מזהה> בקישור, home.html רושם pushOpenedAt; app-links.js?v=913)
 // §934 - v839 (Yellow League: מתג לפושים אוטומטיים, נוסח הזמנה חדש, תמונה בקישור /go)
 // §932 - v838 (Yellow League: עיצוב חדש - כרטיס הבית בצהוב מכבי, מסך הליגה, ליגת חברים, פרסים וסיכומים - predictions/home.js, yl.js, fan.js, admin.js ?v=932; home.html)
-const CACHE_NAME = 'yz-shell-v878';   // §990 הרשמה: מעבר מ"לא מנוי" ל"מנוי" פותח את השער ודרך האימות - fan-register.html, business.html, native-google.js
+const CACHE_NAME = 'yz-shell-v879';   // §991 מדידת צפיות בליגה: views.js חדש, home.js/yl.js/fan.js?v=991
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

@@ -59,6 +59,8 @@ const uid = new URLSearchParams(location.search).get('uid') || 'U1';
 const db = F.getFirestore(initializeApp({ projectId: 'demo-yellowzone', apiKey: 'dev' }));
 const { host } = await (await fetch('/dev/emu')).json(), [h, p] = host.split(':');
 F.connectFirestoreEmulator(db, h, +p, { mockUserToken: { sub: uid, user_id: uid } });
+// §991 כמו window.logEvent ב-home.html, מול האמולטור (שם המדידה רצה רק מהדומיין החי)
+window.logEvent = (type, e) => F.addDoc(F.collection(db, 'events'), { type, bizId: null, memberId: uid, sessionId: 'hb_dev', path: '/home.html', referrer: null, device: 'mobile', blockId: e.blockId, channel: e.channel, createdAt: F.serverTimestamp() }).then(() => console.log('event', type, e.blockId, e.channel), (x) => console.error('event rejected', x.code));
 const m = await (await fetch('/dev/doc?p=members/' + uid)).json() || {};
 const auth = { currentUser: { uid, getIdToken: async () => uid } };
 window.__yl = await (await import('/predictions/home.js')).start({

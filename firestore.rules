@@ -1024,7 +1024,10 @@ service cloud.firestore {
           // §707 — home.html: search (channel = הטקסט המנורמל עד 50, blockId = מספר התוצאות; או
           // blockId 'filter' ו-channel = הסינונים 'now|kosher:yes|…') · section (blockId = קטגוריה/סקשן,
           // channel = cat / section) · pushCard (channel = shown / accept / decline / granted / denied / error)
-          'search', 'section', 'pushCard'
+          'search', 'section', 'pushCard',
+          // §991 — צפיות ב-Yellow League (predictions/views.js): blockId = המסך (card / hub / predict / quiz /
+          // table / results / friends / join), channel = מזהה המשחק של המחזור ('none' = אין מחזור)
+          'league'
         ] &&
         request.resource.data.device in ['mobile', 'desktop'] &&
         request.resource.data.createdAt == request.time &&

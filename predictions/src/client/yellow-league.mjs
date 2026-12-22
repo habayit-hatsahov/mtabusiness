@@ -35,7 +35,7 @@ const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "ח
 const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', round: 'סיכום המחזור', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, onView = () => {} }) {
   const qc = createQuizClient(F, db, uid, { api, now });
   const ms = qc.ms, sid = settings.seasonId;
   // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
@@ -286,6 +286,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   function render() {
     const c = top();
+    onView(c && (c.l === 'hub' ? 'hub' : c.id), c?.p?.mid); // §991 מדידת צפיות
     if (!c) { showL(HUB, false); showL(QV, false); document.documentElement.style.overflow = ''; stopTick(); stopCd(); drawCard(); return; }
     document.documentElement.style.overflow = 'hidden';
     if (c.l === 'hub') { pred?.warmLeagues?.(); showL(QV, false); showL(HUB, true); stopTick(); drawHub(); nudgeBoth(); return; }
@@ -1080,6 +1081,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       if (!rest[0]) return;
       const b = [...(hub ? HUB : C).r.querySelectorAll('[data-a]')].find((x) => x.dataset.a === rest[0]); if (b) b.click(); else if (!hub) openHub();
     },
+    mid: () => model().m?.id || null, // §991 המשחק של המחזור, למדידת הצפיות
     hubShot: () => { try { return hubView().h; } catch { return ''; } }, // מסך הליגה לפתיחה הבאה (home.html)
     home: async (msg) => { await ready; await openHub(); if (msg) toast(msg, 3000); }, // §920: סוף של מסך בניחוש הצהוב
     open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League

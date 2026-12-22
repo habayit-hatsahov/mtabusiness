@@ -47,7 +47,7 @@ const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 �
 const PTS5 = { dir: "2 נק'", exact: "3 נק'", scorers: "עד 2.5 נק'", ycp: "2.5 נק'", sub1: "1.5 נק'", yc: "1 נק'", bonusQ: "עד 2 נק' בונוס" }; // §954
 const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
 
-export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, onHome = null, quiz = null, hosts = [], logo = '/images/yellowzone-logo-horizontal.png' }) {
+export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, onHome = null, onView = () => {}, quiz = null, hosts = [], logo = '/images/yellowzone-logo-horizontal.png' }) {
   // §901 quiz = { joined(), join({nickname, parentOk}), termsUrl } - חידון המכביסטים מ-yl.js: הצטרפות אחת לשניהם. onSent() אחרי ניחוש מלא: פונקציה = יוצאים ומראים את ההמשך (חידון שמחכה / הזמנה)
   // yl = מצב Yellow League (§874): הכרטיס במסך הבית והבית המשותף מצוירים ב-yl.js, וכאן רק מודיעים על שינוי (onChange). בלי yl - בדיוק כמו קודם
   const TT = yl ? { ...TITLES, league: 'הניחוש הצהוב', ...(quiz ? { join: 'Yellow League', signup: 'הצטרפות ל-Yellow League', code: 'הזמנה ל-Yellow League' } : {}) } : TITLES;
@@ -615,6 +615,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   let token = 0, clock = null, floor = 0;
   function show(stay) {
     const c = cur(), t = ++token, y = $('#app').scrollTop;
+    onView(c.id, c.id === 'reveal' ? c.p?.id : null); // §991 מדידת צפיות
     $('#title').textContent = TT[c.id];
     const el = $('#scr'); if (!stay) { $('#app').scrollTop = 0; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     Promise.resolve().then(() => R[c.id](c.p, () => t === token && !!stack.length)).then(() => { if (stay && t === token) $('#app').scrollTop = y; })
@@ -641,7 +642,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (replace && stack.length) { stack[stack.length - 1] = { id, p }; history.replaceState(mark(), ''); } else { stack.push({ id, p }); history.pushState(mark(), ''); }
     show();
   }
-  function closeApp() { saver?.s.flush(); stack = []; floor = 0; token++; clearInterval(clock); $('#app').style.display = 'none'; document.documentElement.style.overflow = ''; drawCard(); load().then(drawCard).catch(() => {}); }
+  function closeApp() { onView(null); saver?.s.flush(); stack = []; floor = 0; token++; clearInterval(clock); $('#app').style.display = 'none'; document.documentElement.style.overflow = ''; drawCard(); load().then(drawCard).catch(() => {}); }
   function onPop(e) {
     if (skipPop) { const ok = skipPop; skipPop = null; ok(); return; }
     if (sheetOn) { hideSheet(); return; } // גם בלי מסך פתוח: גיליון שנפתח ממסך הליגה (§920)
@@ -860,6 +861,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     ready, refresh, open,
     spoil, roundPart, warmLeagues: () => { if (S.profile?.leagueIds?.length && Date.now() - lgAt > 60000) loadLeagues(); }, // §918: הליגות נטענות כבר כשנכנסים ל-Yellow League
     // §874 Yellow League: הכרטיס המשותף קורא מכאן את המצב, וקופץ ישר למסך
+    mid: () => S.open?.id || S.last?.id || S.next?.id || null, // §991
     go: async (id, p) => { await ready; if (!S.on) return; go(id, p || {}); },
     // §920 למסך הליגה: גיליון (התראות / חוקי ניקוד / דיווח), הטבלה הכללית והתקופה
     sheet: async (k, ...a) => { await ready; if (!S.on || (k === 'invite' && !(await getGroup(a[0])))) return; sheet(k, ...a); }, table: (t, rid, insP) => tableBody(t, rid, insP), rounds: () => pc.rounds(S.settings.seasonId), inside: (x) => call({ action: 'inside', ...x }), avatar: av, rank: () => pc.season(S.settings.seasonId), when, period: () => S.settings?.periods?.[0] || null,
