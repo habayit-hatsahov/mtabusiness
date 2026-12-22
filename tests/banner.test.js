@@ -73,7 +73,7 @@ console.log('\n— זיהוי מערכת ומטרה —');
 }
 
 console.log('\n— נוסח לפי קהל —');
-for (const [aud, expect] of [['fan', 'התקינו, ותדעו ראשונים על הטבות חדשות'], ['biz', 'כאן נעדכן אתכם ישירות — בלי לחפש במיילים'], ['landing', 'להוריד, ולהמשיך את ההרשמה משם']]) {
+for (const [aud, expect] of [['fan', 'התקינו, ותדעו ראשונים על הטבות חדשות'], ['biz', 'כאן נעדכן אתכם ישירות - בלי לחפש במיילים'], ['landing', 'להוריד, ולהמשיך את ההרשמה משם']]) {
   const w = env(UA.android);
   w.YZAppBanner.render(w.document.getElementById('mount'), aud, ON);
   is('נוסח ' + aud, w.document.querySelector('.yz-appbanner-body').textContent, expect);
