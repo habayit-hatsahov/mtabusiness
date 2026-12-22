@@ -232,7 +232,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const predSeen = () => { try { return JSON.parse(localStorage.getItem(`yz_pred_${uid}_seen`)); } catch { return null; } }; // הניחוש הצהוב שומר את המשחק שהסיכום שלו נצפה (גם מפוש / מהריבוע)
   // §977 (רמי: "להוריד למי שראה, או אם עברו 3 ימים מהמשחק"): בבית - עד שנצפה, ולכל היותר 3 ימים מהמשחק. במסך הליגה הסיכום נשאר
   const homeWin = (M, s) => (Number.isFinite(s.kick) ? M.t - s.kick < 3 * 864e5 : s.fresh);
-  const homeSum = (s) => { const v = [...sumSeen(), `p${predSeen()}`], it = s.items.filter((i) => !v.includes(i.vk)); return it.length ? sumHub({ ...s, items: it }, 1) : ''; };
+  // §978 (רמי: "כשנכנסים לסיכום - שלא יופיע יותר בדף הבית, לא רק חידון אחד"): כניסה לאחד מהשניים מורידה את כל הסיכום מהבית
+  const homeSum = (s) => { const v = [...sumSeen(), `p${predSeen()}`]; return s.items.some((i) => i.vk && v.includes(i.vk)) ? '' : sumHub(s, 1); };
   const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}"${i.vk ? ` data-v="${i.vk}"` : ''}>${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
   const shutTxt = (M, x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`);
   // §942 (רמי: "דרך 2 הריבועים"): הריבוע של הצעד הבא נדלק, ותמיד רק אחד. קודם מה שהתחיל ולא סיים (חידון, ניחוש), ואז מה שעוד לא נפתח (החידון קודם, כי הוא נסגר ראשון)
