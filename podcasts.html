@@ -397,7 +397,7 @@ function draw() {
 // d = כמה מסכים נפתחו בתוך הדף. 0 = "חזרה" יוצאת לדף הבית
 function go(v, id) { view = { v, id, d: (view.d || 0) + 1 }; history.pushState(view, ''); nShow = 20; setPin(v === 'show' && id); draw(); scrollTo(0, 0); }
 function back() { if (view.d) history.back(); else if (view.v !== 'list') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
-addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { if (vLive && vPlay) { vMin = true; $('full').scrollTop = 0; } else unwatch(); $('full').hidden = true; watchUi(); state(); draw(); document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; setPin(view.v === 'show' && view.id); draw(); scrollTo(0, 0); });
+addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { if (vOn) { vMin = true; $('full').scrollTop = 0; } $('full').hidden = true; watchUi(); state(); draw(); document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; setPin(view.v === 'show' && view.id); draw(); scrollTo(0, 0); });
 
 let tT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3500); };
 
@@ -421,7 +421,7 @@ function loadEp(e, from) {
   }
   info(); start(); draw();
 }
-const toggle = () => vLive ? ytDo(vPlay ? 'pauseVideo' : 'playVideo') : au.paused ? start() : au.pause();
+const toggle = () => vOn && !vLive ? (vLive = true, vPlay = false, au.pause(), ytDo('pauseVideo'), state(), draw()) : vLive ? ytDo(vPlay ? 'pauseVideo' : 'playVideo') : au.paused ? start() : au.pause();
 function play(id, open) {
   const e = epOf(id); if (!e) return;
   if (cur?.id === id && !clip) toggle();
@@ -480,13 +480,13 @@ function vState(x) {
   } else if (vLive && (x.data === 2 || x.data === 0)) { if (vPlay && x.data === 2) vOff = Date.now(); vPlay = false; state(); if (vMin) draw(); }
 }
 // §993 בזמן הסרטון הקול שלנו עצור אבל קרוב לאותה נקודה וטעון. בלי זה, ביציאה מהאפליקציה הוא מוריד מהרשת והטלפון מקפיא אותו לפני שהתחיל
-function warm() { vWarm = Date.now(); if (au.paused && !pend && au.readyState) au.currentTime = vT; }
+function warm() { vWarm = Date.now(); if (au.paused && !pend && au.readyState) au.currentTime = vT + 2; }
 async function watch(p) {
   const e = cur, my = ++vN, back = yt && vSeen === e.y;
   vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
   if (!back) { vLive = true; au.pause(); }   // פתיחה ראשונה: יכולה להיות פרסומת, אז הקול שלנו נעצר מיד
   watchUi(); $('full').scrollTop = 0; clearInterval(vTick); let n = 0;
-  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (vPlay && Date.now() - vWarm > 15000) warm(); if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
+  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (vPlay && Date.now() - vWarm > 5000) warm(); if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
   if (back) { if (p) { ytDo('seekTo', vT + .3, true); ytDo('playVideo'); } else { vLive = true; if (Math.abs(ytDo('getCurrentTime') - vT) > 1.5) ytDo('seekTo', vT, true); } return; }
   try { await ytApi(); } catch { if (my === vN) vBadNow('הסרטון לא נטען, ממשיכים בקול'); return; }
   if (my !== vN || !vOn) return; vId = e.y; const at = Math.floor(vT);
@@ -495,19 +495,33 @@ async function watch(p) {
   yt = new YT.Player('yt', { videoId: e.y, host: 'https://www.youtube-nocookie.com', playerVars: { autoplay: p ? 1 : 0, playsinline: 1, rel: 0, hl: 'he', start: at }, events: { onReady: () => { ytDo('setPlaybackRate', load('rate', 1)); if (!vOn) ytDo('pauseVideo'); }, onStateChange: vState, onError: () => vBadNow('אי אפשר לצפות בפרק הזה כאן, ממשיכים בקול') } });
 }
 // חוזרים לקול מאותה שנייה. go = להמשיך לנגן
-function unwatch(go) {
+function unwatch(go, near) {
   if (!vOn) return; const on = go ?? vPlay, live = vLive; vN++; clearInterval(vTick); vOn = vLive = vMin = false; ytDo('pauseVideo');
-  if (live) { if (pend) pend = vT || .01; else au.currentTime = vT; } else if (!on) au.pause();
+  if (live) { if (pend) pend = vT || .01; else if (!near || Math.abs(au.currentTime - vT) > 6) au.currentTime = vT; }   // near = ביציאה: כבר טעון ליד הנקודה, מתחילים בלי קפיצה else if (!on) au.pause();
   watchUi(); tick(); if (on && au.paused) start();
 }
 // יציאה: הטלפון לפעמים עוצר את הסרטון רגע לפני שהוא מודיע לנו, וזו לא עצירה של האוהד. חזרה: לאותו מצב, גם בנגן הקטן
 let vGone = false;
-function vLeave() { vGone = true; if (!vOn) return; vBack = vMin; unwatch(vPlay || Date.now() - vOff < 800); }
+// §994 בדיקה זמנית, לצוות בלבד (tv=team): מה הנגן של האפליקציה עשה בזמן שהיינו בחוץ. להוריד כשהיציאה עובדת
+let vSpy = null;
+const natSt = () => window.Capacitor.nativePromise('YZAudio', 'state', {});
+function spy(p, near) {
+  if (!au.native || EX.tv !== 'team') return; const o = vSpy = { at: Date.now(), p, near, hid: -1, go: -1, last: 0, n: 0, t0: null }, my = o;
+  const f = () => { if (vSpy !== my || o.n++ > 40) return; if (document.hidden && o.hid < 0) o.hid = Date.now() - o.at; natSt().then(r => { o.last = Date.now() - o.at; o.t0 ??= r.t; if (o.go < 0 && r.playing && !r.buffering && r.t > o.t0 + .1) o.go = o.last; }).catch(() => {}); setTimeout(f, 200); }; f();
+}
+async function spyEnd() {
+  const o = vSpy; if (!o || Date.now() - o.at < 3000) return; vSpy = null; const out = Math.round((Date.now() - o.at) / 1000);
+  const r = await Promise.race([natSt().catch(() => null), new Promise(x => setTimeout(x, 1500, null))]);
+  const b = document.createElement('button'); b.dir = 'ltr'; b.style.cssText = 'position:fixed;z-index:70;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;padding:10px 12px;border-radius:12px;background:#fff;color:#0A2A66;border:2px solid #0A2A66;font-size:14px;font-weight:600;text-align:left';
+  b.textContent = `${/android/i.test(navigator.userAgent) ? 'A' : 'I'} | out ${out}s | heard ${r && o.t0 != null ? Math.round(r.t - o.t0) : '?'}s | play ${+o.p} near ${o.near.toFixed(1)} | hid ${o.hid} go ${o.go} last ${o.last} | now ${r ? (r.playing ? 'P' : '-') + (r.buffering ? 'B' : '') + (r.failed ? 'F' : '') : '?'}`;
+  b.onclick = () => b.remove(); document.body.append(b); setTimeout(() => b.remove(), 30000);
+}
+function vLeave() { vGone = true; if (!vOn) return; vBack = vMin; const p = vPlay, on = p || Date.now() - vOff < 800, near = Math.abs(au.currentTime - vT); unwatch(on, true); if (on) spy(p, near); }
 async function vReturn() {
-  if (document.hidden) return; vGone = false;
+  if (document.hidden) return; vGone = false; spyEnd();
   if (au.native) await Promise.race([au.restore(), new Promise(r => setTimeout(r, 800))]);   // אולי עצרו ממסך הנעילה
   if (document.hidden || vGone || vOn) return; const m = vBack; vBack = false;
-  if (m && $('full').hidden && cur?.y && !clip && !cut && !vBad[cur.id] && !au.paused) { vMin = true; watch(true); } else autoWatch();
+  if (m && $('full').hidden && cur?.y && !clip && !cut && !vBad[cur.id]) { vMin = true; watch(!au.paused); state(); } else autoWatch();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) vLeave(); else vReturn(); });
 // באפליקציה יש הודעה מוקדמת יותר, לפני הירידה לרקע. שם הקול עוד יכול להתחיל
