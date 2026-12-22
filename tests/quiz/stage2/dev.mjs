@@ -38,18 +38,18 @@ const IMG = 'https://yellowzone.co.il/predictions/bull-welcome.webp';
 const MAIN = process.env.YL_MAIN || join(dirname(pkg), '..'), HAIFA = join(MAIN, '_private', 'predictions', 'quiz-bank', 'haifa-2112');
 async function upsertQs(mid, qs, t, lockAt) { if (qs.haifa) await loadQuizFolder(store, HAIFA, mid, { by: 'ADMIN', now: T(t), lockAt }); else await qadm({ action: 'upsert', matchId: mid, questions: qs, ...(lockAt ? { lockAt } : {}) }, t); }
 const Q_A = [
-  { id: 'a1', type: 'mc', text: 'באיזו שנה נוסדה מכבי תל אביב?', options: ['1906', '1923', '1932', '1948'], answer: 0, explain: 'המועדון נוסד ב-1906.' },
-  { id: 'a2', type: 'image', text: 'מה מופיע בתמונה?', image: IMG, options: ['שור', 'אריה', 'נשר', 'זאב'], answer: 0, explain: 'השור של Yellow Zone.' },
-  { id: 'a3', type: 'year', text: 'באיזו שנה זכתה מכבי בגביע אסיה לאלופות?', range: [1960, 2026], answer: 1967, explain: 'ב-1967 וב-1971.' },
-  { id: 'a4', type: 'score', text: 'מה הייתה התוצאה במשחק הבדיקה?', answer: [3, 1], explain: 'מכבי ניצחה 3:1.' },
-  { id: 'a5', type: 'typed', text: 'מי המאמן שהוביל לאליפות 2013?', accept: ['אוסקר גארסיה', 'גארסיה', 'אוסקר גרסיה'], near: ['פאולו סוזה'], tests: { pos: ['אוסקר גארסיא'], neg: ['סוזה', 'אוסקר'] }, explain: 'אוסקר גארסיה, 2012/13.' },
+  { id: 'a1', source: 'https://example.org/s', type: 'mc', text: 'באיזו שנה נוסדה מכבי תל אביב?', options: ['1906', '1923', '1932', '1948'], answer: 0, explain: 'המועדון נוסד ב-1906.' },
+  { id: 'a2', source: 'https://example.org/s', type: 'image', text: 'מה מופיע בתמונה?', image: IMG, options: ['שור', 'אריה', 'נשר', 'זאב'], answer: 0, explain: 'השור של Yellow Zone.' },
+  { id: 'a3', source: 'https://example.org/s', type: 'year', text: 'באיזו שנה זכתה מכבי בגביע אסיה לאלופות?', range: [1960, 2026], answer: 1967, explain: 'ב-1967 וב-1971.' },
+  { id: 'a4', source: 'https://example.org/s', type: 'score', text: 'מה הייתה התוצאה במשחק הבדיקה?', answer: [3, 1], explain: 'מכבי ניצחה 3:1.' },
+  { id: 'a5', source: 'https://example.org/s', type: 'typed', text: 'מי המאמן שהוביל לאליפות 2013?', accept: ['אוסקר גארסיה', 'גארסיה', 'אוסקר גרסיה'], near: ['פאולו סוזה'], tests: { pos: ['אוסקר גארסיא'], neg: ['סוזה', 'אוסקר'] }, explain: 'אוסקר גארסיה, 2012/13.' },
 ];
 const Q_B = [
-  { id: 'b1', type: 'hints', text: 'מי השחקן?', clues: ['שוער', 'הגיע ב-2010', 'סרבי'], accept: ['פרדראג ראייקוביץ', 'ראייקוביץ'], tests: { pos: ['ראיקוביץ'], neg: ['רקוביץ'] }, explain: 'פרדראג ראייקוביץ.' },
-  { id: 'b2', type: 'order', text: 'סדרו לפי הסדר: מהמוקדם למאוחר', items: [{ id: 'x', t: 'אליפות 2013' }, { id: 'y', t: 'אליפות 2015' }, { id: 'z', t: 'אליפות 2019' }], explain: '2013, 2015, 2019.' },
-  { id: 'b3', type: 'mc', text: 'איך נקרא האצטדיון הביתי?', options: ['בלומפילד', 'סמי עופר', 'טדי', 'טרנר'], answer: 0, explain: 'בלומפילד ביפו.' },
-  { id: 'b4', type: 'year', text: 'באיזו שנה נפתח בלומפילד המחודש?', range: [1960, 2026], answer: 2019, explain: 'ב-2019.' },
-  { id: 'b5', type: 'score', text: 'מה הייתה התוצאה בדרבי הבדיקה?', answer: [2, 0], explain: '2:0.' },
+  { id: 'b1', source: 'https://example.org/s', type: 'hints', text: 'מי השחקן?', clues: ['שוער', 'הגיע ב-2010', 'סרבי'], accept: ['פרדראג ראייקוביץ', 'ראייקוביץ'], tests: { pos: ['ראיקוביץ'], neg: ['רקוביץ'] }, explain: 'פרדראג ראייקוביץ.' },
+  { id: 'b2', source: 'https://example.org/s', type: 'order', text: 'סדרו לפי הסדר: מהמוקדם למאוחר', items: [{ id: 'x', t: 'אליפות 2013' }, { id: 'y', t: 'אליפות 2015' }, { id: 'z', t: 'אליפות 2019' }], explain: '2013, 2015, 2019.' },
+  { id: 'b3', source: 'https://example.org/s', type: 'mc', text: 'איך נקרא האצטדיון הביתי?', options: ['בלומפילד', 'סמי עופר', 'טדי', 'טרנר'], answer: 0, explain: 'בלומפילד ביפו.' },
+  { id: 'b4', source: 'https://example.org/s', type: 'year', text: 'באיזו שנה נפתח בלומפילד המחודש?', range: [1960, 2026], answer: 2019, explain: 'ב-2019.' },
+  { id: 'b5', source: 'https://example.org/s', type: 'score', text: 'מה הייתה התוצאה בדרבי הבדיקה?', answer: [2, 0], explain: '2:0.' },
 ];
 const RIGHT = { mc: (q) => q.answer, image: (q) => q.answer, year: (q) => q.answer, score: (q) => [...q.answer], typed: (q) => q.accept[0], hints: (q) => q.accept[0], order: (q) => q.items.map((x) => x.id) };
 const WRONG = { mc: (q) => (q.answer + 1) % q.options.length, image: (q) => (q.answer + 1) % q.options.length, year: (q) => q.answer + 1, score: (q) => [q.answer[0], q.answer[1] + 1], typed: () => 'לא יודע', hints: () => 'לא יודע', order: (q) => [...q.items].reverse().map((x) => x.id) };
@@ -119,7 +119,7 @@ async function seed(o) {
   }
   if (['results', 'split', 'void'].includes(sc)) {
     // המשחק היה לפני 5 שעות. 3 ימים לפני: פתיחה. נעילת החידון ב-00:00 של אותו יום, פרסום משותף אחרי התוצאה
-    const kick = now - 5 * 36e5, t0 = kick - 3 * 864e5;
+    const kick = now - (+o.ago || 5) * 36e5, t0 = kick - 3 * 864e5; // §977 ago = כמה שעות עברו מהמשחק
     await padm({ action: 'create', match: { id: 'M0', opponent: 'הפועל באר שבע', competition: 'ליגת העל', home: false, stadium: 'טרנר', kickoff: T(kick), squad: SQ, ready: true } }, t0);
     await padm({ action: 'transition', matchId: 'M0', to: 'open' }, t0);
     await upsertQs('M0', qs, t0); await qadm({ action: 'approve', matchId: 'M0' }, t0); await cron(t0 + 1000);

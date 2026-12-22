@@ -221,15 +221,17 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const t = Math.max(l?.status === 'published' ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0), res = l?.status === 'published' && (!z || z.matchId === l.id) ? M.p.P.lastRes?.result : null;
     if (all && l?.status === 'published' && M.t - t < H24) {
       const w = !z && S.profile && quizOf(l.id); if (w && ['open', 'locked'].includes(w.status) && S.att[l.id]) items.push({ k: 'תוצאות החידון', pts: 'בקרוב' });
-      if (!items.length) return { opp: l.opponent, items, res, fresh: true };
+      if (!items.length) return { opp: l.opponent, items, res, fresh: true, kick: ms(l.kickoff) };
     }
-    return items.length ? { opp: P || !z ? l.opponent : z.opponent, items, res, up: (P && M.p.me?.change > 0) || (z && (M.q.me?.change > 0 || S.res[z.matchId].points >= 8)), fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
+    return items.length ? { opp: P || !z ? l.opponent : z.opponent, items, res, up: (P && M.p.me?.change > 0) || (z && (M.q.me?.change > 0 || S.res[z.matchId].points >= 8)), kick: ms((P || !z ? l : z)?.kickoff), fresh: M.t - Math.max(P ? ms(l.publishedAt || l.kickoff) : 0, z ? ms(z.publishedAt) || 0 : 0) < H24 } : null;
   }
   // הסיכום במסך הליגה (§932): כחול, התוצאה בצהוב, ושתי כניסות. השור - רק כשיש סיבה לחגוג (כמו בכרטיס של הבית)
   // §972 (רמי: "אחרי שצפיתי בסיכום אל תציג אותו במסך הבית"): מה שכבר נפתח יורד מכרטיס הבית (נשמר במכשיר). במסך הליגה - נשאר
   const sumSeen = () => memGet('sumSeen') || [];
   const markSum = (k) => { const a = sumSeen(); if (k && !a.includes(k)) { memSet('sumSeen', [...a, k].slice(-20)); drawCard(); } };
   const predSeen = () => { try { return JSON.parse(localStorage.getItem(`yz_pred_${uid}_seen`)); } catch { return null; } }; // הניחוש הצהוב שומר את המשחק שהסיכום שלו נצפה (גם מפוש / מהריבוע)
+  // §977 (רמי: "להוריד למי שראה, או אם עברו 3 ימים מהמשחק"): בבית - עד שנצפה, ולכל היותר 3 ימים מהמשחק. במסך הליגה הסיכום נשאר
+  const homeWin = (M, s) => (Number.isFinite(s.kick) ? M.t - s.kick < 3 * 864e5 : s.fresh);
   const homeSum = (s) => { const v = [...sumSeen(), `p${predSeen()}`], it = s.items.filter((i) => !v.includes(i.vk)); return it.length ? sumHub({ ...s, items: it }, 1) : ''; };
   const sumHub = (s, home) => `<div class="sumc ${home ? 'hm' : s.up ? 'up' : ''}">${s.up && !home ? `<img src="${BULL('celebrate')}" alt="">` : ''}<div class="x"><b><small>סיכום המחזור הקודם</small>${esc(vsFan(s.opp))}</b>${s.res ? `<em>${s.res.m}:${s.res.o}</em>` : ''}</div>${s.items.length ? `<div class="g ${s.items.length === 1 ? 'one' : ''}">${s.items.map((i) => (i.act ? `<button data-a="${i.act}"${i.vk ? ` data-v="${i.vk}"` : ''}>${i.k} ›<strong>${i.pts}</strong></button>` : `<div>${i.k}<strong>${i.pts}</strong></div>`)).join('')}</div>` : '<p>הפעם לא השתתפת. נתראה במחזור הבא.</p>'}</div>`;
   const shutTxt = (M, x) => x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`);
@@ -252,7 +254,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
     const shut = (x) => shutTxt(M, x);
     const s = lastSum(M, true);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1) : '')}${shut(tileQ(M, 1))}</div>${miss}${s?.fresh ? homeSum(s) : ''}`);
+    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1) : '')}${shut(tileQ(M, 1))}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
   }
   function drawCard() {
     if (dead || !S.ready) return;
