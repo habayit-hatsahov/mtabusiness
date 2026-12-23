@@ -194,6 +194,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 .guest #fLk, .guest #fCut, .guest #fSv { display: none; } 
 .ep[data-a], .mr button { cursor: pointer; }
 </style>
+<link rel="stylesheet" href="yellow-fm.css?v=1000">
 </head>
 <body>
 <div id="app"></div>
@@ -232,6 +233,8 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 <script src="native-push.js?v=833b"></script>
 <script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
+<script src="fm-config.js?v=1000"></script>
+<script src="yellow-fm.js?v=1000"></script>
 <!-- §983 שעון הזמן באפליקציה (visit/engaged) רץ גם כאן. סופר רק כשהדף על המסך; האזנה במסך נעול נמדדת ב-podcastPlays. הסדר חשוב -->
 <script src="signup-source.js"></script>
 <script src="event-send.js"></script>
@@ -359,7 +362,8 @@ function list() {
     : tab === 'mine' ? (fl.length ? '<div class="sub">מקבלים התראה על כל פרק חדש של</div>' + fl.map(p => showRow(p, 'פרק אחרון: ' + when(p.eps[0].d))).join('') + whenBox() : empty('עוד לא ביקשתם התראות', 'לוחצים "למעקב ועדכונים" מתחת לפודקאסט, ומקבלים התראה לטלפון על כל פרק חדש שלו.'))
     : pinRow(() => true) + byMatch(ALL.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow(x.e, 1)).join('') + more(ALL);
   const T = (v, t) => `<button class="tab" data-a="tab" data-v="${v}" aria-pressed="${tab === v}">${t}</button>`;
-  return header() + `<div class="ttl"><h1><i class="hp"><img src="images/categories/headphones-navy.svg" width="30" height="30" alt=""></i>פודקאסטים</h1><p>עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.</p>${(u => u && `<div style="margin-top:14px">${u}</div>`)(window.YZUpdate?.html('pod') || '')}</div>
+  const up = (u => u && `<div style="margin-top:14px">${u}</div>`)(window.YZUpdate?.html('pod') || ''), lead = 'עוקבים אחרי פודקאסט ומקבלים התראה על כל פרק חדש.';
+  return header() + (fmOk ? YZFM.top('pods') + `<div class="f-lead">${lead}${up}</div>` : `<div class="ttl"><h1><i class="hp"><img src="images/categories/headphones-navy.svg" width="30" height="30" alt=""></i>פודקאסטים</h1><p>${lead}</p>${up}</div>`) + `
   ${matchBox()}<div class="grid">${P.map(p => `<div class="show cvw ${F('follow').includes(p.id) ? 'isf' : ''}">${F('follow').includes(p.id) ? `<span class="fbadge">${I.bell}במעקב</span>` : ''}${heartP(p)}<button class="open cv" data-a="go" data-v="show" data-id="${p.id}"><img src="${img(p)}" alt=""><b>${esc(p.name)}</b><span class="meta">פרק אחרון: ${when(p.eps[0].d)}</span></button>${folBtn(p)}</div>`).join('')}</div>
   <div class="sec" style="padding-bottom:0" id="eps"><div class="sec-h"><h2>פרקים</h2></div>
   <div class="tabs">${T('all', 'כולם')}${T('mine', 'התראות' + cnt(fl.length))}${T('like', 'אהבתי' + cnt(nL))}${T('saved', 'שמורים' + cnt(nS))}${top.length ? T('top', 'הכי מושמעים') : ''}</div>
@@ -392,11 +396,23 @@ function show(id) {
   <div class="sec"><div class="sec-h"><h2>פרקים</h2></div>${F('follow').includes(p.id) ? `<div class="upd">${I.bell}מקבלים עדכון על כל פרק חדש</div>` : ''}<div class="eps">${pinRow(e => e.p.id === p.id)}${byMatch(p.eps.filter(e => e.id !== pinId || !mid(e))).slice(0, nShow).map(x => (x.h || '') + epRow({ ...x.e, p })).join('')}${more(p.eps)}</div></div>`;
 }
 function draw() {
-  app.innerHTML = !P.length ? msg() : view.v === 'land' ? land() : view.v === 'show' ? show(view.id) : list();
+  app.innerHTML = !P.length ? msg() : view.v === 'land' ? land() : view.v === 'show' ? show(view.id) : view.v === 'fm' && fmOk ? header() + YZFM.html(view.id) : list();
 }
 // d = כמה מסכים נפתחו בתוך הדף. 0 = "חזרה" יוצאת לדף הבית
 function go(v, id) { view = { v, id, d: (view.d || 0) + 1 }; history.pushState(view, ''); nShow = 20; setPin(v === 'show' && id); draw(); scrollTo(0, 0); }
-function back() { if (view.d) history.back(); else if (view.v !== 'list') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
+function back() { if (view.d) history.back(); else if (view.v !== 'list' && view.v !== 'fm') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
+/* §1000 כפתורי הבחירה של Yellow FM (yellow-fm.js). מעבר ביניהם לא נוסף להיסטוריה: "חזרה" יוצאת לדף הבית. מנגן אחד בכל רגע */
+// כרגע רק מנהלים (YZ_FM_OPEN ב-fm-config.js פותח לכולם). התשובה על מנהל נשמרת ליום ב-tvAdm, אותה קריאה של הסרטונים
+let fmOk = false; const fmSet = v => { fmOk = !!(window.YZ_FM_OPEN || v); document.title = fmOk ? 'Yellow FM - הקול של מכבי | Yellow Zone' : 'פודקאסטים של אוהדי מכבי | Yellow Zone'; if (!fmOk) YZFM.stop(); };
+{ const c = load('tvAdm', {}); fmSet(c.v === true && c.u === localStorage.getItem('hb_memberId')); }
+async function fmTeam() {
+  if (window.YZ_FM_OPEN || !uid) return; let c = load('tvAdm', {});
+  if (!(c.u === uid && Date.now() - c.at < 864e5)) try { const m = await limit(getDoc(doc(db, 'members', uid)), 12000); c = { u: uid, v: m.exists() && m.data().isAdmin === true, at: Date.now() }; save('tvAdm', c); } catch { return; }
+  if ((c.v === true) !== fmOk) { fmSet(c.v === true); draw(); }
+}
+YZFM.on.draw = () => draw();
+YZFM.on.tab = t => { view = YZFM.has(t) ? { v: 'fm', id: t, d: view.d || 0 } : { v: 'list', d: view.d || 0 }; history.replaceState(view, ''); nShow = 20; setPin(); draw(); };
+YZFM.on.play = () => { if (cur) { if (vOn) unwatch(false); au.pause(); } };
 addEventListener('popstate', e => { if (!$('sheet').hidden) { hideSheet(); return; } if (!$('full').hidden) { if (vOn) { vMin = true; $('full').scrollTop = 0; } $('full').hidden = true; watchUi(); state(); draw(); document.body.style.overflow = ''; return; } view = e.state && e.state.v ? e.state : { v: 'list', d: 0 }; nShow = 20; setPin(view.v === 'show' && view.id); draw(); scrollTo(0, 0); });
 
 let tT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3500); };
@@ -482,6 +498,7 @@ function vState(x) {
 // §993 בזמן הסרטון הקול שלנו עצור אבל קרוב לאותה נקודה וטעון. בלי זה, ביציאה מהאפליקציה הוא מוריד מהרשת והטלפון מקפיא אותו לפני שהתחיל
 function warm() { vWarm = Date.now(); if (au.shadow?.(vT)) return; if (au.paused && !pend && au.readyState) au.currentTime = vT + 2; }
 async function watch(p) {
+  YZFM.stop();
   const e = cur, my = ++vN, back = yt && vSeen === e.y;
   vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
   if (!back) { vLive = true; au.pause(); }   // פתיחה ראשונה: יכולה להיות פרסומת, אז הקול שלנו נעצר מיד
@@ -566,7 +583,7 @@ au.addEventListener('timeupdate', () => {
   if (cut) loopCut(); else if (clip && !pend && au.currentTime >= clip.to) { au.pause(); au.currentTime = clip.from; }
   tick(); if (cut) drawNow(); if (Date.now() - lastK > 5000) { lastK = Date.now(); keep(); }
 });
-['play', 'pause'].forEach(k => au.addEventListener(k, () => { keep(); if (k === 'pause') flush(); state(); draw(); if (cut) drawCut(); }));
+['play', 'pause'].forEach(k => au.addEventListener(k, () => { if (k === 'play') YZFM.stop(); keep(); if (k === 'pause') flush(); state(); draw(); if (cut) drawCut(); }));
 ['playing', 'waiting'].forEach(k => au.addEventListener(k, state));
 au.addEventListener('ended', () => { if (cur) add(cur, 0, cur.s); flush(); if (cur && !clip) { pos[cur.id] = cur.s; save('pos', pos); } draw(); });
 au.addEventListener('error', () => { if (cur && au.getAttribute('src')) toast('הפרק לא נטען. בדקו את החיבור ונסו שוב.'); });
@@ -763,7 +780,7 @@ const shared = () => act(shClip ? 'shareClip' : 'share', shEp.id);
 /* ── פתיחה ── */
 const q = new URLSearchParams(location.search), ask = q.get('open') || '', f = +q.get('from'), t2 = +q.get('to');
 const linkClip = id => t2 > f ? { k: '_shared', ep: id, from: f, to: t2, name: (q.get('n') || '').slice(0, 60) } : null;
-if (q.get('ep')) view = { v: 'land', id: q.get('ep'), c: linkClip(q.get('ep')), d: 0 }; else view = { v: 'list', d: 0 };
+if (q.get('ep')) view = { v: 'land', id: q.get('ep'), c: linkClip(q.get('ep')), d: 0 }; else view = YZFM.has(q.get('fm')) ? { v: 'fm', id: q.get('fm'), d: 0 } : { v: 'list', d: 0 };   // ?fm=champ|sing|songs|hist
 history.replaceState(view, ''); state();
 const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 /* §958 הנתונים הציבוריים נמשכים בבקשה ישירה, במקביל להתחברות ובלי Firestore SDK: ה-SDK ממתין לתעודת App Check,
@@ -814,7 +831,7 @@ async function signIn() {
 async function loadAll() {
   for (let i = 0; i < 2; i++) try { if (i && !uid) { await signIn(); if (uid) { guest = false; document.body.classList.remove('guest'); await loadFan(); } } await loadShows(); break; } catch (e) { console.warn('podcasts', e.code || e.message); got = null; if (i) { if (!P.length) note = 'err'; } else await wait(1200); }
   if (cur) cur = epOf(cur.id) || cur; setPin(); draw();
-  await tvTeam();
+  await tvTeam(); await fmTeam();
 }
 // נכשל ואז הרשת חזרה, או חזרו לאפליקציה - מנסים שוב לבד
 const again = () => { if (note === 'err' && !P.length && !document.hidden) { note = 'load'; draw(); loadAll(); } };

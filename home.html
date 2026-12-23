@@ -721,6 +721,14 @@
     /* טלפון צר (iPhone SE): השור קטן ונעוץ למטה, הכותרת יכולה לרדת שורה */
     @media (max-width: 359px) { .pb { height: auto; min-height: 136px; background-size: auto 112px; background-position: left bottom; } .pb-tx { width: calc(100% - 118px); } .pb h3 { white-space: normal; font-size: 16px; } .pb p { font-size: 11.5px; } }
     @media (min-width: 761px) { .pb { margin: 0; height: 170px; } .pb-tx { width: calc(100% - 190px); } .pb h3 { font-size: 22px; } .pb p { font-size: 14px; max-width: 420px; } }
+    /* §1000 Yellow FM: אותו באנר עם טקסט אחר (.pf), כרגע רק למנהלים (yzFm). הקסטה והשם בשורה אחת, "הקול של מכבי" בלבן על כחול כדי שלא ייראה כמו המשך של הכותרת */
+    .pf { display: none; } .pb.open.fm { height: auto; min-height: 136px; background-size: auto 136px; background-position: left bottom; } .pb.open.fm .pb-tx { display: none; }
+    .pb.open.fm .pf { width: calc(100% - 152px); padding: 10px 16px 10px 0; display: flex; flex-direction: column; justify-content: center; }
+    .pb .pf-t { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 22px; white-space: nowrap; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; } .pf-t img { width: 34px; height: 24px; flex: none; }
+    .pf-s { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; line-height: 1.3; border-radius: 999px; padding: 4px 12px 4px 12px; margin-top: 7px; white-space: nowrap; } .pf-s svg { color: var(--acc); flex: none; }
+    .pb .pf-p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink); font-weight: 500; } .pf-b { margin-top: 4px; font-size: 12.5px; line-height: 1.25; font-weight: 700; } .pf-b[hidden] { display: none; }
+    @media (max-width: 359px) { .pb.open.fm { background-size: auto 112px; } .pb.open.fm .pf { width: calc(100% - 124px); padding-left: 4px; } .pb .pf-t { font-size: 19px; gap: 6px; } .pf-t img { width: 28px; height: 20px; } .pf-s { font-size: 13px; } }
+    @media (min-width: 761px) { .pb.open.fm { min-height: 170px; background-size: auto 170px; } .pb.open.fm .pf { width: calc(100% - 190px); } .pb .pf-t { font-size: 28px; } .pf-t img { width: 42px; height: 30px; } .pf-s { font-size: 16px; } .pb .pf-p { font-size: 15px; max-width: 420px; } }
     .section-header {
       display: flex; justify-content: space-between; align-items: center;
       padding: 0 16px; margin-bottom: 14px;
@@ -2293,6 +2301,12 @@ wkLoad(0);
         <h3>הפודקאסטים של מכבי</h3>
         <p>שמרו פודקאסטים וקבלו התראה על כל פרק חדש</p>
       </div>
+      <div class="pf">
+        <h3 class="pf-t"><img src="images/categories/cassette-navy.svg" width="34" height="24" alt="" loading="lazy">Yellow FM</h3>
+        <span class="pf-s"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L6.5 2.64A1 1 0 0 0 5 3.5z"/></svg>הקול של מכבי</span>
+        <p class="pf-p">פודקאסטים, שירי אליפות, דיסקים של היציע ועוד</p>
+        <span class="pf-b" data-fm-sponsor hidden></span>
+      </div>
     </div>
   </div>
   <script>
@@ -2301,11 +2315,19 @@ wkLoad(0);
       b.classList.remove('wait'); b.classList.toggle('open', open); document.getElementById('podPill').textContent = open ? 'להאזנה' : 'בקרוב';
       if (open) { b.removeAttribute('role'); b.removeAttribute('aria-label'); if (!a) b.insertAdjacentHTML('beforeend', '<a href="podcasts.html" aria-label="הפודקאסטים של מכבי, להאזנה"></a>'); }
       else { b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'בקרוב: הפודקאסטים של מכבי'); if (a) a.remove(); }
-      if (m) m.style.display = open ? '' : 'none';
+      if (m) m.style.display = open ? '' : 'none'; if (window.yzFm) window.yzFm();
       try { localStorage.setItem('yz_pod_open', open ? '1' : '0'); } catch (e) {}
     };
+    // §1000 מי רואה "Yellow FM": מנהלים, וכולם כש-YZ_FM_OPEN (fm-config.js). נקרא מ-initBizNavItem, שכבר קורא את כרטיס החבר. בלי ערך = לפי מה שנזכר
+    window.yzFm = function (admin) {
+      var on, b = document.getElementById('podBanner'), a = b.querySelector('a'), l = document.querySelector('#menuPodItem .menu-item-label');
+      try { if (admin !== undefined) localStorage.setItem('yz_fm', admin ? '1' : '0'); on = window.YZ_FM_OPEN || localStorage.getItem('yz_fm') === '1'; } catch (e) { on = window.YZ_FM_OPEN || admin; }
+      b.classList.toggle('fm', !!on); if (a) a.setAttribute('aria-label', on ? 'Yellow FM, הקול של מכבי, להאזנה' : 'הפודקאסטים של מכבי, להאזנה'); if (l) l.textContent = on ? 'Yellow FM' : 'פודקאסטים';
+    };
+    document.addEventListener('DOMContentLoaded', function () { window.yzFm(); });
     try { var _po = localStorage.getItem('yz_pod_open'); if (_po) window.yzPod(_po === '1'); } catch (e) {}
   </script>
+  <script src="fm-config.js?v=1000" defer></script>
   <script type="module" src="podcast-strip.js?v=957"></script>
 
   <div class="section">
@@ -7667,6 +7689,7 @@ async function initBizNavItem() {
   } catch (e) {
     console.error('[initBizNavItem] failed reading member doc:', e);
   }
+  if (window.yzFm && memberId) window.yzFm(isAdminMember);   // §1000
   if (isAdminMember) {
     const adminItem = document.getElementById('menuAdminItem');
     if (adminItem) adminItem.style.display = 'flex';
