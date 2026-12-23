@@ -160,7 +160,7 @@ async function testForm(key) {
 // ── Google: "מתחבר…" שלא נגמר ─────────────────────────────────────────────────────────────
 async function testGoogle() {
   console.log('\n— native-google.js —');
-  const SPEED = 100;   // 15 שנ' → 150ms
+  const SPEED = 100;   // 5 שנ' → 50ms
   async function run(plugin) {
     const dom = new JSDOM('<div id="h"></div>', { url: 'https://example.test/', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
     const w = dom.window, calls = [], fails = [], creds = [];
@@ -175,7 +175,7 @@ async function testGoogle() {
   g.btn.click(); await sleep(20);
   ok('בזמן ההמתנה מוצג "מתחבר…"', g.msg.textContent === 'מתחבר…' && g.btn.disabled);
   await sleep(350);
-  ok('הכנה שלא חוזרת: תוך 15 שנ\' הכפתור משתחרר עם הודעה', !g.btn.disabled && g.msg.textContent !== 'מתחבר…' && g.msg.classList.contains('show'), g.msg.textContent);
+  ok('הכנה שלא חוזרת: תוך 5 שנ\' הכפתור משתחרר עם הודעה', !g.btn.disabled && g.msg.textContent !== 'מתחבר…' && g.msg.classList.contains('show'), g.msg.textContent);
   ok('  והכשל נרשם', g.fails.length === 1 && /^init_failed/.test(g.fails[0]), String(g.fails));
   g.btn.click(); await sleep(20);
   ok('  ולחיצה נוספת מנסה הכנה מחדש', g.calls.filter((c) => c === 'initialize').length === 2);
@@ -183,6 +183,25 @@ async function testGoogle() {
   g = await run((m) => m === 'initialize' ? Promise.resolve() : new Promise((r) => setTimeout(() => r({ idToken: 'tok' }), 400)));
   g.btn.click(); await sleep(600);
   ok('בחירת חשבון ארוכה (40 שנ\') לא נקטעת', g.creds.length === 1 && g.creds[0].credential === 'tok' && g.fails.length === 0, String(g.fails));
+
+  // §1003 — הטופס בתוך welcome.html (iframe). באנדרואיד יש גשר גם במסגרת, אבל הוא לא עונה לעולם.
+  async function framed(localBridge, parentBridge) {
+    const dom = new JSDOM('<iframe id="f"></iframe>', { url: 'https://example.test/', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+    const top = dom.window, w = top.document.getElementById('f').contentWindow, local = [], parent = [], creds = [];
+    const cap = (log, answer) => ({ Plugins: { GoogleSignIn: {} }, nativePromise: (p, m) => { log.push(m); return answer ? Promise.resolve(m === 'signIn' ? { idToken: 'tok' } : {}) : new Promise(() => {}); } });
+    if (parentBridge) top.Capacitor = cap(parent, true);
+    if (localBridge) w.Capacitor = cap(local, false);
+    w.eval(read('native-google.js'));
+    const h = w.document.createElement('div'); w.document.body.appendChild(h);
+    w.YZNativeGoogle.renderButton(h, { onCredential: (r) => creds.push(r) });
+    h.querySelector('.yz-ng-btn').click(); await sleep(60);
+    return { local, parent, creds, btn: h.querySelector('.yz-ng-btn') };
+  }
+  g = await framed(true, true);
+  ok('במסגרת באנדרואיד: הקריאה הולכת לדף העליון והכניסה מצליחה', g.creds.length === 1 && g.parent.join() === 'initialize,signIn' && !g.btn.disabled, 'parent=' + g.parent + ' local=' + g.local);
+  ok('  והגשר של המסגרת לא נקרא', g.local.length === 0, String(g.local));
+  g = await framed(false, true);
+  ok('במסגרת באייפון (אין גשר מקומי): הכניסה מצליחה', g.creds.length === 1);
 }
 
 (async () => {

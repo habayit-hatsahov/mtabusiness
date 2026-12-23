@@ -41,25 +41,28 @@
   var SIGNIN_TIMEOUT_MS = 180000;
   // §990 — ההכנה (initialize) היא קריאה מקומית לתוסף, לא המתנה לאדם. היא רצה **לפני** המירוץ מול
   // SIGNIN_TIMEOUT_MS, ולכן תוסף שלא ענה השאיר "מתחבר…" וכפתור נעול בלי סוף.
-  var INIT_TIMEOUT_MS = 15000;
+  // §1003 — 15 ← 5 שנ': התוסף עונה על initialize מיד, ולכן מי שלא ענה עד אז כבר לא יענה.
+  var INIT_TIMEOUT_MS = 5000;
   // §650 — ר' signIn: "ביטול" שחוזר מהר מזה לא יכול להיות אדם שסגר את הגיליון.
   var FAST_CANCEL_MS = 1200;
 
   // ── הגשר ────────────────────────────────────────────────────────────────────────────────
-  // 🔑 **גם מההורה.** טופס ההרשמה של דף הנחיתה רץ ב-iframe (`fan-register.html?embed=1`
-  // בתוך welcome.html). ה-iframe הוא same-origin, ו-nativePromise של ההורה עובד משם בדיוק
-  // אותו דבר — בלי להסתמך על כך שהגשר מוזרק גם לתוך מסגרות-משנה.
+  // 🔴 §1003 — **בתוך מסגרת: קודם הגשר של ההורה.** טופס ההרשמה של דף הנחיתה רץ ב-iframe
+  // (`fan-register.html?embed=1` בתוך welcome.html). באנדרואיד `window.Capacitor` *קיים* גם
+  // במסגרת, אבל התשובה אף פעם לא חוזרת אליה: או שהקריאה נזרקת (MessageHandler.java: "Plugin
+  // execution is allowed in Main Frame only"), או שהתשובה נשלחת לדף העליון (נצפה באמולטור).
+  // לכן "מתחבר…" נתקע וחלון החשבונות לא נפתח. אותו שורש כמו §576 בהתראות. באייפון הגשר לא מוזרק למסגרת, ושם ממילא הגענו להורה.
   // ⚠️ try נפרד לכל צד: הורה cross-origin זורק SecurityError כבר בגישה ל-`.Capacitor`.
   function bridge() {
-    try {
-      var c = window.Capacitor;
-      if (c && typeof c.nativePromise === 'function') return c;
-    } catch (e) {}
     try {
       if (window.parent && window.parent !== window) {
         var p = window.parent.Capacitor;
         if (p && typeof p.nativePromise === 'function') return p;
       }
+    } catch (e) {}
+    try {
+      var c = window.Capacitor;
+      if (c && typeof c.nativePromise === 'function') return c;
     } catch (e) {}
     return null;
   }
@@ -182,6 +185,7 @@
   var MSGS = {
     no_account: 'לא נמצא חשבון Google בטלפון. אפשר להוסיף חשבון בהגדרות הטלפון, או להמשיך בלי Google.',
     config:     'Google לא זמין כרגע בטלפון הזה. אפשר להמשיך בלי Google.',
+    init_failed: 'Google לא זמין כרגע בטלפון הזה. אפשר להמשיך בלי Google.',
     instant:    'חלון החשבונות של Google לא נפתח בטלפון הזה. נסו שוב, או המשיכו בלי Google.',
   };
   var MSG_GENERIC = 'הכניסה עם Google לא הושלמה. נסו שוב.';

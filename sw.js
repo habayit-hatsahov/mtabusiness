@@ -660,7 +660,8 @@
 // §932 - v838 (Yellow League: עיצוב חדש - כרטיס הבית בצהוב מכבי, מסך הליגה, ליגת חברים, פרסים וסיכומים - predictions/home.js, yl.js, fan.js, admin.js ?v=932; home.html)
 // §1000 - v889 - Yellow FM - הקול של מכבי: yellow-fm.js/css, fm-config.js?v=1000, podcasts.html, באנר ב-home.html (כרגע רק למנהלים)
 // §1002 - v891 - דף ניהול העסקים הישן (admin-businesses.html) מפנה למרכז הניהול; admin.html
-const CACHE_NAME = 'yz-shell-v891';   // §1001 "נבחרים": יומן התורות לא נמחק בפתיחת מרכז הניהול (admin-dashboard.html)
+// §1003 - v892 - הרשמה עם Google באנדרואיד: במסגרת משתמשים בגשר של הדף העליון (native-google.js?v=1003)
+const CACHE_NAME = 'yz-shell-v892';   // §1001 "נבחרים": יומן התורות לא נמחק בפתיחת מרכז הניהול (admin-dashboard.html)
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
