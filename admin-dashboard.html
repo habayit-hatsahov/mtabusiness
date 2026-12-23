@@ -25125,7 +25125,26 @@ window.savePolicyDraft = async function() {
 async function recordCurrentPeriods(force) {
   const S = HBS(); if (!S || _periodWriteInFlight) return;
   const pol = S.normalizePolicy(SECTION_POLICY || {});
-  const log = (SECTION_STATE.log || []).slice();
+  // §1001 — היומן נקרא **מהשרת, בתוך הטרנזקציה**, ולא מ-SECTION_STATE. עד כאן הרישום רץ ברגע שהעסקים
+  // והמדיניות נטענו, גם כשהיומן עוד לא הגיע: הוא נראה ריק, והכתיבה מחקה את כל ההיסטוריה (ב-23.12 נשארו
+  // בו 2 רשומות). בלי היסטוריה אין צינון, ואותם 6 עסקים חוזרים כל יום. קריאה שנכשלה = לא נכתב דבר.
+  _periodWriteInFlight = true;
+  try {
+    const ref = doc(db, 'settings', 'sectionState');
+    const saved = await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const cur = snap.exists() ? snap.data().log : null;
+      const log = addCurrentPeriods(S, pol, Array.isArray(cur) ? cur.map(e => ({ ...e })) : [], force);
+      if (log) tx.set(ref, { log });
+      return log;
+    });
+    if (saved) SECTION_STATE = { log: saved };
+  } catch (e) {
+    console.error('רישום תקופת הסקשן נכשל:', e);
+  } finally { _periodWriteInFlight = false; }
+}
+// מוסיף ליומן את התקופה הנוכחית. מחזיר את היומן המעודכן, או null כשאין מה לכתוב.
+function addCurrentPeriods(S, pol, log, force) {
   let changed = false;
 
   ['featured', 'new'].forEach(key => {
@@ -25146,20 +25165,13 @@ async function recordCurrentPeriods(force) {
     }
     changed = true;
   });
-  if (!changed) return;
+  if (!changed) return null;
 
   // ⚠️ תקרה קשיחה על אורך היומן — מסמך Firestore מוגבל ל-1MB, ויומן שגדל בלי גבול
   // היה שובר את **כל** המנגנון בשקט אחרי כמה שנים. 120 תקופות ≈ שנתיים של סבב שבועי.
   log.sort((a, b) => b.p - a.p);
   if (log.length > 120) log.length = 120;
-
-  _periodWriteInFlight = true;
-  try {
-    await setDoc(doc(db, 'settings', 'sectionState'), { log }, { merge: false });
-    SECTION_STATE = { log };
-  } catch (e) {
-    console.error('רישום תקופת הסקשן נכשל:', e);
-  } finally { _periodWriteInFlight = false; }
+  return log;
 }
 window.recordCurrentPeriodsNow = function() { recordCurrentPeriods(true).then(() => renderMain()); };
 
@@ -27237,7 +27249,7 @@ onSnapshot(doc(db, 'settings', 'sectionState'), snap => {
   maybeRecordPeriods();
 }, err => console.error('שגיאה בטעינת יומן תקופות הסקשנים:', err));
 
-// רושם את התקופה הנוכחית **רק** כששלושת המקורות טעונים (עסקים + מדיניות + יומן).
+// רושם את התקופה הנוכחית **רק** כשהעסקים והמדיניות טעונים. היומן עצמו נקרא מהשרת בזמן הרישום (§1001).
 // ⚠️ בלי הגארד הזה הריצה הראשונה הייתה רושמת תקופה שחושבה על אוסף-עסקים ריק, כלומר
 // יומן ששיקר וגם קיבע "כולם כבר קיבלו תור" על רשימה ריקה.
 let _periodsBootDone = false;
