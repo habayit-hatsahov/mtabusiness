@@ -2207,7 +2207,10 @@ html.yz-app .lm-reg-wrap { display: block; }
           step(subDone ? 'done' : (idDone ? 'next' : ''), 2, 'מנוי / לא מנוי') +
           step(oneLeft ? 'next' : '', 3, 'אימות שאתם אוהדי מכבי') +
         '</div>' +
-        (oneLeft ? '<div class="fr-note">אפשר לאמת עם מספר מנוי, מקום ביציע או צילום מסך של המנוי.</div>' : '') +
+        // §1021 - ללא-מנוי אין מספר מנוי או מקום ביציע. קובץ לא נשמר בטיוטה, ולכן תמונה צריך לצרף תמיד
+        (!oneLeft ? '' : d.isSubscriber === 'no'
+          ? '<div class="fr-note">' + (d.facebookUrl ? 'חסרה תמונה שלך עם מכבי.' : 'חסרים תמונה שלך עם מכבי ופרופיל ברשת.') + '</div>'
+          : '<div class="fr-note">אפשר לאמת עם מספר מנוי, מקום ביציע או צילום מסך של המנוי.</div>') +
         '<button class="reg-cta-btn" type="button" onclick="yzResumeReg()">להמשיך מאיפה שעצרתי ' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m10 6 6 6-6 6"/></svg></button>' +
         '<button class="fr-restart" type="button" onclick="yzRestartReg()">להתחיל מחדש</button>' +
@@ -2259,9 +2262,9 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div class="rr-note" id="rrNote" hidden><b>הודעה מהצוות</b><span id="rrNoteText"></span></div>
       <div class="rr-hint" id="rrAsked" hidden style="margin:-6px 0 10px"></div>   <!-- §735 - מתי ביקשנו -->
 
-      <label class="rr-label" for="rrPhoto">תמונה ביציע שרואים בה אותך <span class="req">*</span></label>
+      <label class="rr-label" for="rrPhoto">תמונה שלך עם מכבי <span class="req">*</span></label>
       <input type="file" id="rrPhoto" accept="image/*">
-      <div class="rr-hint">תמונה שלך ביציע, או שלך עם חולצה/צעיף של מכבי. צילום של המגרש או הקהל בלי הפנים שלך לא יאושר.</div>
+      <div class="rr-hint">רצוי ביציע או עם חולצה. חייבים לראות את הפנים, צילום של המגרש או הקהל לא יאושר.</div>
       <label class="rr-label" for="rrProfile">קישור לפרופיל - אינסטגרם או פייסבוק <span class="req">*</span></label>
       <div class="rr-net" id="rrNet"><button type="button" data-net="instagram" class="on">אינסטגרם</button><button type="button" data-net="facebook">פייסבוק</button></div>
       <input type="text" id="rrProfile" class="rr-input" placeholder="שם המשתמש, או קישור לפרופיל" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -2785,7 +2788,7 @@ window.yzRegShow = function (state, name, note) {
     approved: window._yzRegBizName ? ['✓ אושר', '"' + window._yzRegBizName + '" אושר! 🎉', 'מכניסים אותך לאפליקציה…'] : ['✓ אושרתם', 'ברוכים הבאים ל-Yellow Zone' + (name ? ', ' + name : '') + '!', 'החברות אושרה. נכנסים…'],
     rejected: ['לא אושר', hi + 'לא הצלחנו לאמת את הבקשה', 'זה קורה בדרך כלל כשחסר פרט שמאפשר לנו לוודא שאתם אוהדים. כתבו לנו ונבדוק יחד.'],
     // §628
-    retry:    ['האימות לא עבר', hi + 'לא הצלחנו לאמת את הפרופיל שלך', 'כדי שנוכל לזהות ולאמת אותך, צריך את שניהם: תמונה ביציע שרואים בה אותך, וקישור לפרופיל שלך בפייסבוק או באינסטגרם - שרואים בו שזה אותו אדם.'],
+    retry:    ['האימות לא עבר', hi + 'לא הצלחנו לאמת את הפרופיל שלך', 'כדי לאמת אותך צריך תמונה שלך עם מכבי וגם פרופיל ברשת.'],
     fixed:    ['ממתין לאימות', 'קיבלנו' + (name ? ', ' + name : '') + ' - תודה!', 'הפרטים החדשים אצלנו והבקשה חזרה לבדיקה. כשתאושרו - פותחים את האפליקציה ונכנסים, בלי לעשות כלום.'],
   }[state] || [];
   document.getElementById('rpBadge').textContent = T[0] || '';
@@ -2860,7 +2863,7 @@ window.yzRegSkip = function () {
     const reg = window.yzRegGet();
     if (!reg || typeof window.hbApiFetch !== 'function') { msg('משהו השתבש. סגרו ופתחו את האפליקציה ונסו שוב.'); return; }
     const file = document.getElementById('rrPhoto').files[0];
-    if (!file) { msg('נא לצרף תמונה ביציע שרואים בה אותך.'); return; }
+    if (!file) { msg('נא לצרף תמונה שלך עם מכבי, שרואים בה את הפנים.'); return; }
     if (!/^image\//.test(file.type || 'image/')) { msg('צריך קובץ תמונה.'); return; }
     const p = profileUrl(document.getElementById('rrProfile').value);
     if (p.err) { msg(p.err); return; }

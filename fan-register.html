@@ -526,6 +526,17 @@
     .profile-soft { display: none; margin-top: 8px; font-size: 13px; color: var(--text); background: #FFF7DB; border: 1px solid #FFE9A3; border-radius: 9px; padding: 9px 11px; line-height: 1.6; }
     .profile-soft b { color: #b45309; }
     .profile-soft a { color: inherit; font-weight: 700; }
+    /* §1021 - תמונה של לא-מנוי: כפתור גדול ותצוגה במקום שדה הקובץ */
+    .photo-group { position: relative; }
+    input.photo-input[type="file"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; overflow: hidden; }
+    .form-group .photo-pick { width: 100%; min-height: 88px; margin: 0; padding: 12px; border: 2px dashed #C9B24A; border-radius: var(--r-btn); background: #FFFBEA; color: var(--text);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .photo-input:focus-visible ~ .photo-pick { box-shadow: 0 0 0 3px rgba(255,212,0,.45); }
+    .photo-input.error ~ .photo-pick { border-color: #d97706; background: rgba(217,119,6,.08); }
+    .photo-got { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #BFE3CC; border-radius: var(--r-btn); background: #F1FAF4; font-size: 14px; font-weight: 600; }
+    .photo-got img { width: 60px; height: 60px; object-fit: cover; border-radius: 9px; background: #fff; }
+    .form-group .photo-got label { margin: 0 auto 0 0; padding: 12px 8px; font-size: 13.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .form-group .photo-pick[hidden], .photo-got[hidden] { display: none; }
     .btn-submit.profile-confirm { background: var(--card-bg) !important; color: var(--text) !important; border: 2px solid var(--yellow) !important; }
 
     /* ── ERRORS ── */
@@ -804,11 +815,8 @@
         <div class="section-title">
           <div>
             <div>אימות אוהד</div>
-            <div class="section-title-sub">שאלה אחת, וזהו</div>
+            <div class="section-title-sub">האפליקציה לאוהדי מכבי בלבד, לכן צריך אימות קצר.</div><!-- §1021 - במקום תיבת הסבר (רמי: "יותר מדי תוכן") -->
           </div>
-        </div>
-        <div class="verify-box">
-          <div>כדי להבטיח שהאינדקס נשאר בלעדי לאוהדים - נבקשך לאשר את היותך אוהד מכבי.</div>
         </div>
 
         <label>האם אתה מנוי של מכבי תל אביב? <span class="req">*</span></label>
@@ -816,6 +824,7 @@
           <button type="button" class="toggle-btn" id="subYesBtn" onclick="setSubscriber('yes')">✓ כן, מנוי</button>
           <button type="button" class="toggle-btn" id="subNoBtn" onclick="setSubscriber('no')">לא מנוי, אבל אוהד</button>
         </div>
+        <div class="profile-hint">לא מנוי? צריך תמונה ופרופיל ברשת.</div><!-- §1021 -->
         <select id="isSubscriber" style="display:none">
           <option value="">בחר תשובה...</option>
           <option value="yes">כן, אני מנוי</option>
@@ -1040,23 +1049,25 @@
             </select>
             <div class="field-error" id="err-wasSubscriber">נא לענות על השאלה</div>
           </div>
-          <div class="form-group">
+          <div class="form-group photo-group">
             <!-- §628 — חצי מהלא-מנויים העלו צילום של המגרש בלי עצמם; ההנחיה הייתה באפור קטן מתחת לכפתור.
                  רמי: "אל תרשום סלפי, תרשום תמונה שרואים אותך". -->
-            <label for="fansPhoto" style="font-size:15px;font-weight:800">תמונה ביציע שרואים בה אותך <span class="req">*</span></label>
-            <div style="font-size:13px;line-height:1.7;margin:2px 0 8px;color:var(--text)">
-              <div><b style="color:#1B8A4B">מתאים:</b> תמונה שרואים בה אותך ביציע, או אותך עם חולצה/צעיף של מכבי.</div>
-              <div><b style="color:var(--danger)">לא מתאים:</b> צילום של המגרש, הקהל או הכוריאוגרפיה בלי הפנים שלך - בקשה כזו לא תאושר.</div>
-            </div>
-            <input type="file" id="fansPhoto" accept="image/*" />
-            <div class="field-error" id="err-fansPhoto">נא לצרף תמונה</div>
+            <!-- §1021 - 65 מ-81 לא-מנויים שלא סיימו לא צירפו תמונה (10.11-24.12). רמי (24.12): "תציין תמונה עם מכבי,
+                 רצוי כמובן שיהיה ביציע. אבל שנוכל לזהות ולאמת". התמונה נשארת חובה, בלי "אשלים אחר כך". -->
+            <label for="fansPhoto" style="font-size:15px;font-weight:800">תמונה שלך עם מכבי <span class="req">*</span></label>
+            <div style="font-size:13px;line-height:1.6;margin:2px 0 9px;color:var(--text)">רצוי ביציע או עם חולצה. <b>חייבים לראות את הפנים</b>, צילום של המגרש או הקהל לא יאושר.</div>
+            <input type="file" id="fansPhoto" class="photo-input" accept="image/*" />
+            <label class="photo-pick" for="fansPhoto" id="photoPick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>בחירת תמונה</label>
+            <div class="photo-got" id="photoGot" hidden><img id="photoThumb" alt="" /><span>התמונה צורפה</span><label for="fansPhoto">החלפה</label></div>
+            <div class="field-error" id="photoMsg"></div>
+            <div class="field-error" id="err-fansPhoto">נא לצרף תמונה שלך עם מכבי</div>
           </div>
           <!-- §856 - קודם בוחרים רשת, ואז כותבים רק שם משתמש (הקידומת קבועה). רמי (11.12): לכוון
                לתת פרופיל ולהבהיר שבלעדיו לא יאושר - בלי לחסום (§845). רק שדה ריק חוסם; שם/קישור
                שלא מוביל לפרופיל מקבל אזהרה רכה ועצירה אחת בכפתור השליחה (profileWarned). -->
           <div class="form-group">
             <label for="facebookUrl" style="font-size:15px;font-weight:800">איפה אפשר לראות אותך ברשת? <span class="req">*</span></label>
-            <div style="font-size:13px;line-height:1.6;margin:2px 0 8px;color:var(--text)">ככה אנחנו מוודאים שזה באמת אתה. <b>בלי פרופיל לא נוכל לאשר את הבקשה.</b></div>
+            <div style="font-size:13px;line-height:1.6;margin:2px 0 8px;color:var(--text)">כדי לוודא שזה אתה. <b>בלי פרופיל לא נוכל לאשר.</b></div>
             <div id="profileNetBlock">
               <div class="toggle-row" id="profileNetRow">
                 <button type="button" class="toggle-btn" id="profileNetIg" data-net="instagram">אינסטגרם</button>
@@ -1462,8 +1473,18 @@
   // בדיוק ההפך מ"התקדם", והיה מסתיר את הצניחה שאנחנו מחפשים.
   // §381 — הקריאה הזאת היא גם נקודת-הפתיחה של ההעלאה עצמה: הקובץ עבר את הבדיקה, ואין שום
   // סיבה לחכות איתו עד שהנרשם ילחץ "שלח". ר' startProofUpload.
-  attachImageGuard(['fansPhoto', 'passFile', 'emailFile'], null, (id) => {   // §344 — standsFile הוסר
+  // §1021 - לפני הבדיקה ולא אחריה: בחירה חדשה מורידה את התצוגה הקודמת, והיא חוזרת רק אם הקובץ תקין
+  function showPhoto(file) {
+    const thumb = document.getElementById('photoThumb');
+    if (thumb.src) { URL.revokeObjectURL(thumb.src); thumb.removeAttribute('src'); }
+    if (file) thumb.src = URL.createObjectURL(file);
+    document.getElementById('photoPick').hidden = !!file;
+    document.getElementById('photoGot').hidden = !file;
+  }
+  document.getElementById('fansPhoto').addEventListener('change', () => { vf('fansPhoto', true); showPhoto(null); });
+  attachImageGuard(['fansPhoto', 'passFile', 'emailFile'], (id) => id === 'fansPhoto' ? document.getElementById('photoMsg') : null, (id) => {   // §344 — standsFile הוסר
     markStep('proof');
+    if (id === 'fansPhoto') showPhoto(document.getElementById(id).files[0]);
     startProofUpload(id);
   });
 
