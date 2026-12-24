@@ -415,13 +415,17 @@ function leave(u) { if (window.yzIn) return yzIn.leave(u); if (leaving) return; 
 function stay() { clearTimeout(leaving); leaving = 0; }
 /* §1019 הדף כשכבה: page-over.js קורא לאלה. hide = חזרו לדף הבית (הדף נשאר לפעם הבאה): מה שמנגן מהדף נעצר, הנגן של הטלפון ממשיך */
 let seenAt = 0;
+/* §1020 תמונות השור של הנגן נטענות כשהדף נפתח, ולא ברגע שפותחים פרק */
+const bullPics = [], bulls = () => ['bull-banner', 'bull-studio'].forEach(n => { const i = new Image(); i.src = `images/podcasts/${n}.webp`; i.decode?.().catch(() => {}); bullPics.push(i); });
 if (window.yzIn) window.yzPageApi = {
   back() { if (!$('sheet').hidden || !$('full').hidden) history.back(); else back(); },
   hide() {
-    keep(); flush(); YZFM.stop(); unwatch(false); if (!au.native) au.pause(); if (!$('sheet').hidden) hideSheet();
+    keep(); flush(); YZFM.stop(); if (!$('sheet').hidden) hideSheet();
+    // §1020 פרק עם סרטון: הסרטון נעצר והקול ממשיך בנגן של הטלפון מאותה שנייה (היה: נעצר גם הקול). סרטון עצור נשאר עצור. בלי נגן בטלפון: הכל נעצר
+    const on = au.native && (vPlay || Date.now() - vOff < 800); unwatch(on, on); ytDo('pauseVideo'); vBack = false; if (!au.native) au.pause();
     $('full').hidden = true; vMin = false; watchUi(); document.body.style.overflow = ''; yzIn.top(); view = { v: 'list', d: 0 }; history.replaceState(view, ''); nShow = 20; setPin(); draw();
   },
-  show() { scrollTo(0, 0); tick(); state(); act('open'); if (Date.now() - seenAt > 3e5) { seenAt = Date.now(); got = null; loadAll(); } }
+  show() { scrollTo(0, 0); au.restore?.().then(() => { tick(); state(); }); tick(); state(); act('open'); if (Date.now() - seenAt > 3e5) { seenAt = Date.now(); got = null; loadAll(); } }
 };
 addEventListener('pageshow', e => { if (e.persisted) stay(); });
 document.addEventListener('click', e => {
@@ -870,7 +874,7 @@ addEventListener('online', again); document.addEventListener('visibilitychange',
   const mid = localStorage.getItem('hb_memberId') || '';
   if (fan._uid !== mid) fan = {}; if (mid) { guest = false; setShows(load('shows', [])); }
   draw(); if (window.yzIn) { yzIn.ready(); await yzIn.shown; seenAt = Date.now(); }   // §1019 נטען מראש ומוסתר: הנתונים והמדידה רק כשנפתח
-  const restoring = au.restore?.();
+  const restoring = au.restore?.(); bulls();
   got = pullAll(); got.then(g => { if (mid && (g.x.mode === 'on' || P.length || fan.tester === true)) { apply(g); setPin(); draw(); } }).catch(() => {});   // מוצג מיד, לפני שההתחברות עונה
   await signIn();
   guest = !uid; document.body.classList.toggle('guest', guest && view.v === 'land');

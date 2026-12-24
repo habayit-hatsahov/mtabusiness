@@ -1542,10 +1542,20 @@
   }
   // §974 - הכיסוי של הקישור הישיר יורד: הגיליון פתוח, או שהקישור ויתר (דף הבית מוצג כרגיל)
   function deepDone() { document.documentElement.classList.remove('wk-deep-wait'); }
+  // §1020 (רמי: "השור לא הופיע בהתחלה ורק אחרי כמה זמן כן") - התמונה שבראש ההטבה והסיפור של עכשיו נטענת לפני שאר תמונות הדף
+  var early = {};
+  function heroFirst(d) {
+    [isLive(d.ben) && (d.ben.heroWide || d.ben.photo || d.ben.heroImg), isLive(d.fan) && (d.fan.heroImg || d.fan.cover)].forEach(function (u) {
+      if (!u || early[u]) return;
+      var im = early[u] = new Image(); im.fetchPriority = 'high'; im.src = u;
+      if (im.decode) im.decode().catch(function () {});
+    });
+  }
   function mount(root, data) {
     injectCss();
     state.root = root;
     var d = state.d = data || load(), ctx = ctxFor(d);
+    if (!ctx.preview) heroFirst(d);
     var kb = benLikeKey(d);
     if (kb !== blike.key) { blike.key = kb; blike.count = null; blike.mine = false; }
     var k2 = likeKey(d);

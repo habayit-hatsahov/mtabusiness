@@ -88,6 +88,13 @@
   // לכן שהייה על הדף הזה במצב הזה בטוחה לגמרי ל-session הקיים.
   window._hbForceGuest = new URLSearchParams(location.search).get('guest') === '1';
   if (localStorage.getItem('hb_memberId') && !window._hbForceGuest) document.documentElement.classList.add('lp-checking');
+  // §1020 (רמי: "אחרי מסך הכניסה הכחול מופיע מסך לבן ואז שוב הכחול") - התמונה של האפליקציה יורדת אחרי 8 שנ', ובפתיחה ארוכה
+  // מעבר הדף welcome → home נחשף כלבן. דף הבית יורד כבר עכשיו, במקביל לבדיקת החיבור, והמעבר לוקח אותו מהמטמון.
+  // רק באפליקציה בלי Service Worker (אייפון); עם SW הדפים ממילא שמורים.
+  try {
+    if (document.documentElement.classList.contains('lp-checking') && /YellowZoneApp/i.test(navigator.userAgent) && !(navigator.serviceWorker && navigator.serviceWorker.controller))
+      fetch('home.html', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).catch(function () {});
+  } catch (e) {}
   // רענון/כניסה חוזרת תמיד מתחילה מלמעלה — זהה לדפוס ב-home.html (לא סומכים על שחזור-גלילה של הדפדפן)
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.addEventListener('pageshow', function () { window.scrollTo(0, 0); });

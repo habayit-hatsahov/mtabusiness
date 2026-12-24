@@ -99,7 +99,12 @@
     close(); return true;
   });
 
-  function warm() { if (document.hidden || navigator.onLine === false) return; make('podcasts.html'); }
+  // §1020 - מסך הפתיחה עוד מוצג: מחכים שיירד, כדי לא להאט את הפתיחה של האפליקציה
+  function warm() {
+    var sp = document.getElementById('hbSplash');
+    if (document.getElementById('yzSplashPhoto') || (sp && sp.classList.contains('show'))) return void setTimeout(warm, 700);
+    if (document.hidden || navigator.onLine === false) return; make('podcasts.html');
+  }
   function watch() {
     var b = document.getElementById('podBanner'), m = document.getElementById('menuPodItem'), t = 0;
     if (!b || !window.IntersectionObserver) return;
