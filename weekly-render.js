@@ -831,8 +831,9 @@
   }
   // מצב הקוד בגיליון: '' (כפתור) / 'shown' / 'guest'. WK_DEMO_MEMBER=false בדמו = אורח
   var coupon = { state: '', copied: false };
-  function couponPaint() { var el = document.getElementById('wkCouponBox'); if (el && state.d) el.innerHTML = couponBoxInner(state.d.ben, {});
-    [].forEach.call(document.querySelectorAll('.wk-sc-sub'), function (h) { if (state.d) h.outerHTML = siteHint(state.d.ben, {}) || h.outerHTML; }); }
+  function couponPaint() { var el = document.getElementById('wkCouponBox'); if (el && state.d) el.innerHTML = couponBoxInner(state.d.ben, {}); hintPaint(); }
+  // §1024ב - בכניסה מהתראה הגיליון נפתח לפני שהקודים נטענו: siteHint משאיר מקום ריק, ו-home.html קורא לכאן כשהם מגיעים
+  function hintPaint() { if (state.d && state.d.ben) [].forEach.call(document.querySelectorAll('.wk-sc-sub'), function (h) { h.outerHTML = siteHint(state.d.ben, {}) || h.outerHTML; }); }
   function couponReveal(again) {
     var b = state.d && state.d.ben; if (!b) return;
     var code = multiCode(b) ? (couponCodes(b).every(function (x) { return x.code; }) ? 'multi' : '') : couponCode(b);
@@ -855,7 +856,7 @@
   function siteHint(b, ctx) {
     if (ctx.preview || isGuest()) return '';
     var x = siteCode(b);
-    return x ? '<div class="wk-sc-sub">הקוד <b dir="ltr">' + esc(x.code) + '</b>' + (x.label ? ' (' + esc(x.label) + ')' : '') + ' מועתק לבד</div>' : '';
+    return x ? '<div class="wk-sc-sub">הקוד <b dir="ltr">' + esc(x.code) + '</b>' + (x.label ? ' (' + esc(x.label) + ')' : '') + ' מועתק לבד</div>' : '<div class="wk-sc-sub" style="display:none"></div>';
   }
   function copyText(code) {
     var legacy = function () {
@@ -1681,7 +1682,7 @@
     slideHtml: slideHtml, sheetInner: sheetInner, injectCss: injectCss,
     mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, deep: deep, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,
     // §625 - הלב: likeKey() = מזהה העסק, setLike(key, count, mine) מ-home.html, onLike(fn) - fn(bizId) מבצע את הלחיצה
-    coupon: couponReveal, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
+    coupon: couponReveal, codesReady: hintPaint, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
     storeCode: storeCode, storePaint: storePaint,   // §816
     zoom: zoom,   // §825
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
