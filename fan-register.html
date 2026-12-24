@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <script src="reg-watch.js?v=1005"></script><!-- §1005 — רושם תקלות בטופס; ראשון, לפני כל קובץ אחר -->
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <!-- §497 — סגירת האתר לאוהדים: מוסתר עד ש-web-gate.js מכריע (מנהל/בעל עסק נשארים, אוהד → landing.html).
        רק בדפדפן — לא באפליקציה (UA YellowZoneApp / Capacitor) ולא בתוך iframe. -->
@@ -2316,6 +2317,7 @@
       if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       else {
         console.error('fan-register: הבדיקה נכשלה על שדה מוסתר');
+        markStep(('hiddenInvalid:' + bad.join(',')).slice(0, 50));   // §1005 → התראה למנהל
         setSubmitStatus('הבקשה לא נשלחה - חסר פרט באימות. בחרו שוב אם אתם מנויים ואת הענף, והשדות החסרים ייפתחו.', 'err');
         showHelpCta(statusEl, 'submitFail', 'לא הצליח? ספרו לנו מה קרה');
         statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3630,6 +3632,8 @@
   // §284 — נקרא מ-onclick על כרטיסי המסלולים. בלי החשיפה המפורשת הזאת הוא פשוט לא קיים
   // ל-onclick (module scope), והבורר "לא מגיב" בלי שום שגיאה בקונסול.
   window.pickRoute            = pickRoute;
+  // §1005 — הטופס סיים להיטען. ⚠️ חייב להישאר השורה האחרונה: שגיאה מעליה = "לא סיים להיטען".
+  window.YZRegWatch?.start((channel) => logEvent('formStep', { blockId: 'fanRegister', channel }));
 </script>
 
 <script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->

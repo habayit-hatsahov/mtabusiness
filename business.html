@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <script src="reg-watch.js?v=1005"></script><!-- §1005 — רושם תקלות בטופס; ראשון, לפני כל קובץ אחר -->
   <script src="fresh-page.js"></script><!-- §514 — דף ישן ממטמון ה-HTTP (עד 10 דק' אחרי פריסה) → טעינה מחדש אחת -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#003DA5" />
@@ -3243,6 +3244,7 @@
       if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       else {
         console.error('business: הבדיקה נכשלה על שדה מוסתר, שלב ' + failedStep);
+        markStep('hiddenInvalid:step' + failedStep);   // §1005 → התראה למנהל
         if (failedStep === 5) {
           setSubmitWait('הבקשה לא נשלחה - חסר פרט באימות. בחרו שוב אם אתם מנויים ואת הענף, והשדות החסרים ייפתחו.', 'err');
           document.getElementById('submitWait').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -5449,6 +5451,8 @@
       localStorage.removeItem('_hb_bizTermsRead');
     }
   }
+  // §1005 — הטופס סיים להיטען. ⚠️ חייב להישאר השורה האחרונה: שגיאה מעליה = "לא סיים להיטען".
+  window.YZRegWatch?.start((channel) => logEvent('formStep', { blockId: 'bizForm', channel }));
 </script>
 
 <script src="admin-bar.js?v=829"></script><!-- §601 — סרגל מנהל בדפדפן -->

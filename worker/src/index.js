@@ -43,6 +43,7 @@ import { runPlatformDaily } from './platformdaily.js';   // §587
 import { runPopular30 } from './popular30.js';   // §848ב
 import { runBizGeo } from './bizgeo.js';   // §762ב
 import { noteMemberToken, runStuckLogins } from './stucklogin.js';   // §769
+import { runRegAlerts } from './regalerts.js';   // §1005
 import { handleBenefitSales, handleBenefitShop, refreshBenefitShops } from './benefitsales.js';   // §775
 import { runScheduledJobs } from './schedule.js';   // §775
 import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink } from './onlineshops.js';   // §796
@@ -467,6 +468,12 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runStuckLogins(env, t))
         .then((r) => { if (r.wrote || r.entered) console.log('stuckLogins', JSON.stringify(r)); })
         .catch((e) => console.error('stuckLogins failed', String(e))));
+    }
+    // §1005 - תקלות בהרשמה → פוש ומייל למנהלים. כל 10 דק' (דקה 6, 16, …). כשל כאן לא נוגע בשאר.
+    if (minute !== null && minute % 10 === 6) {
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runRegAlerts(env, t))
+        .then((r) => { if (r.due || r.silence) console.log('regAlerts', JSON.stringify(r)); })
+        .catch((e) => console.error('regAlerts failed', String(e))));
     }
     // §860 - פודקאסטים: פרקים חדשים מה-RSS + התראות למי שעוקב. כל 5 דק' (דקה 2, 7, …).
     if (minute !== null && minute % 5 === 2) {
