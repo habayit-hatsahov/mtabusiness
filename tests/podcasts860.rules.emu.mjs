@@ -28,6 +28,7 @@ await no('שדה זר', fan(A, 'a', { x: 1 })); await no('לא מחובר', fan(
 const P = { day: '2026-12-14', who: 'a', show: 'kol', ep: 'e-1', app: true, at: ts, sec: increment(40), max: 10, hour: 9, src: 'push' }, pid = '2026-12-14_a_kol~e-1', play = (d, id, x = {}) => setDoc(doc(d, 'podcastPlays', id), { ...P, ...x }, { merge: true });
 await yes('האזנה', play(A, pid)); await yes('האזנה נוספת באותו יום', play(A, pid, { max: 55 }));
 await no('מזהה לא תואם', play(A, 'zzz')); await no('בשם אחר', play(db('b'), pid)); await no('שניות שליליות', play(A, pid, { sec: increment(-500) })); await no('אחוז חריג', play(A, pid, { max: 300 })); await no('מקור לא מוכר', play(A, pid, { src: 'q' }));
+await yes('§1024 צפייה בסרטון', play(A, pid, { vsec: increment(20) })); await yes('§1024 האזנה אחרי צפייה, בלי השדה', play(A, pid)); await no('§1024 צפייה יותר מההאזנה', play(A, pid, { vsec: increment(9000) })); await no('§1024 צפייה שלילית', play(A, pid, { vsec: increment(-500) })); await no('§1024 צפייה לא מספר', play(A, pid, { vsec: 'x' }));
 await no('אוהד קורא האזנות', getDoc(doc(A, 'podcastPlays', pid))); await no('מחיקת האזנה', deleteDoc(doc(A, 'podcastPlays', pid)));
 const act = (d, x = {}) => addDoc(collection(d, 'podcastActs'), { day: '2026-12-14', who: 'a', show: '-', ep: '-', app: true, at: ts, act: 'open', ...x });
 await yes('פעולה', act(A)); await no('פעולה לא מוכרת', act(A, { act: 'hack' })); await no('פעולה בשם אחר', act(db('b')));

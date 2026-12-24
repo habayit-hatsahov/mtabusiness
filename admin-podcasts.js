@@ -60,13 +60,13 @@ async function loadTime() {
   paintTime();
 }
 
-/* ── חישוב ── האזנה = אדם אחד ששמע פרק אחד ביום אחד לפחות 30 שניות */
+/* ── חישוב ── האזנה = אדם אחד ששמע פרק אחד ביום אחד לפחות 30 שניות. §1024 צפייה = אותו דבר בסרטון (vsec). צפייה נספרת גם כהאזנה */
 const okW = x => who === 'all' || x.show === who;
 function agg(a, b, w = who) {
-  const R = PL.filter(x => x.day >= a && x.day <= b && (w === 'all' || x.show === w)), L = R.filter(x => x.sec >= 30), best = new Map();
+  const R = PL.filter(x => x.day >= a && x.day <= b && (w === 'all' || x.show === w)), L = R.filter(x => x.sec >= 30), V = R.filter(x => x.vsec >= 30), best = new Map();
   for (const x of L) { const k = x.who + '|' + x.ep; best.set(k, Math.max(best.get(k) || 0, x.max || 0)); }
   const A = AC.filter(x => x.day >= a && x.day <= b && (w === 'all' || x.show === w)), n = f => A.filter(f).length, ppl = new Set(L.map(x => x.who));
-  return { R, L, A, l: L.length, uniq: ppl.size, guests: [...ppl].filter(x => x.startsWith('g_')).length, hrs: R.reduce((s, x) => s + x.sec, 0) / 3600, keep: best.size ? [...best.values()].reduce((s, x) => s + x, 0) / best.size / 100 : 0, best, shares: n(x => x.act === 'share' || x.act === 'shareClip'), cuts: n(x => x.act === 'cut'), fol: n(x => x.act === 'follow') - n(x => x.act === 'unfollow'), off: n(x => x.act === 'unfollow') };
+  return { R, L, A, v: V.length, vu: new Set(V.map(x => x.who)).size, vh: R.reduce((s, x) => s + (x.vsec || 0), 0) / 3600, l: L.length, uniq: ppl.size, guests: [...ppl].filter(x => x.startsWith('g_')).length, hrs: R.reduce((s, x) => s + x.sec, 0) / 3600, keep: best.size ? [...best.values()].reduce((s, x) => s + x, 0) / best.size / 100 : 0, best, shares: n(x => x.act === 'share' || x.act === 'shareClip'), cuts: n(x => x.act === 'cut'), fol: n(x => x.act === 'follow') - n(x => x.act === 'unfollow'), off: n(x => x.act === 'unfollow') };
 }
 const fanN = (k, id) => FANS.filter(f => (f[k] || []).includes(id)).length;
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
@@ -113,7 +113,8 @@ function dataView() {
   const likes = x => sum(FANS, f => (f.likeEps || []).filter(i => x === 'all' || EP.get(i)?.p.id === x).length), loves = sum(SH.filter(p => who === 'all' || p.id === who), p => fanN('likeShows', p.id));
   const F = folList(), sv = FANS.map(f => (f.saved || []).filter(s => who === 'all' || s.show === who || EP.get(s.id)?.p.id === who).length);
   const kp = `<div class="kp">${k('אוהדים שהאזינו', nf(A.uniq), A.guests ? `מהם ${nf(A.guests)} בלי חשבון, מקישור ששותף` : who === 'all' ? `מתוך ${nf(new Set(AC.filter(x => x.act === 'open' && x.day >= a).map(x => x.who)).size)} שנכנסו לדף` : cmp(A.uniq, B.uniq))}${k('האזנות', nf(A.l), cmp(A.l, B.l))}${k('זמן האזנה', span(A.hrs), cmp(A.hrs, B.hrs))}${k('כמה שומעים מפרק', A.l ? pct(A.keep) : '-', 'בממוצע')}${k('במעקב ועדכונים', nf(followers()), `${A.fol >= 0 ? '+' : '-'}${nf(Math.abs(A.fol))} בתקופה`)}${k('יכולים לקבל פוש', nf(F.filter(x => x.ok).length), `מתוך ${nf(F.length)} במעקב`)}${k('פרקים שנשמרו', nf(sum(sv, x => x)), sv.filter(Boolean).length === 1 ? 'אוהד אחד שמר, מאז ההתחלה' : `${nf(sv.filter(Boolean).length)} אוהדים שמרו, מאז ההתחלה`)}${k('לבבות', nf(likes(who)), `על פרקים. ועוד ${nf(loves)} על הפודקאסטים, מאז ההתחלה`)}</div>
-  <div class="mut" style="margin:-4px 0 14px">האזנה = אוהד אחד ששמע פרק אחד ביום אחד, לפחות 30 שניות.</div>`;
+  <div class="mut" style="margin:-4px 0 14px">האזנה = אוהד אחד ששמע פרק אחד ביום אחד, לפחות 30 שניות. מי שצפה בסרטון נספר גם כאן.</div>
+  <div class="yzp-c"><h2>צפייה בסרטונים</h2>${A.v ? `<b style="display:block;margin:6px 0 2px">${A.v === 1 ? 'צפייה אחת' : nf(A.v) + ' צפיות'} של ${A.vu === 1 ? 'אוהד אחד' : nf(A.vu) + ' אוהדים'}, ${span(A.vh)}</b><div class="mut">${pct(A.v / A.l)} מההאזנות היו עם סרטון. ` : '<div class="mut">עוד אין צפיות בתקופה הזאת. '}צפייה = לפחות 30 שניות של סרטון. נמדד מ-24.12. ${IX.tv === 'on' ? 'הסרטונים פתוחים לכולם.' : 'הסרטונים פתוחים כרגע רק לצוות.'}</div></div>`;
   if (!PL.length && !AC.length) return flt + kp + folView(F) + `<div class="yzp-c"><h2>עוד אין האזנות</h2><div class="mut">${IX.mode === 'on' ? 'הסקשן פתוח. ברגע שאוהדים יאזינו, המספרים יופיעו כאן.' : 'הסקשן עוד לא פתוח לאוהדים. פותחים אותו בלשונית "ניהול".'}</div></div>`;
 
   const days = Array.from({ length: per }, (_, i) => dkey(T - per + 1 + i)), dv = days.map(d => A.L.filter(x => x.day === d).length), mx = Math.max(...dv, 1);

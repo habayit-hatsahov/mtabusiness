@@ -551,7 +551,7 @@ function vState(x) {
     const was = vPlay; vPlay = true; vSeen = vId; if (vLive) { if (!was) vWarm = 0; state(); if (vMin && !was) draw(); return; }
     const t = au.currentTime, d = Math.abs(ytDo('getCurrentTime') - t); if (!au.paused && d > .8 && vTry++ < 2) return ytDo('seekTo', t + .3, true);
     vT = ytDo('getCurrentTime') || t; vLive = true; keep(); au.pause(); state();
-  } else if (vLive && (x.data === 2 || x.data === 0)) { if (vPlay && x.data === 2) vOff = Date.now(); setTimeout(() => { if (vOn && !vPlay && !document.hidden) au.unshadow?.(); }, 400); vPlay = false; state(); if (vMin) draw(); }
+  } else if (vLive && (x.data === 2 || x.data === 0)) { if (x.data === 0 && cur) add(cur, 0, cur.s, Date.now(), true); if (vPlay) flush(); if (vPlay && x.data === 2) vOff = Date.now(); setTimeout(() => { if (vOn && !vPlay && !document.hidden) au.unshadow?.(); }, 400); vPlay = false; state(); if (vMin) draw(); }
 }
 // §993 בזמן הסרטון הקול שלנו עצור אבל קרוב לאותה נקודה וטעון. בלי זה, ביציאה מהאפליקציה הוא מוריד מהרשת והטלפון מקפיא אותו לפני שהתחיל
 function warm() { vWarm = Date.now(); if (au.shadow?.(vT)) return; if (au.paused && !pend && au.readyState) au.currentTime = vT + 2; }
@@ -560,8 +560,8 @@ async function watch(p) {
   const e = cur, my = ++vN, back = yt && vSeen === e.y;
   vT = pend || au.currentTime || 0; vPlay = p; vOn = true; vTry = 0; keep();
   if (!back) { vLive = true; au.pause(); }   // פתיחה ראשונה: יכולה להיות פרסומת, אז הקול שלנו נעצר מיד
-  watchUi(); $('full').scrollTop = 0; clearInterval(vTick); let n = 0;
-  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'); if (t > 0 && vId === cur?.y) { vT = t; if (vPlay && Date.now() - vWarm > 5000) warm(); if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
+  watchUi(); $('full').scrollTop = 0; clearInterval(vTick); let n = 0, w0 = 0;
+  vTick = setInterval(() => { if (!vLive) { if (vPlay && ytDo('getPlayerState') === 1) vState({ data: 1 }); return; } const t = ytDo('getCurrentTime'), w = Date.now(); if (t > 0 && vId === cur?.y) { if (vPlay && w0 && w - w0 < 3000 && t !== vT) add(cur, (w - w0) / 1000, t, w, true); w0 = vPlay ? w : 0; vT = t; if (vPlay && Date.now() - vWarm > 5000) warm(); if (chAt(cur, t) !== chI) chDraw(); if (++n % 10 === 0 && t > 5) { pos[cur.id] = Math.floor(t); save('pos', pos); } } }, 500);
   if (back) { if (p) { ytDo('seekTo', vT + .3, true); ytDo('playVideo'); } else { vLive = true; if (Math.abs(ytDo('getCurrentTime') - vT) > 1.5) ytDo('seekTo', vT, true); } return; }
   try { await ytApi(); } catch { if (my === vN) vBadNow('הסרטון לא נטען, ממשיכים בקול'); return; }
   if (my !== vN || !vOn) return; vId = e.y; const at = Math.floor(vT);
@@ -807,9 +807,10 @@ const IL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 
 const inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent), HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
 const dev = (() => { let d = load('dev', ''); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); save('dev', d); } return d; })();
 let Q = load('q', {}), DAYS = load('days', {}), srcOf = {}, lastT = 0, busy = false;
-function add(e, sec, t, when = Date.now()) {
+/* §1024 צפייה בסרטון נספרת בתוך sec (כדי שההאזנות לא ירדו כשעוברים לצפות), ובנוסף לבד ב-vsec. פרסומת וטעינה לא נספרות: הזמן של הסרטון לא זז */
+function add(e, sec, t, when = Date.now(), v = false) {
   if (!e || sec < 0) return; const day = IL.format(when), key = day + '|' + e.id, D = DAYS[key] ||= { max: 0, hour: +IH.format(when), tot: 0, src: srcOf[e.id] || 'section' };
-  D.max = Math.max(D.max, Math.min(100, Math.round(t / e.s * 100) || 0)); (Q[key] ||= { day, ep: e.id, show: e.p.id, sec: 0 }).sec += sec;
+  D.max = Math.max(D.max, Math.min(100, Math.round(t / e.s * 100) || 0)); const x = Q[key] ||= { day, ep: e.id, show: e.p.id, sec: 0 }; x.sec += sec; if (v) x.v = (x.v || 0) + sec;
 }
 function heardWeb() { if (au.native) return; const n = Date.now(); if (cur && !au.paused && lastT && n - lastT < 3000) add(cur, (n - lastT) / 1000, au.currentTime); lastT = au.paused ? 0 : n; }
 const post = b => { const go = i => fetch(HOSTS[i] + '/pod-log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev, ...b }), keepalive: true }).catch(e => { if (i + 1 < HOSTS.length) return go(i + 1); throw e; }); return go(0); };
@@ -820,12 +821,12 @@ async function flush() {
     if (au.takeLog) { const L = await au.takeLog(true).catch(() => null); for (const id in L || {}) add(epOf(id), L[id].heard, L[id].t, L[id].at || Date.now()); }
     const today = IL.format(Date.now()); for (const k in DAYS) if (k.slice(0, 10) < today && !Q[k]) delete DAYS[k];
     for (const k of Object.keys(Q)) {
-      const r = Q[k], D = DAYS[k], n = Math.round(r.sec); if (n < 1 || !D) continue; delete Q[k]; D.tot += n; save('q', Q);
+      const r = Q[k], D = DAYS[k], n = Math.round(r.sec), v = Math.min(n, Math.round(r.v || 0)); if (n < 1 || !D) continue; delete Q[k]; D.tot += n; D.v = (D.v || 0) + v; save('q', Q);
       if (!real || /^demo_/.test(uid)) continue;
       try {
-        if (uid) await setDoc(doc(db, 'podcastPlays', `${r.day}_${uid}_${r.show}~${r.ep}`), { day: r.day, who: uid, show: r.show, ep: r.ep, app: inApp, at: serverTimestamp(), sec: increment(n), max: D.max, hour: D.hour, src: D.src }, { merge: true });
-        else await post({ show: r.show, ep: r.ep, sec: D.tot, max: D.max });
-      } catch (e) { D.tot -= n; Q[k] = { ...r, sec: n + (Q[k]?.sec || 0) }; if (e.code === 'permission-denied') delete Q[k]; }
+        if (uid) await setDoc(doc(db, 'podcastPlays', `${r.day}_${uid}_${r.show}~${r.ep}`), { day: r.day, who: uid, show: r.show, ep: r.ep, app: inApp, at: serverTimestamp(), sec: increment(n), ...(v && { vsec: increment(v) }), max: D.max, hour: D.hour, src: D.src }, { merge: true });
+        else await post({ show: r.show, ep: r.ep, sec: D.tot, ...(D.v && { vsec: D.v }), max: D.max });
+      } catch (e) { D.tot -= n; D.v -= v; Q[k] = { ...r, sec: n + (Q[k]?.sec || 0), v: v + (Q[k]?.v || 0) }; if (e.code === 'permission-denied') delete Q[k]; }
     }
   } finally { save('q', Q); save('days', DAYS); busy = false; }
 }

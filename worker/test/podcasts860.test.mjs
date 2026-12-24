@@ -120,6 +120,9 @@ const NOON = IL('2026-12-14T12:00:00');
 
   const L = { dev: 'abcd1234', show: 'kol', ep: 'big-00001' };
   assert.equal((await handlePodLog({ ...L, sec: 40, max: 12 }, env, d)).ok, true); assert.equal(docs.get('podcastPlays/2026-12-15_g_abcd1234_kol~big-00001').sec, 40);
+  const G = 'podcastPlays/2026-12-15_g_abcd1234_kol~big-00001'; assert.equal('vsec' in docs.get(G), false);
+  await handlePodLog({ ...L, sec: 90, vsec: 50, max: 12 }, env, d); assert.equal(docs.get(G).vsec, 50); assert.equal(docs.get(G).sec, 90);   // §1024 צפייה בסרטון
+  await handlePodLog({ ...L, ep: 'big-00002', sec: 40, vsec: 900, max: 1 }, env, d); assert.equal('vsec' in docs.get('podcastPlays/2026-12-15_g_abcd1234_kol~big-00002'), false);
   assert.equal((await handlePodLog({ ...L, act: 'land' }, env, d)).ok, true);
   for (const bad of [{ ...L, sec: 1e9, max: 1 }, { ...L, ep: 'a/b', act: 'land' }, { ...L, act: 'zzz' }, null]) assert.equal((await handlePodLog(bad, env, d)).error, 'invalid_request');
   ok('מדידה של אורח: נשמר תקין, דחייה של ערכים חריגים');

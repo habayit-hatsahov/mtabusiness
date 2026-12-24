@@ -925,8 +925,10 @@ service cloud.firestore {
       allow delete: if false;
       allow create, update: if podBase() &&
         id == request.resource.data.day + '_' + request.auth.uid + '_' + request.resource.data.show + '~' + request.resource.data.ep &&
-        request.resource.data.keys().hasOnly(['day', 'who', 'show', 'ep', 'app', 'at', 'sec', 'max', 'hour', 'src']) &&
+        request.resource.data.keys().hasOnly(['day', 'who', 'show', 'ep', 'app', 'at', 'sec', 'vsec', 'max', 'hour', 'src']) &&
         request.resource.data.sec is number && request.resource.data.sec > 0 && request.resource.data.sec <= 86400 &&
+        // §1024 vsec = כמה מתוך sec היו צפייה בסרטון
+        (!('vsec' in request.resource.data) || (request.resource.data.vsec is number && request.resource.data.vsec > 0 && request.resource.data.vsec <= request.resource.data.sec)) &&
         request.resource.data.max is int && request.resource.data.max >= 0 && request.resource.data.max <= 100 &&
         request.resource.data.hour is int && request.resource.data.hour >= 0 && request.resource.data.hour <= 23 &&
         request.resource.data.src in ['section', 'home', 'push', 'link'];

@@ -352,9 +352,9 @@ export async function handlePodLog(b, env, d = DF) {
     if (!ACTS.has(b.act)) return { error: 'invalid_request' };
     await d.create(env, await d.token(env), 'podcastActs', { ...base, act: b.act }); return { ok: true };
   }
-  const sec = Math.round(+b.sec), max = Math.round(+b.max);
+  const sec = Math.round(+b.sec), max = Math.round(+b.max), v = Math.round(+b.vsec || 0), vsec = v > 0 && v <= sec ? { vsec: v } : {};   // §1024 vsec = צפייה בסרטון, מתוך sec
   if (!(sec > 0 && sec <= 86400) || !(max >= 0 && max <= 100)) return { error: 'invalid_request' };
-  await d.patch(env, await d.token(env), `podcastPlays/${day}_${who}_${b.show}~${b.ep}`, { ...base, sec, max, hour: ilHour(now), src: 'link' });   // sec = הסכום של היום, לא תוספת
+  await d.patch(env, await d.token(env), `podcastPlays/${day}_${who}_${b.show}~${b.ep}`, { ...base, sec, ...vsec, max, hour: ilHour(now), src: 'link' });   // sec = הסכום של היום, לא תוספת
   return { ok: true };
 }
 
