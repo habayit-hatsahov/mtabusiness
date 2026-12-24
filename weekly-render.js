@@ -535,6 +535,18 @@
     });
   }
   function multiCode(b) { return ((b.coupon || {}).codes || []).length > 1; }
+  // §1024 (רמי, 24.12: "קוד ל-2 כוסות") - איזה קוד מועתק במעבר לאתר כשיש כמה: קוד שהאוהד כבר העתיק בעצמו, ואם לא -
+  // הקוד של המבצע שבכותרת ("2 כוסות ב-75 ₪" ← "2 כוסות"). אין התאמה / הקודים עוד לא נטענו → null (הקישור עובד כמו קודם).
+  // מחזיר {i, label, sub, code, others} - i = -1 כשיש קוד אחד
+  function siteCode(b) {
+    var list = couponCodes(b), i = -1;
+    if (!multiCode(b)) return list.length ? { i: -1, code: list[0].code, others: [] } : null;
+    if (!list.every(function (x) { return x.code; })) return null;
+    if (typeof coupon.copied === 'number') i = coupon.copied;
+    else list.forEach(function (x, k) { if (i < 0 && x.label && String(b.title || '').indexOf(x.label) === 0) i = k; });
+    if (i < 0 || !list[i]) return null;
+    return { i: i, label: list[i].label, sub: list[i].sub, code: list[i].code, others: list.filter(function (x, k) { return k !== i; }) };
+  }
   function isGuest() {
     if (window.WK_DEMO_MEMBER === false) return true;
     if (window.WK_DEMO_MEMBER === true) return false;
@@ -634,9 +646,9 @@
       (b.shop ? shopHtml(b) : '') +
       // §868 (רמי, 16.12) b.moreShop - עוד מוצרים קבועים באתר: כותרת, שורה ותמונה לחיצה, מתחת לריבוע הצהוב שסוגר את המוצרים (רמי: "הריבוע הצהוב התחתון אחרי המוצרים")
       (b.moreShop ? '<div class="wk-xshop">' + (b.moreShop.title ? '<h3>' + esc(b.moreShop.title) + '</h3>' : '') + (b.moreShop.text ? '<p>' + esc(b.moreShop.text) + '</p>' : '') +
-        (b.moreShop.img ? (b.moreShop.url ? '<a href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreImg\')"') + '>' : '') +
+        (b.moreShop.img ? (b.moreShop.url ? '<a href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'moreImg\')"') + '>' : '') +
           '<img src="' + esc(b.moreShop.img) + '" alt="' + esc(b.moreShop.alt || b.moreShop.title || '') + '" loading="lazy">' + (b.moreShop.url ? '</a>' : '') : '') +
-        (b.moreShop.url && b.moreShop.link ? '<a class="wk-xshop-link" href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'ben\',\'moreLink\')"') + '>' + esc(b.moreShop.link) + ' ›</a>' : '') + '</div>' : '') +
+        (b.moreShop.url && b.moreShop.link ? '<a class="wk-xshop-link" href="' + esc(b.moreShop.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'moreLink\')"') + '>' + esc(b.moreShop.link) + ' ›</a>' : '') + '</div>' : '') +
       (b.how ? '<div class="wk-rot navy"><b>' + esc(b.howTitle || '') + '</b>' + paraHtml(tok(b.how, t)) + '</div>' : '') +
       // (רמי, 12.11) ההסבר על ההטבה המתחלפת - לא בקובייה למעלה אלא משפט קצר מתחת למד
       cycHtml(t).slice(0, -6) + (b.cycNote ? '<p class="wk-cyc-note">' + esc(tok(b.cycNote, t)) + '</p>' : '') + '</div></div>';
@@ -819,7 +831,8 @@
   }
   // מצב הקוד בגיליון: '' (כפתור) / 'shown' / 'guest'. WK_DEMO_MEMBER=false בדמו = אורח
   var coupon = { state: '', copied: false };
-  function couponPaint() { var el = document.getElementById('wkCouponBox'); if (el && state.d) el.innerHTML = couponBoxInner(state.d.ben, {}); }
+  function couponPaint() { var el = document.getElementById('wkCouponBox'); if (el && state.d) el.innerHTML = couponBoxInner(state.d.ben, {});
+    [].forEach.call(document.querySelectorAll('.wk-sc-sub'), function (h) { if (state.d) h.outerHTML = siteHint(state.d.ben, {}) || h.outerHTML; }); }
   function couponReveal(again) {
     var b = state.d && state.d.ben; if (!b) return;
     var code = multiCode(b) ? (couponCodes(b).every(function (x) { return x.code; }) ? 'multi' : '') : couponCode(b);
@@ -840,9 +853,9 @@
   // "לאתר", חולצה, "לכל החנות") מעתיק קודם את הקוד (מ-§791 בלי חלון - האתר נפתח מיד).
   // אורח / חבר שהקוד שלו עוד לא נטען - הקישור עובד בדיוק כמו קודם. ערוץ חדש במדידה: siteCopy.
   function siteHint(b, ctx) {
-    if (ctx.preview || isGuest() || multiCode(b)) return '';
-    var code = couponCode(b);
-    return code ? '<div class="wk-sc-sub">הקוד <b dir="ltr">' + esc(code) + '</b> מועתק לבד</div>' : '';
+    if (ctx.preview || isGuest()) return '';
+    var x = siteCode(b);
+    return x ? '<div class="wk-sc-sub">הקוד <b dir="ltr">' + esc(x.code) + '</b>' + (x.label ? ' (' + esc(x.label) + ')' : '') + ' מועתק לבד</div>' : '';
   }
   function copyText(code) {
     var legacy = function () {
@@ -860,27 +873,28 @@
   // (הקישור עצמו, אותו מסלול כמו קודם). השורה כבר אומרת מראש "הקוד מועתק לבד", ובחזרה לאפליקציה תיבת הקוד = "הועתק ✓".
   function siteGo(ev, el, ch) {
     track('ben', ch);
-    var b = state.d && state.d.ben, code = b && !isGuest() && !multiCode(b) ? couponCode(b) : '';
-    if (!code) return true;   // אורח / קוד שעוד לא נטען - הקישור נפתח כמו קודם
-    copyText(code);
-    coupon.state = 'shown'; coupon.code = code; coupon.copied = true; couponPaint();
+    var b = state.d && state.d.ben, x = b && !isGuest() ? siteCode(b) : null;
+    if (!x) return true;   // אורח / קוד שעוד לא נטען - הקישור נפתח כמו קודם
+    copyText(x.code);
+    coupon.state = 'shown'; coupon.code = x.i < 0 ? x.code : ''; coupon.copied = x.i < 0 ? true : x.i; couponPaint();
     track('ben', 'siteCopy');
-    copiedToast(code);
+    copiedToast(x);
     // §793 (רמי, 19.11: "עובר ישירות ולא אומר שהקוד הועתק") - באפליקציה: ההודעה על המסך שנייה וחצי, ואז האתר.
     // מעבר לכתובת חיצונית באפליקציה (Capacitor, בלי allowNavigation) נפתח תמיד בדפדפן של הטלפון - גם בלי לחיצה,
     // ולכן location.href מושהה בטוח שם. בדפדפן רגיל - הקישור נפתח מיד בלשונית חדשה, וההודעה מחכה כשחוזרים.
     var href = el && el.getAttribute('href');
     if (href && /YellowZoneApp/.test(navigator.userAgent || '')) {
       if (ev && ev.preventDefault) ev.preventDefault();
-      setTimeout(function () { location.href = href; }, 1500);
+      setTimeout(function () { location.href = href; }, x.others.length ? 2200 : 1500);   // §1024 כמה קודים = עוד שורה לקרוא
       return false;
     }
     return true;
   }
   var ctEl = null;
-  function copiedToast(code) {
+  function copiedToast(x) {
     if (!ctEl) { ctEl = document.createElement('div'); ctEl.className = 'wk-ct'; document.body.appendChild(ctEl); }
-    ctEl.innerHTML = '<b>✓ הקוד הועתק</b><span class="c" dir="ltr">' + esc(code) + '</span><small>בקופה באתר מדביקים אותו בשדה "קוד קופון"</small>';
+    ctEl.innerHTML = '<b>✓ הקוד הועתק</b><span class="c" dir="ltr">' + esc(x.code) + '</span>' + (x.label ? '<small class="d">' + esc(x.label + (x.sub ? ' ב-' + x.sub : '')) + '</small>' : '') + '<small>בקופה באתר מדביקים אותו בשדה "קוד קופון"</small>' +
+      x.others.map(function (o) { return '<small class="o">קונים ' + esc(o.label) + '? הקוד הוא <bdi dir="ltr">' + esc(o.code) + '</bdi></small>'; }).join('');
     ctEl.classList.remove('on'); void ctEl.offsetWidth; ctEl.classList.add('on');
     clearTimeout(ctEl._t); ctEl._t = setTimeout(function () { ctEl.classList.remove('on'); }, 4000);
   }
@@ -1388,7 +1402,7 @@
     '.wk-st-in input{width:130px;font:inherit;font-size:22px;font-weight:800;text-align:center;padding:10px;border:1.5px solid #0A2A66;border-radius:12px;color:#0A2A66;background:#fff}',
     '.wk-st-in span{font-size:20px;font-weight:800}',
     '.wk-ct{position:fixed;left:50%;top:42%;z-index:100000;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;background:#0A2A66;color:#fff;border-radius:18px;padding:18px 22px;text-align:center;font-family:Rubik,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.3);min-width:230px}',
-    '.wk-ct.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.wk-ct b{display:block;font-size:17px;font-weight:800;color:#7CE0A0}.wk-ct .c{display:inline-block;margin:8px 0 6px;font-size:28px;font-weight:900;letter-spacing:2px;background:#FFD400;color:#0A2A66;border-radius:10px;padding:2px 16px}.wk-ct small{display:block;font-size:13px;opacity:.9}',
+    '.wk-ct.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.wk-ct b{display:block;font-size:17px;font-weight:800;color:#7CE0A0}.wk-ct .c{display:inline-block;margin:8px 0 6px;font-size:28px;font-weight:900;letter-spacing:2px;background:#FFD400;color:#0A2A66;border-radius:10px;padding:2px 16px}.wk-ct small{display:block;font-size:13px;opacity:.9}.wk-ct small.d{font-size:15px;font-weight:700;opacity:1;margin-bottom:4px}.wk-ct small.o{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2);opacity:1}.wk-ct small.o bdi{font-weight:800;color:#FFD400}',
     '.wk-sc-sub{margin-top:3px;font-size:12px;font-weight:700;color:#0A2A66;text-align:right}.wk-sc-sub b{background:#FFD400;border-radius:6px;padding:1px 7px;font-weight:900;letter-spacing:.5px}',
     '.wk-hl{background:#FFD400;border-radius:16px;overflow:hidden;padding:0;color:#0A2A66;box-shadow:0 6px 18px rgba(10,42,102,.14)}',
     '.wk-hl img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}',
