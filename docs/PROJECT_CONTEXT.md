@@ -24701,7 +24701,7 @@ apple_login_modal 77/77 · login_flip ✅ · כל הסקריפטים הקלאס�
 **הבעיה (§458):** מסך הכניסה עם Google באייפון הציג `project-459607487972`. באנדרואיד ובאתר המסך לא מופיע, ולכן לא נתפס.
 **מה נמצא:** שם האפליקציה ב-Google Auth Platform ← Branding היה ברירת-המחדל, ו**המיתוג מעולם לא אומת** — Verification Center: "Your branding is not being shown to users". כלומר שינוי השם לבדו לא היה משנה כלום.
 **מה נעשה (פרויקט `habayit-hatsahov`):**
-1. Branding: App name **Yellow Zone** · home `https://yellowzone.co.il/` · privacy `…/terms.html?doc=privacy` · terms `…/terms.html` · developer contact ramibentl@. Authorized domains כבר היו (`yellowzone.co.il` + `habayit-hatsahov.firebaseapp.com`). **בלי לוגו, במכוון** — לוגו מחייב אימות אפליקציה מלא
+1. Branding: App name **Yellow Zone** · home `https://yellowzone.co.il/` · privacy `…/terms.html?doc=privacy` · terms `…/terms.html` · developer contact ra•••@. Authorized domains כבר היו (`yellowzone.co.il` + `habayit-hatsahov.firebaseapp.com`). **בלי לוגו, במכוון** — לוגו מחייב אימות אפליקציה מלא
 2. `welcome.html` — קישור **"מדיניות פרטיות"** (`terms.html?doc=privacy`) נוסף לפוטר: גוגל דורשת שדף הבית יקשר למדיניות, ועד כה היה רק `terms.html` (= התקנון). נמדד ב-375px: שורה אחת, בלי גלילה אופקית. v143, אומת חי
 3. **Verify branding** → בדיקה אוטומטית (~דקות, לא ימים) → "verified, but is not yet being shown" → **Publish branding** (באישור רמי). ⚠️ **שני שלבים:** אימות שלא פורסם פג תוך 7 ימים
 **המצב:** Verification Center — "Your branding has been verified and is being shown to users". Data access: לא נדרש אימות (אין scopes רגישים).
