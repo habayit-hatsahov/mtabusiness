@@ -671,7 +671,8 @@
 // yz-shell-v904 - §1016 שני מיילים מוכנים במעקבים בלי ההטבה של Glory Street שנגמרה (admin-dashboard.html, admin-trackers.js?v=1016)
 // yz-shell-v905 - §1017 splash-photo.js?v=1017: תמונת הפתיחה באייפון עד תחתית המסך
 // yz-shell-v907 - §1020 פרק עם סרטון ממשיך בקול בחזרה לדף הבית; תמונות השור מוקדם; פתיחה בלי לבן (podcasts.html, page-over.js, weekly-render.js, welcome.html)
-const CACHE_NAME = 'yz-shell-v908';   // §1021 לא-מנוי: נוסח קצר וכפתור תמונה גדול, וכרטיס "ההרשמה שלכם מחכה" מתאים ללא-מנוי (fan-register.html, welcome.html)
+// yz-shell-v908 - §1021 לא-מנוי: נוסח קצר וכפתור תמונה גדול
+const CACHE_NAME = 'yz-shell-v909';   // §1022 פרק שמנגן נשאר בנגן קטן מעל דף הבית, עם הסרטון (podcasts.html, page-over.js)
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

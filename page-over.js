@@ -3,7 +3,9 @@
 // במעבר בין שני דפים האייפון סוגר דף אחד וטוען אחר, והלבן הוא הרגע שביניהם. כאן דף הבית לא נסגר: podcasts.html נטען
 // בתוך מסגרת מעליו, ולכן הכניסה והחזרה מיידיות ודף הבית נשאר בדיוק איפה שהיה. באפליקציה בלבד; בדפדפן קישור רגיל.
 //   • חימום: כשהבאנר על המסך (או התפריט נפתח) הדף נטען מוסתר, ומושך נתונים ומודד רק כשנפתח באמת (shown).
-//   • בחזרה הדף נשאר מוסתר לפעם הבאה. שיר ביוטיוב נעצר (yzPageApi.hide); פודקאסט ממשיך בנגן של הטלפון, כמו קודם.
+//   • בחזרה הדף נשאר מוסתר לפעם הבאה, ושיר ביוטיוב נעצר (yzPageApi.hide).
+//   • §1022 - פרק שמנגן: המסגרת לא נסגרת אלא מתכווצת לנגן הקטן ונשארת מעל דף הבית (fit), כך שהסרטון ממשיך בלי הפסקה
+//     וגלוי כל הזמן (כללי יוטיוב: לפחות 200x200). גוררים אותו (drag), חוזרים ל-FM (grow), וסגירה מעלימה אותו.
 //   • בתוך המסגרת אין Capacitor (iOS: הגשר רק בדף הראשי; Android: פקודות ממסגרת נדחות) - host() נותן לה את של הדף הזה,
 //     ומסך-בתוך-מסך שלה נרשם אצלה ולא בהיסטוריה של דף הבית.
 //   • לא עלה תוך 8 שנ' - ניווט רגיל, כמו קודם.
@@ -18,6 +20,8 @@
     '.yz-pg iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}.yz-pg.rdy iframe{opacity:1}.yz-pg.rdy .yz-pg-top{display:none}' +
     '.yz-pg-top{display:flex;align-items:center;min-height:57px;padding:7px 16px;box-sizing:border-box;background:#fff;border-bottom:3px solid #FFD400;box-shadow:0 3px 0 0 #0A2A66}' +
     '.yz-pg-top button{width:44px;height:44px;border:0;padding:0;border-radius:12px;background:#F2F2EC;color:#0A2A66;display:grid;place-items:center}.yz-pg-top img{height:30px;margin-inline-start:auto;display:block}' +
+    '.yz-pg.flt{visibility:visible;pointer-events:auto;z-index:10200;inset:auto;background:none}.yz-pg.flt.v{left:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:216px;border-radius:18px;overflow:hidden;box-shadow:0 8px 26px rgba(7,27,68,.45)}' +
+    '.yz-pg.flt.a{left:50%;margin-left:calc(min(460px,100vw)/-2);bottom:env(safe-area-inset-bottom);width:min(460px,100vw)}.yz-pg.flt iframe{background:transparent}' +
     'html.yz-pg-on{overflow:hidden;background:#F6F6F2}html.yz-pg-on body{visibility:hidden}';
   document.head.appendChild(css);
 
@@ -39,6 +43,7 @@
     if (cur) return;
     var p = cur = make(page);
     if (document.getElementById('menuOverlay') && window.closeMenu) window.closeMenu();
+    fit(p, null);
     if (p.seen && api(p)) api(p).show();
     p.seen = true; p.el.classList.add('on'); root.classList.add('yz-pg-on'); p.first();
     if (!p.rdy) p.t = setTimeout(function () { if (cur === p && !p.rdy) go(page); }, 8000);
@@ -50,6 +55,21 @@
     if (!p.rdy) return drop(p);                        // חזרו לפני שעלה: מתחילים נקי בפעם הבאה
     try { api(p).hide(); } catch (e) { drop(p); }
   }
+  // הנגן הקטן: k = 'v' סרטון / 'a' קול / null לא מוצג. h = הגובה שלו בתוך המסגרת
+  function fit(p, k, h) {
+    var s = p.el.style, c = p.el.classList;
+    if (!k || cur === p) { c.remove('flt', 'v', 'a'); s.cssText = ''; p.flt = p.at = null; return; }
+    if (p.flt !== k) { s.cssText = ''; p.at = null; }
+    p.flt = k; c.add('flt', k); c.remove(k === 'v' ? 'a' : 'v');
+    if (h) s.height = (k === 'v' ? h : h + 26) + 'px';
+    if (p.at) put(p, p.at.x, p.at.y);
+  }
+  function put(p, x, y) {   // תמיד כולו על המסך
+    var w = p.el.offsetWidth, h = p.el.offsetHeight, s = p.el.style;
+    x = p.flt === 'a' ? (innerWidth - w) / 2 : Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(66, Math.min(innerHeight - h - (p.flt === 'a' ? 0 : 10), y));
+    p.at = { x: x, y: y }; s.left = x + 'px'; s.top = y + 'px'; s.bottom = 'auto'; s.marginLeft = '0';
+  }
+  window.addEventListener('resize', function () { for (var k in L) if (L[k].flt && L[k].at) put(L[k], L[k].at.x, L[k].at.y); });
   function go(u) { if (window.yzNav) window.yzNav(u); else location.href = u; }
 
   // נקרא מהסקריפט הראשון של הדף שבמסגרת. מחזיר null לכל דף אחר שנפתח במסגרת (הדף מתנהג אז כרגיל)
@@ -60,7 +80,7 @@
     if (C) {
       var P = new Proxy(C, { get: function (t, k) {
         if (k === 'nativePromise') return function (a, m, o) {   // מוסתר: לא שואלים את הנגן פעמיים בשנייה
-          return cur !== p && a === 'YZAudio' && m === 'state' ? Promise.reject(new Error('hidden')) : t.nativePromise(a, m, o);
+          return cur !== p && !p.flt && a === 'YZAudio' && m === 'state' ? Promise.reject(new Error('hidden')) : t.nativePromise(a, m, o);
         };
         if (k === 'addListener') return function () { var h = t.addListener.apply(t, arguments); p.off.push(h); return h; };
         var v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
@@ -76,6 +96,10 @@
     return {
       shown: p.shown,
       ready: function () { w.setTimeout(function () { p.rdy = true; clearTimeout(p.t); p.el.classList.add('rdy'); }, 0); },
+      seen: function () { return cur === p || !!p.flt; },
+      fit: function (k, h) { fit(p, k, h); },
+      grow: function () { open(p.page); },
+      drag: function (dx, dy) { if (dx === undefined) { var b = p.el.getBoundingClientRect(); p.d0 = { x: b.left, y: b.top }; } else put(p, p.d0.x + dx, p.d0.y + dy); },
       top: function () { st.length = 1; st[0] = null; },   // חזרה למסך הראשון של הדף
       leave: function (u) {
         if (/^home\.html$/.test(u)) return close();

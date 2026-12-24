@@ -181,6 +181,12 @@ button.upd { min-height: 44px; width: 100%; padding-bottom: 0; margin: -14px 0 4
 #full.min .in { display: block; min-height: 0; padding: 0; } #full.min .in > :not(#vBox):not(.mbar), #full.min .vn { display: none !important; } #full.min #vBox { margin: 0; } #full.min .vid { border-radius: 0; box-shadow: none; min-height: 200px; }
 .mbar { display: none; } #full.min .mbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; } .mbar .op { flex: 1; min-width: 0; min-height: 44px; } .mbar .a { font-size: 14px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mbar .b { font-size: 12.5px; color: #1E3A72; }
 .mbar .mp { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--acc); display: grid; place-items: center; flex: none; } .mbar .cl { width: 44px; height: 44px; display: grid; place-items: center; flex: none; } #full.min :focus-visible { outline-color: var(--ink); }
+/* §1022 הנגן הקטן מעל דף הבית: המסגרת מתכווצת לגודל שלו (page-over.js). סרטון = כמו הנגן הקטן של השירים, קול = הנגן הצהוב */
+html.flt, .flt body { background: transparent; } .flt body { overflow: hidden; } .flt body > :not(#mini):not(#full) { display: none !important; }
+.flt #mini { inset: 16px 10px auto; width: auto; transform: none; box-shadow: 0 4px 12px rgba(7,27,68,.35); touch-action: none; }
+.flt #full.min { inset: 0 0 auto; width: 100%; transform: none; background: var(--ink); color: #fff; border: 2px solid var(--acc); border-radius: 18px; padding: 0 6px 4px; box-shadow: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.flt #full.min .in::before { content: ''; display: block; width: 46px; height: 5px; margin: 10px auto 11px; border-radius: 9px; background: rgba(255,255,255,.55); } .flt #full.min .vid { width: 200px; height: 200px; aspect-ratio: auto; border-radius: 10px; }
+.flt .mbar .op > *, :root:not(.flt) .mbar .bg { display: none; } .flt #full.min .mbar { justify-content: space-between; padding: 4px 4px 2px; } .flt .mbar .op { flex: none; width: 44px; display: grid; place-items: center; } .flt .mbar .op .bg { display: block; } .flt .mbar .mp { order: -1; background: var(--acc); color: var(--ink); }
 body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bottom: calc(280px + var(--safe)); }
 #full.w .tr .art, #full.w > .in > .seek, #full.w .tm, #full.w .ct .sk, #full.w .ct .pl, #full.w .caps, #full.w .cnote { display: none !important; } #full.w .ct { justify-content: center; gap: 28px; margin-bottom: 14px; }
 .lens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .lens button { min-height: 44px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 13.5px; font-weight: 700; text-align: center; } .lens button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -217,7 +223,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
   <div class="hero"></div>
   <div class="tr"><img class="art" id="fImg" alt=""><div><h3 id="fT"></h3><div class="sn" id="fS"></div></div></div>
   <div id="vBox" hidden><div class="vid" id="vid"></div><div class="vn">נועלים את הטלפון? הפרק ממשיך בקול מאותה נקודה.</div></div>
-  <div class="mbar"><button class="op" data-a="full" aria-label="פתיחת הנגן"><div class="a" id="vMt" dir="auto"></div><div class="b" id="vMs"></div></button><button class="mp" data-a="toggle" data-pp></button><button class="cl" data-a="stop" aria-label="סגירת הנגן"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="mbar"><button class="op" data-a="full" aria-label="פתיחת הנגן"><div class="a" id="vMt" dir="auto"></div><div class="b" id="vMs"></div><svg class="bg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="mp" data-a="toggle" data-pp></button><button class="cl" data-a="stop" aria-label="סגירת הנגן"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="caps" id="caps" tabindex="0" aria-label="כתוביות"></div><div class="cnote" id="cNote"></div>
   <input type="range" class="seek" min="0" max="100" step="1" value="0" aria-label="מיקום בפרק">
   <div class="tm"><span data-t="c">0:00</span><span data-t="d">0:00</span></div>
@@ -413,19 +419,39 @@ function back() { if (view.d) history.back(); else if (view.v !== 'list' && view
 let leaving = 0;
 function leave(u) { if (window.yzIn) return yzIn.leave(u); if (leaving) return; leaving = setTimeout(stay, 15000); keep(); if (window.yzNav) yzNav(u); else location.href = u; }   // yzNav = באייפון, app-links.js
 function stay() { clearTimeout(leaving); leaving = 0; }
-/* §1019 הדף כשכבה: page-over.js קורא לאלה. hide = חזרו לדף הבית (הדף נשאר לפעם הבאה): מה שמנגן מהדף נעצר, הנגן של הטלפון ממשיך */
+/* §1019 הדף כשכבה: page-over.js קורא לאלה. hide = חזרו לדף הבית (הדף נשאר לפעם הבאה) */
 let seenAt = 0;
 /* §1020 תמונות השור של הנגן נטענות כשהדף נפתח, ולא ברגע שפותחים פרק */
 const bullPics = [], bulls = () => ['bull-banner', 'bull-studio'].forEach(n => { const i = new Image(); i.src = `images/podcasts/${n}.webp`; i.decode?.().catch(() => {}); bullPics.push(i); });
+/* §1022 מעל דף הבית: page-over.js מחזיק את המסגרת בגודל הנגן. v = סרטון, a = קול. סגרו את הנגן - המסגרת נעלמת */
+let flt = false, fDrag = null, fMoved = 0;
+function fltUi() {
+  if (!window.yzIn) return; if (!cur) flt = false; document.documentElement.classList.toggle('flt', flt);
+  if (!flt) return yzIn.fit(null); const v = vMin; yzIn.fit(v ? 'v' : 'a', $(v ? 'full' : 'mini').offsetHeight);
+}
+if (window.yzIn) {
+  const ro = new ResizeObserver(() => { if (flt) fltUi(); }); ro.observe($('full')); ro.observe($('mini'));
+  addEventListener('pointerdown', e => { if (flt && !e.button && !e.target.closest('input')) fDrag = { id: e.pointerId, x: e.screenX, y: e.screenY, on: false }; });
+  addEventListener('pointermove', e => {
+    const d = fDrag; if (!d || e.pointerId !== d.id) return; const x = e.screenX - d.x, y = e.screenY - d.y;
+    if (!d.on) { if (Math.hypot(x, y) < 7) return; d.on = true; yzIn.drag(); try { document.documentElement.setPointerCapture(d.id); } catch {} } yzIn.drag(x, y);
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (fDrag?.on) fMoved = Date.now(); fDrag = null; });
+  addEventListener('click', e => {
+    if (!flt) return; if (Date.now() - fMoved < 250) { e.preventDefault(); return e.stopImmediatePropagation(); }   // סוף גרירה הוא לא לחיצה
+    if (e.target.closest('[data-a=full]')) yzIn.grow();   // קודם חוזרים ל-FM, ואז הנגן נפתח
+  }, true);
+  addEventListener('pagehide', () => { if (flt) vLeave(); });   // דף אחר נפתח: הקול עובר לנגן של הטלפון
+}
 if (window.yzIn) window.yzPageApi = {
   back() { if (!$('sheet').hidden || !$('full').hidden) history.back(); else back(); },
   hide() {
     keep(); flush(); YZFM.stop(); if (!$('sheet').hidden) hideSheet();
-    // §1020 פרק עם סרטון: הסרטון נעצר והקול ממשיך בנגן של הטלפון מאותה שנייה (היה: נעצר גם הקול). סרטון עצור נשאר עצור. בלי נגן בטלפון: הכל נעצר
-    const on = au.native && (vPlay || Date.now() - vOff < 800); unwatch(on, on); ytDo('pauseVideo'); vBack = false; if (!au.native) au.pause();
-    $('full').hidden = true; vMin = false; watchUi(); document.body.style.overflow = ''; yzIn.top(); view = { v: 'list', d: 0 }; history.replaceState(view, ''); nShow = 20; setPin(); draw();
+    // §1022 (רמי: "איפה הסרטון, איך אני עוצר, חוזר אליו?") מה שמנגן ממשיך בנגן קטן מעל דף הבית, והסרטון לא נעצר לרגע. מה שעצור מחכה כאן
+    flt = !!cur && (vOn ? vPlay || Date.now() - vOff < 800 : !au.paused);
+    $('full').hidden = true; vMin = vOn; watchUi(); document.body.style.overflow = ''; yzIn.top(); view = { v: 'list', d: 0 }; history.replaceState(view, ''); nShow = 20; setPin(); draw();
   },
-  show() { scrollTo(0, 0); au.restore?.().then(() => { tick(); state(); }); tick(); state(); act('open'); if (Date.now() - seenAt > 3e5) { seenAt = Date.now(); got = null; loadAll(); } }
+  show() { flt = false; fltUi(); scrollTo(0, 0); if (vBack) vReturn(); au.restore?.().then(() => { tick(); state(); }); tick(); state(); act('open'); if (Date.now() - seenAt > 3e5) { seenAt = Date.now(); got = null; loadAll(); } }
 };
 addEventListener('pageshow', e => { if (e.persisted) stay(); });
 document.addEventListener('click', e => {
@@ -510,7 +536,7 @@ let yt = null, vT = 0, vOn = false, vLive = false, vTick = null, vN = 0, vMin = 
 const isOn = () => vLive ? vPlay : !au.paused;
 const now = () => vLive ? vT : pend || au.currentTime || 0;
 const ytApi = () => window.YT?.Player ? Promise.resolve() : new Promise((ok, no) => { window.onYouTubeIframeAPIReady = ok; const x = document.createElement('script'); x.src = 'https://www.youtube.com/iframe_api'; x.onerror = () => { x.remove(); no(); }; document.head.append(x); setTimeout(no, 12000); });
-function watchUi() { $('full').classList.toggle('w', vOn); $('vBox').hidden = !vOn; $('full').classList.toggle('min', vMin); document.body.classList.toggle('vm', vMin); $('mini').hidden = !cur || vMin; if (cur) { $('vMt').textContent = cur.t; $('vMs').textContent = cur.p.name; } }
+function watchUi() { $('full').classList.toggle('w', vOn); $('vBox').hidden = !vOn; $('full').classList.toggle('min', vMin); document.body.classList.toggle('vm', vMin); $('mini').hidden = !cur || vMin; if (cur) { $('vMt').textContent = cur.t; $('vMs').textContent = cur.p.name; } fltUi(); }
 // נגן פתוח = סרטון (אם יש). נגן סגור או טלפון נעול = קול, מאותה שנייה. בלי כפתור בחירה (רמי, 22.12)
 const vBad = {}; let vPlay = false;
 const autoWatch = p => { if (!vOn && !clip && !cut && cur?.y && !vBad[cur.id] && !$('full').hidden && !document.hidden) watch(p ?? !au.paused); };
@@ -564,7 +590,7 @@ function vLeave() {
   if (au.shadowOn && !document.hidden) return;   // האפליקציה תחליף קול לבד כשתרד באמת לרקע
   vGone = true; if (!vOn) return; vBack = vMin; unwatch(vPlay || Date.now() - vOff < 800, true); }
 async function vReturn() {
-  if (document.hidden) return; vGone = false;
+  if (document.hidden) return; vGone = false; if (window.yzIn && !yzIn.seen()) return;   // מוסתר: הסרטון יחזור כשייכנסו ל-FM (show)
   if (au.native) await Promise.race([au.restore(), new Promise(r => setTimeout(r, 800))]);   // אולי עצרו ממסך הנעילה
   if (document.hidden || vGone || vOn) return; const m = vBack; vBack = false;
   if (m && $('full').hidden && cur?.y && !clip && !cut && !vBad[cur.id]) { vMin = true; watch(!au.paused); state(); } else autoWatch();
@@ -717,7 +743,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'full') openFull();
   else if (a === 'back') skip(-15);
   else if (a === 'fwd') skip(30);
-  else if (a === 'stop') { unwatch(false); keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); }
+  else if (a === 'stop') { unwatch(false); keep(); cur = clip = null; pend = 0; au.pause(); au.removeAttribute('src'); au.load(); setSleep(false); info(); draw(); fltUi(); }
   else if (a === 'speed' || a === 'rate') { const r = n || RATES[(RATES.indexOf(load('rate', 1)) + 1) % RATES.length]; save('rate', r); au.playbackRate = au.defaultPlaybackRate = r; yt?.setPlaybackRate?.(r); info(); }
   else if (a === 'love') { const was = loveN(id), on = flip('likeShows', id), sn = EX.likes?.[id] || 0; EX.my = { ...EX.my, [id]: { n: sn, d: Math.max(0, was + (on ? 1 : -1)) - sn, at: Date.now() } }; save('ex', EX); const m = P.find(x => x.id === id).name; draw(); if (on) document.querySelector('.lov button')?.classList.add('pop'); toast(on ? `${m}: הלב נשמר. מחכה לכם ב"אהבתי"` : `${m}: הלב הוסר`); }
   else if (a === 'cap') { if (!pend) { au.currentTime = n; tick(); } }
