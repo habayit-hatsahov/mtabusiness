@@ -58,13 +58,11 @@ const DOCS = {
 ואם עדיין לא מסתדר - עונים למייל הזה ואני אעזור.
 
 רמי`, personal: true } },
-  // §788 - 'יום 14' במעקב 1: המייל האחרון, עם סיבה להיכנס - 50 ₪ מתנה ב-Glory Street (עד 1.12)
+  // §788 - 'יום 14' במעקב 1: המייל האחרון, עם סיבה להיכנס. §1016 - ירד ממנו (וגם מ-4|w2) "50 ₪ מתנה ב-Glory Street": ההטבה נגמרה ב-1.12
   '1|d14': { ch: { app: false, push: false, mail: true, wa: false },
-    mail: { subject: '{name}, 50 ₪ מתנה מחכים לך ב-Yellow Zone', body: `היי {name},
+    mail: { subject: '{name}, העסקים של האוהדים מחכים לך ב-Yellow Zone', body: `היי {name},
 אושרת ל-Yellow Zone לפני שבועיים, ועוד לא נכנסת - אז הנה סיבה טובה:
-עד 1.12 חברי Yellow Zone מקבלים 50 ₪ מתנה ב-Glory Street.
-
-ולא רק שם - ${MAIL_FANS_BIZ}
+${MAIL_FANS_BIZ}
 
 פותחים את Yellow Zone בטלפון שנרשמת ממנו. לא נכנס לבד? נכנסים עם מספר הטלפון והקוד שלך:
 {code}
@@ -90,8 +88,6 @@ const DOCS = {
 להורדת האפליקציה - לוחצים כאן:
 
 {link}
-
-ועכשיו גם 50 ₪ מתנה ב-Glory Street לחברים, עד 1.12.
 
 משהו לא עובד? עונים למייל הזה ואני אעזור.
 
@@ -322,7 +318,7 @@ function tracker(id) {
       charts: [{ t: 'באיזו דרך נכנסים (מי שנשאר)', rows: Object.entries(by(left, methodOf)).sort((a, b) => b[1] - a[1]) }, { t: 'מי נשאר', rows: [['אוהדים', left.filter(m => !owner(m)).length], ['בעלי עסק', left.filter(owner).length]] }],
       plan: [{ k: 'now', w: 'עכשיו', what: 'מייל אישי עם הדרך והקוד של כל אחד', ids: left.filter(m => !owner(m)) },
         // §788 - גל שני: רק מי שקיבל את המייל של 11.11 ועדיין לא חזר
-        { k: 'w2', w: 'גל שני · מייל', what: 'מייל "Yellow Zone עברה לאפליקציה" - האתר כבר לא לכניסה, הקוד שלו, ו-50 ₪ ב-Glory', ids: left.filter(m => !owner(m) && gotOf(4, 'now').has(m.id)) }],
+        { k: 'w2', w: 'גל שני · מייל', what: 'מייל "Yellow Zone עברה לאפליקציה" - האתר כבר לא לכניסה, והקוד שלו', ids: left.filter(m => !owner(m) && gotOf(4, 'now').has(m.id)) }],
       flow: 'f4', methods: by(left, methodOf) };
   }
   // 6 - עסק ממתין
