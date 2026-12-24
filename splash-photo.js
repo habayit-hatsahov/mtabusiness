@@ -83,6 +83,32 @@
       return c && c.enabled !== false && Array.isArray(c.urls) ? c.urls.filter(function (u) { return typeof u === 'string' && u; }) : [];
     } catch (e) { return []; }
   }
+  // §1027 (רמי: "אני רואה את המסך הישן בכניסה... יש הרבה משתמשים שנכנסים אחרי הרבה זמן") - הרשימה השמורה מהביקור הקודם
+  // יכולה להיות ישנה בשבועות. אחרי 6 שעות (או בלי רשימה) שואלים את השרת כבר בתחילת הדף, עד 2.5 שניות, ומציגים את התמונה של היום.
+  var OLD_MS = 6 * 3600e3, FRESH_WAIT = 2500, PLAIN = '#0A2A65', LS_SENT = 'yz_splash_sent', SS_NIDX = 'yz_splash_nidx';
+  var CFG_URL = 'https://firestore.googleapis.com/v1/projects/habayit-hatsahov/databases/(default)/documents/settings/splashScreen';
+  function outdated() {
+    try { var c = JSON.parse(ls(LS_CFG) || 'null'), a = Date.now() - ((c && c.at) || 0); return !(a >= 0 && a < OLD_MS); } catch (e) { return true; }
+  }
+  function plain(v) {   // ערך של Firestore REST -> ערך רגיל
+    if (!v) return null;
+    if (v.mapValue) return plainMap(v.mapValue.fields);
+    if (v.arrayValue) return (v.arrayValue.values || []).map(plain);
+    return 'booleanValue' in v ? v.booleanValue : 'stringValue' in v ? v.stringValue : null;
+  }
+  function plainMap(m) { var o = {}; Object.keys(m || {}).forEach(function (k) { o[k] = plain(m[k]); }); return o; }
+  var freshP = null;
+  function fresh() {    // תמיד מסתיים: רשימה עדכנית, או שנגמר הזמן ונשארים עם השמורה
+    return freshP || (freshP = new Promise(function (ok) {
+      if (!outdated() || typeof fetch !== 'function') return ok();
+      setTimeout(ok, FRESH_WAIT);
+      fetch(CFG_URL, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.fields) window.yzSplashPhotoStore(plainMap(j.fields)); }).catch(function () {}).then(ok);
+    }));
+  }
+  // התמונה שהאפליקציה הציגה כבר לא ברשימה של היום - ממשיכים עם זו של היום
+  function today(url) { var l = readCfg(); return l.length && l.indexOf(url) < 0 ? l[(+ls(LS_IDX) || 0) % l.length] : url; }
+
   function preload(url) { if (url) { var im = new Image(); im.decoding = 'async'; im.onload = function () { savePreview(url, im); }; im.src = url; } }
 
   // §930 (רמי: "אחרי הפוסטר לפעמים יש מסך לבן") - השכבה של האתר נראית כמו התמונה עצמה: עותק קטן ששמור במכשיר, ובלעדיו
@@ -123,7 +149,7 @@
       '.lp-splash>img,.hb-splash>img{display:none!important}' +
       '.hb-splash-note{bottom:' + (h ? 'calc(3% + ' + Math.max(0, h - window.innerHeight) + 'px)' : '3%') + '!important;left:20px!important;right:20px!important;padding:12px 16px!important;background:#fff;border-radius:16px}';
   }
-  function known() { return ss(SS_URL) || ss(SS_PICK) || readCfg()[0] || ''; }
+  function known() { if (!nativeMode && !ss(SS_PICK) && !preview && outdated()) return ''; return ss(SS_URL) || ss(SS_PICK) || readCfg()[0] || ''; }
 
   // ══ §559 — בנייה עם תמונה נייטיב (UA "YZPhoto/1": iOS 1.0.1+, Android 1.3+) ══════════════════
   // רמי: "אין אופציה לבטל את המסך הלבן ושיהיה ישר את התמונות?". האפליקציה מציגה את התמונה הבאה
@@ -154,7 +180,7 @@
       cover.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;pointer-events:auto;background:' + (known() ? backdrop(known()) : BG);
       (document.body || document.documentElement).appendChild(cover);
       pageOn(cover, known());
-      natCur().then(function (u) { if (u) { dress(u); cover.style.background = backdrop(u); if (pageEl) pageOn(cover, u); } });
+      (window.YZ_SPLASH_STAY === true ? natCur() : fresh().then(natCur)).then(function (u) { if (u) { u = today(u); dress(u); cover.style.background = backdrop(u); if (pageEl) pageOn(cover, u); } });
       var uncover = function () { pageOff(); if (cover.parentNode) cover.parentNode.removeChild(cover); };
       window.yzSplashPhotoDone = function () { uncover(); natQuiet('hide'); };
       if (window.YZ_SPLASH_STAY !== true) setTimeout(uncover, 15000);   // רשת ביטחון; index הוא דף ריק - אין מה לחשוף
@@ -200,12 +226,13 @@
     function giveUp() { late = true; maybeFinish(); }
     var timer = setTimeout(giveUp, 6000);
     setTimeout(function () { ready = true; late = true; maybeFinish(); }, MAX_MS);   // רשת ביטחון
-    nat('current').then(function (r) {
+    fresh().then(function () { return nat('current'); }).then(function (r) {
       if (gone) return;
       // §918: shown=false עם כתובת = האפליקציה כבר הורידה את התמונה (8 שנ') והדף עוד נטען - ממשיכים אותה, לא צהוב
       // §936: האפליקציה בלי תמונה (הקובץ עוד לא ירד) - מציגים את זו שהאתר מכיר, לא מסך צהוב
       var url = (r && r.url) || known();
       if (!url) { clearTimeout(timer); abort(); return; }
+      var was = url; url = today(url);              // §1027: תמונה ישנה באפליקציה - מתחלפת ברכות בזו של היום
       shownAt = +(r && r.shownAt) || Date.now();
       dress(url);
       el.style.background = backdrop(url);
@@ -219,7 +246,7 @@
           requestAnimationFrame(function () { requestAnimationFrame(function () {
             setTimeout(function () {
               if (gone) return;
-              clearTimeout(timer); handed = true;
+              clearTimeout(timer); handed = true; if (url !== was) shownAt = Date.now();
               natQuiet('hide');
               maybeFinish();
               setTimeout(function () { savePreview(url, img); }, 0);
@@ -230,6 +257,12 @@
       };
       img.src = url;
     }, function () { clearTimeout(timer); abort(); });
+  }
+
+  function readSent() {
+    try { var s = JSON.parse(ls(LS_SENT) || 'null'); if (Array.isArray(s) && s.length) return s; } catch (e) {}
+    var c = readCfg(); if (c.length) return c;
+    return [1, 2, 3, 4, 5, 6].map(function (n) { return 'https://yellowzone.co.il/images/splash/splash-' + n + '-s.jpg'; });   // הרשימה שבחבילה
   }
 
   // ── שמירת הרשימה (נקרא מהמודול של הדף אחרי getDoc(settings/splashScreen)) ──
@@ -246,14 +279,20 @@
       // §935 (רמי 20.12): העיצוב החדש של מסך ההשקה, באותם תאריכים. כתובת אחרת ב-takeover מוצגת כמו שהיא
       cfg = { enabled: true, urls: [tk.url.replace(/yl-launch-2\.png$/, 'yl-launch-3.jpg')], until: tk.until, base: cfg };
     }
-    ls(LS_CFG, JSON.stringify(cfg));
+    var before = readSent();                                      // §1027 הרשימה שהאפליקציה עבדה איתה בפתיחה הזאת
+    cfg.at = now; ls(LS_CFG, JSON.stringify(cfg));
     // §559 — בבנייה עם תמונה נייטיב: אותה רשימה עוברת לאפליקציה, שמורידה את התמונות לפתיחה הבאה
     // §898 - בהחלפת רשימה (למשל מסך ההשקה, או החזרה לשוורים) האפליקציה מוחקת מיד את התמונות הישנות ומורידה את החדשות ברקע.
     // אם נפתחה שוב לפני שהחדשה ירדה - לא הייתה תמונה בכלל (המסך הצהוב הישן של האייפון). לכן התמונה שמוצגת עכשיו
     // נשארת ברשימה עד הפתיחה שבה האפליקציה כבר מציגה תמונה מהרשימה החדשה - אף פעם לא מסך ריק
     if (nativeMode) natCur().then(function (u) {
       var list = cfg.urls.slice();
-      if (u && cfg.enabled && list.length && list.indexOf(u) < 0) list.push(u);
+      if (u && cfg.enabled && list.length && list.indexOf(u) < 0) {
+        // §1027 - המונה של האפליקציה ממשיך מהרשימה הישנה, והתמונה הישנה יכלה לצאת גם בפתיחה הבאה. שמים אותה במקום שהמונה לא מצביע עליו
+        if (ss(SS_NIDX) === null) ss(SS_NIDX, String((before.indexOf(u) + 1) % (before.length || 1)));
+        if ((+ss(SS_NIDX) || 0) % (list.length + 1) === list.length) list.unshift(u); else list.push(u);
+      }
+      ls(LS_SENT, JSON.stringify(list));
       nat('setList', { enabled: cfg.enabled, urls: list });
     });
     var list = readCfg();
@@ -269,6 +308,27 @@
   if (nativeMode && !preview) { runNative(); return; }
   if (!preview && (!inApp || ss(SS_DONE) === '1')) { unboot(); return; }
 
+  // §1027 - גרסה ישנה של האפליקציה, והרשימה ישנה: צבע הרקע של התמונה עד שהשרת עונה, ולא התמונה הישנה
+  if (!preview && ss(SS_PICK) === null && outdated()) {
+    ss('yz_splash_bg', PLAIN);
+    var wait = document.createElement('div'), asked = false;
+    wait.id = 'yzSplashPhoto'; wait.setAttribute('aria-hidden', 'true');
+    wait.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;pointer-events:auto;background:' + PLAIN;
+    (document.body || document.documentElement).appendChild(wait);
+    pageOn(wait, 'yl-launch');
+    if (window.YZ_SPLASH_STAY === true) return;   // index: עוברים דף מיד, ו-welcome שואל
+    window.yzSplashPhotoDone = function () { asked = true; };
+    fresh().then(function () {
+      window.yzSplashPhotoDone = function () {};
+      runWeb(); fitted = fitted.filter(function (n) { return n !== wait; });
+      if (wait.parentNode) wait.parentNode.removeChild(wait);
+      if (asked) window.yzSplashPhotoDone();
+    });
+    return;
+  }
+  runWeb();
+  function runWeb() {
+
   var pick = preview || ss(SS_PICK);
   if (pick === null) {
     // פתיחה חדשה של האפליקציה - הבאה בתור
@@ -283,7 +343,7 @@
     }
     ss(SS_PICK, pick);
   }
-  if (!pick) { ss(SS_DONE, '1'); unboot(); return; }
+  if (!pick) { ss(SS_DONE, '1'); unboot(); pageOff(); return; }
   if (!preview) dress(pick);
 
   // ── השכבה ──
@@ -363,4 +423,5 @@
   };
   // רשת ביטחון - לעולם לא נשארים תקועים על התמונה
   if (window.YZ_SPLASH_STAY !== true) setTimeout(hide, MAX_MS);
+  }
 })();

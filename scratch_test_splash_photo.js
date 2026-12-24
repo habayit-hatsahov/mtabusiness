@@ -27,7 +27,7 @@ function page({ app = true, storage = { ls: {}, ss: {} } } = {}) {
   const load = () => { const i = img(); if (i && i.onload) i.onload(); };
   return { w, el, img, load, dump };
 }
-const CFG = (urls, enabled = true) => JSON.stringify({ enabled, urls });
+const CFG = (urls, enabled = true) => JSON.stringify({ enabled, urls, at: Date.now() });   // §1027 at = מתי הרשימה התעדכנה
 
 let pass = 0, fail = 0;
 function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '✅ ' : '❌ ') + name); }
@@ -44,6 +44,7 @@ function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '�
   // 2. אפליקציה בלי רשימה – כלום (התקנה טרייה)
   {
     const p = page();
+    await wait(50);   // §1027 בלי רשימה שואלים את השרת; כאן אין רשת
     ok('בלי רשימה: אין שכבה', !p.el());
     ok('בלי רשימה: מסומן done', p.dump().ss.yz_splash_done === '1');
   }
@@ -134,7 +135,8 @@ function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '�
       return dom.window;
     };
     ok('boot: דפדפן – מוסר מיד', !boot({ app: false }).document.documentElement.classList.contains('yz-app-boot'));
-    ok('boot: בלי רשימה – מוסר מיד', !boot({}).document.documentElement.classList.contains('yz-app-boot'));
+    const nl = boot({}); await wait(50);   // §1027 קודם שואלים את השרת
+    ok('boot: בלי רשימה – מוסר', !nl.document.documentElement.classList.contains('yz-app-boot'));
     const w = boot({ ls: { yz_splash_cfg: CFG(['a.jpg']) } });
     ok('boot: עם תמונה – נשאר עד שהשכבה יורדת', w.document.documentElement.classList.contains('yz-app-boot'));
     w.yzSplashPhotoDone();

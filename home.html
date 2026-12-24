@@ -200,7 +200,7 @@
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
      ב-welcome.html, ויורד יחד עם המסך הצהוב (_hbRemoveSplash) או כשאין נתונים (_hbCoverIfNoData). -->
-<script src="splash-photo.js?v=1017"></script>
+<script src="splash-photo.js?v=1027"></script>
 <script>
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
   // ר' §431: המסך נצבע לפני שהמודול נטען (ב-PWA כמעט מיידית), ולכן onclick שקורא לפונקציה
@@ -265,6 +265,11 @@
   window._hbSplashFirstEntry = !sessionStorage.getItem('hb_splash_shown') && sessionStorage.getItem('yz_splash_seen') !== '1';
   window._hbSplashReady = false;
   window._hbSplashPending = { cards: false, name: false };
+  // §1027 (רמי: "אנשים שנכנסים אחרי הרבה זמן... זה מתחלף אונליין מולי") - הדף מצויר קודם מהעותק ששמור בטלפון. עבר יותר מיום
+  // מהביקור האחרון: מסך הפתיחה מחכה גם לעסקים, לקרוסלה ולליגה של עכשיו, וההחלפה קורית מתחתיו. עד 6 שניות, ואז נפתח כמו תמיד.
+  window._hbFreshMax = 6000;
+  try { if (!(Date.now() - (+localStorage.getItem('yz_fresh_at') || 0) < 864e5)) { window._hbSplashPending.live = false; window._hbSplashPending.week = false; } } catch (e) {}
+  window._hbWaitFresh = function (p) { return Date.now() - window._hbSplashStart < window._hbFreshMax && (p.live === false || p.week === false || p.league === false); };
 
   // ── "עדיף מסך צהוב מאשר פלטפורמה בלי עסקים" (2026-08-19, החלטה מפורשת של המשתמש) ─────────
   // אוהד שנכנס ורואה אינדקס בלי אף עסק לא חושב "אין לי רשת" — הוא חושב שהאתר שלנו שבור, וזו
@@ -334,6 +339,7 @@
     // מתמיד (firebase-config.js) וניסיונות-חוזרים חזקים יותר לקריאת מסמך-החבר (fetchMemberDocWithRetry
     // למטה) — פחות סיכוי להגיע בכלל לרשת-הביטחון הזו.
     window._hbSplashTimer = setTimeout(function () { window._hbHideSplash(true); }, 10000);
+    setTimeout(function () { window._hbHideSplash(); }, window._hbFreshMax + 20);   // §1027
   } else {
     // לא כניסה-ראשונה בטאב: אין רגע-מותג, אבל האלמנט *נשאר* ב-DOM. בלי .show הוא שקוף לגמרי
     // ו-pointer-events:none — לא רואים ולא מרגישים אותו. הוא נשאר רק כדי שנוכל לכסות איתו אם
@@ -366,7 +372,7 @@
     }
     if (window._hbSplashReady) return;
     var p = window._hbSplashPending;
-    if (!force && p && !(p.cards && p.name)) return;
+    if (!force && p && (!(p.cards && p.name) || window._hbWaitFresh(p))) return;
     if (window._hbSplashHidePending) return;
     // 5 שניות בכוונה (2026-08-08, בקשת המשתמש) — לא רק "רגע-מותג" קצר: זמן קבוע ויציב שנותן
     // לכרטיסים+לדף להיטען מאחורי הקלעים, בלי שהתחושה תשתנה לפי מהירות-הרשת של המבקר הספציפי.
@@ -2077,12 +2083,16 @@
   try {
     var h = parseInt(localStorage.getItem('yz_pred_h'), 10), el = document.getElementById('predCard');
     // §896 - הצילום מוצג גם בלי yz_pred_h/yz_pred_yl (הם נמחקו בעבר בכשל רגעי, ואז הוצג "נטענת")
+    var PF = ['predictions/home.js?v=1027', 'predictions/api.js?v=919', 'predictions/net.js?v=919', 'predictions/yl.js?v=1011', 'predictions/fan.js?v=1011', 'predictions/views.js?v=991'], PV = PF[0].split('v=')[1];
     var snap = null; try { snap = JSON.parse(localStorage.getItem('yz_yl_snap') || 'null'); } catch (e) {}
-    var snapOk = !!(snap && snap.h && snap.u && snap.u === (localStorage.getItem('hb_memberId') || '') && Date.now() - snap.at < 14 * 864e5);
+    var snapOk = !!(snap && snap.h && snap.u && snap.u === (localStorage.getItem('hb_memberId') || '') && Date.now() - snap.at < 864e5 && snap.v === PV);
+    // §1027 - צילום מלפני יותר מיום, או מגרסה קודמת של הליגה, לא מוצג: מסך הפתיחה מחכה לכרטיס של עכשיו (עד 6 שניות)
+    if (!snapOk && snap && snap.u === (localStorage.getItem('hb_memberId') || '')) window._hbYLOld = true;
     if (snapOk && !(h > 20 && h < 900)) h = 300;
     if (h > 20 && h < 900) {
       // §897 - הקוד של הכרטיס מתחיל לרדת כבר עכשיו, במקום שרשרת של הורדות אחרי הכניסה
-      ['predictions/home.js?v=1011', 'predictions/api.js?v=919', 'predictions/net.js?v=919', 'predictions/yl.js?v=1011', 'predictions/fan.js?v=1011', 'predictions/views.js?v=991'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
+      if (!snapOk && window._hbSplashPending) window._hbSplashPending.league = false;   // §1027
+      PF.forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + u; document.head.appendChild(l); });
       el.innerHTML = '<div id="predWait" role="status" style="box-sizing:border-box;max-width:480px;min-height:' + (h - 14) + 'px;margin:0 auto;border-radius:26px;background:linear-gradient(160deg,#FFDD33,#FFD400);color:#0A2A66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-size:16px;font-weight:600">' + (localStorage.getItem('yz_pred_yl') ? '<span style="background:#0A2A66;color:#FFD400;font-weight:900;font-style:italic;line-height:1;font-size:18px;padding:7px 10px 8px;border-radius:4px 12px 4px 12px;transform:rotate(-4deg);text-align:center">Yellow<br>League</span>' : '<span>הניחוש הצהוב נטען...</span>') + '</div>';
       var ph = el.innerHTML;
       // §890 - הכרטיס כמו שנראה בפעם הקודמת (צילום של הכרטיס האמיתי) מוצג מיד, בלי "נטענת". הכרטיס החי מחליף אותו כשהוא מוכן
@@ -2146,7 +2156,7 @@
           if (now) { window._yzPredRetry(); return; }
           rt = setTimeout(function () { rt = null; if (w && !document.hidden) window._yzPredRetry(); else if (w) rt = -1; }, Math.min(15000, 2000 * Math.pow(2, tries++)));
         },
-        done: function () { clearTimeout(t); clearTimeout(rt); rt = null; if (w) w.remove(); w = null; },
+        done: function () { clearTimeout(t); clearTimeout(rt); rt = null; if (w) w.remove(); w = null; setTimeout(function () { if (window._hbMarkReady) window._hbMarkReady('league'); }, 0); },
         // מחזיר true אם יש מקום להציג בו. טעינה שמצליחה אחרי זה עדיין מחליפה אותו בכרטיס
         fail: function () {
           if (window._yzYLShell) window._yzYLShell.fail();
@@ -2272,7 +2282,7 @@ import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase
 // §833 - קריאה שנכשלה (רשת שעוד לא עלתה בפתיחה) השאירה קרוסלה ישנה עד הכניסה הבאה - מנסים שוב
 window.yzReloadWk = function () { wkLoad(0); };
 function wkLoad(n) {
-  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } })
+  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } window._hbMarkReady && window._hbMarkReady('week'); })
     .catch(() => { if (n < 3) setTimeout(() => wkLoad(n + 1), [1000, 3000, 8000][n]); });
 }
 wkLoad(0);
@@ -6700,6 +6710,9 @@ function _hbRenderBusinesses() {
     };
   });
   window.loadFirebaseData(data);
+  // §1027 - התוכן של עכשיו על המסך. מכאן נמדד "לא נכנס יותר מיום"
+  if (data.length) { try { localStorage.setItem('yz_fresh_at', String(Date.now())); } catch (e) {} }
+  window._hbMarkReady && window._hbMarkReady('live');
   // רק רשימה לא-ריקה נשמרת — ר’ ההסבר למעלה: [] שנדרס על מטמון תקין השאיר את האפליקציה
   // ריקה גם בפתיחה הבאה. אין מצב שבו כדאי לשמור "אין עסקים" כתמונת-פתיחה למחר.
   // §854 - מחוץ ל-legacy בלי likedBy (רשימת מזהי אוהדים) במטמון המקומי; _lcBase - פנימי (_applyLikeCounts).
@@ -7086,18 +7099,18 @@ const hbApiFetch = (path, opts) => {
     const memberId = auth.currentUser?.uid || localStorage.getItem('hb_memberId');
     // §516 — אורח (לינק תצוגה) אין לו רשומת חבר; השם כבר מוצג מ-hb_greeting_cache (demo.html).
     // §897 - Yellow League מתחילה להיטען עכשיו, במקביל לקריאת רשומת החבר (לא אחריה)
-    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=1011').then((m) => m.warm?.({ db, auth, uid: memberId })).catch(() => {});
+    if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=1027').then((m) => m.warm?.({ db, auth, uid: memberId })).catch(() => {});
     // §918 - מי שכבר ראה את הכרטיס (יש צילום) ואושר: Yellow League עולה עכשיו, בלי לחכות לרשומת החבר. הפרטים מתעדכנים כשהיא מגיעה
     const ylArgs = (member) => ({ db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'), member });
     const ylFail = (e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; };
     // §919 - הקריאה הרגילה של רשומת החבר יכולה להיתקע בלי סוף: הדרך הישירה מתחרה בה. נכשלה = מחכים לרגילה
-    const ylFast = auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId) ? import('./predictions/home.js?v=1011').then((m) => m.memberDoc({ db, auth, uid: memberId })).catch(() => new Promise(() => {})) : new Promise(() => {});
+    const ylFast = auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId) ? import('./predictions/home.js?v=1027').then((m) => m.memberDoc({ db, auth, uid: memberId })).catch(() => new Promise(() => {})) : new Promise(() => {});
     let ylMember = null;
     try {
       const c = JSON.parse(localStorage.getItem('hb_profile_cache') || 'null');
-      if (window._yzYLShell && auth.currentUser && memberId === auth.currentUser.uid && c?.uid === memberId && c.status === 'approved') {
+      if ((window._yzYLShell || window._hbYLOld) && auth.currentUser && memberId === auth.currentUser.uid && c?.uid === memberId && c.status === 'approved') {
         ylMember = { firstName: c.firstName || '', lastName: c.lastName || '', approved: true, birthDate: '', parentOk: false };
-        import('./predictions/home.js?v=1011').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
+        import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
       }
     } catch (e) { ylMember = null; }
     const snap = /^demo_/.test(memberId || '') ? null : await Promise.race([fetchMemberDocWithRetry(memberId), ylFast]);
@@ -7130,7 +7143,7 @@ const hbApiFetch = (path, opts) => {
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
       const member = { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true };
       if (ylMember) { Object.assign(ylMember, member); window._yzYL?.redraw?.(); }
-      else import('./predictions/home.js?v=1011').then((m) => m.start(ylArgs(member))).catch(ylFail);
+      else import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(member))).catch(ylFail);
     }
     const el = document.getElementById('heroUserName');
     // "חבר" הוא רק גיבוי לכשאין *שום* שם — הוא לא דורס שם אמיתי שכבר הוצג מה-cache המקומי

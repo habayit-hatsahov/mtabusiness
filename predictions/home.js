@@ -5,6 +5,7 @@ import { makeApi } from './api.js?v=919';
 import { netF } from './net.js?v=919';
 
 const ASSETS = new URL('./', import.meta.url).pathname;
+const VER = new URL(import.meta.url).searchParams.get('v') || ''; // §1027 צילום מגרסה קודמת לא מוצג
 const H_KEY = 'yz_pred_h', LINK = 'hb_pred_link', YL_KEY = 'yz_pred_yl';
 
 // הקישור שחיכה (home.html שומר אותו בראש הדף). נקרא פעם אחת
@@ -158,7 +159,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
   requestAnimationFrame(keep);
   window._yzYL = yl;
   // §890 - צילום של הכרטיס לפתיחה הבאה (home.html מציג אותו מיד). מתעדכן גם כשיוצאים מהאפליקציה, כדי שיהיה המצב האחרון
-  const snap = () => { try { const r = [...card.children].find((e) => e.shadowRoot)?.shadowRoot; const h = r?.innerHTML || ''; if (h.length > 200 && h.length < 400000) localStorage.setItem('yz_yl_snap', JSON.stringify({ u: uid, at: Date.now(), h, hub: yl.hubShot() })); } catch { /* אחסון מלא/חסום */ } };
+  const snap = () => { try { const r = [...card.children].find((e) => e.shadowRoot)?.shadowRoot; const h = r?.innerHTML || ''; if (h.length > 200 && h.length < 400000) localStorage.setItem('yz_yl_snap', JSON.stringify({ u: uid, at: Date.now(), v: VER, h, hub: yl.hubShot() })); } catch { /* אחסון מלא/חסום */ } };
   requestAnimationFrame(() => { snap(); keep(); }); setTimeout(snap, 1500); setTimeout(snap, 6000); // §896 מיד, ושוב כשהנתונים התייצבו
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snap(); });
   // §881 - קישור הבדיקה (קוד שמתחיל ב-0) נוחת על כרטיס Yellow League ולא נכנס לליגת הניחושים. הזמנה לליגת חברים - כן נפתחת
