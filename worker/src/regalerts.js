@@ -10,6 +10,8 @@
 //      הסף נבדק על 9-23.12: אפס התראות שווא.
 // בלי הצפה: אותה תקלה - פעם אחת, שוב אם מספר האנשים גדל פי 3, ואחרת רק אחרי יממה. בלילה מחכים ל-8:00.
 // הרשמת עסק שלא נשמרה מתריעה כבר ב-bizregfail.js (§548), ולכן formError של bizForm לא נספר כאן.
+// §1026 - סופרים טלפונים ולא ביקורים. רמי קיבל "13 אנשים" שהיו 9 טלפונים: מי שסוגר ופותח את האפליקציה הוא ביקור חדש.
+// הטלפון מגיע מאירוע regDiag|d_… של אותו ביקור (§783). אין כזה - הביקור נספר לבדו, כמו קודם.
 // המצב: opsAlerts/reg - שרת בלבד (בלי חוק ב-firestore.rules = חסום לכולם).
 import { firestoreGetDoc, firestorePatch, firestoreStructured } from './firestore.js';
 import { alertAdmins } from './bizfix.js';
@@ -49,7 +51,8 @@ export function classify({ type, blockId = '', channel = '' }) {
 
 const ilHour = (now) => +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(now);
 const ilTime = (at) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
-const uniq = (list) => new Set(list.map((x) => x[0])).size;
+const DEV = /^regDiag\|(d_[a-z0-9]{12})$/;
+const uniq = (list, dev) => new Set(list.map(([sid]) => dev[sid] || sid)).size;
 const people = (n) => (n === 1 ? 'אדם אחד' : n + ' אנשים');
 
 // האירועים שאחרי since ועד until, מהחדש לישן (האינדקס הקיים: type + createdAt יורד)
@@ -95,10 +98,12 @@ export async function runRegAlerts(env, accessToken, now = Date.now(), send = al
   const until = now - SETTLE_MS;
   // הפעלה ראשונה מתחילה מעכשיו: לא מתריעים על תקלות ישנות שכבר טופלו. אחרי השבתה - עד יממה אחורה.
   const since = st.until ? Math.max(st.until, now - DAY) : until;
-  const S = { until, started: st.started || now, opens: st.opens || [], submits: st.submits || [], issues: st.issues || {}, silent: st.silent || 0 };
+  const S = { until, started: st.started || now, opens: st.opens || [], submits: st.submits || [], issues: st.issues || {}, silent: st.silent || 0, dev: st.dev || {} };
 
   for (const e of since < until ? await readEvents(env, accessToken, since, until) : []) {
     const hit = [e.sessionId || '?', e.at];
+    const d = DEV.exec(e.blockId || '');
+    if (d && e.sessionId) S.dev[e.sessionId] = d[1];
     if (e.type === 'formOpen' && e.blockId === 'joinModal') S.opens.push(hit);
     if (e.type === 'formSubmit' && e.blockId === 'fanRegister') S.submits.push(hit);
     const c = classify(e);
@@ -111,9 +116,17 @@ export async function runRegAlerts(env, accessToken, now = Date.now(), send = al
   S.opens = keep(S.opens); S.submits = keep(S.submits);
   for (const [k, i] of Object.entries(S.issues)) { i.hits = keep(i.hits); if (!i.hits.length && i.alertedAt < now - DAY) delete S.issues[k]; }
 
+  // נשמר טלפון רק לביקורים מהיממה האחרונה, גם אם עוד לא פתחו את הטופס: ההתראה רצה כל 10 דק' והפתיחה יכולה להגיע בסיבוב הבא
+  const sids = Object.keys(S.dev);
+  if (sids.length > MAX_KEEP) {
+    const used = new Set([S.opens, S.submits, ...Object.values(S.issues).map((i) => i.hits)].flat().map((h) => h[0]));
+    const keepSid = new Set([...sids.filter((s) => used.has(s)), ...sids.slice(-MAX_KEEP / 2)]);
+    for (const s of sids) if (!keepSid.has(s)) delete S.dev[s];
+  }
+
   const due = [];
   for (const i of Object.values(S.issues)) {
-    const n = uniq(i.hits);
+    const n = uniq(i.hits, S.dev);
     const fresh = i.alertedAt < now - DAY && i.hits.some(([, at]) => at > i.alertedAt);
     const grew = i.alertedAt >= now - DAY && n >= i.alertedN * 3;
     if (n >= i.min && (fresh || grew)) due.push([i, n]);
@@ -121,7 +134,7 @@ export async function runRegAlerts(env, accessToken, now = Date.now(), send = al
   let silence = null;
   if (S.silent < now - DAY) silence = SILENCE.find((w) => {
     if (S.started > now - w.ms) return false;    // עוד לא נאסף חלון שלם
-    const inWin = (l) => uniq(l.filter(([, at]) => at > now - w.ms));
+    const inWin = (l) => uniq(l.filter(([, at]) => at > now - w.ms), S.dev);
     return inWin(S.opens) >= w.opens && inWin(S.submits) === 0;
   }) || null;
 
@@ -130,7 +143,7 @@ export async function runRegAlerts(env, accessToken, now = Date.now(), send = al
   if (awake && (due.length || silence)) {
     const rows = [];
     if (silence) {
-      const n = uniq(S.opens.filter(([, at]) => at > now - silence.ms));
+      const n = uniq(S.opens.filter(([, at]) => at > now - silence.ms), S.dev);
       rows.push(['מה קורה', `${n} אנשים פתחו את טופס ההרשמה ${silence.text}, ואף אחד לא נרשם`]);
     }
     for (const [i, n] of due) {

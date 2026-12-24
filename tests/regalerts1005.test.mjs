@@ -90,6 +90,20 @@ await run(NOW + 10 * MIN); check('נרשם אחד → שקט', sent.length === 0
 await reset(NOW - H); for (let i = 0; i < 9; i++) ev(NOW - 30 * MIN + i * MIN, 's' + i, 'formOpen', 'joinModal');
 await run(NOW); check('בשעה הראשונה אחרי ההפעלה לא מסיקים', sent.length === 0);
 
+console.log('§1026 - טלפונים ולא ביקורים');
+const dv = (at, s, d) => ev(at, s, 'formStep', 'regDiag|d_' + d.padEnd(12, '0'), 'none');
+await reset(); for (let i = 0; i < 13; i++) { dv(NOW - 2 * H + i * MIN, 's' + i, 'p' + (i % 5)); ev(NOW - 2 * H + i * MIN + 1000, 's' + i, 'formOpen', 'joinModal'); }
+await run(NOW); check('13 פתיחות מ-5 טלפונים → שקט', sent.length === 0, sent);
+await reset(); for (let i = 0; i < 13; i++) { dv(NOW - 2 * H + i * MIN, 's' + i, 'p' + (i % 8)); ev(NOW - 2 * H + i * MIN + 1000, 's' + i, 'formOpen', 'joinModal'); }
+await run(NOW); check('13 פתיחות מ-8 טלפונים → התראה על 8', sent.length === 1 && /8 אנשים/.test(sent[0].line), sent);
+await reset(NOW - 10 * MIN); for (const s of ['a', 'b']) { dv(NOW - 5 * MIN, s, 'same'); step(NOW - 4 * MIN, s, 'asNativeFail:error'); }
+await run(NOW); check('אותה תקלה בשני ביקורים מאותו טלפון = אדם אחד', sent.length === 0);
+dv(NOW + MIN, 'c', 'other'); await run(NOW + 5 * MIN); step(NOW + 6 * MIN, 'c', 'asNativeFail:error'); await run(NOW + 10 * MIN);
+check('הטלפון נזכר גם מסיבוב קודם', sent.length === 1 && /2 אנשים/.test(sent[0].line), sent);
+await reset(NOW - H); for (let i = 0; i < 4000; i++) dv(NOW - 50 * MIN + i * 500, 'v' + i, 'q' + i);
+for (let t = NOW - 40 * MIN; t <= NOW; t += 10 * MIN) await run(t);
+check('רשימת הטלפונים לא גדלה בלי סוף', Object.keys(JSON.parse(state.state.stringValue).dev).length <= 1500 && Math.max(...sizes) < 500e3, Math.max(...sizes));
+
 console.log('עומס');
 await reset(NOW - H); for (let i = 0; i < 1200; i++) step(NOW - 50 * MIN + i * 1000, 'x' + (i % 300), i % 2 ? 'submitTry' : 'jsErr:a.1:x'); queries = 0; await run(NOW);
 check('1,200 אירועים נקראים בדפים ונספרים פעם אחת', JSON.parse(state.state.stringValue).issues['fan:js:a.1:x'].hits.length === 600 && queries >= 3, queries);
