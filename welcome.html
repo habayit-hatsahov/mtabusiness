@@ -339,6 +339,23 @@ window.heroResetLoginBtn = function () {
   document.getElementById('heroLoginErr')?.classList.remove('show');
 };
 window.heroHideErr = function () { document.getElementById('heroLoginErr')?.classList.remove('show'); };
+// ══ §1010 — מספר טלפון לא תקין נאמר מיד, ליד השדה (רמי, 24.12) ═══════════════════════════════
+// "שלחו לי קוד" עונה אותה תשובה גם כשהמספר לא רשום (כדי לא לחשוף מי חבר), ולכן מי שהקליד ספרה
+// מיותרת חיכה לקוד שלא יגיע. כאן נבדק רק **המבנה** של המספר - זה לא חושף אם הוא רשום.
+// ⚠️ phone-check.js לא נטען → אין הודעה ולא חוסמים. לכל החברים שמור מספר תקין (נבדק 24.12, 3,089).
+// typing = תוך כדי הקלדה: רק מספר ארוך מדי; "קצר מדי" נאמר כשיוצאים מהשדה או לוחצים.
+window.heroPhoneCheck = function (inputId, errId, typing) {
+  const el = document.getElementById(inputId), err = document.getElementById(errId);
+  const v = el ? el.value.trim() : '';
+  let msg = '';
+  if (v && typeof window.isValidILPhone === 'function' && !window.isValidILPhone(v)) {
+    const n = window.normalizeILPhone(v).length;
+    if (n > 10) msg = 'המספר ארוך מדי - במספר נייד יש 10 ספרות.';
+    else if (!typing) msg = n < 10 ? 'המספר קצר מדי - במספר נייד יש 10 ספרות.' : 'מספר הטלפון לא תקין. לדוגמה: 050-1234567';
+  }
+  if (err) { err.textContent = msg; err.classList.toggle('show', !!msg); }
+  return !msg;
+};
 window.heroToggleForgot = function () {
   const panel = document.getElementById('heroForgotPanel');
   panel.classList.toggle('show');
@@ -346,6 +363,7 @@ window.heroToggleForgot = function () {
     const phone = document.getElementById('heroPhoneInput').value.trim();
     if (phone) document.getElementById('heroForgotPhoneInput').value = phone;
     document.getElementById('heroForgotMsg').classList.remove('show');
+    window.heroPhoneCheck('heroForgotPhoneInput', 'heroForgotPhoneErr');
   }
 };
 
@@ -622,6 +640,7 @@ window.heroLogin = function () {
   const err = document.getElementById('heroLoginErr');
   const show = (m) => { err.textContent = m; err.classList.add('show'); };
   if (!document.getElementById('heroPhoneInput').value.trim()) return show('נא להזין מספר טלפון');
+  if (!window.heroPhoneCheck('heroPhoneInput', 'heroPhoneErr')) { err.classList.remove('show'); return; }   // §1010
   if (document.getElementById('heroCodeInput').value.trim().length !== 6) return show('נא להזין קוד בן 6 ספרות');
   err.classList.remove('show');
   heroQueueUntilReady('_hbPendingLogin', 'heroLoginBtn', 'heroLoginErr', 'בודק...');
@@ -631,6 +650,7 @@ window.heroRequestResend = function () {
   if (!document.getElementById('heroForgotPhoneInput').value.trim()) {
     m.textContent = 'נא להזין מספר טלפון'; m.classList.add('show'); return;
   }
+  if (!window.heroPhoneCheck('heroForgotPhoneInput', 'heroForgotPhoneErr')) { m.classList.remove('show'); return; }   // §1010
   heroQueueUntilReady('_hbPendingResend', 'heroForgotBtn', 'heroForgotMsg', 'שולח...');
 };
 
@@ -1275,6 +1295,7 @@ html.lp-checking body { visibility: hidden; }
 html.lp-checking .lp-splash { display: flex; }
 .lp-splash img { width: min(240px, 60vw); height: auto; } /* §515 — זהה ל-.hb-splash ב-home.html: בלי קפיצה במעבר */
 </style>
+  <script src="phone-check.js" defer></script><!-- §1010 — מספר טלפון לא תקין במסך הכניסה; לא נטען = לא חוסמים -->
   <script src="app-links.js?v=913" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
@@ -1554,6 +1575,7 @@ button { font-family: inherit; }
   border: 1px solid var(--acc-line); border-radius: var(--r-field); padding: 8px 12px;
 }
 .login-err.show { display: block; }
+.phone-err { margin-top: 6px; }   /* §1010 */ .forgot-panel .phone-err { margin-top: -4px; }
 /* ── §415ב — מסלול הקוד המקופל ─────────────────────────────────────────────────────────
    ⚠️ **ברירת-המחדל כאן היא הגלוי.** ‎.code-path נראה, ‎.code-path-toggle וה-"או" מוסתרים —
    כלומר בלי שום JS המסך זהה למה שהיה. רק `google-first`, שנוסף אחרי שהכפתור אומת על
@@ -2601,8 +2623,10 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div>
         <span class="field-label">מספר טלפון</span>
         <input type="tel" id="heroPhoneInput" class="field-input" placeholder="05X-XXXXXXX"
-               inputmode="tel" maxlength="12" oninput="heroHideErr()"
+               inputmode="tel" maxlength="20" oninput="heroHideErr();heroPhoneCheck('heroPhoneInput','heroPhoneErr',true)"
+               onchange="heroPhoneCheck('heroPhoneInput','heroPhoneErr')"
                onkeydown="if(event.key==='Enter')heroLogin()"/>
+        <div class="login-err phone-err" id="heroPhoneErr" role="alert"></div>
       </div>
       <div>
         <span class="field-label">קוד בן 6 ספרות</span>
@@ -2617,7 +2641,10 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div class="forgot-panel" id="heroForgotPanel">
         <span class="field-label">שלחו לי קוד חדש למייל שנרשם</span>
         <input type="tel" id="heroForgotPhoneInput" class="field-input" placeholder="הטלפון שנרשם"
-               inputmode="tel" maxlength="12" onkeydown="if(event.key==='Enter')heroRequestResend()"/>
+               inputmode="tel" maxlength="20" oninput="heroPhoneCheck('heroForgotPhoneInput','heroForgotPhoneErr',true)"
+               onchange="heroPhoneCheck('heroForgotPhoneInput','heroForgotPhoneErr')"
+               onkeydown="if(event.key==='Enter')heroRequestResend()"/>
+        <div class="login-err phone-err" id="heroForgotPhoneErr" role="alert"></div>
         <button class="lp-btn lp-btn-outline" id="heroForgotBtn" onclick="heroRequestResend()" style="justify-content:center;height:44px">שלחו לי קוד למייל</button>
         <div class="login-err" id="heroForgotMsg"></div>
       </div>
@@ -4841,6 +4868,7 @@ window.heroLogin = async function() {
   const phoneRaw = document.getElementById('heroPhoneInput').value.trim();
   const code = document.getElementById('heroCodeInput').value.trim();
   if (!phoneRaw) return heroShowErr('נא להזין מספר טלפון');
+  if (!window.heroPhoneCheck('heroPhoneInput', 'heroPhoneErr')) { window.heroHideErr(); return; }   // §1010
   if (code.length !== 6) return heroShowErr('נא להזין קוד בן 6 ספרות');
   const btn = document.getElementById('heroLoginBtn');
   btn.disabled = true; btn.textContent = 'בודק...';
@@ -5105,6 +5133,7 @@ window.heroRequestResend = async function() {
   const phoneRaw = document.getElementById('heroForgotPhoneInput').value.trim();
   const msgEl = document.getElementById('heroForgotMsg');
   if (!phoneRaw) { msgEl.textContent = 'נא להזין מספר טלפון'; msgEl.classList.add('show'); return; }
+  if (!window.heroPhoneCheck('heroForgotPhoneInput', 'heroForgotPhoneErr')) { msgEl.classList.remove('show'); return; }   // §1010
   const btn = document.getElementById('heroForgotBtn');
   btn.disabled = true; btn.textContent = 'שולח...';
   // §312 — גם כאן היה fetch בלי גבול-זמן, ובדיוק לכפתור הזה פונה מי שכבר נתקע פעם אחת.

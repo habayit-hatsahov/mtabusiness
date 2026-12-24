@@ -85,10 +85,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // הבקר מחובר ב-Main.storyboard (`customClass="MainViewController"`, `customModule="App"`).
 class MainViewController: CAPBridgeViewController {
     private let statusBarBackdrop = UIView()
+    private var navigationGuard: YZNavigationGuard?   // navigationDelegate הוא weak, לכן מוחזק כאן
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let host = webView else { return }
+        // §1009 — רץ לפני הטעינה הראשונה (loadWebView ב-viewDidLoad). אם Capacitor ישנה את ה-delegate שלו,
+        // התנאי לא יתקיים והכול יישאר כמו בלי התיקון.
+        if let handler = host.navigationDelegate as? WebViewDelegationHandler {
+            let proxy = YZNavigationGuard(handler: handler, errorPage: bridge?.config.errorPathURL)
+            navigationGuard = proxy
+            host.navigationDelegate = proxy
+        }
         statusBarBackdrop.backgroundColor = .white
         statusBarBackdrop.isUserInteractionEnabled = false
         statusBarBackdrop.translatesAutoresizingMaskIntoConstraints = false
@@ -111,6 +119,71 @@ class MainViewController: CAPBridgeViewController {
         super.viewDidLayoutSubviews()
         webView?.bringSubviewToFront(statusBarBackdrop)
         YZSplash.shared.bringToFront()
+    }
+}
+
+// ══ §1009 — "מתחברים…" רק כשבאמת אין חיבור ═══════════════════════════════════════════════
+// Capacitor טוען את error.html בכל ניווט שלא הסתיים, גם כשהוא רק בוטל: לחיצה שנייה בזמן שדף נטען
+// מבטלת את הראשונה (-999), ורמי קיבל "מתחברים…" עם קליטה מלאה. אין לזה הגדרה ב-Capacitor, ו-loadView
+// שלו final, לכן השומר הזה יושב לפני ה-delegate שלו: הוא עונה רק על שתי הודעות הכישלון, וכל השאר
+// (איפוס הגשר, החלטות ניווט, אימות, טעינה מחדש אחרי קריסה) עובר ל-Capacitor כמו שהוא.
+//
+// • ה-delegate הנוסף (WKUIDelegate: חלונות, הרשאת מצלמה) לא משתנה.
+// • ההתאמה לפרוטוקול נמצאת ב-extension בכוונה: כך המחלקה לא הופכת כולה ל-@MainActor, ו-responds /
+//   forwardingTarget נשארות דריסה רגילה של NSObject.
+final class YZNavigationGuard: NSObject {
+    private let handler: WebViewDelegationHandler
+    private let errorPage: URL?
+
+    init(handler: WebViewDelegationHandler, errorPage: URL?) {
+        self.handler = handler
+        self.errorPage = errorPage
+        super.init()
+    }
+
+    // WebKit שואל responds פעם אחת, כשמחברים את ה-delegate, ואז שולח רק את מה שנענה בחיוב
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || handler.responds(to: aSelector)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if handler.responds(to: aSelector) { return handler }
+        return super.forwardingTarget(for: aSelector)
+    }
+
+    // -999 = ניווט חדש החליף את הקודם. 102 = הניווט הופסק (למשל קישור שהפנה לאתר חיצוני ונפתח בדפדפן).
+    private func isCancellation(_ error: Error) -> Bool {
+        let e = error as NSError
+        return (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled)
+            || (e.domain == "WebKitErrorDomain" && e.code == 102)
+    }
+}
+
+extension YZNavigationGuard: WKNavigationDelegate {
+    // מתעלמים מביטול רק כשיש מתחת דף של האתר. בטעינה הראשונה (עוד אין דף) היה נשאר מסך לבן, ובמסך
+    // "מתחברים…" עצמו הכפתור היה נשאר תקוע. בשני המקרים האלה Capacitor מטפל כרגיל.
+    private func shouldIgnore(_ error: Error, in webView: WKWebView) -> Bool {
+        guard isCancellation(error), let page = webView.backForwardList.currentItem?.url else { return false }
+        return page != errorPage
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if shouldIgnore(error, in: webView) {
+            CAPLog.print("⚡️  YZ: cancelled navigation ignored (provisional)")
+            return
+        }
+        handler.webView(webView, didFailProvisionalNavigation: navigation, withError: error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if shouldIgnore(error, in: webView) {
+            CAPLog.print("⚡️  YZ: cancelled navigation ignored")
+            // didFail של Capacitor גם מסיים את מצב "הטעינה הראשונה" (שקיפות ה-webView, אירועי pause/resume).
+            // didFinish שלו (8.5.2) עושה בדיוק את זה ולא יותר, לכן קוראים לו במקום לטעון את error.html.
+            handler.webView(webView, didFinish: navigation)
+            return
+        }
+        handler.webView(webView, didFail: navigation, withError: error)
     }
 }
 
