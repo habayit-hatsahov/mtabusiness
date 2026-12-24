@@ -16,13 +16,13 @@ public class YZSplashPlugin extends Plugin {
 
     @PluginMethod
     public void current(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
+        getActivity().runOnUiThread(() -> YZSplash.whenReady(() -> {   // §1032 מחכה עד שנקבע איזו תמונה
             JSObject r = new JSObject();
             r.put("shown", YZSplash.isShowing());
             r.put("url", YZSplash.currentUrl);
             r.put("shownAt", YZSplash.shownAt);
             call.resolve(r);
-        });
+        }));
     }
 
     @PluginMethod
