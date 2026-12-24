@@ -24,7 +24,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Yellow Zone"><meta property="og:locale" content="he_IL">
 <meta property="og:title" content="פודקאסטים של אוהדי מכבי | Yellow Zone">
 <meta property="og:description" content="לוחצים ושומעים. האנליסטים, הקונטרה, הקול מהיציע וקומץ עמה במקום אחד.">
-<meta property="og:image" content="https://yellowzone.co.il/images/share-pod.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
+<meta property="og:image" content="https://yellowzone.co.il/images/share-pod-2.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
 <meta name="theme-color" content="#0A2A66"><link rel="icon" href="icons/favicon-32.png">
 <style>
 * { touch-action: manipulation; }   /* לחיצה כפולה לא מקרבת את הדף */
@@ -45,6 +45,7 @@ svg { display: block; flex: none; }
 .top a { margin-inline-start: auto; min-height: 44px; display: flex; align-items: center; } .top img { height: 30px; display: block; }
 .sq { width: 44px; height: 44px; border-radius: 12px; background: var(--field); display: grid; place-items: center; flex: none; }
 #nm { position: absolute; top: calc(100% + 3px); inset-inline: 0; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 14px 28px rgba(10,42,102,.22); padding: 6px 8px 10px; } #nm a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--ink); text-decoration: none; } #nm a:active { background: var(--field); } #nm i { font-style: normal; width: 34px; height: 34px; border-radius: 10px; background: var(--field); display: grid; place-items: center; font-size: 17px; } #nm[hidden] { display: none; }
+body.leaving #app { opacity: .55; transition: opacity .15s; }
 .lines { display: grid; gap: 4px; } .lines i { width: 16px; height: 2px; border-radius: 2px; background: var(--ink); }
 
 .sec { padding: 26px 0 14px; }
@@ -195,7 +196,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 .guest #fLk, .guest #fCut, .guest #fSv { display: none; } 
 .ep[data-a], .mr button { cursor: pointer; }
 </style>
-<link rel="stylesheet" href="yellow-fm.css?v=1003">
+<link rel="stylesheet" href="yellow-fm.css?v=1005">
 </head>
 <body>
 <div id="app"></div>
@@ -235,7 +236,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 <script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
 <script src="fm-config.js?v=1003"></script>
-<script src="yellow-fm.js?v=1003"></script>
+<script src="yellow-fm.js?v=1005"></script>
 <!-- §983 שעון הזמן באפליקציה (visit/engaged) רץ גם כאן. סופר רק כשהדף על המסך; האזנה במסך נעול נמדדת ב-podcastPlays. הסדר חשוב -->
 <script src="signup-source.js"></script>
 <script src="event-send.js"></script>
@@ -407,7 +408,18 @@ function draw() {
 }
 // d = כמה מסכים נפתחו בתוך הדף. 0 = "חזרה" יוצאת לדף הבית
 function go(v, id) { view = { v, id, d: (view.d || 0) + 1 }; history.pushState(view, ''); nShow = 20; setPin(v === 'show' && id); draw(); scrollTo(0, 0); }
-function back() { if (view.d) history.back(); else if (view.v !== 'list' && view.v !== 'fm') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else location.href = 'home.html'; }
+function back() { if (view.d) history.back(); else if (view.v !== 'list' && view.v !== 'fm') { view = { v: 'list', d: 0 }; history.replaceState(view, '', location.pathname); setPin(); draw(); scrollTo(0, 0); } else leave('home.html'); }
+/* §1007 יוצאים מהדף פעם אחת. באפליקציית האייפון ניווט שני, בזמן שהראשון עוד נטען, מבטל אותו, ו-Capacitor מציג "מתחברים…"
+   (error.html) גם כשיש קליטה. קרה בלחיצה שנייה על החץ, כי שום דבר לא זז אחרי הראשונה. עכשיו הדף מתעמעם מיד ולחיצות נוספות לא נספרות */
+let leaving = 0;
+function leave(u) { if (leaving) return; leaving = setTimeout(stay, 15000); document.body.classList.add('leaving'); keep(); location.href = u; }
+function stay() { clearTimeout(leaving); leaving = 0; document.body.classList.remove('leaving'); }
+addEventListener('pageshow', stay);
+document.addEventListener('click', e => {
+  if (leaving) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const a = e.target.closest('a[href]'); if (!a || a.target || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || !/^(home|profile|download|go)\.html/.test(a.getAttribute('href'))) return;
+  if (a.dataset.a === 'dl' || a.dataset.a === 'app') act('dl', view.id); e.preventDefault(); leave(a.getAttribute('href'));
+}, true);
 /* §1000 כפתורי הבחירה של Yellow FM (yellow-fm.js). מעבר ביניהם לא נוסף להיסטוריה: "חזרה" יוצאת לדף הבית. מנגן אחד בכל רגע */
 // כרגע רק מנהלים (YZ_FM_OPEN ב-fm-config.js פותח לכולם). התשובה על מנהל נשמרת ליום ב-tvAdm, אותה קריאה של הסרטונים
 let fmOk = false; const fmSet = v => { fmOk = !!(window.YZ_FM_OPEN || v); document.title = fmOk ? 'Yellow FM - הקול של מכבי | Yellow Zone' : 'פודקאסטים של אוהדי מכבי | Yellow Zone'; if (!fmOk) YZFM.stop(); };
@@ -681,7 +693,6 @@ document.addEventListener('click', async ev => {
   else if (a === 'more-eps') { nShow += 30; draw(); }
   else if (a === 'unpin') { save('pinX', pinId); pinId = ''; draw(); toast('הפרק ירד מראש הרשימה'); }
   else if (a === 'retry') { note = 'load'; draw(); loadAll(); }
-  else if (a === 'dl' || a === 'app') act('dl', view.id);
   else if (a === 'tab') { tab = v; nShow = 20; draw(); }
   else if (a === 'play') { if (id === load('pinX', '')) save('pinX', ''); play(id); if (cur?.y && isOn()) openFull(); }
   else if (a === 'open') { if (id === load('pinX', '')) save('pinX', ''); if (cur?.id !== id || clip) play(id); else if (!isOn()) toggle(); openFull(); }
