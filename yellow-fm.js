@@ -16,6 +16,7 @@ const I = {
   pause: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.4" height="15" rx="1.4"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.4"/></svg>',
   prev: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5.4v13.2a1 1 0 0 1-1.55.83L8 13v5.5a1.2 1.2 0 0 1-2.4 0v-13a1.2 1.2 0 0 1 2.4 0V11l9.45-6.43A1 1 0 0 1 19 5.4z"/></svg>',
   skip: f => `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g${f ? ' transform="matrix(-1 0 0 1 24 0)"' : ''}><path d="M12 4a8.5 8.5 0 1 1-8.2 6.3M12 4l3-2.5M12 4l3 2.5"/></g><text x="12" y="15.4" text-anchor="middle">10</text></svg>`,
+  list: ic('<path d="M4 6h16M4 12h16M4 18h10"/>', 18), big: ic('<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', 19), side: ic('<path d="M4 4v16M14 6l-6 6 6 6M8 12h13"/>', 19),
   foot: ic('<circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.5 4.4H9.7l-1.5-4.4zM12 3v5M20.6 9.5l-4.8 1.3M17.3 19.3l-3-4.1M6.7 19.3l3-4.1M3.4 9.5l4.8 1.3"/>'),
   bask: ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.7 5.6c3.6 3.6 3.6 9.2 0 12.8M18.3 5.6c-3.6 3.6-3.6 9.2 0 12.8"/>'),
 };
@@ -90,15 +91,25 @@ function hist() {
     + head('הסיפור מאחורי השיר') + story() + (sport === 'f' ? head('הסרטים של רינו צרור') + list('rino') : '');
 }
 const TABS = { pods: ['פודקאסטים', I.mic], songs: ['היציע שר באולפן', I.disc, songs], champ: ['שירי אליפות', I.cup, champs], sing: ['זמרים שרים מכבי', I.note, sing], hist: ['כתבות והיסטוריה', I.film, hist] };
-const sponsor = () => window.YZ_FM_SPONSOR ? `<div class="f-by">${String(window.YZ_FM_SPONSOR).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}</div>`.replace('f-by">', 'f-by">הפודקאסטים בחסות ') : '';
-const top = tab => `<div class="fm"><div class="f-hero"><h1><img src="images/categories/cassette-navy.svg" width="37" height="26" alt="">Yellow FM</h1><p>הקול של מכבי</p></div><nav class="f-nav" aria-label="מה שומעים">${Object.entries(TABS).map(([k, v]) => `<button data-fm="tab" data-v="${k}" aria-pressed="${k === tab}"><i>${v[1]}</i>${v[0]}</button>`).join('')}</nav>${tab === 'pods' ? sponsor() : ''}</div>`;
+// שורת החסות בבאנר: רק במסכים שב-YZ_FM_SPONSOR_TABS (fm-config.js). במסך שכולו יוטיוב אסור, ושם נשאר רווח ריק כדי שהכותרת לא תזוז במעבר
+const sponsor = tab => !window.YZ_FM_SPONSOR ? '' : !(window.YZ_FM_SPONSOR_TABS || []).includes(tab) ? '<div class="f-by">&nbsp;</div>' : `<div class="f-by">בחסות ${String(window.YZ_FM_SPONSOR).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}</div>`;
+const top = tab => `<div class="fm"><div class="f-hero"><h1><img src="images/categories/cassette-navy.svg" width="37" height="26" alt="">Yellow FM</h1><p>הקול של מכבי</p>${sponsor(tab)}</div><nav class="f-nav" aria-label="מה שומעים">${Object.entries(TABS).map(([k, v]) => `<button data-fm="tab" data-v="${k}" aria-pressed="${k === tab}"><i>${v[1]}</i>${v[0]}</button>`).join('')}</nav></div>`;
 const html = tab => { api(); setTimeout(mark); return top(tab) + `<div class="fm">${tab === 'songs' ? '' : `<div class="f-sport" role="group" aria-label="ענף">${[['f', 'כדורגל', I.foot], ['b', 'כדורסל', I.bask]].map(([k, t, i]) => `<button data-fm="sport" data-v="${k}" aria-pressed="${k === sport}">${i}${t}</button>`).join('')}</div>`}${TABS[tab][2]()}</div>`; };
 function mark() { document.querySelectorAll('.fm [data-q]:not(.f-all)').forEach(r => r.setAttribute('aria-current', !!cur && cur.s === S(r.dataset.q) && r.dataset.q === cur.q && L(cur.q)[r.dataset.i][0] === cur.l[cur.i][0])); }
 
+document.body.insertAdjacentHTML('beforeend', `<section id="fmp" hidden aria-label="נגן Yellow FM">
+  <div class="f-h"><div><b id="fmPt" dir="auto"></b><span class="f-s" id="fmPs"></span></div><button class="f-x" data-fm="min" aria-label="הקטנת הנגן"></button><button class="f-x" data-fm="close" aria-label="סגירת הנגן">${I.x}</button></div>
+  <div class="f-gr" aria-hidden="true"></div>
+  <div id="fmVid"></div>
+  <div class="f-ct" id="fmCt"><button data-fm="prev">${I.prev}<span></span></button><button data-fm="back" aria-label="10 שניות אחורה">${I.skip(0)}<span>אחורה</span></button><button class="f-mo" data-fm="close" aria-label="סגירת הנגן">${I.x}</button><button class="f-mo" data-fm="min" aria-label="הגדלת הנגן">${I.big}</button><button class="f-pp" data-fm="toggle"></button><button data-fm="fwd" aria-label="10 שניות קדימה">${I.skip(1)}<span>קדימה</span></button><button data-fm="next">${I.prev.replace('<svg ', '<svg style="transform:scaleX(-1)" ')}<span></span></button><button class="f-mo" data-fm="tuck" aria-label="להסתיר בצד (השיר נעצר)">${I.side}</button></div>
+  <div id="fmNx" aria-live="polite"></div>
+  <button id="fmQb" data-fm="queue" aria-controls="fmQ"></button><div id="fmQ" hidden></div>
+</section><button id="fmTab" data-fm="untuck" aria-label="להחזיר את הנגן" hidden>${ic('<path d="M9 5l7 7-7 7"/>', 26)}</button>`);
+
 /* ── נגן ── ה-iframe נוצר בתוך הלחיצה עצמה, בלי לחכות ל-iframe_api (כשחיכינו וההורדה נכשלה, הלחיצה הראשונה הלכה לאיבוד).
    כשהקובץ מגיע הוא מתחבר, ונותן 10 שניות, השהיה ומעבר לשיר הבא. לא נוגעים ב-onYouTubeIframeAPIReady: הנגן של הפודקאסטים משתמש בו. */
-let fr = null, yt = null, ready = false, st = -1, t1 = 0, t2 = 0, asked = 0;
-const size = () => document.body.style.setProperty('--fmh', $('fmp').offsetHeight + 'px');
+let fr = null, yt = null, ready = false, st = -1, t1 = 0, t2 = 0, asked = 0, qOpen = false, back = false;
+const size = () => { document.body.style.setProperty('--fmh', (tucked() ? 0 : $('fmp').offsetHeight) + 'px'); place(); };
 function api() {
   if (window.YT?.Player) return hook(); if (Date.now() - asked < 8000) return; asked = Date.now();
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { s.remove(); asked = 0; if (fr) setTimeout(api, 2000); }; document.head.append(s);
@@ -110,9 +121,17 @@ function hook() {
   yt = new YT.Player(f, { events: {
     onReady: () => { if (f !== fr) return; ready = true; st = yt.getPlayerState(); ui(); },
     onError: () => { if (f === fr) say(`הסרטון לא נטען כאן. <a href="https://www.youtube.com/watch?v=${Q()[cur.i][0]}" target="_blank" rel="noopener">פתיחה ביוטיוב</a>`); },
-    onStateChange: e => { if (f !== fr) return; st = e.data; if (st === 1) { clearTimeout(t1); clearTimeout(t2); say(); } ui(); if (st === 0 && !FILMS.includes(cur.q) && cur.i < Q().length - 1) play(cur.q, cur.i + 1, cur.s, cur.l); } } });
+    onStateChange: e => { if (f !== fr) return; st = e.data; if (st === 1 && tucked()) yt.pauseVideo();   // מוסתר ובאמצע טעינה: לא מתחיל לנגן מאחור
+      if (st === 1) { clearTimeout(t1); clearTimeout(t2); say(); } ui(); if (st === 0 && !FILMS.includes(cur.q) && cur.i < Q().length - 1) play(cur.q, cur.i + 1, cur.s, cur.l); } } });
 }
 const say = h => { const n = cur && Q()[cur.i + 1]; $('fmNx').innerHTML = h || (n ? `הבא: ${n[1]}${n[2] && !FILMS.includes(cur.q) ? ' - ' + n[2] : ''}` : ''); size(); };
+// רשימת התור בתוך הנגן: לבחור כל שיר בדיסק בלי לחזור לעמוד
+function queue() {
+  const n = Q().length, on = qOpen && n > 1, b = $('fmQb'), film = FILMS.includes(cur.q); b.hidden = n < 2; b.setAttribute('aria-expanded', on); $('fmp').classList.toggle('f-q', on);
+  b.innerHTML = `${I.list}${on ? 'לסגור את הרשימה' : film ? 'כל הסרטים' : FROM[cur.q] ? 'כל השירים בדיסק' : 'כל השירים'}${I.down}`;
+  $('fmQ').hidden = !on; $('fmQ').innerHTML = !on ? '' : Q().map((x, i) => `<button data-fm="pick" data-i="${i}" aria-current="${i === cur.i}"><em>${i + 1}</em><span dir="auto">${x[1]}${x[2] ? `<small>${x[2]}</small>` : ''}</span></button>`).join('');
+  if (on) { const k = $('fmQ').children[cur.i]; $('fmQ').scrollTop = k.offsetTop - ($('fmQ').clientHeight - k.offsetHeight) / 2; } size();
+}
 function ui() {
   const n = Q().length, p = st === 1 || st === 3, b = a => $('fmCt').querySelector(`[data-fm=${a}]`);
   $('fmCt').classList.toggle('f-one', n < 2); b('prev').disabled = !cur.i; b('next').disabled = cur.i === n - 1;
@@ -123,7 +142,7 @@ function play(q, i, s = S(q), l = L(q, s)) {
   on.play(); cur = { q, i, s, l }; const x = Q()[i], film = FILMS.includes(q);
   $('fmPt').textContent = x[1]; $('fmPs').textContent = [x[2] || FROM[q], x[3]].filter(Boolean).join(' · ');
   $('fmCt').querySelector('[data-fm=prev]').lastChild.textContent = film ? 'הסרט הקודם' : 'השיר הקודם'; $('fmCt').querySelector('[data-fm=next]').lastChild.textContent = film ? 'הסרט הבא' : 'השיר הבא';
-  $('fmp').hidden = false; document.body.classList.add('fm-on'); st = 3;
+  $('fmp').hidden = false; tuck(false); document.body.classList.add('fm-on'); st = 3; queue();
   if (yt && ready) yt.loadVideoById(x[0]);
   else {
     yt = null; ready = false; fr = document.createElement('iframe'); fr.title = 'סרטון יוטיוב'; fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -134,10 +153,46 @@ function play(q, i, s = S(q), l = L(q, s)) {
   t1 = setTimeout(() => { if (ready && [-1, 5].includes(yt.getPlayerState())) yt.playVideo(); }, 2500); // נתקע לפני ההתחלה - עוד ניסיון אחד
   t2 = setTimeout(() => { if (ready && yt.getPlayerState() === 1) say(); else say('לא התחיל? לוחצים על הסרטון עצמו'); }, 6000);
 }
-function close() { clearTimeout(t1); clearTimeout(t2); fr = yt = null; ready = false; cur = null; $('fmVid').replaceChildren(); $('fmp').hidden = true; document.body.classList.remove('fm-on'); mark(); }
+function close() { clearTimeout(t1); clearTimeout(t2); fr = yt = null; ready = false; cur = null; $('fmVid').replaceChildren(); $('fmp').hidden = true; tuck(false); qOpen = false; document.body.classList.remove('fm-on'); mark(); }
 const jump = n => { const d = yt.getDuration() || 0; yt.seekTo(Math.max(0, Math.min(d - 1, yt.getCurrentTime() + n)), true); };
-const minUi = () => { const m = $('fmp').classList.contains('f-min'), b = $('fmp').querySelector('[data-fm=min]'); b.innerHTML = m ? I.down.replace('class="f-chev"', 'style="transform:rotate(180deg)"') : I.down.replace('class="f-chev"', ''); b.setAttribute('aria-label', m ? 'הגדלת הנגן' : 'הקטנת הנגן'); size(); };
+/* ── נגן קטן ── חלון שגוררים לכל מקום. החץ (או גרירה אל מחוץ למסך) מצמיד אותו לצד: הסרטון לא נראה, ולכן השיר נעצר (תנאי יוטיוב: אין ניגון
+   כשהנגן מוסתר), והלשונית מחזירה אותו לאותה שנייה. מזיזים רק עם left/top - העברת ה-iframe בעץ הייתה טוענת אותו מחדש. */
+const P = $('fmp'), isMin = () => P.classList.contains('f-min'), tucked = () => P.classList.contains('f-tuck');
+let px = 10, py = 1e4, side = 'l';
+function place() {
+  if (!isMin()) { P.style.left = P.style.top = ''; return; }
+  const w = P.offsetWidth, h = P.offsetHeight, x = Math.max(8, Math.min(innerWidth - w - 8, px)), y = Math.max(66, Math.min(innerHeight - h - 10, py));
+  P.style.left = x + 'px'; P.style.top = y + 'px'; P.classList.toggle('f-rs', side === 'r');
+}
+function minUi() { const m = isMin(); P.querySelector('.f-h [data-fm=min]').innerHTML = I.down.replace('class="f-chev"', ''); $('fmTab').hidden = !tucked(); if (m) qOpen = false; if (cur) { queue(); ui(); } else size(); }
+function tuck(v, s) {
+  if (v === tucked()) return; const t = $('fmTab');
+  if (v) { side = s || side; back = st === 1 || st === 3; clearTimeout(t1); clearTimeout(t2); if (ready) yt.pauseVideo(); else return; const y = P.getBoundingClientRect(); t.style.top = Math.round(y.top + y.height / 2 - 36) + 'px'; t.className = 'f-' + side; }
+  P.classList.toggle('f-tuck', v); t.hidden = !v; size(); if (v) t.focus({ preventScroll: true });
+}
+let dg = null, dragged = 0;
+P.addEventListener('pointerdown', e => { if (!isMin() || e.button) return; const b = P.getBoundingClientRect(); dg = { id: e.pointerId, x: e.clientX, y: e.clientY, l: b.left, t: b.top, on: false }; });
+addEventListener('pointermove', e => {
+  if (!dg || e.pointerId !== dg.id) return; const dx = e.clientX - dg.x, dy = e.clientY - dg.y;
+  if (!dg.on) { if (Math.hypot(dx, dy) < 7) return; dg.on = true; P.classList.add('f-drag'); try { P.setPointerCapture(dg.id); } catch {} }
+  P.style.left = (dg.l + dx) + 'px'; P.style.top = Math.max(66, Math.min(innerHeight - P.offsetHeight - 10, dg.t + dy)) + 'px';
+});
+const drop = e => {
+  if (!dg || e.pointerId !== dg.id) return; const d = dg; dg = null; if (!d.on) return; P.classList.remove('f-drag'); dragged = Date.now();
+  const b = P.getBoundingClientRect(), out = b.left < 0 ? -b.left : b.right > innerWidth ? innerWidth - b.right : 0;
+  py = b.top; px = b.left + b.width / 2 < innerWidth / 2 ? 10 : innerWidth - b.width - 10; side = px === 10 ? 'l' : 'r'; if (Math.abs(out) > b.width / 3) tuck(true, side); place();
+};
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+/* יציאה מהאפליקציה: הטלפון עוצר את הסרטון, ולפעמים בלי להודיע לנו, ואז הכפתור נשאר על "השהיה" והלחיצה הראשונה לא עושה כלום.
+   בחזרה בודקים אם הזמן באמת מתקדם, ואם לא - כפתור הפעלה ושורה שמסבירה. לא מפעילים לבד. */
+let was = false, wn = 0;
+document.addEventListener('visibilitychange', async () => {
+  const my = ++wn; if (!cur || !ready) return; if (document.hidden) { was = was || st === 1 || st === 3; return; }
+  const f = fr, t = yt.getCurrentTime(); await new Promise(r => setTimeout(r, 900)); if (my !== wn || f !== fr || !ready) return; const w = was; was = false;
+  if (Math.abs(yt.getCurrentTime() - t) > .2) return; if (st === 1 || st === 3) st = 2; ui(); if (w && !tucked()) say('נעצר כשיצאת. לוחצים על ההפעלה, וממשיכים מאותה נקודה');
+});
 document.addEventListener('click', e => {
+  if (Date.now() - dragged < 250 && P.contains(e.target)) return;   // סוף גרירה הוא לא לחיצה
   const b = e.target.closest('[data-fm]'); if (!b) return; const d = b.dataset, a = d.fm, redo = sel => { on.draw(); document.querySelector(sel)?.focus({ preventScroll: true }); };
   if (a === 'tab') { on.tab(d.v); document.querySelector(`.f-nav [data-v=${d.v}]`)?.focus({ preventScroll: true }); }
   else if (a === 'sport') { sport = d.v; redo(`.f-sport [data-v=${sport}]`); }
@@ -145,20 +200,18 @@ document.addEventListener('click', e => {
   else if (a === 'sort') { asc = !asc; redo('.f-sort'); }
   else if (a === 'play') play(d.q, +d.i);
   else if (a === 'close') close();
-  else if (a === 'min') { $('fmp').classList.toggle('f-min'); minUi(); }
+  else if (a === 'min') { P.classList.toggle('f-min'); minUi(); }
+  else if (a === 'untuck') { tuck(false); if (back && ready) yt.playVideo(); }
   else if (!cur) return;
+  else if (a === 'tuck') tuck(true);
+  else if (a === 'queue') { qOpen = !qOpen; queue(); }
+  else if (a === 'pick') { if (+d.i !== cur.i) play(cur.q, +d.i, cur.s, cur.l); else if (ready) yt.playVideo(); $('fmQ').querySelector(`[data-i="${d.i}"]`)?.focus({ preventScroll: true }); }
   else if (a === 'prev') play(cur.q, cur.i - 1, cur.s, cur.l); else if (a === 'next') play(cur.q, cur.i + 1, cur.s, cur.l);
   else if (!ready) return;
   else if (a === 'back') jump(-10); else if (a === 'fwd') jump(10);
   else if (a === 'toggle') st === 1 || st === 3 ? yt.pauseVideo() : yt.playVideo();
 });
 addEventListener('resize', () => { if (cur) size(); });
-document.body.insertAdjacentHTML('beforeend', `<section id="fmp" hidden aria-label="נגן Yellow FM">
-  <div class="f-h"><div><b id="fmPt" dir="auto"></b><span class="f-s" id="fmPs"></span></div><button class="f-x" data-fm="min"></button><button class="f-x" data-fm="close" aria-label="סגירת הנגן">${I.x}</button></div>
-  <div id="fmVid"></div>
-  <div class="f-ct" id="fmCt"><button data-fm="prev">${I.prev}<span></span></button><button data-fm="back" aria-label="10 שניות אחורה">${I.skip(0)}<span>אחורה</span></button><button class="f-pp" data-fm="toggle"></button><button data-fm="fwd" aria-label="10 שניות קדימה">${I.skip(1)}<span>קדימה</span></button><button data-fm="next">${I.prev.replace('<svg ', '<svg style="transform:scaleX(-1)" ')}<span></span></button></div>
-  <div id="fmNx" aria-live="polite"></div>
-</section>`);
 minUi();
 window.YZFM = { on, top, html, has: t => !!TABS[t]?.[2], stop() { if (cur) close(); } };
 })();

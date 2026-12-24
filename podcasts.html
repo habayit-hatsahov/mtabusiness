@@ -24,7 +24,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Yellow Zone"><meta property="og:locale" content="he_IL">
 <meta property="og:title" content="פודקאסטים של אוהדי מכבי | Yellow Zone">
 <meta property="og:description" content="לוחצים ושומעים. האנליסטים, הקונטרה, הקול מהיציע וקומץ עמה במקום אחד.">
-<meta property="og:image" content="https://yellowzone.co.il/images/share-z.png"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<meta property="og:image" content="https://yellowzone.co.il/images/share-pod.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
 <meta name="theme-color" content="#0A2A66"><link rel="icon" href="icons/favicon-32.png">
 <style>
 * { touch-action: manipulation; }   /* לחיצה כפולה לא מקרבת את הדף */
@@ -44,6 +44,7 @@ svg { display: block; flex: none; }
 .top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 3px 0 0 var(--ink); min-height: 57px; padding: 7px 16px; display: flex; align-items: center; gap: 12px; }
 .top a { margin-inline-start: auto; min-height: 44px; display: flex; align-items: center; } .top img { height: 30px; display: block; }
 .sq { width: 44px; height: 44px; border-radius: 12px; background: var(--field); display: grid; place-items: center; flex: none; }
+#nm { position: absolute; top: calc(100% + 3px); inset-inline: 0; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 14px 28px rgba(10,42,102,.22); padding: 6px 8px 10px; } #nm a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--ink); text-decoration: none; } #nm a:active { background: var(--field); } #nm i { font-style: normal; width: 34px; height: 34px; border-radius: 10px; background: var(--field); display: grid; place-items: center; font-size: 17px; } #nm[hidden] { display: none; }
 .lines { display: grid; gap: 4px; } .lines i { width: 16px; height: 2px; border-radius: 2px; background: var(--ink); }
 
 .sec { padding: 26px 0 14px; }
@@ -194,7 +195,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 .guest #fLk, .guest #fCut, .guest #fSv { display: none; } 
 .ep[data-a], .mr button { cursor: pointer; }
 </style>
-<link rel="stylesheet" href="yellow-fm.css?v=1001">
+<link rel="stylesheet" href="yellow-fm.css?v=1003">
 </head>
 <body>
 <div id="app"></div>
@@ -233,8 +234,8 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 <script src="native-push.js?v=833b"></script>
 <script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
-<script src="fm-config.js?v=1000"></script>
-<script src="yellow-fm.js?v=1000"></script>
+<script src="fm-config.js?v=1003"></script>
+<script src="yellow-fm.js?v=1003"></script>
 <!-- §983 שעון הזמן באפליקציה (visit/engaged) רץ גם כאן. סופר רק כשהדף על המסך; האזנה במסך נעול נמדדת ב-podcastPlays. הסדר חשוב -->
 <script src="signup-source.js"></script>
 <script src="event-send.js"></script>
@@ -308,7 +309,12 @@ function clipRow(c) {
     <button class="pb ${clip?.k === c.k ? 'act' : ''}" data-a="playclip" data-k="${c.k}" aria-label="${playing ? 'השהיה' : 'האזנה לקטע'}">${playing ? I.pause(20) : I.play(20)}</button></div>`;
 }
 const span = s => s < 60 ? `${Math.round(s)} שניות` : s % 60 < 1 ? (s < 61 ? 'דקה' : `${Math.round(s / 60)} דקות`) : `${clock(s)} דקות`;
-const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button><a href="home.html" data-a="home" aria-label="Yellow Zone, לדף הבית"><img src="images/yellowzone-logo-horizontal.png" alt=""></a></header>`;
+const header = () => `<header class="top"><button class="sq" data-a="back-nav" aria-label="חזרה">${I.back}</button>${fmOk ? '<button class="sq" data-a="menu" aria-label="תפריט" aria-expanded="false" aria-controls="nm"><span class="lines"><i></i><i></i><i></i></span></button>' : ''}<a href="home.html" data-a="home" aria-label="Yellow Zone, לדף הבית"><img src="images/yellowzone-logo-horizontal.png" alt=""></a>${fmOk ? `<nav id="nm" aria-label="אזורים באפליקציה" hidden>${AREAS.map(([u, i, t]) => `<a href="${u}"><i aria-hidden="true">${i}</i>${t}</a>`).join('')}</nav>` : ''}</header>`;
+// §1004 תפריט ליד החץ (רק ב-Yellow FM). נפתח מתחת לשורה העליונה ולא מלמטה, כדי לא לכסות את נגן היוטיוב
+const AREAS = [['home.html', '🏠', 'דף הבית'], ['home.html?wk=map', '🗺️', 'מפת העסקים'], ['home.html?pred=yl', '🏆', 'Yellow League'], ['profile.html', '👤', 'האזור שלי'], ['home.html?howto=1', '🎟️', 'איך מממשים הטבה']];
+const areas = v => { const m = $('nm'), b = document.querySelector('[data-a=menu]'); if (!m) return; m.hidden = v === undefined ? !m.hidden : !v; b.setAttribute('aria-expanded', !m.hidden); };
+document.addEventListener('click', e => { if ($('nm')?.hidden === false && !e.target.closest('#nm, [data-a=menu]')) areas(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('nm')?.hidden === false) { areas(false); document.querySelector('[data-a=menu]').focus(); } });
 
 /* §955 הפרק האחרון שהופסק באמצע. נבחר בכניסה למסך ולא תוך כדי, כדי שהרשימה לא תקפוץ מתחת לאצבע */
 let pinId = '', EX = load('ex', {});
@@ -372,7 +378,7 @@ function list() {
 }
 /* מה שרואה מי שקיבל קישור לפרק או לקטע */
 function land() {
-  const c = view.c, e = epOf(view.id); if (!e) return msg(1);
+  const c = view.c, e = epOf(view.id); if (!e) return msg(live);   // רשימה ישנה ששמורה במכשיר לא מכירה פרק חדש - זו טעינה, לא "לא זמין"
   const on = cur?.id === e.id && !au.paused;
   return `<div class="land"><div class="lh"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"></div><img class="art" src="${img(e.p)}" alt="">
   <h1 dir="auto">${esc(c?.name || e.t)}</h1><p>${c ? `קטע של ${span(c.to - c.from)} מתוך ` : ''}${esc(e.p.name)}${c?.name ? '<br>' + esc(e.t) : ''}</p>
@@ -382,7 +388,7 @@ function land() {
 // קישור ששותף: המשך באפליקציה (go.html פותח אותה, ומי שאין לו מגיע להורדה)
 const goUrl = () => { const u = new URLSearchParams({ pod: 1 }); if (view.id) u.set('ep', view.id); if (view.c) { u.set('from', view.c.from); u.set('to', view.c.to); if (view.c.name) u.set('n', view.c.name); } return 'go.html?' + u; };
 const cta = () => uid ? '<button class="wide" data-a="go" data-v="list">לכל הפודקאסטים</button>' : `<a class="wide" data-a="app" href="${esc(goUrl())}" style="color:inherit;text-decoration:none">פתיחה באפליקציה של Yellow Zone</a><a class="wide" data-a="dl" href="download.html?src=podcast" style="color:inherit;text-decoration:none">להורדת האפליקציה</a>`;
-let note = 'load';
+let note = 'load', live = false;   // live = הרשימה הגיעה עכשיו מהשרת
 function msg(missing) {
   const T = missing ? ['הפרק כבר לא זמין', 'אפשר לשמוע את הפרקים החדשים באפליקציה.'] : note === 'load' ? ['טוענים את הפודקאסטים…', ''] : note === 'err' ? ['הפודקאסטים לא נטענו', 'בדקו את החיבור לאינטרנט ונסו שוב.'] : ['הפודקאסטים בדרך', 'ממש בקרוב יהיה אפשר להאזין כאן.'];
   const box = `<div class="empty" style="padding-top:70px"><b>${T[0]}</b>${T[1]}${!missing && note === 'err' ? '<button class="wide dk" data-a="retry" style="margin-top:18px">ניסיון נוסף</button>' : ''}</div>`;
@@ -670,6 +676,7 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const { a, id, v, k } = b.dataset, n = +b.dataset.n;
   if (a === 'go') go(v, id);
   else if (a === 'back-nav') back();
+  else if (a === 'menu') areas();
   else if (a === 'down' || a === 'close') history.back();
   else if (a === 'more-eps') { nShow += 30; draw(); }
   else if (a === 'unpin') { save('pinX', pinId); pinId = ''; draw(); toast('הפרק ירד מראש הרשימה'); }
@@ -803,6 +810,7 @@ async function pullAll() {
   return { x, L: L.filter(Boolean) };
 }
 function apply({ x, L }) {
+  live = true;
   EX = { top: x.top || [], matches: x.matches || [], likes: x.likes || {}, my: EX.my || {}, vids: x.vids || {}, tv: x.tv || 'team' }; tvSet(); save('ex', EX);
   const A = L.filter(y => y.eps?.length).map(y => { return { id: y.id, name: y.name, desc: y.desc || '', art: y.art || 'images/share-z.png', apple: y.apple || '', total: y.total || 0, eps: y.eps }; });
   save('shows', A.map(p => ({ ...p, eps: p.eps.slice(0, 40) }))); note = A.length ? '' : 'soon'; setShows(A);
@@ -830,12 +838,13 @@ async function signIn() {
   if (u && (!mid || u.uid === mid)) uid = u.uid; return mid;
 }
 async function loadAll() {
-  for (let i = 0; i < 2; i++) try { if (i && !uid) { await signIn(); if (uid) { guest = false; document.body.classList.remove('guest'); await loadFan(); } } await loadShows(); break; } catch (e) { console.warn('podcasts', e.code || e.message); got = null; if (i) { if (!P.length) note = 'err'; } else await wait(1200); }
+  for (let i = 0; i < 2; i++) try { if (i && !uid) { await signIn(); if (uid) { guest = false; document.body.classList.remove('guest'); await loadFan(); } } await loadShows(); break; } catch (e) { console.warn('podcasts', e.code || e.message); got = null; if (i) { if (!P.length || lost()) note = 'err'; } else await wait(1200); }
   if (cur) cur = epOf(cur.id) || cur; setPin(); draw();
   await tvTeam(); await fmTeam();
 }
 // נכשל ואז הרשת חזרה, או חזרו לאפליקציה - מנסים שוב לבד
-const again = () => { if (note === 'err' && !P.length && !document.hidden) { note = 'load'; draw(); loadAll(); } };
+const lost = () => !live && view.v === 'land' && !epOf(view.id);
+const again = () => { if (note === 'err' && (!P.length || lost()) && !document.hidden) { note = 'load'; draw(); loadAll(); } };
 addEventListener('online', again); document.addEventListener('visibilitychange', again);
 (async () => {
   const mid = localStorage.getItem('hb_memberId') || '';
@@ -854,7 +863,7 @@ addEventListener('online', again); document.addEventListener('visibilitychange',
   const from = { push: 'push', home: 'home' }[q.get('src')] || (ask ? 'link' : '');
   const shId = q.get('show'); if (shId && P.some(p => p.id === shId)) { view = { v: 'show', id: shId, d: 0 }; setPin(shId); }
   if (ask) {
-    const e = epOf(ask); if (from === 'push') act('pushOpen', ask); if (!e && P.length) toast('הפרק כבר לא זמין');
+    const e = epOf(ask); if (from === 'push') act('pushOpen', ask); if (!e && P.length) toast(live ? 'הפרק כבר לא זמין' : 'הפרק לא נטען. בדקו את החיבור ונסו שוב.');
     if (e) { srcOf[e.id] = from; view = { v: 'show', id: e.p.id, d: 0 }; }
     history.replaceState(view, '', location.pathname); draw();
     if (e) { const c = linkClip(e.id); if (c) playClip(c); else if (cur?.id !== e.id || clip || !isOn()) play(e.id); openFull(); }
