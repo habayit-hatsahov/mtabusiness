@@ -344,7 +344,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         missed: ['הפעם לא ניחשת', 'נתראה במשחק הבא'], void: ['המשחק לא נספר', 'אף אחד לא מקבל עליו נקודות'], cancelled: ['המשחק בוטל', 'הניחושים למשחק הזה לא נספרים'], soon: ['ייפתח בקרוב', m ? esc(label(m.opponent)) : ''], pause: ['אין משחק בקרוב', 'חוזרים יחד עם מכבי'] }[p.state] || ['', ''];
     return x;
   }
-  const tileP = (M, lg) => tile(M.p.state === 'soon' && M.p.joined ? 'wait' : dueOf(M) === 'p' ? 'due' : '', ICO.ball, 'הניחוש<br>הצהוב', dataP(M), M.p.state === 'full' ? '' : meterP(M.p), !lg && M.p.joined ? [M.p.me, P10(M.p.me?.total)] : null);
+  // §1011 (רמי: "צריך להיות הרבה יותר ברור לאוהד בהסתכלות ראשונית"): ניחוש מלא שנשמר = אותו סימון בדיוק כמו חידון שהושלם. חסרה שאלת בונוס, או שאין עדיין אישור מהשרת (unsaved) - עוד לא
+  const pFin = (M) => { const p = M.p; return !!p?.joined && p.state === 'full' && !p.P.bonusLeft && !p.P.unsaved && !p.P.profile?.disqualified; };
+  // הושלם = שורה אחת כמו בחידון: בלי "אפשר לשנות עד..." (רמי: "הרבה מלל וצד שני ריק"). המועד כתוב בכותרת המשחק ובסיכום הניחוש
+  const xP = (M) => { const x = dataP(M); return pFin(M) ? [x[0], '', ...x.slice(2)] : x; };
+  const tileP = (M, lg) => tile(M.p.state === 'soon' && M.p.joined ? 'wait' : dueOf(M) === 'p' ? 'due' : '', ICO.ball, 'הניחוש<br>הצהוב', xP(M), M.p.state === 'full' ? '' : meterP(M.p), !lg && M.p.joined ? [M.p.me, P10(M.p.me?.total)] : null, pFin(M));
   const qAway = (M) => M.q.state === 'done' && !!M.m && memGet('qn_' + M.m.id) != null, qFin = (M) => M.q.state === 'done' && !qAway(M);
   function dataQ(M) {
     const q = M.q, L = q.lockAt, away = qAway(M);
@@ -371,9 +375,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   // x = [כותרת, שורת הסבר, כפתור, פעולה, כפתור לבן]. כל הריבוע לחיץ. בלי פעולה - ריבוע רגיל
   // §921 (רמי): fin = האתגר הושלם ואין מה לשנות - "✓ נשמר" במקום הכפתור, וכל הריבוע כהה יותר
+  // §1011: fin עם פעולה (הניחוש, שאפשר לשנות עד הנעילה) - "✓ נשמר" באותו מקום, ו"לשנות" כקישור בשורה של "ניחשת 2:1". כל הריבוע עדיין לחיץ
   function tile(cls, ico, name, x, meter, rank, fin) {
     const on = x[2] && x[3], T = on ? 'button' : 'div';
-    return `<${T} class="tl ${cls} ${fin ? 'fin' : ''}" ${on ? `data-a="${x[3]}"` : ''}><span class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></span><span class="s">${x[0]}</span><span class="d">${x[1] || ''}</span>${meter}<span class="sp"></span>${on ? `<span class="cta ${x[4] ? 'gh' : ''}">${x[2]}</span>` : fin ? `<span class="cta ok">${SVG.check}נשמר</span>` : ''}${rank ? `<span class="ft">${rank[0]?.pos ? `<b>מקום ${rankTxt(rank[0])}</b> · ${rank[1]} נק׳ ${delta(rank[0].change)}` : 'עוד אין ניקוד'}</span>` : ''}</${T}>`;
+    return `<${T} class="tl ${cls} ${fin ? 'fin' : ''}" ${on ? `data-a="${x[3]}"` : ''}><span class="hd2"><span class="ic">${ico}</span><strong>${name}</strong></span><span class="s">${on && fin ? `<span>${x[0]}</span><span class="ed">${x[2]}</span>` : x[0]}</span><span class="d">${x[1] || ''}</span>${meter}<span class="sp"></span>${fin ? `<span class="cta ok"><i>${SVG.check}</i>נשמר</span>` : on ? `<span class="cta ${x[4] ? 'gh' : ''}">${x[2]}</span>` : ''}${rank ? `<span class="ft">${rank[0]?.pos ? `<b>מקום ${rankTxt(rank[0])}</b> · ${rank[1]} נק׳ ${delta(rank[0].change)}` : 'עוד אין ניקוד'}</span>` : ''}</${T}>`;
   }
   const rw = (t, act, sub = '') => `<button class="rw" data-a="${act}"><span>${t}</span>${sub ? `<em>${sub}</em>` : ''}<u aria-hidden="true">‹</u></button>`;
   // §922 (רמי): ליגת החברים מושכת להזמין, גם מי שעוד לא באפליקציה. קצר, עם דוגמאות לקבוצות ואזכור הפרסים
