@@ -15,6 +15,43 @@
   'use strict';
   var c = window.Capacitor;
   if (!c || typeof c.addListener !== 'function' || typeof c.nativePromise !== 'function') return;
+
+  // ── §1012 — לחיצה כפולה על לוגו / קישור באייפון → "מתחברים…" עם קליטה מלאה ─────────────────────
+  // Capacitor ל-iOS טוען את error.html על כל ניווט שבוטל, ולחיצה שנייה בזמן שהדף הבא נטען מבטלת את הראשונה.
+  // גם יציאה בלחיצה אחת, כשהדף הנוכחי עוד לא סיים להיטען (תמונות, סרטון), היא ביטול של הטעינה שלו.
+  // לכן: אחרי לחיצה על קישור לדף שלנו הדף מתעמעם, מחכים שהדף הנוכחי יסיים (עד 8 שנ'), ולחיצות נוספות לא
+  // נספרות עד שהדף הבא עולה. window.yzNav(כתובת) = אותו מעבר מתוך קוד.
+  // בנוסף לשומר בקוד של iOS 1.0.4 (§1009); מכסה גם את מי שעוד לא עדכן. podcasts.html: ר' leave() (§1007).
+  try { if (typeof c.getPlatform === 'function' && c.getPlatform() === 'ios') oneNav(); } catch (e) {}
+  function oneNav() {
+    var busy = 0, backAt = 0;
+    function dim(v) { document.documentElement.style.opacity = v ? '.6' : ''; }
+    function free() { clearTimeout(busy); busy = 0; dim(false); }
+    function stop(e) { e.preventDefault(); e.stopImmediatePropagation(); }
+    window.yzNav = function (u) {
+      var went = false;
+      function nav() { if (went) return; went = true; clearTimeout(busy); busy = setTimeout(free, 10000); location.href = u; }
+      clearTimeout(busy); busy = setTimeout(free, 20000); dim(true);
+      if (document.readyState === 'complete') return nav();
+      window.addEventListener('load', function () { setTimeout(nav, 50); });
+      setTimeout(nav, 8000);
+    };
+    window.addEventListener('pageshow', function (e) { if (e.persisted) free(); });
+    window.addEventListener('click', function (e) {
+      if (busy) return stop(e);
+      if (!e.target.closest || !e.target.closest('.nav-back-btn, .page-back-link')) return;   // "חזרה": פעם אחת
+      if (Date.now() - backAt < 1500) return stop(e);
+      backAt = Date.now();
+    }, true);
+    // בסוף הדרך, אחרי ה-onclick של הדף: קישור שהדף טיפל בו בעצמו (return false) הוא לא ניווט
+    window.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || busy || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+      if (a.protocol !== location.protocol || a.host !== location.host) return;
+      if (a.pathname === location.pathname && a.search === location.search && a.hash) return;   // עוגן באותו דף
+      e.preventDefault(); window.yzNav(a.href);
+    });
+  }
   var hasApp = false;
   try { hasApp = (typeof c.isPluginAvailable === 'function' && c.isPluginAvailable('App')) || !!(c.Plugins && c.Plugins.App); } catch (e) {}
   if (!hasApp) return;
