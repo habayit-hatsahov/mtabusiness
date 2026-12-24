@@ -199,12 +199,51 @@ function openJoinModal(opts) {
   const currentBase = (f.getAttribute('src') || '').replace(/#.*$/, '').replace(/[?&]r=\d+/, '');
   if (currentBase !== wantedSrc || alreadySubmitted) {
     f.src = wantedSrc + (wantedSrc.includes('?') ? '&' : '?') + 'r=' + Date.now();
-  }
+  } else if (!yzJoinReady()) yzJoinReload();   // §1023 - לא עלה בפעם הקודמת: בלי זה גם סגירה ופתיחה השאירו מסך לבן
 
   document.getElementById('joinOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   yzPushModalState();
+  yzJoinWatch();
 }
+// ── §1023 - חלון ההרשמה לא נשאר לבן ────────────────────────────────────────────────────────
+// רמי (24.12, אייפון): "אני לוחץ להרשמה כאוהד ויש מסך לבן", ואחרי יציאה וכניסה תקין. המסגרת לבנה עד שהטופס
+// מגיע; טעינה שנתקעה או נפלה השאירה אותה כך לתמיד. עכשיו: סימן טעינה, ניסיון נוסף לבד, ואז הודעה וכפתור.
+// הודעת הכישלון נרשמת כ-moduleDead, כמו טופס שנפתח ולא סיים להיטען (§1005) - והשרת מתריע.
+function yzJoinReady() {
+  try {
+    const f = document.getElementById('joinFrame'), d = f.contentDocument;
+    if (!d || !d.body || !/^http/.test(f.contentWindow.location.href)) return false;
+    // submitBtn = הטופס כבר על המסך. התקנון נפתח באותה מסגרת ואין בו submitBtn
+    return !!d.getElementById('submitBtn') || (d.readyState === 'complete' && d.body.textContent.trim().length > 200);
+  } catch (_) { return false; }
+}
+let yzJoinTimer = 0;
+function yzJoinReload() {
+  const f = document.getElementById('joinFrame');
+  const url = (f.getAttribute('src') || 'fan-register.html?embed=1').replace(/[?&]r=\d+/, '') + '&r=' + Date.now();
+  // replace ולא src: ניווט רגיל במסגרת מוסיף רשומת היסטוריה, וה-✕ (history.back) היה חוזר בה במקום לסגור את החלון
+  try { f.contentWindow.location.replace(new URL(url, location.href).href); } catch (_) { f.src = url; }
+}
+function yzJoinWatch() {
+  clearInterval(yzJoinTimer);
+  const wait = document.getElementById('joinWait'), f = document.getElementById('joinFrame');
+  const log = (channel) => window.logEvent && window.logEvent('formStep', { blockId: 'fanRegister', channel });
+  if (yzJoinReady()) { wait.hidden = true; return; }
+  let ticks = 0, retried = false, failed = false;   // ticks ולא שעון: ברקע הזמן לא נספר כתקיעה
+  wait.classList.remove('fail'); wait.hidden = false;
+  yzJoinTimer = setInterval(() => {
+    if (!document.getElementById('joinOverlay').classList.contains('open')) return clearInterval(yzJoinTimer);
+    if (yzJoinReady()) { clearInterval(yzJoinTimer); wait.hidden = true; if (retried) log('frameRetryOk'); return; }
+    if (document.hidden) return;
+    ticks++;
+    let started = false;   // הדף כבר התחיל להגיע: ברשת איטית לא קוטעים אותו מוקדם
+    try { started = /^http/.test(f.contentWindow.location.href); } catch (_) {}
+    if (!retried && ticks >= (started ? 60 : 30)) { retried = true; ticks = 0; log('frameRetry'); yzJoinReload(); }
+    else if (retried && !failed && ticks >= 50) { failed = true; wait.classList.add('fail'); if (navigator.onLine !== false) log('moduleDead:frame'); }
+  }, 200);
+}
+function yzJoinRetry() { yzJoinReload(); yzJoinWatch(); }
 // ── §668 — "בפעם הקודמת נכנסתם מהמכשיר הזה עם…" ─────────────────────────────────────────
 // רמי: "שהטלפון יזכור איך נכנסו בפעם הקודמת ויסמן את זה בחלון הכניסה". עץ אורן ניחש Apple
 // כשנרשם עם קוד. heroFinishLogin שומר yz_last_login = {via: code|google|apple}; ההתנתקות לא
@@ -1963,6 +2002,17 @@ html.yz-app .lm-reg-wrap { display: block; }
 .modal-frame-promo-sub { font-size: 13.5px; color: rgba(10,42,102,.7); margin-top: 10px; line-height: 1.6; }
 .modal-frame-promo img { height: 34px; width: auto; align-self: flex-start; flex-shrink: 0; }
 .modal-iframe { flex: 1; width: 100%; height: 100%; border: none; }
+/* §1023 - עד שהטופס עולה. מתחת ל-✕ (z 5) */
+.modal-frame-row { position: relative; }
+.join-wait { position: absolute; inset: 0; z-index: 2; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.join-wait[hidden], .join-wait .jw-fail, .join-wait.fail .jw-load { display: none; }
+.join-wait img { border-radius: 16px; animation: jwPulse 1.3s ease-in-out infinite alternate; }
+.join-wait.fail img { animation: none; }
+.join-wait.fail .jw-fail { display: block; }
+.jw-fail b { display: block; font-size: 18px; color: var(--ink); }
+.jw-fail .lp-btn { display: flex; justify-content: center; margin: 16px auto 0; min-width: 180px; }
+@keyframes jwPulse { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .join-wait img { animation: none; } }
 @media (min-width: 760px) {
   .modal-frame-promo { display: flex; }
   .modal-frame-box { max-width: 1060px; }
@@ -2731,6 +2781,11 @@ html.yz-app .lm-reg-wrap { display: block; }
         <img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/>
       </div>
       <iframe class="modal-iframe" id="joinFrame" title="הרשמת אוהדים"></iframe>
+      <div class="join-wait" id="joinWait" role="status" hidden><!-- §1023 -->
+        <img src="images/yellowzone-mark-square.png" alt="" width="64" height="64"/>
+        <div class="jw-load">פותחים את ההרשמה…</div>
+        <div class="jw-fail"><b>ההרשמה לא נטענה</b>בדקו שיש קליטה ונסו שוב.<button class="lp-btn lp-btn-yellow" type="button" onclick="yzJoinRetry()">לנסות שוב</button></div>
+      </div>
     </div>
   </div>
 </div>
