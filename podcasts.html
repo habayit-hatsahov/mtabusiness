@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- §860 - הפודקאסטים. הנתונים: podcasts/_index + podcasts/{id} (worker/src/podcasts.js). הבחירות של החבר: podcastFans/{uid}.
      ?ep= (עם from/to/n) = קישור ששותף, פתוח גם למי שלא רשום · ?open= = פתיחה באפליקציה (התראה / דף הבית / קישור). -->
+<!-- §1019 - ראשון ב-head: כשהדף פתוח כשכבה מעל דף הבית באפליקציה (page-over.js), yzIn = הקשר אליו. בכל מקום אחר null, והדף עובד כרגיל -->
+<script>window.yzIn = null; try { if (window.top !== window && parent.yzPage) window.yzIn = parent.yzPage.host(window); } catch (e) {}</script>
 <script src="fresh-page.js"></script>
 <script src="demo-mode.js"></script>
 <script>
@@ -14,7 +16,7 @@
   var el = document.documentElement, mid = ''; try { mid = localStorage.getItem('hb_memberId') || ''; } catch (e) {}
   if (q.get('ep')) return;                                   // קישור ששותף - פתוח לכולם
   if (!inApp && window.top === window) el.classList.add('yz-gate');   // §497 - בדפדפן רק מנהל (web-gate.js מכריע)
-  else if (!mid) location.replace('welcome.html');
+  else if (!mid) (window.yzIn ? parent : window).location.replace('welcome.html');
 })();
 </script>
 <style>html.yz-gate body{visibility:hidden}</style>
@@ -230,16 +232,14 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 <div id="toast" role="status" hidden></div>
 <audio id="au" preload="none"></audio>
 
-<script src="app-links.js?v=1015" defer></script>
-<script src="native-push.js?v=833b"></script>
+<!-- §1019 בשכבה: קישורים, התראות ושעון השימוש כבר רצים בדף הבית שמתחת. פעמיים = כל דבר היה נספר ומוצג כפול -->
+<script>if (window.yzIn) window.YZNativePush = parent.YZNativePush; else document.write('<script src="app-links.js?v=1015" defer><\/script><script src="native-push.js?v=833b"><\/script>');</script>
 <script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
 <script src="fm-config.js?v=1003"></script>
 <script src="yellow-fm.js?v=1005"></script>
 <!-- §983 שעון הזמן באפליקציה (visit/engaged) רץ גם כאן. סופר רק כשהדף על המסך; האזנה במסך נעול נמדדת ב-podcastPlays. הסדר חשוב -->
-<script src="signup-source.js"></script>
-<script src="event-send.js"></script>
-<script src="usage-track.js"></script>
+<script>if (!window.yzIn) document.write('<script src="signup-source.js"><\/script><script src="event-send.js"><\/script><script src="usage-track.js"><\/script>');</script>
 <script type="module">
 import { db, auth } from './firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js';
@@ -411,8 +411,18 @@ function back() { if (view.d) history.back(); else if (view.v !== 'list' && view
 /* §1007 יוצאים מהדף פעם אחת. באפליקציית האייפון ניווט שני, בזמן שהראשון עוד נטען, מבטל אותו, ו-Capacitor מציג "מתחברים…"
    (error.html) גם כשיש קליטה. קרה בלחיצה שנייה על החץ, כי שום דבר לא זז אחרי הראשונה. עכשיו הדף מתעמעם מיד ולחיצות נוספות לא נספרות */
 let leaving = 0;
-function leave(u) { if (leaving) return; leaving = setTimeout(stay, 15000); keep(); if (window.yzNav) yzNav(u); else location.href = u; }   // yzNav = באייפון, app-links.js
+function leave(u) { if (window.yzIn) return yzIn.leave(u); if (leaving) return; leaving = setTimeout(stay, 15000); keep(); if (window.yzNav) yzNav(u); else location.href = u; }   // yzNav = באייפון, app-links.js
 function stay() { clearTimeout(leaving); leaving = 0; }
+/* §1019 הדף כשכבה: page-over.js קורא לאלה. hide = חזרו לדף הבית (הדף נשאר לפעם הבאה): מה שמנגן מהדף נעצר, הנגן של הטלפון ממשיך */
+let seenAt = 0;
+if (window.yzIn) window.yzPageApi = {
+  back() { if (!$('sheet').hidden || !$('full').hidden) history.back(); else back(); },
+  hide() {
+    keep(); flush(); YZFM.stop(); unwatch(false); if (!au.native) au.pause(); if (!$('sheet').hidden) hideSheet();
+    $('full').hidden = true; vMin = false; watchUi(); document.body.style.overflow = ''; yzIn.top(); view = { v: 'list', d: 0 }; history.replaceState(view, ''); nShow = 20; setPin(); draw();
+  },
+  show() { scrollTo(0, 0); tick(); state(); act('open'); if (Date.now() - seenAt > 3e5) { seenAt = Date.now(); got = null; loadAll(); } }
+};
 addEventListener('pageshow', e => { if (e.persisted) stay(); });
 document.addEventListener('click', e => {
   if (leaving) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -859,11 +869,12 @@ addEventListener('online', again); document.addEventListener('visibilitychange',
 (async () => {
   const mid = localStorage.getItem('hb_memberId') || '';
   if (fan._uid !== mid) fan = {}; if (mid) { guest = false; setShows(load('shows', [])); }
-  draw(); const restoring = au.restore?.();
+  draw(); if (window.yzIn) { yzIn.ready(); await yzIn.shown; seenAt = Date.now(); }   // §1019 נטען מראש ומוסתר: הנתונים והמדידה רק כשנפתח
+  const restoring = au.restore?.();
   got = pullAll(); got.then(g => { if (mid && (g.x.mode === 'on' || P.length || fan.tester === true)) { apply(g); setPin(); draw(); } }).catch(() => {});   // מוצג מיד, לפני שההתחברות עונה
   await signIn();
   guest = !uid; document.body.classList.toggle('guest', guest && view.v === 'land');
-  if (guest && view.v !== 'land' && !mid && !document.documentElement.classList.contains('yz-gate')) { location.replace('welcome.html'); return; }
+  if (guest && view.v !== 'land' && !mid && !document.documentElement.classList.contains('yz-gate')) { (window.yzIn ? parent : window).location.replace('welcome.html'); return; }
   await loadFan(); await loadAll();
   // באפליקציה הנגן ממשיך לחיות גם כשהדף נטען מחדש - חוזרים למה שמתנגן
   const r = await restoring, was = r && epOf(r.id);
