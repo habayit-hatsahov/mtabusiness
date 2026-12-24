@@ -28,6 +28,7 @@ import { sendOnce, sendKey } from './msgonce.js';   // §953
 import { runScheduledMessages } from './msgsched.js';   // §1006
 import { stopLink, mailStopped, handleMailOptOut } from './mailopt.js';   // §1006
 import { failFields, okFields, requeueFailedMails } from './mailretry.js';   // §1006
+import { handleMyDetails } from './mydetails.js';   // §1013
 import { handleDownloadImage, handleViewImage } from './download.js';
 import { handleUploadBizMedia } from './bizmedia.js';
 import { handleUploadMemberProof } from './memberproof.js';
@@ -356,6 +357,11 @@ export default {
       if (request.method === 'POST' && url.pathname === '/mail-optout') {
         if (await overIpQuota(env.RATE_LIMIT_KV, 'mailopt', clientIp(request, env), 40, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request);
         return json(await handleMailOptOut(await request.json(), env), env, request);
+      }
+      // §1013 — טלפון ומייל מ"האזור שלי": בדיקת כפילות, שמירת הפרט הקודם, ובקשת שינוי בעסק
+      if (request.method === 'POST' && url.pathname === '/my-details') {
+        if (await overIpQuota(env.RATE_LIMIT_KV, 'mydetails', clientIp(request, env), 20, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request);
+        return json(await handleMyDetails(await request.json(), env, { findMembersByContact }), env, request);
       }
       if (request.method === 'POST' && url.pathname === '/send-broadcast-email') {
         return json(await handleSendBroadcastEmail(await request.json(), env), env, request);

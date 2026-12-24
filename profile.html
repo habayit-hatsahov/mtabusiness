@@ -389,6 +389,15 @@
       font-family: 'Rubik', sans-serif; font-size: 12px; font-weight: 700;
       color: var(--text); text-transform: none; letter-spacing: 0;
     }
+    .verify-change { background: none; border: 0; padding: 6px 0; text-align: right; font: inherit; font-size: 13px; color: var(--text-sm); cursor: pointer; }
+    .verify-change b { color: var(--text); text-decoration: underline; }
+    .cc-row { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+    .cc-row small { display: block; font-size: 12px; color: var(--text-sm); line-height: 1.5; }
+    .cc-row b { display: block; font-size: 18px; color: var(--text); word-break: break-word; margin: 2px 0; }
+    .cc-row .cc-typo { color: #B42318; font-weight: 700; }
+    .cc-biz { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; }
+    .cc-biz input { width: 20px; height: 20px; margin: 0; accent-color: #0A2A66; flex: none; }
+    .cc-biz small { display: block; font-size: 12px; font-weight: 400; color: var(--text-sm); }
     .details-edit-actions { display: flex; gap: 8px; padding: 12px 0 2px; }
     .details-edit-actions[hidden] { display: none; }
     .cancel-inline-btn {
@@ -720,7 +729,7 @@
     <div class="detail-row">
       <span class="detail-label">סטטוס</span>
       <div>
-        <span class="detail-value" style="color:var(--accent);">✓ חבר מאושר</span>
+        <span class="detail-value" id="memberStatusText" style="color:var(--accent);">✓ חבר מאושר</span>
         <span id="approvedDateDetail" style="font-size:11px;color:var(--text-muted);display:block;margin-top:2px;"></span>
       </div>
     </div>
@@ -745,6 +754,10 @@
     <div class="detail-row" id="verifySubNumRow" style="display:none;">
       <span class="detail-label">מספר מנוי</span>
       <span class="detail-value" id="verifySubNumDisplay"></span>
+    </div>
+    <!-- §1013 - את פרטי האימות משנה רק הצוות: פותח שיחה חדשה בנושא הזה -->
+    <div class="detail-row" id="verifyChangeRow" hidden>
+      <button type="button" class="verify-change" onclick="yzAskVerifyChange()"><span>השתנה משהו בשם, במנוי או בשער?</span> <b>כתבו לנו</b></button>
     </div>
   </div>
 
@@ -816,6 +829,7 @@
 <script src="event-send.js"></script><!-- §519 — אירועי מדידה דרך הוורקר (App Check) -->
 <script src="usage-track.js"></script>
 <script src="google-link.js"></script>
+<script src="email-domain-check.js"></script><!-- §1013 — "התכוונת ל-gmail.com?" לפני שמירת מייל חדש -->
 <script src="phone-check.js"></script><!-- §510 — ולידציית טלפון בעריכת הפרטים -->
 <!-- §472 — "כתבו לנו" לאוהדים בגיליון "צור קשר" (מוזרק ל-#contactOptionsFan). -->
 <script src="fan-message.js"></script>
@@ -881,6 +895,20 @@
     <div class="so-actions">
       <button type="button" class="so-out" onclick="yzCloseSignOut();window.signOutUser()">התנתקות</button>
       <button type="button" class="so-stay" onclick="yzCloseSignOut()">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<!-- §1013 — אישור על המסך לפני ששומרים טלפון או מייל חדש -->
+<div class="yz-modal sheet" id="contactSheet" onclick="if(event.target===this)yzContactAnswer(false)">
+  <div class="yz-modal-box" role="dialog" aria-modal="true" aria-labelledby="contactSheetTitle">
+    <div class="yz-modal-title" id="contactSheetTitle">רגע לפני ששומרים</div>
+    <div class="yz-modal-text">כדאי לבדוק שאין טעות:</div>
+    <div id="contactSheetRows"></div>
+    <label class="cc-biz" id="contactBizRow" hidden><input type="checkbox" id="contactBizChk" checked><span><span id="contactBizText"></span><small>השינוי בעסק יחכה לאישור שלנו.</small></span></label>
+    <div class="so-actions">
+      <button type="button" class="so-out" onclick="yzContactAnswer(true)">הכל נכון, לשמור</button>
+      <button type="button" class="so-stay" onclick="yzContactAnswer(false)">לתקן</button>
     </div>
   </div>
 </div>
@@ -1608,6 +1636,13 @@ async function saveMemberField(updates) {
 
   // ── HERO + CARD + DETAILS ──────────────────────────────────────────────────
   renderIdentity(member);
+  // §1013 — הסטטוס האמיתי, רק כשהרשומה הגיעה מהשרת. מהמטמון בלבד - נשאר "חבר מאושר" כמו שהיה
+  if (memberFromServer && member.status !== 'approved') {
+    const st = document.getElementById('memberStatusText');
+    st.textContent = member.status === 'rejected' ? 'החברות לא פעילה. לשאלות כתבו לנו' : 'מחכה לאישור הצוות';
+    st.style.color = 'var(--text-sm)';
+    document.getElementById('approvedDateDetail').textContent = '';
+  }
   // §377 — כאן ולא מוקדם יותר: רק בשלב הזה ידוע אם לחבר כבר מקושר חשבון גוגל.
   // ⚠️ יוצא מוקדם ב-bizToken/previewMemberId ובחוסר-התאמת uid: בשני המצבים האלה
   // המזוהה **אינו** החבר שמוצג על המסך, וקישור היה כותב על הרשומה הלא-נכונה.
@@ -1665,7 +1700,7 @@ async function saveMemberField(updates) {
     // §509 — מקור אחד לשלושת הסימונים (תפריט, ☰, פעמון): כאן הם מתעדכנים חי, כשמשהו נקרא.
     // §523 — "הודעות" אחת (my-messages.js): מונה אחד - הודעות שלא נקראו + שיחות עם תשובה חדשה.
     try {
-      const { mountMessages } = await import('./my-messages.js?v=893');   // §615 — readOnly חדש · §623 - "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
+      const { mountMessages } = await import('./my-messages.js?v=1013');   // §615 — readOnly חדש · §623 - "כתבו לנו" על הודעה; ?v= כדי שלא ירוץ עותק ישן מהמטמון
       const it = window.__yzConvIntent || {};
       const isOwner = !!(member.isBusinessOwner || bizToken);
       const msgs = mountMessages({
@@ -1688,6 +1723,11 @@ async function saveMemberField(updates) {
         openItem: it.item || '', openConv: it.conv || '', compose: !!it.isNew, composeRef: it.ref || '',
       });
       window.yzOpenNewConversation = () => { window.yzProfileTab('msgs'); msgs.compose(); };
+      // §1013 — רק לחבר עצמו: בתצוגת מנהל ומהדשבורד של העסק השורה נשארת מוסתרת
+      if (!bizToken && !previewMemberId && !/^demo_/.test(memberId)) {
+        window.yzAskVerifyChange = () => { window.yzProfileTab('msgs'); msgs.composeAbout('עדכון הפרטים שלי'); };
+        document.getElementById('verifyChangeRow').hidden = false;
+      }
     } catch (e) {
       console.error('conversations mount failed:', e);
       document.getElementById('convRoot').innerHTML =
@@ -1792,6 +1832,64 @@ async function saveMemberField(updates) {
 
   let detailsSaving = false;
 
+  // ── §1013 — טלפון או מייל חדש: האוהד רואה אותם גדול ומאשר, ורק אז נשמר. מחזיר null (לתקן) או { alsoBiz } ──
+  let contactAnswer = null;
+  window.yzContactAnswer = (ok) => {
+    document.getElementById('contactSheet').classList.remove('open');
+    const done = contactAnswer; contactAnswer = null;
+    if (done) done(ok ? { alsoBiz: !document.getElementById('contactBizRow').hidden && document.getElementById('contactBizChk').checked } : null);
+  };
+  function confirmContact(updates) {
+    const box = document.getElementById('contactSheetRows');
+    box.textContent = '';
+    const row = (label, value, why, typo) => {
+      const d = document.createElement('div'); d.className = 'cc-row';
+      const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; d.appendChild(e); return e; };
+      add('small', label); add('b', value).dir = 'ltr'; d.querySelector('b').style.textAlign = 'right';
+      if (typo) add('small', 'התכוונת ל-' + typo + '?', 'cc-typo');
+      add('small', why); box.appendChild(d);
+    };
+    if (updates.phone) row('הטלפון החדש', updates.phone, 'איתו נכנסים לאפליקציה, יחד עם קוד הכניסה.');
+    if (updates.email) row('המייל החדש', updates.email, 'לשם יגיעו קוד הכניסה וההודעות שלנו.', window.checkEmailDomain?.(updates.email)?.suggested);
+    const biz = !!(myBizTab && !myBizTab.demo && (myBizTab.status === 'approved' || myBizTab.fix));
+    document.getElementById('contactBizRow').hidden = !biz;
+    document.getElementById('contactBizChk').checked = true;
+    document.getElementById('contactBizText').textContent = 'לעדכן גם בעסק' + (myBizName ? ' "' + myBizName + '"' : '');
+    document.getElementById('contactSheet').classList.add('open');
+    return new Promise((res) => { contactAnswer = res; });
+  }
+  const TAKEN_TEXT = (t) => t.length > 1 ? 'הטלפון והמייל כבר רשומים אצל חבר אחר'
+    : t[0] === 'phone' ? 'מספר הטלפון הזה כבר רשום אצל חבר אחר' : 'כתובת המייל הזו כבר רשומה אצל חבר אחר';
+
+  // השמירה דרך הוורקר: הוא בודק כפילות, שומר את הפרט הקודם ומעביר לעסק. כשל = נשארים בעריכה, שום דבר לא השתנה.
+  async function saveContact(updates) {
+    const answer = await confirmContact(updates);
+    if (!answer) return;
+    const btn = document.querySelector('#detailsEditActions .save-inline-btn');
+    detailsSaving = true; btn.disabled = true; btn.textContent = 'שומרים...';
+    try {
+      const { birthDate, ...contact } = updates;
+      const res = await hbApiFetch('/my-details', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: await auth.currentUser.getIdToken(), ...contact, alsoBiz: answer.alsoBiz }) });
+      const d = await res.json();
+      if (!d.ok) {
+        showToast(d.error === 'taken' ? TAKEN_TEXT(d.taken) : d.error === 'bad_phone' ? 'מספר הטלפון לא תקין' : d.error === 'bad_email' ? 'כתובת האימייל לא תקינה' : 'השמירה נכשלה - נסו שוב');
+        return;
+      }
+      Object.assign(member, d.saved);
+      if (birthDate) await saveMemberField({ birthDate }).then(() => { member.birthDate = birthDate; });
+      try { localStorage.setItem('hb_profile_cache', JSON.stringify({ ...member, uid: memberId, approvedDate: member.approvedDate.toISOString() })); } catch (e) {}
+      renderDetailRows();
+      setDetailsEditMode(false);
+      showToast(d.biz === 'sent' ? 'הפרטים עודכנו ✓ השינוי בעסק נשלח לאישור' : d.biz === 'failed' ? 'הפרטים שלך עודכנו. בעסק לא הצלחנו - אפשר לעדכן ב"העסק שלי"' : 'הפרטים עודכנו ✓');
+    } catch (e) {
+      console.error('saveContact failed:', e);
+      showToast('השמירה נכשלה - נסו שוב');
+    } finally {
+      detailsSaving = false; btn.disabled = false; btn.textContent = 'שמירה';
+    }
+  }
+
   async function saveDetails() {
     if (detailsSaving) return;
     const updates = {};
@@ -1842,6 +1940,8 @@ async function saveMemberField(updates) {
     const norm = window.normalizeILPhone || (v => String(v || '').replace(/\D/g, ''));
     const checkPhone = 'phone' in updates && norm(updates.phone) !== norm(member.phone);
     const checkEmail = 'email' in updates;
+    // §1013 — החבר עצמו: אישור על המסך ושמירה דרך הוורקר. מנהל בתצוגה / הדשבורד של העסק - כמו קודם, למטה
+    if ((checkPhone || checkEmail) && !bizToken && !previewMemberId && auth.currentUser && auth.currentUser.uid === memberId) return saveContact(updates);
     if (checkPhone || checkEmail) {
       const btn = document.querySelector('#detailsEditActions .save-inline-btn');
       detailsSaving = true;

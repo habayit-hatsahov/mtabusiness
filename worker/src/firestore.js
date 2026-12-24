@@ -404,7 +404,7 @@ export async function firestoreClaim(env, accessToken, path, ok, fieldsOf) {
   return { ...fields, ...upd };
 }
 
-// ── §1006 — כמה כתיבות יחד (merge): [{ path, fields, del?: [שדות למחיקה], mustExist? }] ──
+// ── §1006 — כמה כתיבות יחד (merge): [{ path, fields, del?: [שדות למחיקה], mask?: [נתיבים, למשל 'a.b' - רק שדה אחד בתוך מפה], mustExist? }] ──
 export async function firestoreWriteMany(env, accessToken, writes) {
   if (!writes.length) return;
   const root = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
@@ -413,7 +413,7 @@ export async function firestoreWriteMany(env, accessToken, writes) {
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ writes: writes.map((w) => ({
       update: { name: `${root}/${w.path}`, fields: Object.fromEntries(Object.entries(w.fields || {}).map(([k, v]) => [k, toFirestoreValue(v)])) },
-      updateMask: { fieldPaths: [...Object.keys(w.fields || {}), ...(w.del || [])] },
+      updateMask: { fieldPaths: w.mask || [...Object.keys(w.fields || {}), ...(w.del || [])] },
       ...(w.mustExist ? { currentDocument: { exists: true } } : {}),
     })) }),
   });

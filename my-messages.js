@@ -290,6 +290,7 @@ export function mountMessages({ db, memberId, root, isOwner = false, bizName = '
   else if (compose && !readOnly) startCompose();
   return {
     compose: startCompose,
+    composeAbout: (title) => { setMode('conv'); conv.startNew({ source: 'app', bizId: null, refTitle: title, refLabel: 'בנושא:' }); },   // §1013
     openConv: (id) => { setMode('conv'); conv.openConv(id); },
     openItem: (id) => { state.pendingItem = id; conv.closeView(); setMode('feed'); },
   };
