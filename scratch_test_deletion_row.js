@@ -62,7 +62,7 @@ const CASES = [
   {
     title: 'מחיקה עצמית של בעל עסק — העסק מסומן',
     entry: { id: 'l3', collectionName: 'members', docId: 'm3', state: 'deleted',
-      data: { firstName: 'רון', lastName: 'מזרחי' }, actorName: 'רון מזרחי',
+      data: { firstName: 'רון', lastName: 'מ.' }, actorName: 'רון מ.',
       source: 'self-delete', selfReason: 'סגרתי את העסק', deletedAt: ts,
       selfFlaggedBusinesses: ['biz123', 'biz456'] },
     expect: (h) => h.includes('נשארו עסקים על שמו') && h.includes('biz123') && h.includes('biz456'),

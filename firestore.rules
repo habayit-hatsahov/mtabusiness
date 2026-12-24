@@ -123,6 +123,14 @@ service cloud.firestore {
         || int(v[0:4] + v[5:7] + v[8:10]) + 130000 <= t.year() * 10000 + t.month() * 100 + t.day();
     }
 
+    // §1030 - רישום חדש: 13-17 רק עם אישור הורה, ובעל עסק רק מגיל 18 (רמי, 24.12). תאריך חסר עובר, כמו ב-regAgeOk.
+    function regMinorOk(d) {
+      let v = d.get('birthDate', null);
+      return !(v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+        || predBornBy(v, 18)
+        || (d.get('isBusinessOwner', false) != true && d.get('parentOk', false) == true);
+    }
+
     match /members/{memberId} {
 
       // מנהל: הכול. חבר מחובר: רק המסמך של עצמו. בעל עסק מחובר: רק אם הוא
@@ -141,6 +149,7 @@ service cloud.firestore {
           request.resource.data.status == 'pending' &&
           !('isAdmin' in request.resource.data) &&
           regAgeOk(request.resource.data.get('birthDate', null)) &&
+          regMinorOk(request.resource.data) &&
           // §517 — שדות שהמערכת סומכת עליהם לזהות, לאישור או לשליחת מייל לא נולדים מטופס ציבורי.
           // googleSub/appleSub שתול חוסם את כניסת הבעלים האמיתי; *EmailStatus:'pending' הופך את
           // סריקת המיילים לממסר ספאם. fan-register/business.html לא שולחים אף אחד מהם (נבדק 13.10).
@@ -223,8 +232,12 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys()
             // lastSeenAt + visitDays/lastVisitDay (§521) — נכתבים מ-home.html בכל טעינה; הספירה מוגבלת ב-visitCountOk()
             .hasOnly(['phone', 'email', 'birthDate', 'pushSubscriptions', 'lastSeenAt',
-                      'nativePushTokens', 'visitDays', 'lastVisitDay']) &&
+                      'nativePushTokens', 'visitDays', 'lastVisitDay', 'parentOk', 'parentOkAt']) &&
           visitCountOk() &&
+          // §1030 - אישור הורה שהושלם אחרי ההרשמה: אפשר רק להוסיף, לא לבטל ולא לתארך לאחור
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['parentOk', 'parentOkAt'])
+            || (request.resource.data.get('parentOk', false) == true
+                && request.resource.data.get('parentOkAt', null) == request.time)) &&
           request.resource.data.status == resource.data.status &&
           (!('isAdmin' in resource.data) || request.resource.data.isAdmin == resource.data.isAdmin)
         )

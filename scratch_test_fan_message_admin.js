@@ -27,10 +27,10 @@ const api = new Function(env + code +
   'return { set:(h,f,q)=>{HELP_REQUESTS=h;MOCK_FANS=f;taskSearchQ=q||"";}, helpReqList, helpReqOpenList, fanMsgList, fanMsgOpenList, fanMsgFilteredList, fanMsgTableHtml, KIND };')();
 
 const t = m => new Date(Date.now() - m * 60000);
-const fans = [{ id: 'm1', name: 'איל מנדל', phone: '0501234567', email: 'eyal@x.com', memberNumber: 42 }];
+const fans = [{ id: 'm1', name: 'איל מ.', phone: '0501234567', email: 'eyal@x.com', memberNumber: 42 }];
 const reqs = [
   { id: 'h1', source: 'stuck', name: 'נתקע', contact: '050', message: 'עזרה', status: 'new', at: t(5) },
-  { id: 'f1', source: 'fanMessage', memberId: 'm1', name: 'איל מנדל', contact: 'eyal@x.com', message: 'שורה 1\nשורה 2 <script>alert(1)</script>', status: 'new', device: 'mobile', at: t(3) },
+  { id: 'f1', source: 'fanMessage', memberId: 'm1', name: 'איל מ.', contact: 'eyal@x.com', message: 'שורה 1\nשורה 2 <script>alert(1)</script>', status: 'new', device: 'mobile', at: t(3) },
   { id: 'f2', source: 'fanMessage', memberId: 'gone', name: 'נמחק', contact: 'g@x.com', message: 'ישן', status: 'handled', handledNote: 'דיברתי איתו', at: t(60) },
   { id: 'f3', source: 'fanMessage', memberId: 'm1', message: 'חדש יותר', contact: 'eyal@x.com', status: 'new', at: t(1) },
 ];
@@ -40,7 +40,7 @@ ok(api.helpReqList().map(x => x.id).join() === 'h1', 'פניות עזרה לא �
 ok(api.fanMsgList().map(x => x.id).join() === 'f3,f1,f2', 'הודעות אוהדים: פתוחות קודם, חדשות למעלה, טופלו בסוף');
 ok(api.fanMsgOpenList().length === 2, 'פתוחות: 2 (טופלה לא נספרת)');
 const f1 = api.fanMsgList().find(x => x.id === 'f1');
-ok(f1.who === 'איל מנדל' && f1.phone === '0501234567' && f1.num === '#00042', 'השולח נשלף מרשומת החבר (שם, טלפון, מספר)');
+ok(f1.who === 'איל מ.' && f1.phone === '0501234567' && f1.num === '#00042', 'השולח נשלף מרשומת החבר (שם, טלפון, מספר)');
 ok(api.KIND.key === 'fanMsg' && api.KIND.label === 'כתבו לנו — אוהדים' && api.KIND.open().length === 2, 'שבב "כתבו לנו — אוהדים" ב-ISSUE_KINDS סופר 2');
 
 const html = api.fanMsgTableHtml(api.fanMsgList());

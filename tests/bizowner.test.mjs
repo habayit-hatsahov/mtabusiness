@@ -64,6 +64,20 @@ db['businesses/biz0001'].ownerEmail = 'nn@x.co';
 r = await call({ bizId: 'biz0001', accessToken: 'tok-1111-2222-3333-4444', ownerBirthDate: '1985-05-05' });
 check('חבר בלי שם ובלי תאריך – מושלמים', r.memberId === 'noname' && db['members/noname'].firstName === 'דנה' && db['members/noname'].birthDate === '1985-05-05', db['members/noname']);
 
+console.log('§1030 - בעל עסק מגיל 18');
+const yrs = (n, d = 0) => { const t = new Date(Date.now() + 3 * 36e5 + d * 864e5).toISOString().slice(0, 10); return (+t.slice(0, 4) - n) + t.slice(4); };
+reset();
+r = await call({ bizId: 'biz0001', accessToken: 'tok-1111-2222-3333-4444', ownerBirthDate: yrs(18, 1) });
+check('יום לפני גיל 18 - נדחה, שום דבר לא נכתב', r.error === 'owner_under_18' && !db['businesses/biz0001'].ownerMemberId && !db['members/dana001'].isBusinessOwner, r);
+r = await call({ bizId: 'biz0001', accessToken: 'tok-1111-2222-3333-4444', ownerBirthDate: yrs(18) });
+check('בן 18 היום - עובר', r.memberId === 'dana001', r);
+reset(); db['members/dana001'].birthDate = yrs(15);
+r = await call({ bizId: 'biz0001', accessToken: 'tok-1111-2222-3333-4444', ownerBirthDate: '1985-05-05' });
+check('הורה עם מייל משותף לילד - לא נחסם', r.memberId === 'dana001', r);
+reset(); db['members/newm001'].birthDate = yrs(16);
+r = await call({ bizId: 'biz0002', accessToken: 'tok-new-0000-1111-2222', newMemberId: 'newm001' });
+check('רשומה חדשה של בן 16 - נדחית', r.error === 'owner_under_18' && !db['businesses/biz0002'].ownerMemberId, r);
+
 console.log('חבר חדש');
 reset();
 const newm = db['members/newm001']; delete db['members/newm001'];   // נוצרת רק אחרי הקריאה הראשונה, כמו בדף

@@ -677,7 +677,8 @@
 // yz-shell-v911 - §1024 weekly-render.js?v=1024: בהטבה עם שני קודים (Mugs) המעבר לאתר מעתיק את הקוד ל-2 כוסות ואומר את זה
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
-const CACHE_NAME = 'yz-shell-v914';   // §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
+// yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
+const CACHE_NAME = 'yz-shell-v915';   // §1030 אישור הורה בדף הבית (home.html, parent-ok.js?v=1030) ובעל עסק מגיל 18 (business.html)
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד

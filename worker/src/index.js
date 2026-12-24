@@ -72,7 +72,7 @@ function memQuota(bucket, ip, limit, windowSec) {
 
 // ── §374 — מי הלקוח, כשהבקשה הגיעה דרך הכתובת השלישית ────────────────────────────────────
 // §364 העביר את ה-API ל-`api.yellowzone.co.il` והשאיר את `workers.dev` כגיבוי — **ושתיהן
-// על קלאודפלייר**. אוהד שהנתיב שלו לקלאודפלייר חסום (שובל צרפתי, 2.9 10:31) נכשל בשתיהן
+// על קלאודפלייר**. אוהד שהנתיב שלו לקלאודפלייר חסום (שובל צ., 2.9 10:31) נכשל בשתיהן
 // באותה דקה. הכתובת השלישית יושבת אצל גוגל (`functions/index.js`) ומעבירה לכאן.
 //
 // ⚠️ **בלי הפונקציה הזאת מגבלת-הקצב מתמוטטת.** `CF-Connecting-IP` של בקשה שעברה במתווך הוא
@@ -706,8 +706,8 @@ async function linkableByVerifiedEmail(env, accessToken, g, subField) {
     rows = approved.filter((m) => String(m.fields.email || '').trim().toLowerCase() === g.email);
   }
   // ── §456ב — גם המייל של חשבון ה-Google המחובר, ורק לכניסת Apple ────────────────────
-  // 🔴 נמדד אצל רמי (23.9): Apple מסרה `ramibentl@gmail.com`, ו-`members.email` הוא כתובת
-  // אחרת — אבל `googleEmail` על אותה רשומה הוא בדיוק `ramibentl@gmail.com`. כלומר אותו אדם,
+  // 🔴 נמדד אצל רמי (23.9): Apple מסרה `rami.test@gmail.com`, ו-`members.email` הוא כתובת
+  // אחרת — אבל `googleEmail` על אותה רשומה הוא בדיוק `rami.test@gmail.com`. כלומר אותו אדם,
   // שכבר נכנס עם Google, קיבל "לא מחובר" מ-Apple. המשתמש: *"זה אמור לזהות ולעבוד"*.
   // 🔑 **זו אותה ראיה בדיוק, לא החלשה:** `googleEmail` נכתב רק ע"י הוורקר, רק אחרי שגוגל
   // אימתה שהאדם שולט בתיבה (§370/§377). מי שמוכיח עכשיו מול Apple שליטה באותה תיבה (מייל
@@ -1275,6 +1275,8 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(out.birthDate || '')) {
     const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10).replace(/-/g, '');
     if (+out.birthDate.replace(/-/g, '') + 130000 > +today) return { error: 'under_age' };
+    // §1030 - 13-17 בלי אישור הורה לא נקלט (רמי, 24.12)
+    if (+out.birthDate.replace(/-/g, '') + 180000 > +today && out.parentOk !== true) return { error: 'parent_required' };
   }
   if (out.photoProofUrl && !out.photoProofUrl.startsWith(PROOF_URL_PREFIX)) return { error: 'bad_field', field: 'photoProofUrl' };
   if (out.reviewFlag && out.reviewFlag !== 'possible_duplicate') return { error: 'bad_field', field: 'reviewFlag' };
@@ -1334,7 +1336,7 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
 // גם הסיבה שהם מסכימים ביניהם במקום לתת שתי תשובות שונות על אותה שליחה.
 //
 // ⚠️ `status == 'pending'` בלבד. עסק שכבר אושר אינו "שליחה שנתקעה" אלא עסק קיים, ובעליו
-// רשאי להוסיף עסק שני (אדיר אילן — שני עסקים על אותו טלפון ואותו מייל).
+// רשאי להוסיף עסק שני (אדיר א. — שני עסקים על אותו טלפון ואותו מייל).
 async function handleCheckBizExists({ phone, email, name }, request, env) {
   // שם-העסק הוא היחיד שחייב להגיע; די בטלפון **או** במייל לצדו.
   if (!name || (!phone && !email)) return { error: 'invalid_request' };

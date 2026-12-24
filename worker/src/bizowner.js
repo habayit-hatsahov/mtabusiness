@@ -18,6 +18,9 @@ import { normalizePhoneDigits, phoneCandidates } from './phone.js';
 const ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
 const DATE_RE = /^(19|20)\d\d-\d\d-\d\d$/;
+// §1030 - בעל עסק רק מגיל 18 (רמי, 24.12). שעון ישראל בקירוב, כמו /submit-member
+const under18 = (v) => typeof v === 'string' && DATE_RE.test(v)
+  && +v.replace(/-/g, '') + 180000 > +new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10).replace(/-/g, '');
 const empty = (v) => v === undefined || v === null || String(v).trim() === '';
 
 async function findExistingMember(env, at, biz) {
@@ -41,6 +44,8 @@ export async function handleLinkBizOwner(input, env) {
     return { error: 'invalid_request' };
   }
   if (newMemberId !== undefined && (typeof newMemberId !== 'string' || !ID_RE.test(newMemberId))) return { error: 'invalid_request' };
+  // רק התאריך שהוקלד בהרשמת העסק: טלפון או מייל משותפים להורה ולילד לא חוסמים הורה בגלל התאריך של הילד
+  if (under18(ownerBirthDate)) return { error: 'owner_under_18' };
   const at = await getGoogleAccessToken(env);
 
   // טוקן העסק: תואם לקיים, או נתבע עכשיו לעסק pending שעדיין אין לו (כמו /upload-biz-media)
@@ -54,6 +59,7 @@ export async function handleLinkBizOwner(input, env) {
   if (newMemberId) {
     const m = await firestoreGetDoc(env, at, `members/${newMemberId}`);
     if (!m || m.fields.status !== 'pending' || m.fields.linkedBusinessId !== bizId) return { error: 'member_mismatch' };
+    if (under18(m.fields.birthDate)) return { error: 'owner_under_18' };
     await firestorePatch(env, at, `businesses/${bizId}`, { ownerMemberId: newMemberId });
     return { memberId: newMemberId, created: true };
   }

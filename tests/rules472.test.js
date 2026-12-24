@@ -21,7 +21,7 @@ async function check(name, p) {
 
 let n = 0;
 const msg = (extra) => ({
-  name: 'איל מנדל', contact: 'a@b.c', message: 'שלום, יש לי הצעה', source: 'fanMessage',
+  name: 'איל מ.', contact: 'a@b.c', message: 'שלום, יש לי הצעה', source: 'fanMessage',
   device: 'mobile', path: '/home.html', memberId: 'm1', status: 'new',
   createdAt: serverTimestamp(), ...extra,
 });

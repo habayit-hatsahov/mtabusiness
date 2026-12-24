@@ -998,7 +998,7 @@
         </div>
       </div>
 
-      <div class="family-note">אין לכם עסק? אפשר לרשום גם עסק של בן משפחה - אנחנו מפרגנים לכל המשפחה הצהובה.</div>
+      <div class="family-note">אין לכם עסק? אפשר לרשום גם עסק של בן משפחה - אנחנו מפרגנים לכל המשפחה הצהובה. רישום עסק הוא מגיל 18.</div>
 
       <div class="form-card">
       <div class="section-title">מה העסק שלכם</div>
@@ -1533,7 +1533,7 @@
           <select id="ownerBirthYear"><option value="">שנה</option></select>
         </div>
         <input type="hidden" id="ownerBirthDate" />
-        <div class="field-error" id="err-ownerBirthDate">נא לבחור תאריך לידה תקין. ההרשמה היא מגיל 13</div>
+        <div class="field-error" id="err-ownerBirthDate">נא לבחור תאריך לידה מלא</div>
       </div>
 
       <!-- §756 — הנייד האישי בשורה משלו ובמסגרת צהובה רכה: 103/164 עסקים (9.11) הזינו כאן את טלפון
@@ -2511,7 +2511,7 @@
   // בשני המקרים נוצרת רשומה אחת, בלי שבעל-העסק ידע שקרה כאן משהו.
   //
   // ⚠️ **חייב להיות מוגבל בזמן ובשם-העסק.** בעל-עסק אחד יכול להירשם עם שני עסקים שונים
-  // באמת — יש כזה בפרודקשן (אדיר אילן: "שווארמה שמש אירועים" ו"גולדה אירועים", אותו טלפון
+  // באמת — יש כזה בפרודקשן (אדיר א.: "שווארמה שמש אירועים" ו"גולדה אירועים", אותו טלפון
   // ואותו מייל, 1.7). מזהה משותף לפי טלפון בלבד היה גורם לעסק השני **לדרוס את הראשון** —
   // נזק חמור בהרבה מרשומה כפולה. לכן ההתאמה דורשת גם את שם-העסק, וגם חלון של 24 שעות.
   const BIZ_PENDING_KEY = '_hb_bizPending';
@@ -2838,7 +2838,7 @@
   // (members) ובאותו מסך במרכז הניהול, ושתי בדיקות שונות על אותו שדה היו מייצרות שתי
   // איכויות-נתונים באותה רשימה. הכללים, מהמחמיר להמקל:
   //   • קישור שמצהיר על רשת (facebook.com / instagram.com / fb.com / instagr.am) — עובר.
-  //   • שם-משתמש עירום ("ofir.cohen") — **עובר**, אך אינו מקודם לקישור: לא ידוע לאיזו
+  //   • שם-משתמש עירום ("first.last") — **עובר**, אך אינו מקודם לקישור: לא ידוע לאיזו
   //     רשת הוא שייך, וניחוש היה מייצר קישור שנפתח יפה אל אדם אחר.
   //   • טקסט חופשי/עברית, או דומיין שאינו רשת חברתית — נחסם.
   // הבדיקה הישנה (`startsWith('http') && includes('facebook')`) **פסלה את "facebook.com/x"**
@@ -2856,7 +2856,7 @@
     const kind = bizProfilePlatform(v);
     if (kind) return window.HB_LINKS.normalize(kind, v).ok;
     // §362 — נשאלות **שתי** הרשתות, לא רק פייסבוק. קו-תחתון פסול בשם-משתמש של פייסבוק
-    // וחוקי לגמרי באינסטגרם, ולכן handle אינסטגרמי טיפוסי ("ofek_k28") נחסם כאן. השורה
+    // וחוקי לגמרי באינסטגרם, ולכן handle אינסטגרמי טיפוסי ("name_k28") נחסם כאן. השורה
     // הזאת חייבת להישאר זהה ל-profileFieldOk ב-fan-register.html — ר' ההערה על §347 למעלה.
     const nf = window.HB_LINKS.normalize('facebook',  v);
     const ni = window.HB_LINKS.normalize('instagram', v);
@@ -2993,7 +2993,7 @@
     }
 
     // WhatsApp — אופציונלי, אבל אם הוקלד משהו הוא חייב להיות מספר תקין. עד 2026-08-17 השדה
-    // הזה לא עבר שום ולידציה, וכך נשמר "05278786931" (11 ספרות) ל"יש הדברה" — כפתור WhatsApp
+    // הזה לא עבר שום ולידציה, וכך נשמר "05200000001" (11 ספרות) ל"יש הדברה" — כפתור WhatsApp
     // מת בכרטיס. ריק = תקין (השדה לא חובה). ר' docs/PROJECT_CONTEXT.md §204.
     const bizWa = document.getElementById('bizWhatsapp').value.trim();
     ok = vf('bizWhatsapp', !bizWa || phoneOk(bizWa), 'נא להזין מספר WhatsApp תקין, או להשאיר ריק') && ok;
@@ -3137,9 +3137,7 @@
     let ok = true;
     ok = vf('ownerFirst', fn.length >= 2) && ok;
     ok = vf('ownerLast',  ln.length >= 2) && ok;
-    const birthOk = ownerBirthDateOk(document.getElementById('ownerBirthDate').value);
-    markOwnerBirthDateError(!birthOk);
-    ok = vf('ownerBirthDate', birthOk) && ok;
+    ok = checkOwnerBirthDate() && ok;
     ok = vf('ownerPhone', phoneOk(phone)) && ok;
     const emailFormatOk = vf('ownerEmail', emailRx.test(email));
     ok = emailFormatOk && ok;
@@ -4585,14 +4583,20 @@
   }
 
   // ── תאריך לידה (2026-08-24) — זהה ל-fan-register.html, ר' ההערה ליד השדה ב-HTML ──────────
+  // §1030 - רישום עסק הוא מגיל 18 (רמי, 24.12)
   function ownerBirthDateOk(v) {
     if (!v) return false;
     const d = new Date(v + 'T00:00:00');
     if (isNaN(d.getTime())) return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    today.setFullYear(today.getFullYear() - 13);   // §858 - השימוש ב-Yellow Zone הוא מגיל 13
+    today.setFullYear(today.getFullYear() - 18);
     return d <= today;
+  }
+  function checkOwnerBirthDate() {
+    const v = document.getElementById('ownerBirthDate').value, ok = ownerBirthDateOk(v);
+    markOwnerBirthDateError(!ok);
+    return vf('ownerBirthDate', ok, v ? 'רישום עסק ב-Yellow Zone הוא מגיל 18' : 'נא לבחור תאריך לידה מלא');
   }
 
   const OWNER_BIRTH_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
@@ -4621,7 +4625,7 @@
     OWNER_BIRTH_MONTHS.forEach((name, i) => month.add(new Option(name, String(i + 1))));
     const thisYear = new Date().getFullYear();
     for (let y = thisYear; y >= thisYear - 100; y--) year.add(new Option(String(y), String(y)));
-    [day, month, year].forEach(el => el.addEventListener('change', syncOwnerBirthDate));
+    [day, month, year].forEach(el => el.addEventListener('change', () => { syncOwnerBirthDate(); if (day.value && month.value && year.value) checkOwnerBirthDate(); }));
   })();
 
   // צובע את שלושת הבוררים — vf() צובע את #ownerBirthDate, שהוא מוסתר ולכן לא נראה למשתמש

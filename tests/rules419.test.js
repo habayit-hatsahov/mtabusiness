@@ -26,7 +26,7 @@ async function check(name, p) {
   });
   await env.clearFirestore();
 
-  // הרשומה שהחבר המחובר הוא: אוהד מאושר, בדיוק כמו איל מנדל שנרשם יום קודם.
+  // הרשומה שהחבר המחובר הוא: אוהד מאושר, בדיוק כמו איל מ. שנרשם יום קודם.
   await env.withSecurityRulesDisabled(async (ctx) => {
     const d = ctx.firestore();
     await setDoc(doc(d, 'members/m1'), { status: 'approved', firstName: 'איל', lastName: 'מנדל', email: 'a@b.c', phone: '05000' });

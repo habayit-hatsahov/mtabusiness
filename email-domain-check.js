@@ -1,5 +1,5 @@
 // ── בדיקת שגיאת-כתיב בדומיין של כתובת מייל ──────────────────────────────────────────────────
-// למה זה קיים: מייל שנשלח לדומיין-עם-שגיאת-כתיב (yardenyv@gamil.com במקום gmail.com) לא נכשל
+// למה זה קיים: מייל שנשלח לדומיין-עם-שגיאת-כתיב (fanname@gamil.com במקום gmail.com) לא נכשל
 // בשום מקום — Brevo מקבל את הבקשה ומחזיר הצלחה, אנחנו מסמנים 'sent', והמייל פשוט לא מגיע לנמען
 // לעולם. gamil.com/gmail.con וחבריהם הם דומיינים רשומים בפועל (typo-squatting) עם שרת-דואר משלהם,
 // אז אין אפילו bounce שיסגיר את זה. באג-אמת: "יהב מטבחים", 2026-08-15, ר' docs/PROJECT_CONTEXT.md §203.
@@ -63,7 +63,7 @@
 
     var suggestion = null;
 
-    // 1) סיומת שגויה — עובד גם על דומיינים עסקיים (orsim15@gmail.c, info@example.con)
+    // 1) סיומת שגויה — עובד גם על דומיינים עסקיים (fanname@gmail.c, info@example.con)
     var parts = domain.split('.');
     var tld = parts[parts.length - 1];
     if (Object.prototype.hasOwnProperty.call(TLD_FIX, tld) && TLD_FIX[tld]) {

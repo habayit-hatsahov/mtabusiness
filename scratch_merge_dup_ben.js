@@ -1,4 +1,4 @@
-// ── מיזוג רשומה כפולה: בן גולדשטיין ────────────────────────────────────────────────────────
+// ── מיזוג רשומה כפולה: בן ג. ────────────────────────────────────────────────────────
 // הרשמה שנייה (3.9.26) נוצרה כי הכניסה לא הצליחה. הרשומה החדשה עשירה יותר מהמאושרת:
 // יש בה תאריך לידה ופרטי מושב מלאים, בעוד שבמאושרת subscriberNumber הוא "00000" (מומצא).
 // לכן: מעבירים את שדות-האמת לרשומה המאושרת (מספר חבר 68), ואז מוחקים את הכפולה.
@@ -135,7 +135,7 @@ const show = (v) => v === undefined ? '(חסר)'
       label:          { stringValue: label },
       actorUid:       { nullValue: null },
       actorName:      { stringValue: 'סקריפט — מיזוג רשומה כפולה' },
-      actorEmail:     { stringValue: 'ramibentl@gmail.com' },
+      actorEmail:     { stringValue: 'rami.test@gmail.com' },
       source:         { stringValue: 'script:duplicate-merge' },
       deletedAt:      { timestampValue: new Date().toISOString() },
       state:          { stringValue: 'attempted' },

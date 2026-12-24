@@ -17,8 +17,8 @@ const KEY_PATH = 'C:/Users/User/Downloads/habayit-hatsahov-firebase-adminsdk-fbs
 
 // [שם לתצוגה, מזהה עסק, מזהה חבר]
 const TARGETS = [
-  ['Kaneti insurance — גל קנטי',        'z5RUoys6RsoWd9aG50zz', 'LScpz9dLBqnBjxfFjxbj'],
-  ['בני שליחויות אקספרס — בני אפרמיאן', 'ki5zPkwAafXqUe3hAIcE', 'l8uNUIKv6VdcLcdXSGTK'],
+  ['Kaneti insurance — גל ק.',        'z5RUoys6RsoWd9aG50zz', 'LScpz9dLBqnBjxfFjxbj'],
+  ['בני שליחויות אקספרס — בני א.', 'ki5zPkwAafXqUe3hAIcE', 'l8uNUIKv6VdcLcdXSGTK'],
 ];
 
 const KEY = JSON.parse(fs.readFileSync(KEY_PATH, 'utf8'));

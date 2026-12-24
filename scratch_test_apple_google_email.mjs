@@ -2,7 +2,7 @@
 //
 // 🔑 מריץ את `worker/src/index.js` האמיתי דרך `default.fetch`. מדומה רק הרשת: JWKS של אפל,
 // ו-Firestore בזיכרון ש**באמת מסנן** runQuery לפי השדה (בניגוד להרנס של §455 שהחזיר []).
-// המקרה המרכזי הוא בדיוק מה שנמדד אצל רמי: email=mezizzz, googleEmail=ramibentl.
+// המקרה המרכזי הוא בדיוק מה שנמדד אצל רמי: email=other.fan, googleEmail=rami.test.
 //
 // הרצה:  node --conditions=workerd scratch_test_apple_google_email.mjs
 
@@ -20,7 +20,7 @@ const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(d
 const kp = await generateKeyPair('RS256');
 const jwk = { ...(await exportJWK(kp.publicKey)), kid: 'a1', alg: 'RS256', use: 'sig' };
 
-async function appleTok({ sub = 'S-rami', email = 'ramibentl@gmail.com', relay = false } = {}) {
+async function appleTok({ sub = 'S-rami', email = 'rami.test@gmail.com', relay = false } = {}) {
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({ email, email_verified: 'true', ...(relay ? { is_private_email: 'true' } : {}) })
     .setProtectedHeader({ alg: 'RS256', kid: 'a1' }).setIssuer(ISS).setAudience('il.co.yellowzone.web')
@@ -75,7 +75,7 @@ function reset() { db.clear(); }
 console.log('\n1. המקרה של רמי — email שונה, googleEmail זהה');
 {
   reset();
-  put('M1', { firstName: 'שומע', lastName: 'מ', email: 'mezizzz@gmail.com', googleEmail: 'ramibentl@gmail.com', status: 'approved' });
+  put('M1', { firstName: 'שומע', lastName: 'מ', email: 'other.fan@gmail.com', googleEmail: 'rami.test@gmail.com', status: 'approved' });
   put('M2', { firstName: 'אחר', email: 'someone@x.co', status: 'approved' });
   const tok = await appleTok();
   const login = await call('/apple-login', { idToken: tok });
@@ -92,27 +92,27 @@ console.log('\n1. המקרה של רמי — email שונה, googleEmail זהה'
 console.log('\n2. השערים לא נחלשו');
 {
   reset();
-  put('M1', { email: 'a@x.co', googleEmail: 'ramibentl@gmail.com', status: 'approved' });
-  put('M3', { email: 'b@x.co', googleEmail: 'ramibentl@gmail.com', status: 'approved' });
+  put('M1', { email: 'a@x.co', googleEmail: 'rami.test@gmail.com', status: 'approved' });
+  put('M3', { email: 'b@x.co', googleEmail: 'rami.test@gmail.com', status: 'approved' });
   const l = await call('/apple-login', { idToken: await appleTok() });
   check('שתי רשומות עם אותו googleEmail → אין linkable (כפילות = עצירה)', l.error === 'apple_not_linked' && !l.linkable, JSON.stringify(l));
 }
 {
   reset();
-  put('M1', { email: 'a@x.co', googleEmail: 'ramibentl@gmail.com', status: 'pending' });
+  put('M1', { email: 'a@x.co', googleEmail: 'rami.test@gmail.com', status: 'pending' });
   const l = await call('/apple-login', { idToken: await appleTok() });
   check('רשומה pending → אין linkable', !l.linkable, JSON.stringify(l));
 }
 {
   reset();
-  put('M1', { email: 'a@x.co', googleEmail: 'ramibentl@gmail.com', status: 'approved', appleSub: 'OTHER' });
+  put('M1', { email: 'a@x.co', googleEmail: 'rami.test@gmail.com', status: 'approved', appleSub: 'OTHER' });
   const l = await call('/apple-login', { idToken: await appleTok() });
   check('כבר מקושר לחשבון Apple אחר → אין linkable', !l.linkable, JSON.stringify(l));
 }
 {
   // §460ב — חבר ותיק (מייל אמיתי) שהסתיר בכניסה: אין דרך לזהות אותו, והמסך צריך לדעת למה.
   reset();
-  put('M1', { email: 'ramibentl@gmail.com', status: 'approved' });
+  put('M1', { email: 'rami.test@gmail.com', status: 'approved' });
   const l = await call('/apple-login', { idToken: await appleTok({ email: 'zz@privaterelay.appleid.com', relay: true }) });
   check('ותיק שהסתיר → אין linkable, ו-isPrivateRelay=true', !l.linkable && l.isPrivateRelay === true, JSON.stringify(l));
 }
@@ -157,7 +157,7 @@ console.log('\n3. §460ב — נרשם עם "הסתר את המייל"');
 }
 {
   reset();
-  put('M1', { email: 'ramibentl@gmail.com', status: 'approved' });
+  put('M1', { email: 'rami.test@gmail.com', status: 'approved' });
   const l = await call('/apple-login', { idToken: await appleTok() });
   check('בקרה: המסלול הרגיל (email תואם) עדיין עובד', l.linkable && l.linkable.memberId === 'M1', JSON.stringify(l));
 }

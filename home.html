@@ -5061,7 +5061,7 @@ function openBiz(id) {
     </div>`);
   }
   // WhatsApp — הקישור נבנה דרך bizWaLink, שמחזיר null למספר לא-תקין. אסור להציג שורה על
-  // מספר שבור: הקוד הקודם המיר "05278786931" ל-wa.me/9725278786931 וּוואטסאפ ענה
+  // מספר שבור: הקוד הקודם המיר "05200000001" ל-wa.me/97205200000001 וּוואטסאפ ענה
   // "המספר לא קיים" (ר' docs/PROJECT_CONTEXT.md §204).
   const waHref2 = bizWaLink(b.whatsapp, dealSale ? window._hbDealSale.text : undefined);   // §867
   if (waHref2) {
@@ -7014,7 +7014,7 @@ if (!/^demo_/.test(localStorage.getItem('hb_memberId') || '')) {
 // שבה §340 שבר בלוק שלם. בלי נפילה-לאחור ל-workers.dev במכוון: קישור חשבון הוא
 // פעולה שאפשר לחזור עליה, בניגוד לכניסה עצמה (§364), והכתובת הישנה היא בדיוק זו שמסוננת.
 // ── §374 — ושלישית, אצל ספק אחר ─────────────────────────────────────────
-// §373 (למטה) צדק שצריך את שתיהן — אבל שתיהן על **קלאודפלייר**. שובל צרפתי
+// §373 (למטה) צדק שצריך את שתיהן — אבל שתיהן על **קלאודפלייר**. שובל צ.
 // נכשל בשתיהן באותה דקה (3 שורות `loginFail` שכולן נשאו `fb`, כלומר הגיבוי
 // פעל וגם הוא נפל), בזמן שהאתר מ-GitHub Pages והמדידה ל-Firestore עבדו לו.
 // 🔑 **גיבוי חייב להיות ברשת אחרת, לא בשם אחר על אותה רשת.**
@@ -7084,7 +7084,7 @@ const hbApiFetch = (path, opts) => {
   try {
     // ── §388 — 🐛 הקריאה הזאת נכשלה בשקט, ומי שכבר חיבר גוגל המשיך לראות "חברו חשבון" ──
     // דווח חי (2026-09-02): רשומה עם `googleEmail` מלא — הקובייה במרכז הניהול הראתה
-    // "✅ מחובר · rami@getruck.co · 23:22" — ובכל זאת פריט-התפריט הוצג.
+    // "✅ מחובר · rami@example.co · 23:22" — ובכל זאת פריט-התפריט הוצג.
     //
     // 🔑 **שורש ראשון: `auth.currentUser` יכול להיות null כאן.** שער-ה-auth שמעל נפתח
     // בשתי דרכים — או ש-auth התאושש, **או אחרי 6 שניות בכל מקרה** (HB_AUTH_GATE_MS).
@@ -7144,6 +7144,16 @@ const hbApiFetch = (path, opts) => {
       const member = { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true };
       if (ylMember) { Object.assign(ylMember, member); window._yzYL?.redraw?.(); }
       else import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(member))).catch(ylFail);
+    }
+    // §1030 - אישור הורה לבני 13-17 שנרשמו לפני 14.12: פעם אחת, אחרי שמסך הפתיחה ירד ואין מסך אחר מעל דף הבית
+    if (ok && auth.currentUser && memberId === auth.currentUser.uid && data.status === 'approved' && data.birthDate && data.parentOk !== true) {
+      import('./parent-ok.js?v=1030').then((m) => {
+        const t = setInterval(() => {
+          if (!window._hbSplashReady || document.hidden || document.querySelector('html.yz-pg-on, #yzSplashPhoto, .biz-overlay.open, .contact-overlay.open, .howto-ov.open, .img-lightbox.open, .menu-overlay.open, .sf-ov.open')) return;
+          clearInterval(t);
+          m.askParentOk({ member: data, save: () => updateDoc(doc(db, 'members', memberId), { parentOk: true, parentOkAt: serverTimestamp() }).then(() => { if (ylMember) ylMember.parentOk = true; }) });
+        }, 1500);
+      }).catch((e) => console.error('parent ok:', e));
     }
     const el = document.getElementById('heroUserName');
     // "חבר" הוא רק גיבוי לכשאין *שום* שם — הוא לא דורס שם אמיתי שכבר הוצג מה-cache המקומי

@@ -28,7 +28,7 @@ const E = [
   ev('2026-09-03T11:36:02Z','loginFail',{s:'S4',ch:'google:notLinked',em:'ghost@gmail.com'}),
   ev('2026-09-03T11:45:17Z','loginFail',{s:'S5',ch:'fetchTimeout',ph:'0500000003'}),
   ev('2026-09-03T11:45:20Z','pageView',{s:'S5',m:'KPTCd2XmzH'}),
-  ev('2026-09-02T07:31:37Z','loginFail',{s:'S6',ch:'fetchTimeout',ph:'0500000004'}),// ❌ שובל צרפתי — עם טלפון
+  ev('2026-09-02T07:31:37Z','loginFail',{s:'S6',ch:'fetchTimeout',ph:'0500000004'}),// ❌ שובל צ. — עם טלפון
   // מקרה-קצה: נכשל בסשן אחד ונכנס מסשן אחר (טאב חדש) — חייב לצאת 'mem' ולא 'לא נכנס'
   ev('2026-09-02T12:23:25Z','loginFail',{s:'S7',ch:'badCode',ph:'0523777766'}),
   ev('2026-09-02T12:29:00Z','pageView',{s:'S7b',m:'GvEdrgDJVH'}),
@@ -47,14 +47,14 @@ const E = [
   ev('2026-09-02T22:25:00Z','loginFail',{s:'SG',ch:'resendError:TypeError',ph:'0500000004'}),
 ];
 const FANS = [
-  { id:'5y8yeGh7kS', name:'מאיר דהן',      phone:'0500000001', status:'approved' },
-  { id:'cRrLUiHuJl', name:'ליאור ישראל',   phone:'0500000002', status:'approved' },
-  { id:'KPTCd2XmzH', name:'eliezer bitton',phone:'0500000003', status:'approved' },
-  { id:'tEyFUx9FRK', name:'שובל צרפתי',    phone:'0500000004', status:'approved' },
+  { id:'5y8yeGh7kS', name:'מאיר ד.',      phone:'0500000001', status:'approved' },
+  { id:'cRrLUiHuJl', name:'ליאור י.',   phone:'0500000002', status:'approved' },
+  { id:'KPTCd2XmzH', name:'eliezer b.',phone:'0500000003', status:'approved' },
+  { id:'tEyFUx9FRK', name:'שובל צ.',    phone:'0500000004', status:'approved' },
   { id:'GvEdrgDJVH', name:'נבדק סשן-אחר',  phone:'0523777766', status:'approved' },
   // §404 — שני אלה **אינם** מגיעים מטלפון: הם מזוהים רק דרך הכניסה שאחרי הכשל
-  { id:'5OmDhFgK4i', name:'גל שבתאי',      phone:'0500000005', email:'fan5@example.com', status:'approved' },
-  { id:'A2GYdyjKrj', name:'פלג לוינזון',   phone:'0500000006', email:'fan6@example.com', status:'approved' },
+  { id:'5OmDhFgK4i', name:'גל ש.',      phone:'0500000005', email:'fan5@example.com', status:'approved' },
+  { id:'A2GYdyjKrj', name:'פלג ל.',   phone:'0500000006', email:'fan6@example.com', status:'approved' },
 ];
 const sandbox = { platformEvents: E, Date, Math, console, JSON };
 vm.createContext(sandbox);
@@ -92,7 +92,7 @@ chk('google:notLinked נשאר "לא תקלה"', !get('google:notLinked').ours);
 chk('🔴 google:fetchTimeout מסווג "תקלה אצלנו" (לפני §402: "לא תקלה")', get('google:fetchTimeout').ours);
 chk('authTimeout — נכנס אחרי 9 שנ\'', get('authTimeout').outcome.kind === 'sess' && get('authTimeout').outcome.secs === 9);
 chk('fetchTimeout של eliezer — נכנס אחרי 3 שנ\'', rows.filter(r=>r.ch==='fetchTimeout')[0].outcome.secs === 3);
-chk('שובל צרפתי — "לא נכנס" חד-משמעי (יש טלפון)', (()=>{const o=rows.filter(r=>r.ch==='fetchTimeout')[1].outcome; return o.kind==='none' && !o.weak;})());
+chk('שובל צ. — "לא נכנס" חד-משמעי (יש טלפון)', (()=>{const o=rows.filter(r=>r.ch==='fetchTimeout')[1].outcome; return o.kind==='none' && !o.weak;})());
 chk('notLinked בלי טלפון — "לא נמצאה כניסה", לא פסק-דין', get('google:notLinked') && rows.find(r=>r.sessionId==='S4').outcome.weak === true);
 chk('כניסה מסשן אחר מזוהה כ-mem ולא כ"לא נכנס"', get('badCode').outcome.kind === 'mem');
 chk('ותוצג במפורש כ"מסשן אחר"', strip(get('badCode').badge).includes('מסשן אחר'));
@@ -150,5 +150,5 @@ sandbox.platformEvents = twoFails;
 const r2 = sandbox.__run(FANS);
 chk('🔴 שני כשלים רצופים — הראשון אינו "נכנס"', r2[0].outcome.kind === 'none');
 chk('🔑 ובכל זאת מזוהה בשם — מהמייל, בלי שנכנס בכלל',
-    !!r2[0].fan && r2[0].fan.name === 'גל שבתאי' && r2[0].fanVia === 'event');
+    !!r2[0].fan && r2[0].fan.name === 'גל ש.' && r2[0].fanVia === 'event');
 chk('ויש עליו טלפון להתקשר', r2[0].fan.phone === '0500000005');
