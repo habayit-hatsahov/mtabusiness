@@ -504,7 +504,7 @@ async function loadMsgs() {
   try {
     const { db, fs } = U.C, from = new Date(U.addDays(U.LAUNCH, -1) + 'T00:00:00+02:00');
     const s = await fs.getDocs(fs.query(fs.collection(db, 'messages'), fs.where('sentAt', '>=', from), fs.orderBy('sentAt', 'asc')));
-    MS.list = s.docs.map(x2 => { const m = x2.data(), at = m.sentAt && m.sentAt.toDate ? m.sentAt.toDate() : null; return at && { d: U.dk(at), title: m.title || '', who: m.who, kind: m.kind, total: m.total || 0, ch: m.ch || {}, mailScope: m.mailScope, tracker: m.tracker || null }; }).filter(Boolean);
+    MS.list = s.docs.map(x2 => { const m = x2.data(), at = m.sentAt && m.sentAt.toDate && m.status !== 'scheduled' && m.status !== 'canceled' ? m.sentAt.toDate() : null; return at && { d: U.dk(at), title: m.title || '', who: m.who, kind: m.kind, total: m.total || 0, ch: m.ch || {}, mailScope: m.mailScope, tracker: m.tracker || null }; }).filter(Boolean);
   } catch (e) { console.error(e); MS.err = e.message || String(e); MS.list = []; }
   finally { MS.loading = false; U.C.rerender(); }
 }

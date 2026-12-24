@@ -221,12 +221,13 @@ export function socialRowHtml(inBody = false) {
 // רק כי Gmail/פילטרי-ספאם מצפים לראות כתובת-דואר-כלשהי בפוטר מייל אוטומטי; חסרה = סמן-ספאם.
 // §560 — "מכתב אישי" (data-personal-letter, ר' renderMailHtml) בלי שורת הרשתות: מבנה של ניוזלטר
 // הוא מה ששולח את המכתב ל"קידומי מכירות" ב-Gmail. שורת הכתובת הקטנה נשארת (סמן-ספאם בהיעדרה).
-export function footerHtml(bodyHtml) {
+// §1006 - stopLink: רק בהודעות תפוצה (sendBroadcastEmail). מיילי מערכת - קוד, אישור, תשובה - בלי.
+export function footerHtml(bodyHtml, { stopLink = '' } = {}) {
   const socialInBody = String(bodyHtml || '').includes('data-social-row');
   const personal = String(bodyHtml || '').includes('data-personal-letter');
   return (socialInBody || personal ? '' : socialRowHtml()) + `<div style="text-align:center;color:#999;font-size:11px;margin-top:20px;line-height:1.6">
     אם המייל הזה נחת בתיקיית הספאם/קידומים, נשמח שתסמנו אותו כ"לא ספאם" - כך מיילים עתידיים יגיעו ישר לתיבה הראשית.<br>
-    Yellow Zone · תל אביב, ישראל
+    Yellow Zone · תל אביב, ישראל${stopLink ? `<br>לא רוצים לקבל מאיתנו עדכונים במייל? <a href="${escapeHtml(stopLink)}" style="color:#999;text-decoration:underline">להפסקת הדיוור</a>` : ''}
   </div>`;
 }
 

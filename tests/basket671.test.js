@@ -65,7 +65,7 @@ function build(biz, opts = {}) {
     bumpWaNudge: () => {}, setTimeout: (f) => f(), pendingLiveValue: (o, k) => o[k],
     _bn: null, bsDrafts: {}, _bizSummaries: {}, CURRENT_ADMIN: { uid: 'u', name: 'מנהל' },   // §684 · §685
     collection: (_db, ...p) => p.join('/'), addDoc: async (ref, d) => { writes.push(['addDoc', ref, d]); },
-    alert: (m) => { calls.push(['alert', m]); }, ownerFanOfBiz: () => null, ownerKeepFanBtnsHtml: () => '',   // §822
+    alert: (m) => { calls.push(['alert', m]); }, ownerFanOfBiz: () => null, ownerKeepFanBtnsHtml: () => '', ownerAskable: () => false, ownerAskText: () => '',   // §822
   };
   const body = `${HELP}\n${QJ}\n${WAIT}\nfunction bizStagedOf(id) { return bizStaged[id] || {}; }\n${STAGE}\n${SUM}\n${ROUTES}
     return { w: window, commitBizStaged, bizStagedEntry, bsBuildText, bsOutcomes, bizInFix, getBn: () => _bn, setBn: (v) => { _bn = v; } };`;
@@ -184,7 +184,7 @@ const bizW = (writes) => writes.filter(w => w[0] === 'updateDoc' && w[1].startsW
     ok(t.getBn().outcome === 'reject' && t.els.bnText.value === '', '"✗ דחייה" – נפתח עם דחייה, בלי טקסט');
     await t.w.bsGo();
     const r = t.writes.find(w => w[0] === 'setBizStatusWithOwner');
-    ok(r && r[2] === 'rejected' && r[3].mail === true && r[1].inReview === false, 'נדחה; mail:true לחבר ממתין בלבד (§661), סימון התיקון נמחק');
+    ok(r && r[2] === 'rejected' && r[3].keepOwner === true && !r[3].mail && r[1].inReview === false, 'נדחה; הבעלים לא נדחה מעצמו (§1006 - לפי התשובה בחלון), סימון התיקון נמחק');
     ok(t.sent.length === 0, 'לעסק לא נשלח כלום (החלטת רמי)');
   }
 

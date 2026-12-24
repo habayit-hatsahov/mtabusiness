@@ -8,7 +8,7 @@ import worker from '../worker/src/index.js';
 let pass = 0, fail = 0;
 const check = (n, ok, x) => { if (ok) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); } };
 
-let db, fcm, mails, failInbox;
+let db, fcm, mails, failInbox, busy = false;
 const old = new Date(Date.now() - 5 * 60000).toISOString();
 const reset = (tpl) => {
   fcm = []; mails = []; failInbox = false;
@@ -39,12 +39,13 @@ globalThis.fetch = async (url, opts = {}) => {
   if (u.hostname === 'api.brevo.com') {
     const b = JSON.parse(opts.body); mails.push(b);
     if (b.to[0].email === 'fail@x.co') return new Response('bad', { status: 400 });
+    if (busy) return new Response('busy', { status: 503 });   // §1006
     return new Response(JSON.stringify({ messageId: '<m' + mails.length + '@brevo>' }));
   }
   if (u.pathname.endsWith(':runQuery')) {
     const q = JSON.parse(opts.body).structuredQuery;
     const coll = q.from[0].collectionId, ff = q.where.fieldFilter, val = fromV(ff.value);
-    const out = Object.entries(db).filter(([p, d]) => p.split('/').length === 2 && p.startsWith(coll + '/') && d[ff.field.fieldPath] === val)
+    const out = Object.entries(db).filter(([p, d]) => p.split('/').length === 2 && p.startsWith(coll + '/') && (ff.op === 'LESS_THAN_OR_EQUAL' ? !!d[ff.field.fieldPath] && d[ff.field.fieldPath] <= val : d[ff.field.fieldPath] === val))
       .map(([p, d]) => ({ document: { name: 'x/documents/' + p, fields: Object.fromEntries(Object.entries(d).map(([a, b]) => [a, toV(b)])) } }));
     return new Response(JSON.stringify(out.length ? out : [{}]));
   }
@@ -146,6 +147,37 @@ reset();
 db['messages/tpl_login/recipients/fanA'] = { mail: 'sent', mailDelivery: 'delivered', mailOpenedAt: 'x' };
 await sweep();
 check('שליחה חוזרת מאפסת את נתוני המסירה הישנים בשורה', row('login', 'fanA').mailDelivery === null && row('login', 'fanA').mailOpenedAt === null);
+
+console.log('\n§1006 – מייל עם קוד שנכשל נשלח שוב לבד');
+const { requeueFailedMails } = await import('../worker/src/mailretry.js');
+const MIN = 60000, later = (m) => requeueFailedMails(env, 'fake', Date.now() + m * MIN);
+reset(); busy = true;
+await sweep();
+const A = () => db['members/fanA'], mailsA = () => mails.filter((x) => x.to[0].email === 'a@x.co').length;
+check('כשל זמני → failed + שעה לניסיון הבא (5 דק\')', A().loginCodeEmailStatus === 'failed' && Math.abs(Date.parse(A().loginCodeEmailRetryAt) - Date.now() - 5 * MIN) < 5000 && A().loginCodeEmailTries === 1, A());
+await later(2);
+check('לפני הזמן – לא חוזר לתור', A().loginCodeEmailStatus === 'failed');
+await later(6);
+check('הגיע הזמן → חזר לתור', A().loginCodeEmailStatus === 'pending' && A().loginCodeEmailRetryAt === null);
+await sweep();
+check('כשל שני → 30 דק\'', A().loginCodeEmailTries === 2 && Math.abs(Date.parse(A().loginCodeEmailRetryAt) - Date.now() - 30 * MIN) < 5000);
+await later(31); await sweep(); await later(181); 
+check('כשל שלישי → 3 שעות, ואז חוזר לתור', A().loginCodeEmailStatus === 'pending' && A().loginCodeEmailTries === 3);
+await sweep();
+check('כשל רביעי → נשאר לטיפול ידני, בלי ניסיון נוסף', A().loginCodeEmailStatus === 'failed' && A().loginCodeEmailRetryAt === null && A().loginCodeEmailTries === 0);
+check('4 ניסיונות בסך הכל', mailsA() === 4, mailsA());
+reset(); busy = true; await sweep(); busy = false; await later(6); await sweep();
+check('הצליח בניסיון השני → sent והמונה נוקה', A().loginCodeEmailStatus === 'sent' && A().loginCodeEmailTries === 0 && A().loginCodeEmailRetryAt === null);
+const own1 = mails.filter((x) => x.to[0].email === 'own1@x.co');
+check('בעל עסק שאושר: בסוף קיבל את המכתב המאוחד', db['members/own1'].loginCodeEmailStatus === 'sent' && db['businesses/biz1'].ownerEmailStatus === 'sent' && own1[own1.length - 1].tags.includes('msg_tpl_combined'));
+const before = mails.length; await later(400); await sweep();
+check('ואחרי זה לא יוצא כלום פעמיים', mails.length === before, mails.length - before);
+reset(); A().email = 'fail@x.co'; await sweep();
+check('כתובת לא תקינה (400) → בלי ניסיון חוזר', A().loginCodeEmailStatus === 'failed' && A().loginCodeEmailRetryAt === null);
+reset(); Object.assign(A(), { loginCodeEmailStatus: 'failed', loginCodeEmailError: 'ישן' }); await later(9999);
+check('כשל ישן מלפני השינוי → לא נשלח פתאום', A().loginCodeEmailStatus === 'failed');
+reset(); Object.assign(A(), { loginCodeEmailStatus: 'failed', loginCodeEmailRetryAt: old, status: 'rejected' }); await later(1);
+check('נדחה בינתיים → לא חוזר לתור', A().loginCodeEmailStatus === 'failed' && A().loginCodeEmailRetryAt === null);
 
 console.log(`\n${fail ? '✗' : '✅'} ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

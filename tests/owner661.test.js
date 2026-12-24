@@ -14,10 +14,12 @@ function cut(startMarker, endMarker) {
 const LISTS = cut('// ══ §661 — בעל עסק = כרטיס אחד', 'function fanClassCounts() {');
 const BLOCK = cut('// §661 — 🔴 חסימה בכתיבה', 'window.approveFan');
 const CASCADE = cut('// ══ §661 — דחייה/שחזור של עסק', '// §661 — הוצא מ-fanFullDetailHtml');
+const PREP = cut('// §1006 - asFan:', '// ══ §661 — דחייה/שחזור של עסק');
+const KEEP = cut('// §1006 - גם בעלים שעוד ממתין', 'window.keepOwnerAsFan') + cut('async function doKeepOwnerAsFan', '// §819ב');
 const MISMATCH = cut('function ownerMismatch(b, f) {', 'function ownerMemberCardHtml(b) {');
 
 function build(bizList, fanList) {
-  const writes = [];
+  const writes = [], logs = [];
   const env = {
     MOCK_BUSINESSES: bizList, MOCK_FANS: fanList,
     db: {}, CURRENT_ADMIN: { name: 'בדיקה' },
@@ -25,12 +27,17 @@ function build(bizList, fanList) {
     serverTimestamp: () => 'TS', arrayUnion: (x) => ({ union: x }),
     fmtDateTime: () => 'DT',
     writeBatch: () => { const ops = []; return { update: (ref, u) => ops.push([ref, u]), set: (ref, u) => ops.push([ref, u]), commit: async () => { writes.push(...ops); } }; },
-    logActivity: () => {},
+    logActivity: (coll, id, e) => { logs.push([coll + '/' + id, e.title]); },
+    // §1006
+    esc: (x) => String(x), alert: () => {}, findBiz: (id) => bizList.find(b => b.id === id), MEMBER_CODES: {}, noteMemberCode: () => {},
+    allocateMemberNumber: async () => 777, generateLoginCode: async () => '123456', updateDoc: async (ref, u) => { writes.push([ref, u]); },
+    getDoc: async (ref) => { const id = String(ref).split('/')[1], f = String(ref).startsWith('members/') && fanList.find(x => x.id === id); return { exists: () => !!f, data: () => f || undefined }; },
+    getDocs: async () => ({ empty: true, docs: [] }), query: () => null, collection: () => null, where: () => null,
   };
-  const body = `${LISTS}\n${BLOCK}\n${CASCADE}\n${MISMATCH}
-    return { ownerBizOf, isBizOwnerFan, fanCardList, fanPendingList, ownerApproveBlock, ownerFanOfBiz, ownerCascadeUpdate, setBizStatusWithOwner, ownerMismatch };`;
+  const body = `${LISTS}\n${BLOCK}\n${PREP}\n${CASCADE}\n${KEEP}\n${MISMATCH}
+    return { ownerAskable, ownerAskText, ownerKeepFanBtnsHtml, doApproveOwnerAsFan, doRejectOwnerWithBiz, ownerBizOf, isBizOwnerFan, fanCardList, fanPendingList, ownerApproveBlock, ownerFanOfBiz, ownerCascadeUpdate, setBizStatusWithOwner, ownerMismatch };`;
   const fn = new Function(...Object.keys(env), body);
-  return { api: fn(...Object.values(env)), writes };
+  return { api: fn(...Object.values(env)), writes, logs };
 }
 
 let pass = 0, fail = 0;
@@ -113,12 +120,43 @@ console.log('\n— חסימת אישור כאוהד —');
     const { api } = build(bizs, fans);
     const mm = (b, f) => api.ownerMismatch(b, f);
     ok(mm({ status: 'approved' }, { status: 'pending' }).to === 'approved', 'עסק מאושר + בעלים לא מאושר → כפתור אישור');
-    ok(mm({ status: 'rejected' }, { status: 'pending' }).to === 'rejected', 'עסק נדחה + בעלים ממתין (Aviv Musa) → כפתור דחייה');
+    const askP = mm({ status: 'rejected' }, { status: 'pending', name: 'דנה' });
+    ok(askP.keepFan && askP.warn && !askP.to && /לאשר רק אותו/.test(askP.text), '§1006 עסק נדחה + בעלים ממתין → שאלה: לאשר רק אותו כאוהד?');
     ok(mm({ status: 'pending' }, { status: 'rejected' }).to === 'pending', 'עסק ממתין + בעלים נדחה → כפתור החזרה');
     const pre = mm({ status: 'pending' }, { status: 'approved' });
     ok(pre && !pre.warn && !pre.to, 'בעלים שאושר לפני העסק → לידיעה בלבד, בלי כפתור');
     ok(mm({ status: 'approved' }, { status: 'approved' }) === null, 'שניהם מאושרים → אין שורה');
     ok(mm({ status: 'pending' }, { status: 'pending' }) === null, 'שניהם ממתינים → אין שורה');
+  }
+
+  console.log('\n— §1006: לאשר רק את החבר כשהעסק נדחה —');
+  {
+    const bs = bizs.map(b => ({ ...b })), fs2 = fans.map(f => ({ ...f }));
+    const { api, writes, logs } = build(bs, fs2);
+    await api.setBizStatusWithOwner(bs[0], { status: 'rejected' }, 'rejected', { keepOwner: true });
+    ok(writes.length === 1 && writes[0][0] === 'businesses/bP', 'הדחייה עצמה לא נוגעת בבעלים הממתין');
+    writes.length = 0;
+    const f = fs2.find(x => x.id === 'oP');
+    await api.doApproveOwnerAsFan(bs[0], f);
+    const m = writes.find(w => w[0] === 'members/oP'), b = writes.find(w => w[0] === 'businesses/bP'), c = writes.find(w => w[0] === 'memberCodes/oP');
+    ok(m && m[1].status === 'approved' && m[1].memberNumber === 777 && m[1].loginCodeEmailStatus === 'pending', 'אושר, קיבל מספר חבר, ומייל הקוד בתור');
+    ok(m && m[1].isBusinessOwner === false && m[1].linkedBusinessId === null && m[1].formerBusinessId === 'bP', 'מנותק מהעסק - המייל הוא "אושרתם" הרגיל, לא מכתב העסק');
+    ok(c && c[1].loginCode === '123456', 'קוד כניסה נוצר באותה כתיבה');
+    ok(b && b[1].ownerMemberId === null && b[1].formerOwnerMemberId === 'oP' && !('status' in b[1]), 'העסק נשאר דחוי ומנותק מהאדם');
+    ok(!('rejectEmailStatus' in m[1]), 'בלי מייל דחייה');
+    ok(logs.some(l => l[0] === 'members/oP') && logs.some(l => l[0] === 'businesses/bP'), 'נרשם ביומן של שניהם');
+    ok(f.status === 'approved' && api.ownerFanOfBiz(bs[0]) === null, 'המסך מתעדכן מיד - אין עוד קישור');
+  }
+  {
+    const fs2 = fans.map(f => ({ ...f })), { api, writes } = build(bizs, fs2);
+    await api.doRejectOwnerWithBiz(bizs[0], fs2.find(x => x.id === 'oP'));
+    ok(writes[0][1].status === 'rejected' && writes[0][1].rejectEmailStatus === 'skipped', '"לדחות גם אותו" - נדחה, ובאמת לא נשלח מייל');
+  }
+  {
+    const { api } = build(bizs, fans);
+    ok(/לאשר רק אותו כאוהד/.test(api.ownerKeepFanBtnsHtml('bP')) && /להשאיר אותו כאוהד/.test(api.ownerKeepFanBtnsHtml('bPre')), 'נוסח הכפתור לפי מצב הבעלים');
+    ok(!api.ownerAskable({ status: 'rejected' }) && !api.ownerAskable(null), 'בעלים שכבר נדחה / אין בעלים - אין שאלה');
+    ok(!/mail: !text/.test(SRC), 'חלון הדחייה לא מפעיל מייל דחייה כשאין הודעה');
   }
 
   console.log(`\n${pass} עברו · ${fail} נכשלו`);

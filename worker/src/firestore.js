@@ -387,3 +387,35 @@ export async function firestoreBatchGet(env, accessToken, paths, mask) {
   }
   return out;
 }
+
+// ── §1006 — שינוי מותנה: קורא מסמך, ומעדכן רק אם ok(fields) ורק אם איש לא שינה אותו בינתיים. null = לא נתפס ──
+export async function firestoreClaim(env, accessToken, path, ok, fieldsOf) {
+  const H = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, url = `${BASE(env.FIREBASE_PROJECT_ID)}/${path}`;
+  const r = await fetch(url, { headers: H });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('firestore_get_failed: ' + (await r.text()));
+  const d = await r.json(), fields = fieldsToObject(d.fields);
+  if (!ok(fields)) return null;
+  const upd = fieldsOf(fields), mask = Object.keys(upd).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
+  const p = await fetch(`${url}?${mask}&currentDocument.updateTime=${encodeURIComponent(d.updateTime)}`, { method: 'PATCH', headers: H,
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(upd).map(([k, v]) => [k, toFirestoreValue(v)])) }) });
+  if (p.status === 400 || p.status === 409 || p.status === 412) return null;   // מישהו שינה באמצע
+  if (!p.ok) throw new Error('firestore_patch_failed: ' + (await p.text()));
+  return { ...fields, ...upd };
+}
+
+// ── §1006 — כמה כתיבות יחד (merge): [{ path, fields, del?: [שדות למחיקה], mustExist? }] ──
+export async function firestoreWriteMany(env, accessToken, writes) {
+  if (!writes.length) return;
+  const root = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+  const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}:commit`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: writes.map((w) => ({
+      update: { name: `${root}/${w.path}`, fields: Object.fromEntries(Object.entries(w.fields || {}).map(([k, v]) => [k, toFirestoreValue(v)])) },
+      updateMask: { fieldPaths: [...Object.keys(w.fields || {}), ...(w.del || [])] },
+      ...(w.mustExist ? { currentDocument: { exists: true } } : {}),
+    })) }),
+  });
+  if (!resp.ok) throw new Error('firestore_batch_failed: ' + (await resp.text()).slice(0, 300));
+}

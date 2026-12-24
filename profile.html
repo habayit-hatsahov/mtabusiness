@@ -425,6 +425,14 @@
       border-bottom: 1px solid var(--border);
     }
     .setting-row:last-child { border-bottom: none; }
+    /* §1006 — מתג הדיוור במייל */
+    .setting-sub { font-size: 12.5px; color: var(--text-sm); line-height: 1.5; margin-top: 2px; font-weight: 400; }
+    .yz-sw { flex: none; width: 48px; height: 28px; border-radius: 99px; border: 0; padding: 0; background: #C9CEDA; position: relative; cursor: pointer; margin-inline-start: 14px; transition: background .15s; }
+    .yz-sw::after { content: ''; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .yz-sw[aria-checked="true"] { background: #0A2A66; }
+    .yz-sw[aria-checked="true"]::after { transform: translateX(-20px); }
+    .yz-sw:disabled { opacity: .55; }
+    .yz-sw:focus-visible { outline: 3px solid #FFD400; outline-offset: 2px; }
 
     /* ── §420 — מחיקת חשבון ─────────────────────────────────────────────────────────
        השורה אדומה ולא כחולה **בכוונה**: היא יושבת באותה רשימה עם "תקנון" ו"התנתקות",
@@ -765,6 +773,14 @@
 
     <!-- §372 — הכרטיס ירד מכאן. המשתמש ביקש שהחיבור יישב **בתפריט הצדדי**, שנגיש
          מכל דף — ולא קבור בתוך "פרטים אישיים", שם מי שצריך אותו לא מגיע. -->
+    <!-- §1006 — דיוור במייל. מוסתר עד שהרשומה נטענה מהשרת (אחרת המתג היה מציג מצב לא נכון). לא נוגע בפוש. -->
+    <div class="setting-row" id="mailOptRow" style="display:none">
+      <div>
+        <div class="setting-label" id="mailOptLbl">עדכונים במייל</div>
+        <div class="setting-sub" id="mailOptSub">חדשות, הטבות והזמנות. קוד כניסה ותשובות מהצוות מגיעים תמיד.</div>
+      </div>
+      <button type="button" class="yz-sw" id="mailOptSw" role="switch" aria-checked="true" aria-labelledby="mailOptLbl" aria-describedby="mailOptSub" onclick="toggleMailOpt()"></button>
+    </div>
     <a href="terms.html" class="setting-row" style="text-decoration:none;display:flex;">
       <div class="setting-label">תקנון ומדיניות לאוהדים</div>
       <span class="setting-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg></span>
@@ -1442,6 +1458,7 @@ if (memberId) {
     appleLinked:     !!data.appleSub,   // §633 - לתזכורת בהתנתקות ("כניסה עם Apple")
     isBusinessOwner: data.isBusinessOwner === true,
     isAdmin:          data.isAdmin === true,
+    mailOptOut:       data.mailOptOut === true,   // §1006
     linkedBusinessId: data.linkedBusinessId || null,
     status:          data.status || 'pending',
   };
@@ -1462,6 +1479,27 @@ if (member.isAdmin) {
     const l = document.getElementById('signOutLabel'); if (l) l.textContent = 'חזרה למרכז הניהול (נשארים מחוברים)';
     const r = document.getElementById('adminRealSignOut'); if (r) r.style.display = '';
   }
+}
+
+// ── §1006 — דיוור במייל (מרכז ההודעות). השמירה דרך הוורקר: אותו נתיב של הקישור במייל, והוא מעדכן גם את העסק של הבעלים ──
+if (memberFromServer && !bizToken && !previewMemberId) {
+  const row = document.getElementById('mailOptRow'), sw = document.getElementById('mailOptSw'), sub = document.getElementById('mailOptSub');
+  const SUB = sub.textContent;
+  sw.setAttribute('aria-checked', String(!member.mailOptOut));
+  row.style.display = '';
+  window.toggleMailOpt = async () => {
+    const stop = sw.getAttribute('aria-checked') === 'true';
+    sw.disabled = true; sub.textContent = 'שומרים…';
+    try {
+      const res = await hbApiFetch('/mail-optout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: await auth.currentUser.getIdToken(), stop }) });
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || 'failed');
+      sw.setAttribute('aria-checked', String(!d.stopped));
+      sub.textContent = d.stopped ? 'כבוי. קוד כניסה ותשובות מהצוות ימשיכו להגיע.' : SUB;
+    } catch (e) { console.error('mail optout', e); sub.textContent = 'לא הצלחנו לשמור. נסו שוב.'; }
+    sw.disabled = false;
+  };
 }
 
 // ── BUSINESS PROFILE ─────────────────────────────────────────────────────

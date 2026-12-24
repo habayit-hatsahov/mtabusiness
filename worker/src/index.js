@@ -25,6 +25,9 @@ import { sendWebPush } from './push.js';
 import { sendFcmToMember } from './fcm.js';
 import { memberBadge } from './badge.js';
 import { sendOnce, sendKey } from './msgonce.js';   // §953
+import { runScheduledMessages } from './msgsched.js';   // §1006
+import { stopLink, mailStopped, handleMailOptOut } from './mailopt.js';   // §1006
+import { failFields, okFields, requeueFailedMails } from './mailretry.js';   // §1006
 import { handleDownloadImage, handleViewImage } from './download.js';
 import { handleUploadBizMedia } from './bizmedia.js';
 import { handleUploadMemberProof } from './memberproof.js';
@@ -349,6 +352,11 @@ export default {
         ctx.waitUntil(sending.catch(() => {}));   // §953 - הדפדפן התנתק באמצע? השליחה עדיין מסתיימת
         return json(await sending, env, request);
       }
+      // §1006 — הפסקת דיוור במייל: מהקישור החתום בתחתית המייל או מהמתג בפרופיל
+      if (request.method === 'POST' && url.pathname === '/mail-optout') {
+        if (await overIpQuota(env.RATE_LIMIT_KV, 'mailopt', clientIp(request, env), 40, 15 * 60)) return json({ error: 'too_many_attempts' }, env, request);
+        return json(await handleMailOptOut(await request.json(), env), env, request);
+      }
       if (request.method === 'POST' && url.pathname === '/send-broadcast-email') {
         return json(await handleSendBroadcastEmail(await request.json(), env), env, request);
       }
@@ -429,6 +437,19 @@ export default {
       return;
     }
     ctx.waitUntil(runEmailSweeps(env));
+    // §1006 - הודעות מתוזמנות ממרכז ההודעות: כל דקה, שאילתה אחת. כשל כאן לא נוגע בשאר.
+    if (event && event.scheduledTime) {
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runScheduledMessages(env, t, {
+        parts: (m) => msgParts({ app: m.app, push: m.push, mail: m.mail ? { ...m.mail, scope: m.mailScope } : null }), send: sendMessageChunk, soFar: sentSoFar }))
+        .then((r) => { if (r.length) console.log('scheduled messages', JSON.stringify(r)); })
+        .catch((e) => console.error('scheduled messages failed', String(e))));
+    }
+    // §1006 - מיילי אישור שנכשלו זמנית והגיע הזמן לנסות שוב → חזרה לתור (הסבב הבא שולח)
+    if (event && event.scheduledTime && new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) {
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => requeueFailedMails(env, t))
+        .then((n) => { if (n) console.log('mail retry', n); })
+        .catch((e) => console.error('mail retry failed', String(e))));
+    }
     // §672 - בקשות שינוי חדשות מבעלי עסקים → התראה לרמי. כל 5 דקות; כשל כאן לא נוגע בשאר.
     if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runBizRequestAlerts(env, t))
@@ -1890,7 +1911,7 @@ async function handleSendBroadcastEmail({ idToken, subject, body, audienceType, 
       ? { name: 'ישראל ישראלי', code: '123456', link: `${SITE_BASE}download?src=broadcast`, ...loginTestVars }
       : { name: 'ישראל ישראלי', business: 'עסק לדוגמה', link: `${SITE_BASE}business-dashboard.html?token=demo`, ...loginTestVars };
     try {
-      await sendBroadcastEmail(env, { toEmail: testEmail, toName: 'בדיקה', subject: `[בדיקה] ${subject}`, body, vars, personal: personal === true });   // §560
+      await sendBroadcastEmail(env, { toEmail: testEmail, toName: 'בדיקה', subject: `[בדיקה] ${subject}`, body, vars, personal: personal === true, stopLink: `${SITE_BASE}mail-stop.html?test=1` });   // §560
       return { results: [{ id: 'test', name: testEmail, email: testEmail, status: 'sent' }], isTest: true };
     } catch (e) {
       return { results: [{ id: 'test', name: testEmail, email: testEmail, status: 'failed', error: String(e).slice(0, 300) }], isTest: true };
@@ -1922,11 +1943,12 @@ async function handleSendBroadcastEmail({ idToken, subject, body, audienceType, 
       results.push({ id: r.id, name, status: 'failed', error: 'no_email' });
       continue;
     }
+    if (r.fields.mailOptOut === true) { results.push({ id: r.id, name, email, status: 'stopped' }); continue; }   // §1006
     try {
       const vars = isFans
         ? { name: r.fields.firstName || '', code: await loginCodeFor(env, accessToken, r.id), link: `${SITE_BASE}download?src=broadcast`, ...memberLoginVars(r.fields) }   // §847; §248; §499 — לאפליקציה (home.html סגור לאוהדים בדפדפן מאז §497)
         : { name: r.fields.ownerFirst || '', business: r.fields.name || '', link: `${SITE_BASE}business-dashboard.html?token=${await bizTokenFor(env, accessToken, r.id)}` };   // §244
-      await sendBroadcastEmail(env, { toEmail: email, toName: isFans ? (r.fields.firstName || '') : (r.fields.ownerFirst || ''), subject, body, vars });
+      await sendBroadcastEmail(env, { toEmail: email, toName: isFans ? (r.fields.firstName || '') : (r.fields.ownerFirst || ''), subject, body, vars, stopLink: await stopLink(env, isFans ? 'm' : 'b', r.id) });
       results.push({ id: r.id, name, email, status: 'sent' });
     } catch (e) {
       results.push({ id: r.id, name, email, status: 'failed', error: String(e).slice(0, 300) });
@@ -1963,17 +1985,22 @@ function serviceLine(bf) {
     .join('\n');
 }
 
-async function handleSendMessage({ idToken, messageId, block, recipients, app, push, mail, personalBiz }, env) {
-  if (!/^[A-Za-z0-9_-]{6,40}$/.test(String(messageId || ''))) return { error: 'bad_message_id' };
-  if (!MSG_BLOCKS.includes(block)) return { error: 'bad_block' };
-  if (!Array.isArray(recipients) || !recipients.length) return { error: 'no_recipients' };
-  if (recipients.length > MSG_CHUNK) return { error: 'chunk_too_big' };
+// ניקוי ותקרות אורך לכל ערוץ - משותף ל"שליחה עכשיו" ולתזמון (§1006, msgsched.js)
+function msgParts({ app, push, mail }) {
   const A = app && String(app.title || '').trim() && String(app.text || '').trim()
     ? { title: String(app.title).trim().slice(0, 80), text: String(app.text).trim().slice(0, 1500), link: pushLinkPath(app.link) } : null;
   const P = A && push && String(push.title || '').trim() && String(push.body || '').trim()
     ? { title: String(push.title).trim().slice(0, 60), body: String(push.body).trim().slice(0, 160), direct: push.direct === true && !!A.link.path } : null;   // §895 direct = לחיצה פותחת ישר את הקישור
   const M = mail && String(mail.subject || '').trim() && String(mail.body || '').trim()
     ? { subject: String(mail.subject).trim().slice(0, 150), body: String(mail.body), scope: mail.scope === 'missing' ? 'missing' : 'all', personal: mail.personal === true } : null;   // §560 personal = "מכתב אישי"
+  return { A, P, M };
+}
+async function handleSendMessage({ idToken, messageId, block, recipients, app, push, mail, personalBiz }, env) {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(String(messageId || ''))) return { error: 'bad_message_id' };
+  if (!MSG_BLOCKS.includes(block)) return { error: 'bad_block' };
+  if (!Array.isArray(recipients) || !recipients.length) return { error: 'no_recipients' };
+  if (recipients.length > MSG_CHUNK) return { error: 'chunk_too_big' };
+  const { A, P, M } = msgParts({ app, push, mail });
   if (push && !A) return { error: 'push_needs_app' };
   if (!A && !M) return { error: 'no_channel' };
   try { await verifyAdminIdToken(env, idToken); }
@@ -2072,12 +2099,15 @@ async function sendMessageChunk({ env, accessToken, messageId, block, recipients
       if (o.gone) continue;
       if (M.scope === 'missing' && o.app === 'written') { o.mail = 'skipped'; continue; }
       if (!o.email) { o.mail = 'noEmail'; continue; }
+      // §1006 - ביקש להפסיק דיוור. הודעה אישית מכרטיס העסק (personalBiz) היא לא דיוור - יוצאת כרגיל, בלי שורת ההפסקה
+      if (!personalBiz && mailStopped(o.t, o.mf, o.bf)) { o.mail = 'stopped'; continue; }
       try {
         const vars = o.t === 'm'
           ? { name: o.mf.firstName || '', code: await loginCodeFor(env, accessToken, o.id), link: `${SITE_BASE}download?src=broadcast`, ...memberLoginVars(o.mf) }   // §847
           : { name: o.bf.ownerFirst || '', business: o.bf.name || '', link: `${SITE_BASE}business-dashboard.html?token=${await bizTokenFor(env, accessToken, o.id)}`,
               service: serviceLine(o.bf) };   // §710
-        const r = await sendBroadcastEmail(env, { toEmail: o.email, toName: vars.name, subject: M.subject, body: M.body, vars, msgTag: 'msg_' + messageId, personal: M.personal });
+        const r = await sendBroadcastEmail(env, { toEmail: o.email, toName: vars.name, subject: M.subject, body: M.body, vars, msgTag: 'msg_' + messageId, personal: M.personal,
+          stopLink: personalBiz ? '' : await stopLink(env, o.t, o.id) });
         o.mail = 'sent';
         if (r && r.messageId) o.mailId = String(r.messageId);
       } catch (e) {
@@ -2277,8 +2307,10 @@ async function runEmailSweeps(env) {
         await firestorePatch(env, accessToken, `members/${m.id}`, {
           loginCodeEmailStatus: 'sent',
           loginCodeEmailSentAt: new Date(),
+          ...okFields('loginCodeEmail', m.fields),
         });
         await firestorePatch(env, accessToken, `businesses/${business.id}`, {
+          ...okFields('ownerEmail', business.fields),
           ownerEmailStatus: 'sent',
           ownerEmailSentAt: new Date(),
           welcomeEmailKind: 'combined',
@@ -2306,14 +2338,12 @@ async function runEmailSweeps(env) {
           loginCodeEmailStatus: 'sent',
           loginCodeEmailSentAt: new Date(),
           loginCodeEmailKind: null,
+          ...okFields('loginCodeEmail', m.fields),
         });
         await tplDeliver(env, accessToken, templates, { ...att, mail: 'sent', mailId: sent && sent.messageId });
       }
     } catch (e) {
-      await firestorePatch(env, accessToken, `members/${m.id}`, {
-        loginCodeEmailStatus: 'failed',
-        loginCodeEmailError: String(e).slice(0, 500),
-      });
+      await firestorePatch(env, accessToken, `members/${m.id}`, failFields('loginCodeEmail', m.fields, e));   // §1006 - ננסה שוב לבד
       if (att) await tplDeliver(env, accessToken, templates, { ...att, mail: 'failed', mailError: String(e) });
     }
   }
@@ -2377,16 +2407,19 @@ async function runEmailSweeps(env) {
         });
         // רק כשהחבר באמת המתין — אחרת (שליחה חוזרת של העסק בלבד) אין לדרוס לו את חותמת
         // השליחה המקורית ואת נתוני המסירה/פתיחה שנצברו עליה.
-        if (owner.fields.loginCodeEmailStatus === 'pending') {
+        // §1006 - או מי שהמכתב שלו נכשל לפני רגע ומחכה לניסיון חוזר: הוא קיבל אותו עכשיו, אחרת היה יוצא לו עוד אחד
+        if (owner.fields.loginCodeEmailStatus === 'pending' || owner.fields.loginCodeEmailRetryAt) {
           await firestorePatch(env, accessToken, `members/${owner.id}`, {
             loginCodeEmailStatus: 'sent',
             loginCodeEmailSentAt: new Date(),
+            ...okFields('loginCodeEmail', owner.fields),
           });
         }
         await firestorePatch(env, accessToken, `businesses/${b.id}`, {
           ownerEmailStatus: 'sent',
           ownerEmailSentAt: new Date(),
           welcomeEmailKind: 'combined',
+          ...okFields('ownerEmail', b.fields),
         });
         await tplDeliver(env, accessToken, templates, { ...att, mail: 'sent', mailId: sent && sent.messageId });
         continue;
@@ -2411,13 +2444,11 @@ async function runEmailSweeps(env) {
         // המייל (admin-dashboard.html) יוכל להצביע על זה בוודאות במקום לנחש מהפרשי-זמנים —
         // שליחה חוזרת דורסת את ownerEmailSentAt ומטשטשת כל ניחוש כזה.
         welcomeEmailKind: 'bizOnly',
+        ...okFields('ownerEmail', b.fields),
       });
       await tplDeliver(env, accessToken, templates, { ...att, mail: 'sent', mailId: sent && sent.messageId });
     } catch (e) {
-      await firestorePatch(env, accessToken, `businesses/${b.id}`, {
-        ownerEmailStatus: 'failed',
-        ownerEmailError: String(e).slice(0, 500),
-      });
+      await firestorePatch(env, accessToken, `businesses/${b.id}`, failFields('ownerEmail', b.fields, e));   // §1006
       if (att) await tplDeliver(env, accessToken, templates, { ...att, mail: 'failed', mailError: String(e) });
     }
   }

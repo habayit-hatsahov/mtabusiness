@@ -28,11 +28,14 @@ function loginVars(login) {
   return { login_mode: (login && login.mode) || '', login_account: (login && login.account) || '', phone_tail: (login && login.phoneTail) || '' };   // §847
 }
 
-async function sendBrevoEmail(env, { sender, to, replyTo, subject, htmlContent, tag }) {
+const sendError = (text, retry) => Object.assign(new Error('brevo_send_failed: ' + text), { retry });
+
+async function sendBrevoEmail(env, { sender, to, replyTo, subject, htmlContent, tag, stopLink = '' }) {
   // כל מייל יוצא (גם תבניות-מנהל וגם ברירת-המחדל הקבועה) מקבל את אותו פוטר וגרסת-טקסט-חלופית —
   // ריכוזי כאן ולא בכל קורא-קריאה, כדי שלא יישכח פעם אחת מתוך 4 (ר' "מסירות מייל ל-Gmail" בתיעוד).
-  const finalHtml = htmlContent + footerHtml(htmlContent);
-  const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+  const finalHtml = htmlContent + footerHtml(htmlContent, { stopLink });
+  let resp;
+  try { resp = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
       'api-key': env.BREVO_API_KEY,
@@ -55,8 +58,9 @@ async function sendBrevoEmail(env, { sender, to, replyTo, subject, htmlContent, 
       htmlContent: finalHtml,
       textContent: stripHtml(finalHtml),
     }),
-  });
-  if (!resp.ok) throw new Error('brevo_send_failed: ' + (await resp.text()));
+  }); } catch (e) { throw sendError('network ' + String(e), true); }
+  // §1006 - retry: כשל שיש טעם לנסות שוב. 400/404/405/406/413 = הבקשה עצמה (כתובת לא תקינה וכו') - תיכשל תמיד
+  if (!resp.ok) throw sendError(await resp.text(), ![400, 404, 405, 406, 413].includes(resp.status));
   // §522 — { messageId } של Brevo. מרכז ההודעות שומר אותו לכל נמען, כדי שהמסירה/הפתיחה יותאמו
   // **להודעה** ולא רק לכתובת (שלב 4). הקוראים האחרים מתעלמים מהערך - לא משנה להם דבר.
   return resp.json().catch(() => ({}));
@@ -151,7 +155,7 @@ export async function sendBusinessApprovedEmail(env, { toEmail, ownerName, busin
 
 // שידור חד-פעמי לקהל (מרכז הודעות, admin-dashboard.html) — subject/body מגיעים מהמנהל
 // (טיוטה ב-settings/broadcastDraft), עם placeholders {name}/{business}/{link} שמוחלפים לכל נמען בנפרד.
-export async function sendBroadcastEmail(env, { toEmail, toName, subject, body, vars, msgTag = '', personal = false }) {
+export async function sendBroadcastEmail(env, { toEmail, toName, subject, body, vars, msgTag = '', personal = false, stopLink = '' }) {   // §1006 stopLink = "להפסקת הדיוור"
   const finalSubject = applyVars(subject, vars);
   const htmlContent = renderMailHtml(body, vars, {
     linkLabel: vars.code ? 'לפתיחת האפליקציה' : 'כניסה לאזור העסק שלי',   // §499 — כמו מייל הקוד (§494)
@@ -163,6 +167,7 @@ export async function sendBroadcastEmail(env, { toEmail, toName, subject, body, 
     to: [{ email: toEmail, name: toName || '' }],
     replyTo: { email: REPLY_TO },
     subject: finalSubject,
+    stopLink,
     htmlContent,
     // §415 — ⚠️ **התג הזה הוא כל ההפרדה.** בלעדיו אירועי המסירה של השידור נוחתים על שדות
     // מייל-הקוד ומוחקים את התמונה שלפיה מחליטים למי לשלוח וואטסאפ. ר' ההערה ב-sendBrevoEmail.

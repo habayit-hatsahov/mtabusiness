@@ -76,7 +76,7 @@ globalThis.fetch = async (url, opts = {}) => {
   return new Response('{}');
 };
 const env = {
-  FIREBASE_PROJECT_ID: 'p', FIREBASE_WEB_API_KEY: 'k', ALLOWED_ORIGIN: 'https://yellowzone.co.il', BREVO_API_KEY: 'b', SENDER_EMAIL: 'info@yellowzone.co.il',
+  FIREBASE_PROJECT_ID: 'p', FIREBASE_WEB_API_KEY: 'k', ALLOWED_ORIGIN: 'https://yellowzone.co.il', BREVO_API_KEY: 'b', FIREBASE_SERVICE_ACCOUNT_JSON: '{"private_key":"x"}', SENDER_EMAIL: 'info@yellowzone.co.il',
   RATE_LIMIT_KV: { get: async () => ({ token: 'fake', exp: Math.floor(Date.now() / 1000) + 3600 }), put: async () => {} },
 };
 let bg = [];

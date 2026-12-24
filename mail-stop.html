@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <script src="fresh-page.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FFD400" />
+  <title>דיוור במייל - Yellow Zone</title>
+  <!-- §1006 — "להפסקת הדיוור" בתחתית מייל תפוצה. פתוח בדפדפן בלי כניסה: הקישור חתום (worker/src/mailopt.js).
+       ⚠️ פתיחת הדף לבדה לא מפסיקה כלום - סורקי מייל פותחים קישורים לבד. רק הלחיצה. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="icons/favicon-32.png"/>
+  <style>
+    @font-face { font-family: 'Rubik'; font-style: normal; font-weight: 300 900; font-display: swap;
+      src: url('fonts/rubik-hebrew.woff2') format('woff2');
+      unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F6F6F2; color: #0A2A66; font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; line-height: 1.7; padding: 28px 16px 40px; }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .brand { text-align: center; margin-bottom: 20px; }
+    .brand img { height: 40px; }
+    .card { background: #fff; border: 1px solid #E4E4DC; border-radius: 18px; padding: 24px 20px; text-align: center; }
+    h1 { font-size: 21px; font-weight: 900; margin: 0 0 8px; }
+    p { font-size: 14.5px; margin: 0 0 12px; }
+    .sm { font-size: 13px; color: #5B6B8C; }
+    button { font: inherit; font-weight: 800; font-size: 15.5px; width: 100%; border: 0; border-radius: 12px; padding: 14px 18px; margin: 8px 0 14px; background: #FFD400; color: #0A2A66; cursor: pointer; }
+    button.ghost { background: #fff; border: 1.5px solid #0A2A66; }
+    button:disabled { opacity: .6; cursor: default; }
+    button:focus-visible { outline: 3px solid #0A2A66; outline-offset: 2px; }
+    #err { color: #B45309; font-weight: 700; min-height: 1.4em; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
+  <main class="card">
+    <h1 id="h" aria-live="polite">רגע…</h1>
+    <p id="p"></p>
+    <button id="b" type="button" hidden></button>
+    <p id="err" role="alert"></p>
+    <p class="sm">מיילים עם קוד כניסה, אישור הרשמה ותשובות מהצוות ימשיכו להגיע. התראות באפליקציה מכבים בנפרד, בהגדרות המכשיר.</p>
+  </main>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), test = q.get('test') === '1', $ = function (i) { return document.getElementById(i); };
+  var who = { t: q.get('t'), id: q.get('id'), k: q.get('k') };
+  // אותן כתובות וסדר כמו בשאר הדפים (§374): רק כשל רשת עובר לכתובת הבאה
+  var HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api', 'https://habayit-hatsahov-worker.yellowzone.workers.dev'];
+  function call(stop, i) {
+    if (test) return Promise.resolve({ ok: true, stopped: stop === true });
+    var body = { t: who.t, id: who.id, k: who.k }; if (typeof stop === 'boolean') body.stop = stop;
+    return fetch(HOSTS[i || 0] + '/mail-optout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }, function (e) { if ((i || 0) + 1 < HOSTS.length) return call(stop, (i || 0) + 1); throw e; });
+  }
+  function show(stopped, justNow) {
+    $('h').textContent = stopped ? (justNow ? 'הפסקנו. לא נשלח לכם עוד דיוור במייל' : 'אתם כבר לא מקבלים דיוור במייל') : (justNow ? 'חזרתם לקבל עדכונים במייל' : 'להפסיק לקבל עדכונים במייל?');
+    $('p').textContent = stopped ? 'התחרטתם? אפשר לחזור בלחיצה.' : (justNow ? '' : 'לא נשלח לכם יותר מיילים עם חדשות, הטבות והזמנות.');
+    var b = $('b'); b.hidden = false; b.disabled = false; b.className = stopped ? 'ghost' : ''; b.textContent = stopped ? 'לחזור לקבל עדכונים' : 'להפסקת הדיוור';
+    b.onclick = function () { b.disabled = true; $('err').textContent = ''; run(!stopped); };
+  }
+  function run(stop) {
+    call(stop).then(function (d) {
+      if (d && d.ok) return show(d.stopped, typeof stop === 'boolean');
+      if (typeof stop !== 'boolean') { $('h').textContent = 'הקישור לא תקין'; $('p').textContent = 'פתחו שוב את הקישור מתחתית המייל, או כתבו לנו: yellowzonemta@gmail.com'; return; }
+      fail();
+    }, fail);
+  }
+  function fail() {
+    if ($('b').hidden) { $('h').textContent = 'אין חיבור כרגע'; $('p').textContent = 'בדקו את החיבור לאינטרנט ורעננו את הדף.'; return; }
+    $('b').disabled = false; $('err').textContent = 'לא הצלחנו לשמור. נסו שוב.';
+  }
+  run();
+})();
+</script>
+</body>
+</html>

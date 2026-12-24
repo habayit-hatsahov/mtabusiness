@@ -3719,6 +3719,7 @@ function hydrateBiz(id, raw) {
     rejectedAt: toJsDate(raw.rejectedAt),
     agreedTermsAt: toJsDate(raw.agreedTermsAt),
     ownerEmailQueuedAt: toJsDate(raw.ownerEmailQueuedAt),       // מתי נכנס לתור השליחה — בסיס למדידת איחור
+    ownerEmailRetryAt: toJsDate(raw.ownerEmailRetryAt),   // §1006
     ownerEmailSentAt: toJsDate(raw.ownerEmailSentAt),
     ownerEmailDeliveryAt: toJsDate(raw.ownerEmailDeliveryAt),   // מ-webhook המסירה של Brevo, §205
     ownerEmailOpenedAt: toJsDate(raw.ownerEmailOpenedAt),       // פתיחה בפועל, §206
@@ -3871,6 +3872,7 @@ function hydrateFan(id, raw) {
     rejectedAt: toJsDate(raw.rejectedAt),
     loginCodeCreatedAt: toJsDate(raw.loginCodeCreatedAt),
     loginCodeEmailQueuedAt: toJsDate(raw.loginCodeEmailQueuedAt), // מתי נכנס לתור השליחה — בסיס למדידת איחור
+    loginCodeEmailRetryAt: toJsDate(raw.loginCodeEmailRetryAt),   // §1006 - נכשל זמנית: מתי הוורקר ינסה שוב לבד
     lastCodeResendAt: toJsDate(raw.lastCodeResendAt),             // §562 — "שכחתי קוד" (וורקר) — גם הוא כניסה לתור
     loginCodeEmailSentAt: toJsDate(raw.loginCodeEmailSentAt),
     loginCodeEmailDeliveryAt: toJsDate(raw.loginCodeEmailDeliveryAt),   // מ-webhook המסירה של Brevo, §205
@@ -10051,7 +10053,7 @@ function bizFullDetailHtml(id, opts) {
         b.ownerEmailStatus === 'sent'
           ? `✅ נשלח${b.ownerEmailSentAt ? ' · ' + fmtDateTime(b.ownerEmailSentAt) : ''}<br>אל ${esc(b.ownerEmail || '-')} · כולל לינק לדשבורד${mailDeliveryLineHtml({ status: b.ownerEmailDelivery, at: b.ownerEmailDeliveryAt, reason: b.ownerEmailDeliveryReason, openedAt: b.ownerEmailOpenedAt, clickedAt: b.ownerEmailClickedAt, sentAt: b.ownerEmailSentAt })}`
           : b.ownerEmailStatus === 'failed'
-            ? `❌ שליחה נכשלה<br>אל ${esc(b.ownerEmail || '-')}${b.ownerEmailError ? `<br>${esc(String(b.ownerEmailError).slice(0, 200))}` : ''}`
+            ? `❌ שליחה נכשלה<br>אל ${esc(b.ownerEmail || '-')}${b.ownerEmailError ? `<br>${esc(String(b.ownerEmailError).slice(0, 200))}` : ''}${mailRetryTxt(b.ownerEmailRetryAt, '<br>')}`
             : `⏳ ממתין לשליחה - יוצא אוטומטית תוך דקה מהאישור${b.ownerEmail ? `<br>אל ${esc(b.ownerEmail)}` : ''}`
       }${idEmailResendBtn}${idEmailFixBtn}</div></div>`
     : '';
@@ -11864,7 +11866,7 @@ window.bulkSetBizStatus = async function(status) {
       await Promise.all(ids.map(async id => {
         const b = bizById(id);
         if (!b || b.status !== 'pending') return;
-        await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp() }, 'rejected');   // §661
+        await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp() }, 'rejected', { keepOwner: true });   // §661 · §1006 - על הבעלים שואלים בחלון שנפתח
         b.status = 'rejected';   // §819ד - שהשאלה תעבוד מיד, לפני שה-onSnapshot מגיע
         done.push(b);
       }));
@@ -11873,16 +11875,16 @@ window.bulkSetBizStatus = async function(status) {
   } catch (e) { console.error(e); alert('שגיאה בפעולה גורפת: ' + e.message); }
 };
 // §819ד - רמי: "כל פעם שאני ידחה יקפוץ לי השאלה הזאת לא משנה מאיפה דחיתי?" - גם בדחייה גורפת.
-// בעלים ממתין נדחה עם העסק (§661); רק בעלים *מאושר* נשאל - שורה לכל אחד, עם אותם שני הכפתורים.
+// שורה לכל בעלים - מאושר או ממתין (§1006) - עם אותם שני הכפתורים.
 function ownerKeepFanBulkAsk(list) {
-  const rows = (list || []).map(b => ({ b, f: ownerFanOfBiz(b) })).filter(x => x.f && x.f.status === 'approved');
+  const rows = (list || []).map(b => ({ b, f: ownerFanOfBiz(b) })).filter(x => ownerAskable(x.f));
   if (!rows.length) return;
   _bn = { mode: 'ownerKeepFanBulk' };
   bnEl().innerHTML = `<div style="background:var(--card-bg,#fff);color:var(--text,#0A2A66);border-radius:16px;width:560px;max-width:100%;max-height:92vh;overflow:auto;padding:18px;box-sizing:border-box">
     <div style="font-size:18px;font-weight:900">✅ נדחו ${list.length} עסקים</div>
-    <div style="font-size:13.5px;margin-top:6px">${rows.length === 1 ? 'בעל עסק אחד מהם מאושר' : rows.length + ' מבעלי העסקים מאושרים'} כחבר מועדון. ${rows.length === 1 ? 'להשאיר אותו כאוהד?' : 'להשאיר אותם כאוהדים?'}</div>
-    ${rows.map(({ b, f }) => `<div id="okf_${esc(b.id)}" style="margin-top:10px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 <b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} · ${esc(b.name || '')}${ownerKeepFanBtnsHtml(b.id)}</div>`).join('')}
-    <div style="font-size:12px;color:var(--text-muted,#5B6B8C);margin-top:10px">מי שלא תחליט עליו עכשיו - השאלה נשארת בראש הכרטיס של העסק.</div>
+    <div style="font-size:13.5px;margin-top:6px">מה עושים עם ${rows.length === 1 ? 'בעל העסק' : rows.length + ' בעלי העסקים'}? העסק נדחה, והחברות במועדון היא החלטה נפרדת.</div>
+    ${rows.map(({ b, f }) => `<div id="okf_${esc(b.id)}" style="margin-top:10px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 <b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} · ${esc(b.name || '')}<br>${ownerAskText(f)}${ownerKeepFanBtnsHtml(b.id)}</div>`).join('')}
+    <div style="font-size:12px;color:var(--text-muted,#5B6B8C);margin-top:10px">לא יוצא מייל דחייה לאף אחד. מי שלא תחליט עליו עכשיו נשאר כמו שהוא, והשאלה נשארת בראש הכרטיס של העסק.</div>
     <div style="margin-top:12px"><button class="qj-btn primary" onclick="bnClose()">סגירה</button></div>
   </div>`;
   bnEl().style.display = 'flex';
@@ -14945,7 +14947,9 @@ async function allocateMemberNumber() {
 // ובני שליחויות (16.8). הפונקציה הזו רק *מכינה* את עדכון החבר; הקורא מצרף אותו ל-writeBatch
 // יחד עם העסק, כך ששני המסמכים הופכים ל-'pending' באותו רגע ואין חלון שבו רק אחד מהם ממתין.
 // ownerMemberId עדיף, ownerEmail רק fallback legacy. מקצה מספר חבר+קוד כניסה אם עוד אין.
-async function prepareLinkedMemberApproval(b) {
+// §1006 - asFan: העסק נדחה ורק האדם מאושר - אותה הנפקה (מספר חבר + קוד), אבל מנותק מהעסק. בלי הניתוק הוורקר
+// והאפליקציה היו ממשיכים לראות בו בעל עסק.
+async function prepareLinkedMemberApproval(b, { asFan = false } = {}) {
   try {
     let memberId = b.ownerMemberId || null;
     if (!memberId) {
@@ -14966,7 +14970,8 @@ async function prepareLinkedMemberApproval(b) {
     };
     // בלי הקישור הזה ה-Worker לא יודע שהחבר הוא בעל-העסק ולעולם לא ישלח מייל מאוחד
     // (התנאי בסריקה הוא isBusinessOwner && linkedBusinessId). היה חסר כאן לגמרי.
-    if (!m.linkedBusinessId && b.id) updates.linkedBusinessId = b.id;
+    if (asFan) Object.assign(updates, { isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id, ownerReleasedAt: serverTimestamp(), rejectedAt: null, retryAllowed: false });
+    else if (!m.linkedBusinessId && b.id) updates.linkedBusinessId = b.id;
     if (!m.memberNumber) updates.memberNumber = await allocateMemberNumber();
     // §248 — הקוד נשמר ב-memberCodes ולא על מסמך החבר, ולכן הוא מוחזר לקורא כדי שיצרף אותו
     // לאותו writeBatch. חשוב שיישאר אטומי: אישור עסק+חבר הוא כתיבה אחת, ולא יכול להיווצר מצב
@@ -15011,8 +15016,9 @@ function ownerCascadeUpdate(b, to, opts) {
   }
   return null;
 }
+// §1006 - opts.keepOwner: לא נוגעים בבעלים כאן - ההחלטה עליו נענית / תישאל בנפרד (לאשר רק אותו כאוהד, או לדחות).
 async function setBizStatusWithOwner(b, bizUpdates, to, opts) {
-  const own = ownerCascadeUpdate(b, to, opts);
+  const own = opts && opts.keepOwner ? null : ownerCascadeUpdate(b, to, opts);
   const batch = writeBatch(db);
   batch.update(doc(db, 'businesses', b.id), bizUpdates);
   if (own) batch.update(own.ref, own.updates);
@@ -15024,6 +15030,8 @@ async function setBizStatusWithOwner(b, bizUpdates, to, opts) {
 
 // §661 — הוצא מ-fanFullDetailHtml: גם כרטיס האוהד וגם "בעל העסק כחבר מועדון" מציגים אותו.
 // כפתור "שליחה חוזרת" זמין תמיד כשיש כתובת — לא רק כשהמערכת זיהתה תקלה (§206).
+// §1006 - כשל זמני: השרת שולח שוב לבד (עד 3 פעמים). בלי תאריך = הניסיונות נגמרו או כתובת לא תקינה - ידני
+const mailRetryTxt = (at, sep) => at ? `${sep}נשלח שוב לבד ב-${fmtDateTime(at)}` : '';
 function fanLoginEmailNoteHtml(f) {
   if (!(f.status === 'approved' && f.loginCode)) return '';
   const resend = f.email
@@ -15033,7 +15041,7 @@ function fanLoginEmailNoteHtml(f) {
       f.loginCodeEmailStatus === 'sent'
         ? `✅ נשלח${f.loginCodeEmailSentAt ? ' · ' + fmtDateTime(f.loginCodeEmailSentAt) : ''}<br>אל ${esc(f.email || '-')}${mailDeliveryLineHtml({ status: f.loginCodeEmailDelivery, at: f.loginCodeEmailDeliveryAt, reason: f.loginCodeEmailDeliveryReason, openedAt: f.loginCodeEmailOpenedAt, clickedAt: f.loginCodeEmailClickedAt, sentAt: f.loginCodeEmailSentAt })}`
         : f.loginCodeEmailStatus === 'failed'
-          ? `❌ שליחה נכשלה<br>אל ${esc(f.email || '-')}${f.loginCodeEmailError ? `<br>${esc(String(f.loginCodeEmailError).slice(0, 200))}` : ''}`
+          ? `❌ שליחה נכשלה<br>אל ${esc(f.email || '-')}${f.loginCodeEmailError ? `<br>${esc(String(f.loginCodeEmailError).slice(0, 200))}` : ''}${mailRetryTxt(f.loginCodeEmailRetryAt, '<br>')}`
           : `⏳ ממתין לשליחה - יוצא אוטומטית תוך דקה מהאישור${f.email ? `<br>אל ${esc(f.email)}` : ''}`
     }${resend}</div></div>`;
 }
@@ -15044,7 +15052,8 @@ function fanLoginEmailNoteHtml(f) {
 // 🔑 חריגה (העסק והחבר לא באותו מצב) מוצגת כאן עם כפתור יישור - לא נעלמת עם כרטיס האוהד.
 function ownerMismatch(b, f) {
   if (b.status === 'approved' && f.status !== 'approved') return { warn: true, to: 'approved', text: 'העסק מאושר, אבל בעל העסק לא מאושר כחבר - הוא לא יכול להיכנס לאפליקציה.', btn: '✅ לאשר אותו כחבר (כמו באישור העסק)' };
-  if (b.status === 'rejected' && f.status === 'pending') return { warn: true, to: 'rejected', text: 'העסק נדחה, ובעל העסק עדיין ממתין כחבר.', btn: '✗ לדחות אותו יחד עם העסק' };
+  // §1006 - רמי: "אבל שיהיה לי אופציה במידה ואני דוחה את העסק לאשר רק את החבר"
+  if (b.status === 'rejected' && f.status === 'pending') return { warn: true, keepFan: true, text: `העסק נדחה, ו${f.name} עדיין ממתין כחבר. לאשר רק אותו כאוהד?` };
   if (b.status === 'pending' && f.status === 'rejected') return { warn: true, to: 'pending', text: 'העסק ממתין, ובעל העסק נדחה כחבר.', btn: '↩️ להחזיר אותו לממתין' };
   // §819 - רמי (בי לובי): "עסק שנסגר אבל האוהד רוצה להמשיך". העסק נדחה והבעלים מאושר → שאלה: להשאיר אותו כאוהד?
   if (b.status === 'rejected' && f.status === 'approved') return { warn: true, keepFan: true, text: `העסק נדחה, ו${f.name} מאושר כחבר מועדון. להשאיר אותו כאוהד?` };
@@ -15087,7 +15096,7 @@ function ownerMemberCardHtml(b) {
     f.status === 'approved' ? fanVisitLine(f) : (f.status === 'pending' ? 'קוד כניסה ייווצר ויישלח באישור העסק' : ''),
   ].filter(Boolean).join(' · ');
   const rejNote = f.status === 'rejected' && f.rejectEmailStatus
-    ? `<div class="identity-note neutral"><div class="identity-note-h">מייל דחייה</div><div class="identity-note-v">${f.rejectEmailStatus === 'sent' ? '✅ נשלח' + (f.rejectEmailSentAt ? ' · ' + fmtDateTime(f.rejectEmailSentAt) : '') : f.rejectEmailStatus === 'pending' ? '⏳ יוצא תוך דקה' : f.rejectEmailStatus === 'skipped' ? 'לא נשלח - נכתבה הודעה מהתיבה' : '❌ ' + esc(f.rejectEmailStatus)}</div></div>`
+    ? `<div class="identity-note neutral"><div class="identity-note-h">מייל דחייה</div><div class="identity-note-v">${f.rejectEmailStatus === 'sent' ? '✅ נשלח' + (f.rejectEmailSentAt ? ' · ' + fmtDateTime(f.rejectEmailSentAt) : '') : f.rejectEmailStatus === 'pending' ? '⏳ יוצא תוך דקה' : f.rejectEmailStatus === 'skipped' ? 'לא נשלח (לפי ההחלטה בדחיית העסק)' : '❌ ' + esc(f.rejectEmailStatus)}</div></div>`
     : '';
   return `
     <div class="dcard identity-card">
@@ -15133,19 +15142,33 @@ window.alignOwnerToBiz = async function(bizId) {
 // (home/profile/web-gate). formerOwnerMemberId/formerBusinessId נשמרים להיסטוריה, וחוסמים את הצעת "חיבור בעלים"
 // לפי מייל/טלפון (bizOwnerLinkBoxHtml) - אחרת המסך היה מציע לחבר אותו בחזרה.
 // "לא" = דחייה סופית של החבר, בלי מייל דחייה (הוא כבר היה מאושר; ההודעה על העסק יוצאת מ"סיכום ושליחה").
+// §1006 - גם בעלים שעוד ממתין כחבר: אותם שני כפתורים, "לאשר רק אותו כאוהד" במקום "להשאיר".
+const ownerAskable = (f) => !!f && (f.status === 'approved' || f.status === 'pending');
+const ownerAskText = (f) => f.status === 'pending' ? 'עוד לא אושר כחבר מועדון. לאשר רק אותו כאוהד?' : 'מאושר כחבר מועדון. להשאיר אותו כאוהד?';
 function ownerKeepFanBtnsHtml(bizId) {
+  const b = findBiz(bizId), f = b && ownerFanOfBiz(b), pend = !!f && f.status === 'pending';
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="act-btn approve tiny" onclick="keepOwnerAsFan('${esc(bizId)}')">✅ כן, להשאיר אותו כאוהד</button>
+    <button type="button" class="act-btn approve tiny" onclick="keepOwnerAsFan('${esc(bizId)}')">${pend ? '✅ כן, לאשר רק אותו כאוהד' : '✅ כן, להשאיר אותו כאוהד'}</button>
     <button type="button" class="act-btn reject tiny" onclick="rejectOwnerWithBiz('${esc(bizId)}')">✗ לא, לדחות גם אותו</button></div>`;
 }
 function ownerKeepFanTarget(bizId) {
   const b = findBiz(bizId), f = b && ownerFanOfBiz(b);
-  if (!b || !f || b.status !== 'rejected' || f.status !== 'approved') { alert('המצב השתנה - העסק כבר לא נדחה או שבעל העסק לא מאושר. רענן את הכרטיס.'); return null; }
+  if (!b || !f || b.status !== 'rejected' || !ownerAskable(f)) { alert('המצב השתנה - העסק כבר לא נדחה, או שבעל העסק כבר נדחה. רענן את הכרטיס.'); return null; }
   return { b, f };
 }
 window.keepOwnerAsFan = async function(bizId) {
   const t = ownerKeepFanTarget(bizId); if (!t) return;
   const { b, f } = t;
+  if (f.status === 'pending') {   // §1006
+    if (!confirm(`לאשר רק את ${f.name} כאוהד?\n\nהוא מקבל מספר חבר ומייל עם קוד כניסה, ולא מקושר ל"${b.name || ''}". העסק נשאר דחוי.`)) return;
+    if (!confirmSuspectEmail(f.email, `"${f.name}"`)) return;
+    try {
+      await doApproveOwnerAsFan(b, f);
+      ownerKeepFanDoneUi(`✅ ${f.name} אושר כאוהד. מייל עם קוד כניסה יוצא תוך דקה.`, b.id);
+      renderMain();
+    } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
+    return;
+  }
   if (!confirm(`להשאיר את ${f.name} כאוהד?\n\nהוא ממשיך להיכנס לאפליקציה עם אותו קוד ואותו מספר חבר, אבל כבר לא מקושר ל"${b.name || ''}". הוא יופיע ברשימת האוהדים עם כרטיס אוהד רגיל.`)) return;
   try {
     await doKeepOwnerAsFan(b, f);
@@ -15175,7 +15198,25 @@ async function doKeepOwnerAsFan(b, f) {
   logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק הושאר כאוהד', detail: `"${f.name}" נותק מהעסק שנדחה וממשיך כאוהד`, field: 'ownerMemberId', before: f.id, after: null });
   logActivity('members', f.id, { type: 'status', title: 'הושאר כאוהד אחרי דחיית העסק', detail: `"${b.name || ''}" נדחה - ${f.name} נשאר חבר מאושר`, field: 'isBusinessOwner', before: true, after: false });
 }
+// §1006 - העסק נדחה, הבעלים (שעוד ממתין) מאושר כאוהד רגיל. מספר חבר + קוד + ניתוק משני הצדדים בכתיבה אחת;
+// המייל הוא "אושרתם" הרגיל עם הקוד (isBusinessOwner:false - הוורקר לא מצרף לו את מכתב העסק).
+async function doApproveOwnerAsFan(b, f) {
+  const before = f.status;
+  const upd = await prepareLinkedMemberApproval({ ...b, ownerMemberId: f.id }, { asFan: true });
+  if (!upd) throw new Error('לא נמצאה רשומת החבר');
+  const batch = writeBatch(db);
+  batch.update(upd.ref, upd.updates);
+  if (upd.codeDoc) batch.set(upd.codeDoc.ref, upd.codeDoc.data);
+  batch.update(doc(db, 'businesses', b.id), { ownerMemberId: null, formerOwnerMemberId: f.id });
+  await batch.commit();
+  if (upd.codeDoc) noteMemberCode(upd.codeDoc.ref.id, upd.codeDoc.data.loginCode);
+  Object.assign(f, { status: 'approved', isBusinessOwner: false, linkedBusinessId: null, formerBusinessId: b.id });
+  Object.assign(b, { ownerMemberId: null, formerOwnerMemberId: f.id });
+  logActivity('businesses', b.id, { type: 'edit', title: 'בעל העסק אושר כאוהד בלבד', detail: `העסק נדחה, ו"${f.name}" אושר כאוהד בלי קישור לעסק`, field: 'ownerMemberId', before: f.id, after: null });
+  logActivity('members', f.id, { type: 'status', title: 'אושר כאוהד בלבד (העסק נדחה)', detail: `"${b.name || ''}" נדחה - ${f.name} אושר כחבר`, field: 'status', before, after: 'approved' });
+}
 async function doRejectOwnerWithBiz(b, f) {
+  const before = f.status;
   const note = 'העסק "' + (b.name || '') + '" נדחה';
   await updateDoc(doc(db, 'members', f.id), {
     status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, rejectKind: 'final', retryAllowed: false, retryNote: '',
@@ -15183,7 +15224,7 @@ async function doRejectOwnerWithBiz(b, f) {
     rejectHistory: arrayUnion({ at: new Date().toISOString(), kind: 'final', reasons: [], note, by: CURRENT_ADMIN.name || '' }),
   });
   f.status = 'rejected';
-  logActivity('members', f.id, { type: 'status', title: 'נדחה יחד עם העסק (לאחר אישור)', detail: `"${f.name}" - ${b.name || ''}`, field: 'status', before: 'approved', after: 'rejected' });
+  logActivity('members', f.id, { type: 'status', title: before === 'approved' ? 'נדחה יחד עם העסק (לאחר אישור)' : 'נדחה יחד עם העסק', detail: `"${f.name}" - ${b.name || ''}`, field: 'status', before, after: 'rejected' });
 }
 // §819ב - רמי: "כרגע אין לי בבי לובי שאלה כזאת". השאלה הייתה רק בלשונית "בעל העסק"; עכשיו גם בשיפוט המהיר,
 // מתחת לכפתורי ההחלטה - אותו מקום שבו לוחצים "דחה". כל כפתורי "דחה" עוברים ב"סיכום ושליחה" (rejectBiz/rejectApprovedBiz → bsOpen),
@@ -15191,8 +15232,8 @@ async function doRejectOwnerWithBiz(b, f) {
 function ownerKeepFanQjHtml(b) {
   if (!b || b.status !== 'rejected') return '';
   const f = ownerFanOfBiz(b);
-  if (!f || f.status !== 'approved') return '';
-  return `<div style="margin:10px 14px 0;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 העסק נדחה, ו<b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>`;
+  if (!ownerAskable(f)) return '';
+  return `<div style="margin:10px 14px 0;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6">👤 העסק נדחה, ו<b>${esc(f.name)}</b>${f.memberNumber ? ' (#' + esc(String(f.memberNumber)) + ')' : ''} ${ownerAskText(f)}${ownerKeepFanBtnsHtml(b.id)}</div>`;
 }
 // במסך שאחרי "סיכום ושליחה" - מחליף את השאלה בתשובה (בכרטיס זה מתרנדר מחדש לבד)
 function ownerKeepFanDoneUi(msg, bizId) {
@@ -18182,10 +18223,10 @@ window.bsOpen = function(id, outcome) {
     wa: !!b.ownerPhone };
   bsRender();
 };
-// §822 - בעל העסק ששואלים עליו בחלון הדחייה: חבר מאושר שמקושר לעסק (חבר ממתין נדחה איתו לבד - §661)
+// §822 - בעל העסק ששואלים עליו בחלון הדחייה: מאושר כחבר ("להשאיר?") או עוד ממתין ("לאשר רק אותו?" - §1006)
 function bsOwnerToAsk(b) {
   const f = b && ownerFanOfBiz(b);
-  return f && f.status === 'approved' ? f : null;
+  return ownerAskable(f) ? f : null;
 }
 function bsRender() {
   const o = _bn, b = o && findBiz(o.bizId);
@@ -18212,9 +18253,12 @@ function bsRender() {
       <span><b>${lbl}</b><span style="display:block;color:var(--text-muted,#5B6B8C);font-size:12px">${sub}</span></span></label>`;
   const ownHtml = ownQ ? `
     <div style="border:2px solid var(--yellow,#FFD400);background:#FFF6D6;color:#0A2A66;border-radius:12px;padding:10px 12px;margin-top:6px">
-      <div style="font-weight:800;font-size:14px">👤 ${esc(ownQ.name)}${ownQ.memberNumber ? ' (#' + esc(String(ownQ.memberNumber)) + ')' : ''} מאושר כחבר מועדון. להשאיר אותו כאוהד?</div>
-      ${ownOpt('keep', '✅ כן, להשאיר אותו כאוהד', 'ממשיך להיכנס עם אותו קוד ואותו מספר חבר, ומנותק מהעסק')}
-      ${ownOpt('reject', '✗ לא, לדחות גם אותו', 'לא יוכל יותר להיכנס לאפליקציה. לא יישלח לו מייל דחייה')}
+      <div style="font-weight:800;font-size:14px">👤 ${esc(ownQ.name)}${ownQ.memberNumber ? ' (#' + esc(String(ownQ.memberNumber)) + ')' : ''} ${ownerAskText(ownQ)}</div>
+      ${ownQ.status === 'pending'
+        ? ownOpt('keep', '✅ כן, לאשר רק אותו כאוהד', 'מקבל מספר חבר ומייל עם קוד כניסה, ולא מקושר לעסק. לבדוק קודם את האימות שלו')
+          + ownOpt('reject', '✗ לא, לדחות גם אותו', 'לא יוצא לו מייל דחייה - רק ההודעה שלמטה, אם יש')
+        : ownOpt('keep', '✅ כן, להשאיר אותו כאוהד', 'ממשיך להיכנס עם אותו קוד ואותו מספר חבר, ומנותק מהעסק')
+          + ownOpt('reject', '✗ לא, לדחות גם אותו', 'לא יוכל יותר להיכנס לאפליקציה. לא יישלח לו מייל דחייה')}
     </div>` : '';
   const ch = bnChannels(b, o.outcome === 'approve');
   // §686 - רמי: "עסק ממתין גם יקבל את זה במסך ההתחברות כאשר ייכנס לאפליקציה" - "העסק שלך אצלנו" (welcome, §664/§666) מציג את "מה חסר"
@@ -18352,7 +18396,8 @@ window.bsGo = async function() {
   if (fix && !o.reasons.length && !other) { err.textContent = 'אין כלום ברשימת "מה חסר לנו" - "+ להוסיף נקודה" או הערה על שלב בכרטיס.'; return; }
   if (text && !title) { err.textContent = 'חסרה כותרת (היא שורת הפוש ונושא המייל).'; document.getElementById('bnTitle').focus(); return; }
   const ownQ = out === 'reject' && !o.mainDone ? bsOwnerToAsk(b) : null;   // §822
-  if (ownQ && !o.ownerKeep) { err.textContent = `חסרה תשובה: להשאיר את ${ownQ.name} כאוהד?`; return; }
+  if (ownQ && !o.ownerKeep) { err.textContent = `חסרה תשובה: ${ownQ.status === 'pending' ? 'לאשר' : 'להשאיר'} את ${ownQ.name} כאוהד?`; return; }
+  if (ownQ && ownQ.status === 'pending' && o.ownerKeep === 'keep' && !confirmSuspectEmail(ownQ.email, `"${ownQ.name}"`)) return;   // §1006
   if (out === 'approve' && !o.mainDone) {
     const reviewed = bizReviewedCount(b), reviewTotal = BIZ_REVIEW_SECTIONS.length;
     // תזכורת רכה, לא חסימה — כמו ב-approveBiz עד עכשיו
@@ -18389,13 +18434,14 @@ window.bsGo = async function() {
         logActivity('businesses', b.id, { type: 'fixRound', title: BS_OUT[out][0], detail: 'ביקשנו: ' + bizWaitLabels(b).join(' · '),
           field: 'status', before, after: b.status, fixRound: { reasons, other, hidden: hide, title, text: text.slice(0, 1500) } });
       } else if (out === 'reject') {
-        await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, ...clearFix }, 'rejected', { mail: !text });   // §661
+        await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp(), approvedAt: null, ...clearFix }, 'rejected', { keepOwner: true });   // §661 · §1006 - הבעלים לפי התשובה למטה; "בלי הודעה" = לא נשלח כלום
         Object.assign(b, { status: 'rejected' }, clearFix);
         logActivity('businesses', b.id, { type: 'status', title: before === 'approved' ? 'העסק נדחה (לאחר אישור)' : 'העסק נדחה', detail: `"${b.name}" נדחה`, field: 'status', before, after: 'rejected' });
         // §822 - התשובה על בעל העסק מהחלון. כשל כאן לא מבטל את הדחייה: bsDone מציג אז את השאלה עם הכפתורים
         if (ownQ) {
           try {
-            if (o.ownerKeep === 'keep') { await doKeepOwnerAsFan(b, ownQ); o.ownerResult = `✅ ${ownQ.name} נשאר אוהד.`; }
+            if (o.ownerKeep === 'keep' && ownQ.status === 'pending') { await doApproveOwnerAsFan(b, ownQ); o.ownerResult = `✅ ${ownQ.name} אושר כאוהד. מייל עם קוד כניסה יוצא תוך דקה.`; }
+            else if (o.ownerKeep === 'keep') { await doKeepOwnerAsFan(b, ownQ); o.ownerResult = `✅ ${ownQ.name} נשאר אוהד.`; }
             else { await doRejectOwnerWithBiz(b, ownQ); o.ownerResult = `✗ ${ownQ.name} נדחה יחד עם העסק.`; }
           } catch (e) { console.error('owner keep/reject failed', e); o.ownerResult = ''; o.ownerErr = 'ההחלטה על בעל העסק לא נשמרה: ' + (e.message || e); }
         }
@@ -18442,8 +18488,8 @@ function bsDone(b, out, res, waText) {
   const own = out === 'reject' ? ownerFanOfBiz(b) : null;
   const boxCss = 'margin-top:12px;padding:12px;border-radius:12px;background:#FFF6D6;color:#0A2A66;font-size:13.5px;line-height:1.6';
   const keepQ = prev.ownerResult ? `<div style="${boxCss}">👤 <b>${esc(prev.ownerResult)}</b></div>`
-    : own && own.status === 'approved'
-    ? `<div id="bsOwnerKeepFan" style="${boxCss}">${prev.ownerErr ? esc(prev.ownerErr) + '<br>' : ''}👤 <b>${esc(own.name)}</b> מאושר כחבר מועדון. להשאיר אותו כאוהד?${ownerKeepFanBtnsHtml(b.id)}</div>` : '';
+    : ownerAskable(own)
+    ? `<div id="bsOwnerKeepFan" style="${boxCss}">${prev.ownerErr ? esc(prev.ownerErr) + '<br>' : ''}👤 <b>${esc(own.name)}</b> ${ownerAskText(own)}${ownerKeepFanBtnsHtml(b.id)}</div>` : '';
   bnEl().innerHTML = `<div style="background:var(--card-bg,#fff);color:var(--text,#0A2A66);border-radius:16px;width:520px;max-width:100%;padding:18px;box-sizing:border-box">
     <div style="font-size:18px;font-weight:900">✅ ${esc(BS_OUT[out][0])} · ${esc(b.name)}</div>
     <div style="font-size:13.5px;margin-top:8px;white-space:pre-line;line-height:1.7">${esc(res || 'לא נשלחה הודעה.')}</div>
@@ -19885,9 +19931,9 @@ function tplFieldValue(item, f) {
 // הייתה חייבת להיכתב פעמיים כדי שהתצוגה לא תשקר. עכשיו שני הצדדים מייבאים את mail-format.js —
 // renderMailHtml כאן ו-renderMailHtml שם הם אותה פונקציה, ולכן התצוגה **היא** המייל.
 // mailPreviewDocHtml בונה את מה שנשלח בפועל: גוף המכתב + הפוטר שמתווסף ריכוזית ב-sendBrevoEmail.
-function mailPreviewDocHtml(body, vars, linkLabel, personal = false) {
+function mailPreviewDocHtml(body, vars, linkLabel, personal = false, stopLink = '') {   // §1006 stopLink - רק בהודעות תפוצה
   const html = renderMailHtml(body, vars, { linkLabel, padding: '16px 24px', extraStyle: 'background:#fff', personal });   // §560
-  return `<div style="background:#fff">${html}<div style="padding:0 18px 16px">${mailFooterHtml(html)}</div></div>`;
+  return `<div style="background:#fff">${html}<div style="padding:0 18px 16px">${mailFooterHtml(html, { stopLink })}</div></div>`;
 }
 
 // ── סרגל העיצוב של גוף המייל (§311) ───────────────────────────────────────────────────────
@@ -20171,10 +20217,13 @@ const m2IsPick = () => m2.aud.endsWith('Pick');
 const m2Base = () => m2Kind() === 'fans' ? MOCK_FANS : MOCK_BUSINESSES;
 // מי יכול לקבל באיזה ערוץ - אותו כלל של הוורקר (handleSendMessage)
 const m2CanApp = (p) => p._k === 'b' ? (p.status === 'approved' && !!m2Owner(p) && m2Owner(p).status === 'approved') : p.status === 'approved';
+// §1006 - ביקש להפסיק דיוור במייל (מהקישור במייל או מהפרופיל). תבניות מערכת (m2T) - קוד/אישור - כן יוצאות
+const m2Stopped = (p) => !m2T() && (p.mailOptOut === true || (p._k === 'b' && (m2Owner(p) || {}).mailOptOut === true));
+const m2NoMailTxt = (p) => m2Stopped(p) ? 'ביקש להפסיק דיוור' : 'אין מייל';
 const m2Can = {
   app: m2CanApp,
   push: (p) => m2CanApp(p) && m2HasTokens(p._k === 'b' ? m2Owner(p) : p),
-  mail: (p) => !!(p._k === 'b' ? p.ownerEmail : p.email),
+  mail: (p) => !!(p._k === 'b' ? p.ownerEmail : p.email) && !m2Stopped(p),
   wa: (p) => !!(p._k === 'b' ? p.ownerPhone : p.phone),
 };
 const m2Label = (p) => p._k === 'b' ? `${p.ownerFirst || ''} ${p.ownerLast || ''}`.trim() + ' - ' + (p.name || '') : (p.name || '-');
@@ -20282,14 +20331,19 @@ function m2FrameHtml() {
       <div class="m2-card"><div class="m2-step"><span class="m2-n">1</span><span class="m2-st">למי?</span></div><div class="m2-chips" id="m2Aud"></div><div id="m2AudBox"></div></div>
       <div class="m2-card"><div class="m2-step"><span class="m2-n">2</span><span class="m2-st">איפה זה יגיע?</span><span class="m2-sh">אפשר לסמן כמה - לכל אחד תיפתח תיבה למטה</span></div><div id="m2Chans"></div><div id="m2Notes"></div></div>
       <div class="m2-card"><div class="m2-step"><span class="m2-n">3</span><span class="m2-st">מה כותבים?</span></div><div id="m2Boxes"></div></div>
-      <div class="m2-card"><div class="m2-row"><button class="m2-btn" id="m2SendBtn" onclick="m2AskSend()">שליחה</button><button class="m2-btn ghost sm" onclick="m2SaveDraft()">💾 שמירת טיוטה</button><span class="m2-why" id="m2Why"></span></div>
+      <div class="m2-card"><div class="m2-row"><button class="m2-btn" id="m2SendBtn" onclick="m2AskSend()">שליחה</button><button class="m2-btn ghost sm" id="m2SchedBtn" onclick="m2AskSched()">🕒 תזמון</button><button class="m2-btn ghost sm" onclick="m2SaveDraft()">💾 שמירת טיוטה</button><span class="m2-why" id="m2Why"></span></div>
         <div class="m2-hint" id="m2DraftHint"></div><div id="m2Result"></div></div>
       <div class="m2-card"><div class="m2-step"><span class="m2-st">נשלח לאחרונה</span><span class="m2-sh">לכל הודעה - מה יצא בכל ערוץ</span></div><div id="m2Hist"></div></div>
     </div>
     <aside class="m2-side"><div class="m2-card"><div class="m2-step"><span class="m2-st">ככה זה ייראה</span></div><div class="m2-pvtabs" id="m2PvTabs"></div><div class="m2-pvwho" id="m2PvWho"></div><div id="m2Pv"></div></div></aside>
   </div>
   <div class="m2-modal-bg" id="m2Confirm"><div class="m2-modal"><h3>לשלוח?</h3><div id="m2ConfirmBody"></div>
-    <div class="m2-row"><button class="m2-btn" onclick="m2DoSend()">כן, לשלוח</button><button class="m2-btn ghost" onclick="m2CancelSend()">ביטול</button></div></div></div>`;
+    <div class="m2-row"><button class="m2-btn" onclick="m2DoSend()">כן, לשלוח</button><button class="m2-btn ghost" onclick="m2CancelSend()">ביטול</button></div></div></div>
+  <div class="m2-modal-bg" id="m2Sched"><div class="m2-modal"><h3>🕒 מתי לשלוח?</h3>
+    <div class="m2-row" id="m2SchedQuick"></div>
+    <input type="datetime-local" id="m2SchedAt" aria-label="תאריך ושעה" oninput="m2SchedSum()" style="font:inherit;font-size:16px;padding:10px;border:1.5px solid var(--border-md);border-radius:10px;width:100%;box-sizing:border-box;margin:10px 0"/>
+    <div id="m2SchedBody" style="font-size:14px;line-height:1.7"></div>
+    <div class="m2-row" style="margin-top:12px"><button class="m2-btn" id="m2SchedGo" onclick="m2Schedule()">לתזמן</button><button class="m2-btn ghost" onclick="m2CloseSched()">ביטול</button></div></div></div>`;
 }
 let m2FocusSnap = null;
 function m2CaptureFocus() {
@@ -20305,6 +20359,7 @@ function m2Mount() {
   // §620 — 🐛 חלון "לשלוח?" נסגר לבד: onSnapshot גלובלי (הרשמה חדשה משנה מונה) מצייר את המסגרת מחדש,
   // והחלון חוזר בלי 'open'. נשמר כמצב ונפתח מחדש - עם המספרים העדכניים, שלפיהם m2DoSend שולח.
   if (m2.confirmOpen) window.m2AskSend();
+  if (m2.schedOpen != null) window.m2AskSched(m2.schedOpen);   // §1006 - ציור מחדש לא סוגר את חלון התזמון ולא מוחק את השעה
   if (m2FocusSnap) { const el = document.getElementById(m2FocusSnap.id); if (el) { el.focus(); try { el.setSelectionRange(m2FocusSnap.s, m2FocusSnap.e); } catch (e) {} } m2FocusSnap = null; }
 }
 const m2$ = (id) => document.getElementById(id);
@@ -20407,6 +20462,8 @@ function m2RenderChans() {
   }
   if (d.ch.push && c.push < c.app) notes.push(`<div class="m2-note info">רק <b>${c.push} מתוך ${c.app}</b> אישרו פוש. השאר לא יקבלו אותו, אבל יראו את ההודעה באפליקציה.</div>`);
   if (d.ch.wa && c.wa > 25) notes.push(`<div class="m2-note">💬 וואטסאפ ידני ל-<b>${c.wa}</b> אנשים = ${c.wa} לחיצות. לקבוצה גדולה עדיף מייל או אפליקציה.</div>`);
+  { const st = d.ch.mail ? c.r.filter(m2Stopped).length : 0;   // §1006
+    if (st) notes.push(`<div class="m2-note info"><b>${st}</b> ${st === 1 ? 'ביקש' : 'ביקשו'} להפסיק דיוור במייל - לא ${st === 1 ? 'יקבל' : 'יקבלו'} את המייל. באפליקציה ובפוש - כרגיל.</div>`); }
   m2$('m2Notes').innerHTML = notes.join('');
 }
 window.m2SetCh = function (k, on) {
@@ -20638,10 +20695,10 @@ function m2RenderPv() {
     }
     const subj = m2Fill(d.mail.subject || 'הנושא', p, vars);
     let body;
-    try { body = mailPreviewDocHtml(d.mail.body || 'שלום {name},\n\nהתוכן יופיע כאן.', v, T ? AUTO_TPL_LINK_LABEL[T.id] : v.code !== undefined ? 'לפתיחת האפליקציה' : 'כניסה לאזור העסק שלי', !T && !!d.mail.personal); }
+    try { body = mailPreviewDocHtml(d.mail.body || 'שלום {name},\n\nהתוכן יופיע כאן.', v, T ? AUTO_TPL_LINK_LABEL[T.id] : v.code !== undefined ? 'לפתיחת האפליקציה' : 'כניסה לאזור העסק שלי', !T && !!d.mail.personal, T ? '' : 'mail-stop.html?test=1'); }
     catch (e) { body = `<div style="padding:16px;white-space:pre-line">${esc(d.mail.body)}</div>`; }
     const lm = (m, l) => `<button class="m2-link${m2.loginMode === m ? ' on' : ''}" onclick="m2SetLoginMode('${m}')">${l}</button>`;
-    html = `<div class="m2-cap">${warn('mail', 'לו אין מייל.')}מעוצב בדיוק כמו שיישלח (אותו מנוע).${!T && m2MailOnlyMissing(d) && m2CanApp(p) ? '<br><b style="color:var(--orange)">לו לא יישלח מייל - הוא מקבל באפליקציה ("רק מי שלא יקבל").</b>' : ''}
+    html = `<div class="m2-cap">${warn('mail', m2Stopped(p) ? 'הוא ביקש להפסיק דיוור במייל.' : 'לו אין מייל.')}מעוצב בדיוק כמו שיישלח (אותו מנוע).${!T && m2MailOnlyMissing(d) && m2CanApp(p) ? '<br><b style="color:var(--orange)">לו לא יישלח מייל - הוא מקבל באפליקציה ("רק מי שלא יקבל").</b>' : ''}
       ${/\{login\}/.test(d.mail.body || '') && (T || p._k !== 'b') ? `<br>בלוק הכניסה אצל מי שנרשם עם: ${lm('apple', 'Apple')} · ${lm('google', 'Google')} · ${lm('code', 'טלפון וקוד')}` : ''}</div>
       <div class="m2-mail"><div class="m2-mailh">מאת: <b>${!T && d.mail.personal ? 'רמי מ-Yellow Zone' : 'Yellow Zone'}</b> · אל: ${esc((p._k === 'b' ? p.ownerEmail : p.email) || '-')}<br>נושא: <b>${esc(subj)}</b></div><div class="m2-maildoc">${body}</div></div>`;
   } else if (m2.pv === 'wa') {
@@ -20651,7 +20708,7 @@ function m2RenderPv() {
     const rows = [];
     if (d.ch.app) rows.push(m2Can.app(p) ? `🔔 <b>הודעה בתוך האפליקציה</b> · "${esc(d.app.title || 'הכותרת')}"` : '🔔 הודעה בתוך האפליקציה - <b>לא נשלחה</b> (אין חשבון מאושר)');
     if (d.ch.push) rows.push(m2Can.push(p) ? `📲 <b>פוש</b> · "${esc(d.push.title || 'כותרת')}"` : '📲 פוש - <b>לא נשלח</b> (' + (m2Can.app(p) ? 'לא אישר פוש' : 'אין חשבון מאושר') + ')');
-    if (d.ch.mail) rows.push(!m2Can.mail(p) ? '✉️ מייל - <b>לא נשלח</b> (אין מייל)' : (m2MailOnlyMissing(d) && m2CanApp(p)) ? '✉️ מייל - לא נשלח (קיבל באפליקציה)' : `✉️ <b>מייל</b> · "${esc(m2Fill(d.mail.subject || 'הנושא', p, vars))}"`);
+    if (d.ch.mail) rows.push(!m2Can.mail(p) ? `✉️ מייל - <b>לא נשלח</b> (${m2NoMailTxt(p)})` : (m2MailOnlyMissing(d) && m2CanApp(p)) ? '✉️ מייל - לא נשלח (קיבל באפליקציה)' : `✉️ <b>מייל</b> · "${esc(m2Fill(d.mail.subject || 'הנושא', p, vars))}"`);
     if (d.ch.wa) rows.push(m2Can.wa(p) ? '💬 <b>וואטסאפ</b> · נפתח ידנית' : '💬 וואטסאפ - <b>לא נשלח</b> (אין טלפון)');
     html = `<div class="m2-cap">כל הודעה נרשמת ביומן של כל נמען - גם מה שלא הגיע, ולמה.</div>
       <div class="m2-act"><div class="m2-acth">יומן ${p._k === 'b' ? 'העסק' : 'האוהד'} · ${esc(m2Label(p))}</div>${rows.map((x) => `<div class="m2-actr">${x}</div>`).join('')}</div>`;
@@ -20675,21 +20732,101 @@ function m2RenderSend() {
   const btn = m2$('m2SendBtn'); if (!btn) return;
   const why = m2CanSend(), c = m2Counts();
   btn.disabled = !!why;
+  { const sb = m2$('m2SchedBtn'); if (sb) sb.disabled = !!why; }   // §1006
   btn.textContent = m2.sending ? `⏳ שולח… ${m2.sending.done}/${m2.sending.total}` : why ? 'שליחה' : `שליחה ל-${c.n} ${m2Kind() === 'biz' ? 'בעלי עסקים' : 'אנשים'}`;
   m2$('m2Why').textContent = m2.sending ? '' : why;
   m2$('m2DraftHint').textContent = m2.draft ? `טיוטה שמורה מ-${fmtDateTime(new Date(m2.draft.at))} - קהל, ערוצים וכל התיבות. נטענת מ"התחלה מנוסח שמור".` : 'הטיוטה שומרת הכל - קהל, ערוצים וכל התיבות.';
   if (m2$('m2Result')) m2$('m2Result').innerHTML = m2.result;
 }
 window.m2AskSend = function () {
-  const c = m2Counts(), d = m2.doc, lines = [];
-  if (d.ch.app) lines.push(`${M2_CH.app.t} - ל-${c.app} אנשים`);
-  if (d.ch.push) lines.push(`${M2_CH.push.t} - ל-${c.push} <b>(אי אפשר לבטל)</b>`);
-  if (d.ch.mail) lines.push(`${M2_CH.mail.t} - ל-${c.mail} כתובות${m2MailOnlyMissing(d) ? ' - רק מי שלא יקבל באפליקציה' : ''} <b>(אי אפשר לבטל)</b>`);
-  if (d.ch.wa) lines.push(`${M2_CH.wa.t} - ${c.wa} כפתורים, כל אחד אתה שולח בעצמך`);
+  const c = m2Counts(), d = m2.doc, lines = m2SendLines(c, d);
   const names = c.r.slice(0, 4).map(m2Label).join(', ') + (c.n > 4 ? ` ועוד ${c.n - 4}` : '');
   m2$('m2ConfirmBody').innerHTML = `<div style="font-size:14px;line-height:1.7">למי: <b>${esc(M2_AUDS.find((a) => a.k === m2.aud).t)}</b> - ${c.n}<br><span class="m2-hint">${esc(names)}</span></div><ul>${lines.map((l) => '<li>' + l + '</li>').join('')}</ul>`;
   m2$('m2Confirm').classList.add('open');
   m2.confirmOpen = true;
+};
+// שורות "מה יוצא ולכמה" - לחלון השליחה ולחלון התזמון
+function m2SendLines(c, d) {
+  const lines = [];
+  if (d.ch.app) lines.push(`${M2_CH.app.t} - ל-${c.app} אנשים`);
+  if (d.ch.push) lines.push(`${M2_CH.push.t} - ל-${c.push} <b>(אי אפשר לבטל)</b>`);
+  if (d.ch.mail) lines.push(`${M2_CH.mail.t} - ל-${c.mail} כתובות${m2MailOnlyMissing(d) ? ' - רק מי שלא יקבל באפליקציה' : ''} <b>(אי אפשר לבטל)</b>`);
+  if (d.ch.wa) lines.push(`${M2_CH.wa.t} - ${c.wa} כפתורים, כל אחד אתה שולח בעצמך`);
+  return lines;
+}
+// ══ §1006 — תזמון. ההודעה נשמרת ב-messages/{id} (status 'scheduled'), והוורקר שולח בשעה (worker/src/msgsched.js) - גם כשהמחשב
+// כבוי. רשימת הנמענים נקבעת ברגע התזמון; מי שהפסיק דיוור / כבר לא מאושר נבדק שוב בזמן השליחה. וואטסאפ ידני - לא ניתן לתזמן.
+const M2_SCHED_MIN = 3 * 60000, M2_SCHED_MAX = 60 * 86400000;
+const m2LocalVal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const m2WhenTxt = (d) => 'יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+window.m2AskSched = function (val) {
+  if (m2CanSend()) { m2.schedOpen = null; return; }
+  if (m2.doc.ch.wa) { alert('וואטסאפ נשלח ידנית, כפתור לכל אדם - אי אפשר לתזמן אותו.\nלתזמון: לבטל את הסימון של וואטסאפ בשלב 2.'); return; }
+  const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
+  const Q = [['היום 18:00', at(0, 18)], ['היום 20:00', at(0, 20)], ['מחר 10:00', at(1, 10)], ['מחר 18:00', at(1, 18)]].filter((q) => q[1] - Date.now() > M2_SCHED_MIN);
+  m2$('m2SchedQuick').innerHTML = Q.map(([l, d]) => `<button type="button" class="m2-btn ghost sm" onclick="m2SchedPick('${m2LocalVal(d)}')">${l}</button>`).join('');
+  m2$('m2SchedAt').min = m2LocalVal(new Date()); m2$('m2SchedAt').value = val || '';
+  m2SchedSum(); m2$('m2Sched').classList.add('open');
+};
+window.m2SchedPick = function (v) { m2$('m2SchedAt').value = v; m2SchedSum(); };
+window.m2CloseSched = function () { m2.schedOpen = null; m2$('m2Sched').classList.remove('open'); };
+function m2SchedDate() {
+  const v = m2$('m2SchedAt').value, d = v ? new Date(v) : null;
+  if (!d || isNaN(d)) return { why: 'בחרו תאריך ושעה.' };
+  if (d - Date.now() < M2_SCHED_MIN) return { why: 'השעה כבר עברה או קרובה מדי - לפחות 3 דקות מעכשיו.' };
+  if (d - Date.now() > M2_SCHED_MAX) return { why: 'אפשר לתזמן עד 60 יום קדימה.' };
+  return { d };
+}
+window.m2SchedSum = function () {
+  m2.schedOpen = m2$('m2SchedAt').value;
+  const { d, why } = m2SchedDate(), c = m2Counts(), sat = d && ((d.getDay() === 5 && d.getHours() >= 16) || (d.getDay() === 6 && d.getHours() < 19)), night = d && (d.getHours() < 8 || d.getHours() >= 22);
+  m2$('m2SchedGo').disabled = !d;
+  m2$('m2SchedBody').innerHTML = !d ? `<span class="m2-hint">${why}</span>`
+    : `יוצא ב<b>${m2WhenTxt(d)}</b> אל <b>${esc(M2_AUDS.find((a) => a.k === m2.aud).t)}</b> - ${c.n}:<ul>${m2SendLines(c, m2.doc).map((l) => '<li>' + l.replace(' <b>(אי אפשר לבטל)</b>', '') + '</li>').join('')}</ul>`
+      + (sat ? '<div class="m2-note">שימו לב - זה יוצא בשבת.</div>' : night ? '<div class="m2-note">שימו לב - זו שעת לילה.</div>' : '')
+      + '<div class="m2-hint">הרשימה נקבעת עכשיו: מי שיצטרף עד אז לא יקבל. עד השעה הזאת אפשר לבטל או לערוך ב"נשלח לאחרונה". המחשב לא צריך להיות דלוק.</div>';
+};
+window.m2Schedule = async function () {
+  const { d: when, why } = m2SchedDate();
+  if (!when) { alert(why); return; }
+  if (m2CanSend() || m2.doc.ch.wa) return;
+  const d = JSON.parse(JSON.stringify(m2.doc)), recips = m2Counts().r, go = m2$('m2SchedGo');
+  go.disabled = true;
+  try {
+    await setDoc(doc(collection(db, 'messages')), {
+      title: d.app.title || d.push.title || d.mail.subject, who: m2Kind(), kind: m2IsPick() ? 'pick' : 'mass', aud: m2.aud, audLabel: M2_AUDS.find((a) => a.k === m2.aud).t, block: m2Block(), total: recips.length,
+      ch: d.ch, mailScope: m2MailOnlyMissing(d) ? 'missing' : 'all',
+      app: d.ch.app ? d.app : null, push: d.ch.push ? d.push : null, mail: d.ch.mail ? d.mail : null, wa: null,
+      status: 'scheduled', schedAt: when, sendAt: when, sentAt: when, recips: recips.map((p) => p._k + ':' + p.id),
+      createdAt: serverTimestamp(), sentBy: CURRENT_ADMIN.uid, sentByName: CURRENT_ADMIN.name,
+      tracker: m2.trk || null, svcMsg: !!(m2.trk && m2.trk.id === SERVICE_MSG_TRK.id),
+    });
+  } catch (e) { console.error(e); alert('התזמון לא נשמר: ' + e.message); go.disabled = false; return; }
+  m2CloseSched(); m2.trk = null;
+  m2.result = `<div class="m2-res"><b>🕒 תוזמן ל${m2WhenTxt(when)}</b> - ${recips.length} נמענים. מופיע למטה, ושם אפשר לבטל או לערוך.</div>`;
+  m2.doc = m2Blank();
+  m2RenderAud(); m2Refresh(); m2RenderHist();
+};
+// ביטול: רק אם עוד לא התחילה לצאת (transaction - הוורקר תופס את ההודעה באותו שדה)
+async function m2SchedStop(id) {
+  return runTransaction(db, async (tx) => {
+    const ref = doc(db, 'messages', id), s = await tx.get(ref);
+    if (!s.exists() || s.data().status !== 'scheduled') return null;
+    tx.update(ref, { status: 'canceled', schedAt: null, sentAt: serverTimestamp(), canceledBy: CURRENT_ADMIN.name || '' });
+    return s.data();
+  });
+}
+window.m2SchedCancel = async function (id, edit) {
+  if (!confirm(edit ? 'לפתוח לעריכה? התזמון מתבטל, וההודעה והנמענים נטענים למעלה. בסוף צריך לתזמן שוב.' : 'לבטל את ההודעה המתוזמנת? היא לא תישלח.')) return;
+  try {
+    const h = await m2SchedStop(id);
+    if (!h) { alert('ההודעה כבר התחילה לצאת - אי אפשר לבטל.'); return; }
+    if (!edit) { m2Toast('התזמון בוטל'); return; }
+    m2.doc = Object.assign(m2Blank(), { ch: h.ch, mailScope: h.mailScope || 'all' }, h.app ? { app: h.app } : {}, h.push ? { push: h.push } : {}, h.mail ? { mail: h.mail } : {});
+    m2.aud = h.aud; m2.trk = h.tracker || null;
+    m2.picked = new Set(h.kind === 'pick' ? (h.recips || []).map((x) => x.slice(2)) : []);
+    m2RenderAud(); m2Refresh(); m2$('m2Boxes').scrollIntoView({ block: 'center' }); m2Toast('נטען לעריכה - התזמון הקודם בוטל');
+  } catch (e) { console.error(e); alert('הביטול נכשל: ' + e.message); }
 };
 window.m2CancelSend = function () { m2.confirmOpen = false; m2$('m2Confirm').classList.remove('open'); };
 window.m2DoSend = async function () {
@@ -20775,7 +20912,7 @@ window.m2DoSend = async function () {
       const parts = [];
       if (r.app) parts.push('🔔 ' + ({ written: 'נשמרה באפליקציה', none: 'לא באפליקציה (אין חשבון מאושר)', failed: 'אפליקציה - נכשל' }[r.app] || r.app));
       if (r.push) parts.push('📲 ' + ({ sent: 'פוש נשלח', noToken: 'בלי פוש (לא אישר)', none: 'בלי פוש', failed: 'פוש נכשל' }[r.push] || r.push));
-      if (r.mail) parts.push('✉️ ' + ({ sent: 'מייל נשלח', skipped: 'בלי מייל (קיבל באפליקציה)', noEmail: 'אין מייל', none: 'מייל לא נשלח', failed: 'מייל נכשל' }[r.mail] || r.mail));
+      if (r.mail) parts.push('✉️ ' + ({ sent: 'מייל נשלח', skipped: 'בלי מייל (קיבל באפליקציה)', noEmail: 'אין מייל', stopped: 'בלי מייל (ביקש להפסיק דיוור)', none: 'מייל לא נשלח', failed: 'מייל נכשל' }[r.mail] || r.mail));
       if (r.wa) parts.push('💬 ' + (r.wa === 'todo' ? 'וואטסאפ - ממתין שתפתח' : 'אין טלפון'));
       const coll = r.t === 'b' ? 'businesses' : 'members';
       batch.set(doc(collection(db, coll, r.id, 'activity')), {
@@ -20861,7 +20998,10 @@ function m2RenderHist() {
       if (h.ch && h.ch.mail) tags.push(`✉️ ${t.mail ?? '…'} מיילים${t.mailFailed ? ` · ${t.mailFailed} נכשלו` : ''}`);
       if (h.ch && h.ch.wa) tags.push(`💬 ${t.wa ?? '…'} וואטסאפ`);
       const open = m2.openStats === h.id;
-      return `<div class="m2-hrow"><b>${esc(h.title || '')}</b> · ${esc(h.audLabel || '')} (${h.total || 0}) <span class="m2-tag gray">${h.kind === 'mass' ? 'תפוצה' : 'אישית'}</span><span class="m2-hint">· ${h.sentAt ? fmtDateTime(h.sentAt) : ''}${h.status === 'sending' ? ' · ⏳ בשליחה' : ''}</span>
+      // §1006 - מתוזמנת: מתי, ועם ביטול / עריכה. בוטלה: שורה אפורה, בלי סטטיסטיקה
+      if (h.status === 'scheduled' || h.status === 'canceled') return `<div class="m2-hrow"${h.status === 'canceled' ? ' style="opacity:.6"' : ''}><b>${esc(h.title || '')}</b> · ${esc(h.audLabel || '')} (${h.total || 0}) ${h.status === 'canceled' ? '<span class="m2-tag gray">תזמון שבוטל</span>' : `<span class="m2-tag">🕒 תישלח ב${h.sentAt ? m2WhenTxt(h.sentAt) : ''}</span>`}
+        <div>${M2_CH_KEYS.filter((k) => h.ch && h.ch[k]).map((k) => `<span class="m2-tag gray">${M2_CH[k].short}</span>`).join('')} ${h.status === 'scheduled' ? `<button class="m2-link" onclick="m2SchedCancel('${h.id}',true)">✏️ לערוך</button> <button class="m2-link" style="margin-inline-start:12px" onclick="m2SchedCancel('${h.id}')">ביטול התזמון</button>` : ''}</div></div>`;
+      return `<div class="m2-hrow"><b>${esc(h.title || '')}</b> · ${esc(h.audLabel || '')} (${h.total || 0}) <span class="m2-tag gray">${h.kind === 'mass' ? 'תפוצה' : 'אישית'}</span><span class="m2-hint">· ${h.sentAt ? fmtDateTime(h.sentAt) : ''}${h.status === 'sending' ? ` · ⏳ בשליחה${h.recips ? ` ${Math.min(h.schedNext || 0, h.total)}/${h.total}` : ''}` : ''}${h.recips && h.status === 'sent' ? ' · 🕒 תוזמנה' : ''}${h.recips && h.recordError ? ` · ⚠️ ${esc(h.recordError)}` : ''}</span>
         <div>${tags.map((x) => `<span class="m2-tag">${x}</span>`).join('')} <button class="m2-link" onclick="m2ToggleStats('${h.id}')">${open ? 'סגירה' : '📊 סטטיסטיקה מלאה'}</button></div>
         ${open ? m2StatsHtml(h) : ''}</div>`;
     }).join(''));
@@ -20896,7 +21036,7 @@ function m2StatsHtml(h) {
   }
   if (h.ch && h.ch.mail) {
     const s = cnt((r) => r.mail === 'sent'), bad = R.filter(m2MailBad);
-    parts.push(`<div class="m2-sch"><div class="m2-scht">${M2_CH.mail.t}</div>${line('נשלח', s, cnt((r) => r.mail && r.mail !== 'none' && r.mail !== 'skipped' && r.mail !== 'noEmail'))}${line('נמסר', cnt((r) => r.mailDelivery === 'delivered'), s, 'g')}${line('נפתח', cnt((r) => r.mailOpenedAt), s)}${line('לחצו על קישור', cnt((r) => r.mailClickedAt), s)}${line('נכשל / חזר', bad.length, s || bad.length, 'r')}
+    parts.push(`<div class="m2-sch"><div class="m2-scht">${M2_CH.mail.t}</div>${line('נשלח', s, cnt((r) => r.mail && r.mail !== 'none' && r.mail !== 'skipped' && r.mail !== 'noEmail' && r.mail !== 'stopped'))}${line('נמסר', cnt((r) => r.mailDelivery === 'delivered'), s, 'g')}${line('נפתח', cnt((r) => r.mailOpenedAt), s)}${line('לחצו על קישור', cnt((r) => r.mailClickedAt), s)}${line('נכשל / חזר', bad.length, s || bad.length, 'r')}
       ${bad.length ? `<div class="m2-hint">${bad.map((r) => esc(r.name) + ' - ' + esc(M2_MAIL_BAD[r.mailDelivery] || (r.mailError ? r.mailError.slice(0, 60) : 'נכשל'))).join(' · ')}${h.tpl ? ' · שליחה חוזרת - בכפתור "שליחה חוזרת" בכרטיס של כל אחד' : ` · <button class="m2-link" onclick="m2ResendFailed('${h.id}')">שליחה חוזרת לנכשלים</button>`}</div>` : ''}
       ${cnt((r) => r.mail === 'skipped') ? `<div class="m2-hint">${cnt((r) => r.mail === 'skipped')} לא קיבלו מייל כי קיבלו באפליקציה ("רק מי שלא יקבל").</div>` : ''}
       <div class="m2-hint">"נפתח" נמדד בתמונה במייל - Outlook ואחרים חוסמים, אז זה מינימום.${h.resent ? ' · ' + esc(h.resent) : ''}</div></div>`);
@@ -20912,7 +21052,7 @@ function m2StatsHtml(h) {
     if (k === 'push') return v === 'sent' ? (r.pushOpenedAt ? '<span class="ok">✓ נפתח</span>' : 'הגיע') : v === 'failed' ? '<span class="bad">✗ נכשל</span>' : `<span class="dim">${v === 'noToken' ? 'לא אישר' : '—'}</span>`;
     if (k === 'mail') {
       if (v === 'sent') return m2MailBad(r) ? `<span class="bad" title="${esc(r.mailDeliveryReason || '')}">✗ ${esc(M2_MAIL_BAD[r.mailDelivery] || 'נכשל')}</span>` : r.mailClickedAt ? '<span class="ok">✓ לחץ</span>' : r.mailOpenedAt ? '<span class="ok">✓ נפתח</span>' : r.mailDelivery === 'delivered' ? 'נמסר' : 'נשלח';
-      return v === 'failed' ? `<span class="bad" title="${esc(r.mailError || '')}">✗ נכשל</span>` : `<span class="dim">${{ skipped: 'קיבל באפליקציה', noEmail: 'אין מייל' }[v] || '—'}</span>`;
+      return v === 'failed' ? `<span class="bad" title="${esc(r.mailError || '')}">✗ נכשל</span>` : `<span class="dim">${{ skipped: 'קיבל באפליקציה', noEmail: 'אין מייל', stopped: 'הפסיק דיוור' }[v] || '—'}</span>`;
     }
     return v === 'none' ? '<span class="dim">אין טלפון</span>' : `<button class="m2-wago" onclick="m2OpenWa('${h.id}','${escJsAttr(r.id)}')">${v === 'done' ? '✓ נפתח · שוב' : 'פתיחה'}</button>`;
   };
@@ -21410,7 +21550,7 @@ function mailIssueList() {
     const hit = emailDomainHit(b.ownerEmail);
     const malformed = b.ownerEmail && !MAIL_RX.test(b.ownerEmail);
     if (approved && b.ownerEmailStatus === 'failed') {
-      add('biz', b.id, b.name, b.ownerEmail, 1, 'שליחה נכשלה', b.ownerEmailError ? String(b.ownerEmailError).slice(0, 160) : 'Brevo החזיר שגיאה', b.ownerEmailSentAt, true);
+      add('biz', b.id, b.name, b.ownerEmail, 1, 'שליחה נכשלה', (b.ownerEmailError ? String(b.ownerEmailError).slice(0, 160) : 'Brevo החזיר שגיאה') + mailRetryTxt(b.ownerEmailRetryAt, ' · '), b.ownerEmailSentAt, true);
     } else if (approved && mailDeliveryFailed(b.ownerEmailDelivery)) {
       // Brevo דיווח בפועל שהמייל לא נחת (§205) — עדיף על כל ניחוש שלנו
       add('biz', b.id, b.name, b.ownerEmail, 1, MAIL_DELIVERY_BADGES[b.ownerEmailDelivery] || 'המייל לא נמסר', `Brevo דיווח: ${MAIL_DELIVERY_LABELS[b.ownerEmailDelivery].txt}${b.ownerEmailDeliveryReason ? ' · ' + String(b.ownerEmailDeliveryReason).slice(0, 120) : ''}`, b.ownerEmailDeliveryAt || b.ownerEmailSentAt, true);
@@ -21456,7 +21596,7 @@ function mailIssueList() {
     const hit = emailDomainHit(f.email);
     const malformed = f.email && !MAIL_RX.test(f.email);
     if (approved && f.loginCodeEmailStatus === 'failed') {
-      add('fan', f.id, f.name, f.email, 1, 'שליחה נכשלה', f.loginCodeEmailError ? String(f.loginCodeEmailError).slice(0, 160) : 'Brevo החזיר שגיאה', f.loginCodeEmailSentAt, codeOrUnknown());
+      add('fan', f.id, f.name, f.email, 1, 'שליחה נכשלה', (f.loginCodeEmailError ? String(f.loginCodeEmailError).slice(0, 160) : 'Brevo החזיר שגיאה') + mailRetryTxt(f.loginCodeEmailRetryAt, ' · '), f.loginCodeEmailSentAt, codeOrUnknown());
     } else if (approved && mailDeliveryFailed(f.loginCodeEmailDelivery)) {
       add('fan', f.id, f.name, f.email, 1, MAIL_DELIVERY_BADGES[f.loginCodeEmailDelivery] || 'המייל לא נמסר', `Brevo דיווח: ${MAIL_DELIVERY_LABELS[f.loginCodeEmailDelivery].txt}${f.loginCodeEmailDeliveryReason ? ' · ' + String(f.loginCodeEmailDeliveryReason).slice(0, 120) : ''}`, f.loginCodeEmailDeliveryAt || f.loginCodeEmailSentAt, codeOrUnknown());
     } else if (approved && (hit || malformed)) {
@@ -23625,7 +23765,7 @@ window.requeueBizEmail = async function(id) {
   if (!confirm(`לשלוח שוב את מייל האישור ל"${b.name}"?\n\nאל: ${b.ownerEmail}\n\nהמייל יוצא אוטומטית תוך דקה.`)) return;
   try {
     // מנקה גם את תוצאת-המסירה הקודמת (§205) — אחרת "חזר" ישן נשאר על המסך אחרי שליחה חדשה
-    await updateDoc(doc(db, 'businesses', id), { ownerEmailStatus: 'pending', ownerEmailQueuedAt: serverTimestamp(), ownerEmailError: null, ownerEmailDelivery: null, ownerEmailDeliveryAt: null, ownerEmailDeliveryReason: null, ownerEmailOpenedAt: null, ownerEmailClickedAt: null });
+    await updateDoc(doc(db, 'businesses', id), { ownerEmailStatus: 'pending', ownerEmailQueuedAt: serverTimestamp(), ownerEmailRetryAt: null, ownerEmailTries: 0, ownerEmailError: null, ownerEmailDelivery: null, ownerEmailDeliveryAt: null, ownerEmailDeliveryReason: null, ownerEmailOpenedAt: null, ownerEmailClickedAt: null });
     await logActivity('businesses', id, { type: 'email', title: 'מייל האישור נשלח שוב', detail: `אל ${b.ownerEmail}`, field: 'ownerEmailStatus', before: b.ownerEmailStatus || null, after: 'pending' });
     alert('נכנס לתור - המייל יוצא תוך דקה. הסטטוס בכרטיס יתעדכן ל"נשלח" עם השעה המדויקת.');
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
@@ -23648,12 +23788,12 @@ window.requeueWelcomeEmail = async function(id) {
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'businesses', id), {
-      ownerEmailStatus: 'pending', ownerEmailQueuedAt: serverTimestamp(), ownerEmailError: null,
+      ownerEmailStatus: 'pending', ownerEmailQueuedAt: serverTimestamp(), ownerEmailRetryAt: null, ownerEmailTries: 0, ownerEmailError: null,
       ownerEmailDelivery: null, ownerEmailDeliveryAt: null, ownerEmailDeliveryReason: null,
       ownerEmailOpenedAt: null, ownerEmailClickedAt: null, welcomeEmailKind: null,
     });
     batch.update(doc(db, 'members', f.id), {
-      loginCodeEmailStatus: 'pending', loginCodeEmailQueuedAt: serverTimestamp(), loginCodeEmailError: null,
+      loginCodeEmailStatus: 'pending', loginCodeEmailQueuedAt: serverTimestamp(), loginCodeEmailRetryAt: null, loginCodeEmailTries: 0, loginCodeEmailError: null,
       loginCodeEmailDelivery: null, loginCodeEmailDeliveryAt: null, loginCodeEmailDeliveryReason: null,
       loginCodeEmailOpenedAt: null, loginCodeEmailClickedAt: null,
       isBusinessOwner: true, linkedBusinessId: id,
@@ -23675,7 +23815,7 @@ window.requeueFanEmail = async function(id) {
   if (!confirmSuspectEmail(f.email, `"${f.name}"`)) return;
   if (!confirm(`לשלוח שוב את מייל קוד הכניסה ל"${f.name}"?\n\nאל: ${f.email}\n\nהמייל יוצא אוטומטית תוך דקה.`)) return;
   try {
-    await updateDoc(doc(db, 'members', id), { loginCodeEmailStatus: 'pending', loginCodeEmailQueuedAt: serverTimestamp(), loginCodeEmailError: null, loginCodeEmailDelivery: null, loginCodeEmailDeliveryAt: null, loginCodeEmailDeliveryReason: null, loginCodeEmailOpenedAt: null, loginCodeEmailClickedAt: null });
+    await updateDoc(doc(db, 'members', id), { loginCodeEmailStatus: 'pending', loginCodeEmailQueuedAt: serverTimestamp(), loginCodeEmailRetryAt: null, loginCodeEmailTries: 0, loginCodeEmailError: null, loginCodeEmailDelivery: null, loginCodeEmailDeliveryAt: null, loginCodeEmailDeliveryReason: null, loginCodeEmailOpenedAt: null, loginCodeEmailClickedAt: null });
     await logActivity('members', id, { type: 'email', title: 'מייל קוד הכניסה נשלח שוב', detail: `אל ${f.email}`, field: 'loginCodeEmailStatus', before: f.loginCodeEmailStatus || null, after: 'pending' });
     alert('נכנס לתור - המייל יוצא תוך דקה.');
   } catch (e) { console.error(e); alert('שגיאה: ' + e.message); }
@@ -24884,7 +25024,7 @@ function renderMainInnerRest(wrap) {
         : (window.YZE ? window.YZE.html() + `<div class="dc-back" style="margin-top:12px"><a onclick="dcHubSet('engageOld')">המסך הקודם של "מעורבות" (כולל "הקליקים שלנו במונה") ↗</a></div>` : '<div class="placeholder-note">טוען…</div>');
     wrap.innerHTML = dcHubTabsHtml() + body;
     dcUsageEnsure();   // המעקבים והמעורבות נשענים על הנתונים של "אפליקציה ושימוש" (היום, החברים)
-    if (dcHub === 'trackers' && !window.YZT && !dcTrackersImport) dcTrackersImport = import('./admin-trackers.js?v=843').then((m) => { window.YZT = m; renderMain(); }).catch((e) => { console.error(e); dcTrackersImport = null; });
+    if (dcHub === 'trackers' && !window.YZT && !dcTrackersImport) dcTrackersImport = import('./admin-trackers.js?v=1006').then((m) => { window.YZT = m; renderMain(); }).catch((e) => { console.error(e); dcTrackersImport = null; });
     if (dcHub === 'engage') {
       if (!window.YZE && !dcEngageImport) dcEngageImport = import('./admin-engage.js?v=866').then((m) => { window.YZE = m; renderMain(); }).catch((e) => { console.error(e); dcEngageImport = null; });
       else if (window.YZE && ready) window.YZE.load();
