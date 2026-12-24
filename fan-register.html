@@ -97,6 +97,8 @@
       document.addEventListener('DOMContentLoaded', () => {
         const link = document.getElementById('fanTermsLink');
         if (link) link.href = 'terms.html?ctx=register&embed=1';
+        const pLink = document.getElementById('fanPrivacyLink');   // §1014
+        if (pLink) pLink.href = 'terms.html?doc=privacy&ctx=register&embed=1';
 
         // ⚠️ הפוטר מוצג גם במצב embed (אין לו כלל html.embed-mode שמסתיר אותו), ובלי target
         // טופס העסקים המלא נטען בתוך ה-iframe של המודאל — טופס בן חמישה שלבים בחלון של
@@ -1080,7 +1082,7 @@
 
       <!-- תקנון ומדיניות לאוהדים -->
       <div class="terms-row">
-        <span>ניתן לעיין ב<a href="terms.html?ctx=register" id="fanTermsLink" onclick="saveRegDraft()">תקנון ומדיניות לאוהדים</a></span>
+        <span>ניתן לעיין ב<a href="terms.html?ctx=register" id="fanTermsLink" onclick="saveRegDraft()">תקנון ומדיניות לאוהדים</a> וב<a href="terms.html?doc=privacy&amp;ctx=register" id="fanPrivacyLink" onclick="saveRegDraft()">מדיניות הפרטיות</a></span>
       </div>
 
       <button type="submit" class="btn-submit" id="submitBtn">

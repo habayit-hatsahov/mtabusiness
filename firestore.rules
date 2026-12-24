@@ -1351,9 +1351,11 @@ service cloud.firestore {
     match /{path=**}/likes/{likeId} {
       allow list: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
     }
-    // bizCodes: קודי הקופון – רק חבר רשום (יש לו רשומת חבר; אורח בלינק תצוגה – אין) או מנהל.
+    // bizCodes: קודי הקופון – רק חבר **מאושר** או מנהל. §1014: עד כאן הספיקה רשומת חבר, ומי שנדחה אחרי
+    // שכבר נכנס פעם אחת המשיך לקבל את הקודים כל עוד המכשיר שלו מחובר.
     match /bizCodes/{bizId} {
-      allow get, list: if isSignedInMember() || isAdmin();
+      allow get, list: if isAdmin() || (isSignedInMember() && !isDemo() &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('status', '') == 'approved');
       allow write: if false;
     }
 

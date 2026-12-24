@@ -798,6 +798,15 @@
       <div class="setting-label">תקנון ומדיניות לאוהדים</div>
       <span class="setting-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg></span>
     </a>
+    <!-- §1014 — רק למי שיש לו עסק (נחשף ליד "העסק שלי") -->
+    <a href="terms.html?doc=biz&amp;ctx=area" class="setting-row" id="bizTermsRow" style="text-decoration:none;display:none;">
+      <div class="setting-label">תנאי הצטרפות ופעילות עסקית</div>
+      <span class="setting-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg></span>
+    </a>
+    <a href="terms.html?doc=privacy" class="setting-row" style="text-decoration:none;display:flex;">
+      <div class="setting-label">מדיניות פרטיות</div>
+      <span class="setting-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m14 6-6 6 6 6"/></svg></span>
+    </a>
     <div class="setting-row" style="cursor:pointer;" onclick="(window.yzAskSignOut || window.signOutUser)()">
       <div class="setting-label" style="color:#000;" id="signOutLabel">התנתקות</div>
     </div>
@@ -845,7 +854,7 @@
 
 <footer class="site-footer">
   <img class="site-footer-logo" src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/>
-  <div class="site-footer-line"><a class="site-footer-link site-footer-highlight" href="https://instagram.com/Yellowzone.mta" target="_blank"><span dir="ltr">Yellowzone.mta <svg class="footer-ig-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span></a> · <a class="site-footer-link" href="terms.html">תקנון ומדיניות לאוהדים</a></div>
+  <div class="site-footer-line"><a class="site-footer-link site-footer-highlight" href="https://instagram.com/Yellowzone.mta" target="_blank"><span dir="ltr">Yellowzone.mta <svg class="footer-ig-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span></a> · <a class="site-footer-link" href="terms.html">תקנון ומדיניות לאוהדים</a> · <a class="site-footer-link" href="terms.html?doc=privacy">מדיניות פרטיות</a></div>
 </footer>
 
 <!-- §420 — חלון מחיקת החשבון -->
@@ -1587,6 +1596,7 @@ if (member.isBusinessOwner) {
   const tab = document.getElementById('tabBiz');
   const msg = document.getElementById('bizPanelMsg');
   const frame = document.getElementById('bizFrame');
+  if (myBizTab || bizToken) document.getElementById('bizTermsRow').style.display = 'flex';   // §1014
   if (myBizTab && !bizToken) {
     tab.hidden = false;
     if ((myBizTab.token || myBizTab.demo) && (myBizTab.status === 'approved' || myBizTab.fix)) {   // §672

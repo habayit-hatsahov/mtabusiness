@@ -1816,8 +1816,9 @@
           <input type="checkbox" id="agreeTerms" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:2;cursor:pointer;" onchange="paintAgreeTermsBox(this.checked); this.closest('label').style.borderColor='transparent'" />
           <span id="agreeTermsBox" style="position:absolute;inset:0;z-index:1;border:2px solid var(--text-muted);border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:var(--text);line-height:1;pointer-events:none;"></span>
         </span>
-        קראתי ואני מסכים/ה ל<a href="terms.html?doc=biz" id="bizTermsLink" onclick="return goToBizTerms(event)" style="color:var(--text);font-weight:700;text-decoration:underline;">תנאי הצטרפות ופעילות עסקית</a>
+        <span>קראתי ואני מסכים/ה ל<a href="terms.html?doc=biz" id="bizTermsLink" onclick="return goToBizTerms(event)" style="color:var(--text);font-weight:700;text-decoration:underline;">תנאי הצטרפות ופעילות עסקית</a></span>
       </label>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.5;padding:0 10px 10px;">איך שומרים על הפרטים שלכם: <a href="terms.html?doc=privacy" id="bizPrivacyLink" onclick="return goToBizTerms(event, 'privacy')" style="color:var(--text);font-weight:700;text-decoration:underline;">מדיניות הפרטיות</a></div>
 
       <!-- §570 — תיבת "לקבל התראות" (מסומנת מראש) נכנסת מעל שורת הכפתורים, רק באפליקציה. -->
       <div class="btn-row" id="submitRow" style="margin-top:0;">
@@ -5236,9 +5237,13 @@
   }
   window.paintAgreeTermsBox = paintAgreeTermsBox;
 
-  async function goToBizTerms(event) {
+  async function goToBizTerms(event, which) {
     event.preventDefault();
     await saveBizRegDraft();
+    if (which === 'privacy') {   // §1014
+      location.href = 'terms.html?doc=privacy&ctx=register&from=biz' + (backCtx ? '&bctx=' + encodeURIComponent(backCtx) : '');
+      return false;
+    }
     // §354 — כל ערכי ה-ctx נשמרים ביציאה לתקנון, לא רק 'menu'. terms.html מחזיר אותם
     // כלשונם ל-business.html?resume=1, וזה מה שמשמר את "חזרה לאתר" אחרי סיבוב בתקנון.
     location.href = 'terms.html?doc=biz' + (backCtx ? '&ctx=' + encodeURIComponent(backCtx) : '');

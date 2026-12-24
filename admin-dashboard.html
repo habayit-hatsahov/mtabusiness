@@ -2758,7 +2758,8 @@ import { MAIL_FONTS, mailFontKey, renderMailHtml, footerHtml as mailFooterHtml }
 import { aggregatePlatformDay, mergePlatformDays, ilDayKey, ilDayKeysBack, ilDayRange, AGG_TYPES } from './platform-agg.js?v=829';
 // §393 — יומן מחיקות ושחזור. אותו קובץ בדיוק שמייבאים admin-members.html ו-admin-businesses.html,
 // כדי ששלוש הדלתות שמוחקות חבר/עסק יריצו את **אותו** מנגנון ולא שלושה חיקויים שמתיישנים בנפרד.
-import { logAndDelete, restoreDeleted, fetchDeletionLog, deletionConfirmText, deletionLabel, SIDE_COLLECTIONS } from './deletion-log.js?v=829';
+import { logAndDelete, restoreDeleted, fetchDeletionLog, deletionConfirmText, deletionLabel, SIDE_COLLECTIONS } from './deletion-log.js?v=1014';
+import { DEFAULT_TERMS_FAN, DEFAULT_TERMS_BIZ } from './terms-texts.js?v=1014';   // §1014 - אותו נוסח בדיוק כמו בדף התקנון
 
 // ── §244 — טוקן הכניסה לדשבורד יושב ב-bizTokens/{businessId}, לא על מסמך העסק ────────────────
 // מסמך עסק approved קריא ציבורית לגמרי, ולכן טוקן-כניסה שיושב עליו שקול לפרסום סיסמה.
@@ -11860,6 +11861,7 @@ window.bulkSetBizStatus = async function(status) {
         const b = bizById(id);
         if (!b || b.status !== 'pending') return;
         await approveBizWithMemberBatch(b);
+        logActivity('businesses', id, { type: 'status', title: 'העסק אושר', detail: `"${b.name}" אושר לאינדקס (אישור של כמה יחד) - אימות בעל העסק אושר יחד איתו`, field: 'status', before: 'pending', after: 'approved' });   // §1014
       }));
     } else {
       const done = [];
@@ -11867,6 +11869,7 @@ window.bulkSetBizStatus = async function(status) {
         const b = bizById(id);
         if (!b || b.status !== 'pending') return;
         await setBizStatusWithOwner(b, { status: 'rejected', rejectedAt: serverTimestamp() }, 'rejected', { keepOwner: true });   // §661 · §1006 - על הבעלים שואלים בחלון שנפתח
+        logActivity('businesses', id, { type: 'status', title: 'העסק נדחה', detail: `"${b.name}" נדחה (דחייה של כמה יחד)`, field: 'status', before: 'pending', after: 'rejected' });   // §1014
         b.status = 'rejected';   // §819ד - שהשאלה תעבוד מיד, לפני שה-onSnapshot מגיע
         done.push(b);
       }));
@@ -13046,12 +13049,14 @@ window.bulkSetFanStatus = async function(status) {
           memberNumber, loginCodeCreatedAt: serverTimestamp(), loginCodeEmailStatus: 'pending', loginCodeEmailQueuedAt: serverTimestamp(),
           retryAllowed: false
         });
+        logActivity('members', id, { type: 'status', title: 'האוהד אושר', detail: `"${f.name}" אושר (אישור של כמה יחד) · קוד כניסה נוצר`, field: 'status', before: 'pending', after: 'approved' });   // §1014
       }
     } else {
-      await Promise.all(ids.map(id => {
+      await Promise.all(ids.map(async id => {
         const f = MOCK_FANS.find(x => x.id === id);
-        if (!f || f.status !== 'pending') return Promise.resolve();
-        return updateDoc(doc(db, 'members', id), rejectFields(rejKind));
+        if (!f || f.status !== 'pending') return;
+        await updateDoc(doc(db, 'members', id), rejectFields(rejKind));
+        logActivity('members', id, { type: 'status', title: rejectKindLabel(rejKind), detail: `"${f.name}" ${rejectKindLabel(rejKind)} (דחייה של כמה יחד) · מייל בדרך`, field: 'status', before: 'pending', after: 'rejected' });   // §1014
       }));
     }
   } catch (e) { console.error(e); alert('שגיאה בפעולה גורפת: ' + e.message); }
@@ -19805,36 +19810,7 @@ const MESSAGE_TEMPLATE_ITEMS = [
       { key: 'termsFan', label: 'טקסט התקנון (כותרות מתחילות ב-##)', type: 'textarea', rows: 20 },
     ],
     defaults: {
-      termsFan: `## 1. מהות השירות
-פלטפורמת תיווך והצגה בלבד: Yellow Zone (האפליקציה והאתר) משמשת כאינדקס וכלוח מודעות קהילתי שמטרתו להציג עסקים ונותני שירות בבעלות או בניהול של אוהדי הקבוצה, חבריהם ובני משפחתם.
-אי-תלות בעסקאות: Yellow Zone אינה צד, במישרין או בעקיפין, לכל התקשרות, עסקה, רכישה, חוזה או הבנה בין המשתמש לבין מי מהעסקים המופיעים בה.
-
-## 2. הגבלת אחריות והסרת אחריות מוחלטת
-"Yellow Zone", מפעילת הפלטפורמה, מנהליה, וכן בעלי העסקים ונותני השירות המפרסמים בה, אינם נושאים ולא יישאו בכל אחריות מכל סוג שהוא לגבי הרכישות או הגלישה.
-טיב השירות והמוצרים: אין לפלטפורמה כל אחריות על איכות, טיב, חוקיות, בטיחות, או אספקה של המוצרים או השירותים המוצעים על ידי העסקים המופיעים באינדקס.
-נזקים ישירים או עקיפים: הפלטפורמה ובעליה לא יהיו אחראים לכל נזק, הפסד, עוגמת נפש או פגיעה שייגרמו למשתמש כתוצאה מהסתמכות על המידע בפלטפורמה.
-סכסוכים בין משתמשים לעסקים: בכל מקרה של מחלוקת, המשתמש פוטר באופן מוחלט את הפלטפורמה מכל אחריות.
-
-## 3. מדיניות רישום, סינון ואישור עסקים
-אישור ידני ומותנה: הגשת בקשה לרישום עסק בפלטפורמה אינה מהווה אישור אוטומטי לפרסומו.
-זכות סינון מוחלטת: הנהלת הפלטפורמה שומרת לעצמה את הזכות המלאה לקבוע מי רשאי להופיע באינדקס, בכל עת ומכל סיבה שהיא.
-עדכון והסרת תכנים: מנהלי הפלטפורמה רשאים להסיר פרסום של עסק קיים באופן מיידי במידה ויעלה חשש כי המידע אינו מדויק.
-
-## 4. נכונות המידע ואמינות הפרסומים
-המידע על העסקים נמסר לפלטפורמה על ידי בעלי העסקים עצמם. הפלטפורמה אינה בודקת את אמיתות המידע, רישיונות העסק, או יושרתם. האחריות הבלעדית לבדיקת העסק חלה על המשתמש בלבד.
-
-## 5. התנהגות משתמשים וקהילתיות
-הפלטפורמה הוקמה מתוך רוח קהילתית ועזרה הדדית בין אוהדים. המשתמש מתחייב שלא לעשות שימוש בפלטפורמה למטרות לא חוקיות, פגיעה בפרטיות, הטעיה, או פרסום תכנים פוגעניים.
-
-## 6. קניין רוחני
-כל הזכויות בעיצוב האפליקציה והאתר, קוד המקור, סימני המסחר, הלוגו והטקסטים המקוריים שייכים בלעדית ל"Yellow Zone".
-
-## 7. שינויים בפלטפורמה ובתנאי השימוש
-מנהלי הפלטפורמה שומרים לעצמם את הזכות לערוך, לשנות, להוסיף או להסיר עסקים מהאינדקס בכל עת, ללא הודעה מוקדמת.
-תנאים אלו עשויים להתעדכן מעת לעת. הגרסה המפורסמת כאן היא הגרסה המחייבת.
-
-## 8. סמכות שיפוט
-על תנאים אלו יחולו אך ורק דיני מדינת ישראל. מקום השיפוט הבלעדי: בתי המשפט המוסמכים במחוז תל אביב-יפו.`,
+      termsFan: DEFAULT_TERMS_FAN,
     },
   },
   {
@@ -19848,26 +19824,7 @@ const MESSAGE_TEMPLATE_ITEMS = [
       { key: 'termsBiz', label: 'טקסט התקנון (כותרות מתחילות ב-##)', type: 'textarea', rows: 20 },
     ],
     defaults: {
-      termsBiz: `## 1. מהות השירות
-Yellow Zone (האפליקציה והאתר) משמשת כאינדקס קהילתי המציג עסקים בבעלות אוהדי מכבי תל אביב, חבריהם ובני משפחתם. זוהי פלטפורמת תיווך בלבד, שאינה צד לעסקאות.
-
-## 2. אישור ניהול ידני
-הגשת בקשה לרישום עסק אינה מהווה אישור אוטומטי. מנהלי הפלטפורמה בודקים כל בקשה באופן ידני, וזכאים לאשר, לדחות, או להסיר כל עסק בכל עת.
-
-## 3. עדכון פרטים
-כל שינוי שתשלח/י מהדשבורד יועבר לאישור מנהלי הפלטפורמה לפני שיוצג לחברי הקהילה. השינויים יוצגו לאחר בדיקה ואישור בלבד.
-
-## 4. אחריות על המידע
-בעל/ת העסק אחראי/ת לדיוק ואמינות המידע. מסירת מידע כוזב תגרור הסרה מהאינדקס.
-
-## 5. הגבלת אחריות
-"Yellow Zone" אינו אחראי לכל נזק שייגרם כתוצאה מהסתמכות על המידע בפלטפורמה, עסקאות עם עסקים המופיעים בה, או כל שימוש אחר.
-
-## 6. קישור הדשבורד
-הקישור לדשבורד הוא אישי ולא להעברה. כל שינוי שיבוצע דרך קישורך יחשב כבוצע על ידך.
-
-## 7. סמכות שיפוט
-על תנאים אלה יחולו דיני ישראל. מקום השיפוט: בתי המשפט המוסמכים בתל אביב-יפו.`,
+      termsBiz: DEFAULT_TERMS_BIZ,
     },
   },
   {
@@ -24648,7 +24605,7 @@ function deletionLogRowHtml(entry) {
              ${(entry.selfFlaggedBusinesses && entry.selfFlaggedBusinesses.length)
                ? `<div class="del-reason"><b>⚠️ נשארו עסקים על שמו:</b> ${entry.selfFlaggedBusinesses.map(esc).join(', ')} - העסק לא נמחק, וממתין להחלטה שלך.</div>`
                : ''}`
-          : `<div class="del-row-actor">נמחק ע"י ${esc(entry.actorName || '(לא ידוע)')}${when ? ' · ' + when : ''}${entry.source ? ' · מתוך ' + esc(entry.source) : ''}</div>`}
+          : `${/^partial:/.test(entry.cleanup || '') ? '<div class="del-attempted">⚠️ חלק מהנתונים של האוהד עוד לא נמחקו - השרת מנסה שוב בלילה.</div>' : ''}<div class="del-row-actor">נמחק ע"י ${esc(entry.actorName || '(לא ידוע)')}${when ? ' · ' + when : ''}${entry.source ? ' · מתוך ' + esc(entry.source) : ''}</div>`}
         ${entry.state === 'attempted'
           ? `<div class="del-attempted">⚠️ הרישום נכתב אך אישור המחיקה לא חזר - ייתכן שהרשומה כלל לא נמחקה. "שחזור" יסרב אם היא עדיין קיימת.</div>` : ''}
       </div>
@@ -24673,8 +24630,8 @@ function deletionLogHtml() {
   const note = `<div class="del-note">
     כל מחיקה של אוהד או עסק נרשמת כאן <b>לפני</b> שהיא מתבצעת - מי מחק, מתי, ותוכן מלא של הרשומה.
     אם הרישום נכשל, המחיקה מתבטלת: מחיקה בלי תיעוד היא בדיוק המצב שאין ממנו חזרה.<br>
-    <b>שחזור</b> כותב את הרשומה בחזרה על אותו מזהה. היומן ההיסטורי של הרשומה, קוד הכניסה
-    (<span dir="ltr">memberCodes</span>) והתמונות ב-Storage לא נמחקו מלכתחילה - הם חוזרים איתה.<br>
+    <b>שחזור</b> כותב את הרשומה בחזרה על אותו מזהה, עם קוד הכניסה, היומן ההיסטורי והתמונות.<br>
+    <b>מה לא חוזר בשחזור של אוהד:</b> הלבבות שסימן, הניחושים, החידונים והפודקאסטים שלו. הם נמחקים יחד עם החשבון.<br>
     ⚠️ היומן מתעד מכאן והלאה בלבד. מחיקות שקדמו לו אינן כאן, ואי אפשר לשחזר אותן.
   </div>`;
 

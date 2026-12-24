@@ -130,6 +130,9 @@ export async function logAndDelete(db, collectionName, docId, actor, source) {
     // אם הצליח" — וזה בדיוק המידע שהיה חסר ב-§392, ולא ערך שראוי להמציא לו ודאות.
     state: 'attempted',
     restoredAt: null, restoredBy: null,
+    // §1014 - השרת מנקה את שאר הנתונים של החבר (לבבות, ניחושים, חידונים, פודקאסטים, חשבון כניסה, Apple).
+    // נרשם לפני המחיקה: אם הקריאה לשרת לא הגיעה, הריצה הלילית משלימה.
+    ...(collectionName === 'members' ? { cleanup: 'pending' } : {}),
   });
 
   await deleteDoc(doc(db, collectionName, docId));
@@ -137,7 +140,7 @@ export async function logAndDelete(db, collectionName, docId, actor, source) {
   // ממילא כי הוא בודק חי אם היעד תפוס.
   try { await updateDoc(logRef, { state: 'deleted' }); }
   catch (e) { console.error('deletion-log state update failed:', e); }
-  if (collectionName === 'members' && data.appleSub) revokeAppleAfterDelete(logRef.id);
+  if (collectionName === 'members') cleanupAfterDelete(logRef.id);
   // ── §578 — קוד הכניסה נמחק עם החבר ───────────────────────────────────────────────────────
   // רמי (20.10): "תסדר שמחיקת חבר תמחק גם את הקוד שלו". הקוד יושב באוסף נפרד
   // (`memberCodes/{memberId}`, §248), ומחיקת החבר השאירה אותו - 6 קודים יתומים נמצאו.
@@ -152,39 +155,38 @@ export async function logAndDelete(db, collectionName, docId, actor, source) {
   return { ok: true, logId: logRef.id, name };
 }
 
-// ── §460ח — ביטול הרשאת Apple אחרי מחיקת מנהל ─────────────────────────────────────────────
-// רק השרת מחזיק את המפתח של אפל, ולכן זו קריאה לוורקר. **אחרי** המחיקה ו**בלי await** אצל
-// הקורא: כשל אצל אפל אינו סיבה לבטל מחיקה שכבר קרתה. השרת קורא את ה-sub מהצילום ביומן
-// (לא מכאן) ורושם את התוצאה ב-`adminAppleRevoke` על אותה רשומת יומן — שם רואים אותה.
-// ⚠️ לא מבטל כשרשומה אחרת מחזיקה את אותו sub (מחיקת כפולה) — ההחלטה בשרת.
+// ── §1014 (במקור §460ח) — ניקוי אחרי מחיקת חבר על ידי מנהל ──────────────────────────────
+// מחיקת מנהל מוחקת עכשיו בדיוק מה שמחיקה עצמית מוחקת. **אחרי** המחיקה ו**בלי await** אצל הקורא: כשל כאן
+// אינו סיבה לבטל מחיקה שכבר קרתה. השרת קורא את המזהה מהצילום ביומן (לא מכאן), מוודא שהרשומה באמת נמחקה,
+// ורושם את התוצאה באותה רשומת יומן (cleanup / adminAppleRevoke). מה שנכשל - הריצה הלילית מנסה שוב.
 const API_HOSTS = [
   'https://api.yellowzone.co.il',
   'https://habayit-hatsahov.web.app/api',
   'https://habayit-hatsahov-worker.yellowzone.workers.dev',
 ];
-async function revokeAppleAfterDelete(logId) {
+async function cleanupAfterDelete(logId) {
   try {
     const user = getAuth().currentUser;
-    if (!user) { console.error('admin-apple-revoke: no signed-in user'); return; }
+    if (!user) { console.error('admin-member-cleanup: no signed-in user'); return; }
     const idToken = await user.getIdToken();
     const body = JSON.stringify({ idToken, logId });
     for (let i = 0; i < API_HOSTS.length; i++) {
       // רק כשל-רשת מקדם לכתובת הבאה; תשובה (גם שגיאה) היא תשובה.
       try {
         const ac = new AbortController();
-        const t = setTimeout(() => ac.abort(), 8000);
-        const r = await fetch(API_HOSTS[i] + '/admin-apple-revoke', {
+        const t = setTimeout(() => ac.abort(), 25000);
+        const r = await fetch(API_HOSTS[i] + '/admin-member-cleanup', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ac.signal,
         });
         clearTimeout(t);
         const j = await r.json().catch(() => ({}));
-        console.log('admin-apple-revoke:', j.error || j.result);
+        console.log('admin-member-cleanup:', j.error || j.cleanup);
         return;
       } catch (e) {
-        if (i === API_HOSTS.length - 1) console.error('admin-apple-revoke failed:', e);
+        if (i === API_HOSTS.length - 1) console.error('admin-member-cleanup failed:', e);
       }
     }
-  } catch (e) { console.error('admin-apple-revoke failed:', e); }
+  } catch (e) { console.error('admin-member-cleanup failed:', e); }
 }
 
 // ── קריאת היומן ─────────────────────────────────────────────────────────────────────────────

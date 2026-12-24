@@ -66,9 +66,8 @@ export async function getGoogleAccessToken(env) {
   return access_token;
 }
 
-// §933 - מתי החשבונות האלה התחברו בפועל ב-Firebase Auth: { uid: ms } (מי שלא התחבר מעולם - לא מופיע).
 // טוקן נפרד, בלי מטמון: ה-scope הזה לא נוסף לטוקן המשותף, ונקרא רק כשיש מישהו לבדוק.
-export async function firebaseLastLogins(env, uids) {
+async function identityToken(env) {
   const { key, clientEmail } = await getServiceAccountKey(env);
   const now = Math.floor(Date.now() / 1000);
   const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/identitytoolkit' })
@@ -79,7 +78,25 @@ export async function firebaseLastLogins(env, uids) {
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${assertion}`,
   });
   if (!t.ok) throw new Error('identity_oauth_failed: ' + t.status);
-  const { access_token } = await t.json();
+  return (await t.json()).access_token;
+}
+
+// §1014 - מחיקת חשבון הכניסה של חבר שמנהל מחק. במחיקה עצמית זה נעשה עם הטוקן של החבר; כאן אין אותו.
+// חשבון שכבר לא קיים = הצלחה. חבר ששוחזר לא נפגע: הכניסה (signInWithCustomToken) יוצרת את החשבון מחדש על אותו מזהה.
+export async function firebaseDeleteUser(env, uid) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/accounts:delete`, {
+    method: 'POST', headers: { Authorization: `Bearer ${await identityToken(env)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: uid }),
+  });
+  if (r.ok) return 'deleted';
+  const txt = await r.text();
+  if (/USER_NOT_FOUND/.test(txt)) return 'none';
+  throw new Error('identity_delete_failed: ' + r.status + ' ' + txt.slice(0, 120));
+}
+
+// §933 - מתי החשבונות האלה התחברו בפועל ב-Firebase Auth: { uid: ms } (מי שלא התחבר מעולם - לא מופיע).
+export async function firebaseLastLogins(env, uids) {
+  const access_token = await identityToken(env);
   const out = {};
   for (let i = 0; i < uids.length; i += 100) {
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/accounts:lookup`, {

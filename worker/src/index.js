@@ -1,11 +1,11 @@
 import { corsHeaders, handlePreflight, json } from './cors.js';
-import { getGoogleAccessToken, mintFirebaseCustomToken, verifyAdminIdToken, uidFromIdToken } from './jwt.js';
+import { getGoogleAccessToken, mintFirebaseCustomToken, verifyAdminIdToken, uidFromIdToken, firebaseDeleteUser } from './jwt.js';
 import { verifyGoogleIdToken } from './google.js';
 import { verifyAppleIdToken, exchangeAppleCode, revokeAppleToken, appleKeyConfigured } from './apple.js';
 import { firestoreRunQuery, firestoreGetDoc, firestorePatch, firestoreBatchCreate, firestoreListDocs, bizIdFromToken, bizTokenFor,
          memberIdFromLoginCode, loginCodeFor,
          firestoreGetDocForSnapshot, firestoreCreateDoc, firestoreDeleteDoc,
-         firestoreCreateDocWithId } from './firestore.js';
+         firestoreCreateDocWithId, firestoreStructured } from './firestore.js';
 import { normalizePhoneDigits, phoneCandidates } from './phone.js';
 import { isRateLimited, recordAttempt, overIpQuota } from './ratelimit.js';
 import { wrapEnvKv } from './safekv.js';
@@ -269,8 +269,9 @@ export default {
         return json(r.body, env, request, r.status);
       }
       // §460ח — ביטול הרשאת Apple אחרי מחיקה ע"י מנהל. מאומת כמנהל.
-      if (request.method === 'POST' && url.pathname === '/admin-apple-revoke') {
-        return json(await handleAdminAppleRevoke(await request.json(), env), env, request);
+      // §1014 - ובאותה קריאה כל שאר הניקוי. הכתובת הישנה נשארת ללשונית של מרכז הניהול שנפתחה לפני העדכון.
+      if (request.method === 'POST' && (url.pathname === '/admin-member-cleanup' || url.pathname === '/admin-apple-revoke')) {
+        return json(await handleAdminMemberCleanup(await request.json(), env), env, request);
       }
       // §775 — מכירות בקוד קופון של הטבה בלעדית (WooCommerce של העסק), סיכומים בלבד. מאומת כמנהל.
       if (request.method === 'POST' && url.pathname === '/admin-benefit-sales') {
@@ -514,6 +515,10 @@ export default {
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => runLikesNightly(env, t))
         .then((r) => console.log('likesNightly', JSON.stringify(r)))
         .catch((e) => console.error('likesNightly failed', String(e))));
+      // §1014 - ניקוי אחרי מחיקת חבר ממרכז הניהול שלא הושלם
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runMemberCleanupNightly(env, t))
+        .then((r) => { if (r.found) console.log('memberCleanupNightly', JSON.stringify(r)); })
+        .catch((e) => console.error('memberCleanupNightly failed', String(e))));
       // §857 - נתוני הליגה של מי שחשבונו נמחק (גם במחיקה ממרכז הניהול, וגם אם הניקוי המיידי נכשל)
       ctx.waitUntil(getGoogleAccessToken(env).then((t) => sweepPredDeleted(env, t))
         .then((r) => { if (r.gone) (r.stopped ? console.error : console.log)('predSweep', JSON.stringify(r)); })
@@ -1667,7 +1672,11 @@ async function revokeAppleForSub(env, accessToken, sub) {
 //
 //  ⚠️ שחזור מהיומן מחזיר את `appleSub` לרשומה — הכניסה עם Apple ממשיכה לעבוד (אותו sub),
 //  ואפל רק תשאל שוב שתף/הסתר. החלטת המשתמש (§460ח).
-async function handleAdminAppleRevoke({ idToken, logId }, env) {
+//
+//  §1014 - **מחיקת מנהל מוחקת בדיוק מה שמחיקה עצמית מוחקת.** עד כאן היא מחקה רק את רשומת החבר וקוד הכניסה:
+//  הלבבות נשארו קשורים למזהה, והחידונים, הפודקאסטים וחשבון הכניסה נשארו. הרשומה הדפדפן יוצר עם
+//  cleanup:'pending'; כאן היא הופכת ל-'done' או ל-'partial:<מה נכשל>', והריצה הלילית חוזרת על מה שלא הושלם.
+async function handleAdminMemberCleanup({ idToken, logId }, env) {
   try { await verifyAdminIdToken(env, idToken); }
   catch (e) { return { error: 'not_admin' }; }
   if (!logId || typeof logId !== 'string' || logId.includes('/')) return { error: 'bad_log_id' };
@@ -1677,24 +1686,60 @@ async function handleAdminAppleRevoke({ idToken, logId }, env) {
   if (!entry) return { error: 'log_not_found' };
   const e = entry.fields;
   if (e.collectionName !== 'members' || !e.docId) return { error: 'not_member_deletion' };
-  const sub = e.data && e.data.appleSub;
+  return await cleanupDeletedMember(env, accessToken, logId, e);
+}
 
-  let result;
-  if (!sub) {
-    result = 'not_apple';
-  } else if (await firestoreGetDoc(env, accessToken, `members/${e.docId}`)) {
-    // המחיקה לא הושלמה (או שוחזרה) — אין מה לבטל.
-    result = 'member_still_exists';
-  } else if ((await membersByAppleSub(env, accessToken, sub)).length > 0) {
-    result = 'kept_other_member';
-  } else {
-    result = await revokeAppleForSub(env, accessToken, sub);
+async function cleanupDeletedMember(env, accessToken, logId, e) {
+  const uid = e.docId, sub = e.data && e.data.appleSub;
+  const save = async (fields) => {
+    try { await firestorePatch(env, accessToken, `deletionLog/${logId}`, fields); }
+    catch (err) { console.error('deletion-log cleanup update failed:', err); }
+  };
+  // ⚠️ קודם כל: הרשומה באמת נמחקה? מחיקה שלא הושלמה, או חבר ששוחזר - לא נוגעים בכלום.
+  if (await firestoreGetDoc(env, accessToken, `members/${uid}`)) {
+    await save({ cleanup: 'member_exists' });
+    return { ok: true, cleanup: 'member_exists', result: 'member_still_exists' };
   }
-  console.log('admin-apple-revoke:', logId, '-', result);
+  const failed = [];
+  const step = async (name, fn) => {
+    try { await fn(); } catch (err) { failed.push(name); console.error('member cleanup failed:', name, String(err)); }
+  };
+  await step('likes', () => deleteMemberLikes(env, accessToken, uid));
+  await step('predictions', () => purgePredPlayer(env, accessToken, uid));
+  await step('quiz', () => purgeQuizMember(env, accessToken, uid));
+  await step('podcasts', () => deleteMemberPodcasts(env, accessToken, uid));
+  await step('login', () => firebaseDeleteUser(env, uid));
 
-  try { await firestorePatch(env, accessToken, `deletionLog/${logId}`, { adminAppleRevoke: result }); }
-  catch (err) { console.error('deletion-log adminAppleRevoke update failed:', err); }
-  return { ok: true, result };
+  let result = 'not_apple';
+  if (sub) {
+    result = 'error';
+    await step('apple', async () => {
+      result = (await membersByAppleSub(env, accessToken, sub)).length > 0
+        ? 'kept_other_member'
+        : await revokeAppleForSub(env, accessToken, sub);
+    });
+  }
+  const cleanup = failed.length ? 'partial:' + failed.join(',') : 'done';
+  console.log('member cleanup:', logId, cleanup, '- apple', result);
+  await save({ cleanup, cleanupAt: new Date(), adminAppleRevoke: result });
+  return { ok: true, cleanup, result };
+}
+
+// הריצה הלילית: מחיקות של מנהל שהניקוי שלהן לא הגיע לשרת או נכשל בחלקו. עד שבוע אחורה, 10 בלילה.
+async function runMemberCleanupNightly(env, accessToken) {
+  const since = Date.now() - 7 * 864e5, rep = { found: 0, done: 0, left: 0 };
+  const rows = await firestoreStructured(env, accessToken, {
+    from: [{ collectionId: 'deletionLog' }],
+    where: { fieldFilter: { field: { fieldPath: 'deletedAt' }, op: 'GREATER_THAN', value: { timestampValue: new Date(since).toISOString() } } },
+    limit: 500,
+  });
+  const open = rows.filter((r) => r.fields.collectionName === 'members' && r.fields.docId && /^(pending|partial:)/.test(r.fields.cleanup || ''));
+  rep.found = open.length;
+  for (const r of open.slice(0, 10)) {
+    const x = await cleanupDeletedMember(env, accessToken, r.id, r.fields);
+    if (/^partial:/.test(x.cleanup)) rep.left++; else rep.done++;
+  }
+  return rep;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════════════════
