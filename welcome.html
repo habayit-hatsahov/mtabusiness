@@ -138,10 +138,11 @@ function yzPushModalState() {
 window.addEventListener('popstate', () => { if (yzAnyModalOpen()) yzCloseModalsDom(); });
 
 function closeModal(id) {
-  if (history.state && history.state.yzModal) { history.back(); return; }
+  // §1028 - קודם סוגרים, ורק אז history.back(): מי שפתח את התקנון בתוך הטופס וחזר - ה"חזור" זז בתוך המסגרת והחלון נשאר פתוח
   document.getElementById(id).classList.remove('open');
   document.body.style.overflow = '';
   window.yzRenderResumeCard && window.yzRenderResumeCard();   // §639
+  if (history.state && history.state.yzModal) history.back();
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -176,7 +177,6 @@ function openJoinModal(opts) {
   // יגלול לשלב האימות; fresh: "להתחיל מחדש" - הטיוטה כבר נמחקה, ולכן גם כאן טעינה נקייה.
   const resume = !!(opts && opts.resume), fresh = !!(opts && opts.fresh);
   const wantedSrc = 'fan-register.html?embed=1' + (resume ? '&resume=1' : '');
-  if (resume || fresh) f.removeAttribute('src');
   // ── §286 — פתיחה חוזרת אחרי הרשמה מוצלחת ─────────────────────────────────────────────────
   // התנאי `src !== wantedSrc` נועד לא לטעון מחדש טופס שכבר פתוח (כדי לא לאבד מה שהוקלד בו
   // אם המודאל נסגר בטעות) — אבל אחרי שליחה מוצלחת ה-iframe מציג את **מסך ההצלחה**, והכתובת
@@ -197,9 +197,8 @@ function openJoinModal(opts) {
   // ה-cache-buster הכרחי: השמה של אותה כתובת בדיוק ל-src לא מבטיחה ניווט מחדש בכל דפדפן.
   // ההשוואה למטה מתעלמת ממנו, כדי שטופס שכבר פתוח וממולא ימשיך לא להיטען מחדש.
   const currentBase = (f.getAttribute('src') || '').replace(/#.*$/, '').replace(/[?&]r=\d+/, '');
-  if (currentBase !== wantedSrc || alreadySubmitted) {
-    f.src = wantedSrc + (wantedSrc.includes('?') ? '&' : '?') + 'r=' + Date.now();
-  } else if (!yzJoinReady()) yzJoinReload();   // §1023 - לא עלה בפעם הקודמת: בלי זה גם סגירה ופתיחה השאירו מסך לבן
+  if (resume || fresh || currentBase !== wantedSrc || alreadySubmitted) yzJoinLoad(wantedSrc);
+  else if (!yzJoinReady(true)) yzJoinReload();   // §1023 - לא עלה בפעם הקודמת: בלי זה גם סגירה ופתיחה השאירו מסך לבן
 
   document.getElementById('joinOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -210,24 +209,29 @@ function openJoinModal(opts) {
 // רמי (24.12, אייפון): "אני לוחץ להרשמה כאוהד ויש מסך לבן", ואחרי יציאה וכניסה תקין. המסגרת לבנה עד שהטופס
 // מגיע; טעינה שנתקעה או נפלה השאירה אותה כך לתמיד. עכשיו: סימן טעינה, ניסיון נוסף לבד, ואז הודעה וכפתור.
 // הודעת הכישלון נרשמת כ-moduleDead, כמו טופס שנפתח ולא סיים להיטען (§1005) - והשרת מתריע.
-function yzJoinReady() {
+function yzJoinReady(formOnly) {
   try {
     const f = document.getElementById('joinFrame'), d = f.contentDocument;
     if (!d || !d.body || !/^http/.test(f.contentWindow.location.href)) return false;
-    // submitBtn = הטופס כבר על המסך. התקנון נפתח באותה מסגרת ואין בו submitBtn
-    return !!d.getElementById('submitBtn') || (d.readyState === 'complete' && d.body.textContent.trim().length > 200);
+    // submitBtn = הטופס כבר על המסך. התקנון נפתח באותה מסגרת ואין בו submitBtn; בפתיחה חוזרת (formOnly) רוצים את הטופס
+    return !!d.getElementById('submitBtn') || (!formOnly && d.readyState === 'complete' && d.body.textContent.trim().length > 200);
   } catch (_) { return false; }
 }
 let yzJoinTimer = 0;
+// §1028 - 🔴 כל טעינה במסגרת **חדשה**, אף פעם לא src על מסגרת שכבר יש בה טופס: זה מוסיף רשומת היסטוריה, וה-✕
+// (history.back) החזיר את הטופס הקודם במקום לסגור. מי ששלח בהצלחה וסגר ראה שוב טופס וחשב שלא נרשם
+// (24.12: 7 מ-79 ששלחו ב-15 יום, כמעט כולם מ"להמשיך מאיפה שעצרתי"; אחד ניסה לשלוח שוב).
+function yzJoinLoad(base) {
+  const old = document.getElementById('joinFrame'), f = old.cloneNode(false);
+  f.src = base + (base.includes('?') ? '&' : '?') + 'r=' + Date.now();
+  old.replaceWith(f);
+}
 function yzJoinReload() {
-  const f = document.getElementById('joinFrame');
-  const url = (f.getAttribute('src') || 'fan-register.html?embed=1').replace(/[?&]r=\d+/, '') + '&r=' + Date.now();
-  // replace ולא src: ניווט רגיל במסגרת מוסיף רשומת היסטוריה, וה-✕ (history.back) היה חוזר בה במקום לסגור את החלון
-  try { f.contentWindow.location.replace(new URL(url, location.href).href); } catch (_) { f.src = url; }
+  yzJoinLoad((document.getElementById('joinFrame').getAttribute('src') || 'fan-register.html?embed=1').replace(/[?&]r=\d+/, ''));
 }
 function yzJoinWatch() {
   clearInterval(yzJoinTimer);
-  const wait = document.getElementById('joinWait'), f = document.getElementById('joinFrame');
+  const wait = document.getElementById('joinWait');
   const log = (channel) => window.logEvent && window.logEvent('formStep', { blockId: 'fanRegister', channel });
   if (yzJoinReady()) { wait.hidden = true; return; }
   let ticks = 0, retried = false, failed = false;   // ticks ולא שעון: ברקע הזמן לא נספר כתקיעה
@@ -238,7 +242,7 @@ function yzJoinWatch() {
     if (document.hidden) return;
     ticks++;
     let started = false;   // הדף כבר התחיל להגיע: ברשת איטית לא קוטעים אותו מוקדם
-    try { started = /^http/.test(f.contentWindow.location.href); } catch (_) {}
+    try { started = /^http/.test(document.getElementById('joinFrame').contentWindow.location.href); } catch (_) {}
     if (!retried && ticks >= (started ? 60 : 30)) { retried = true; ticks = 0; log('frameRetry'); yzJoinReload(); }
     else if (retried && !failed && ticks >= 50) { failed = true; wait.classList.add('fail'); if (navigator.onLine !== false) log('moduleDead:frame'); }
   }, 200);
@@ -409,6 +413,7 @@ window.heroToggleForgot = function () {
     const phone = document.getElementById('heroPhoneInput').value.trim();
     if (phone) document.getElementById('heroForgotPhoneInput').value = phone;
     document.getElementById('heroForgotMsg').classList.remove('show');
+    document.getElementById('heroCodeSent').hidden = true;
     window.heroPhoneCheck('heroForgotPhoneInput', 'heroForgotPhoneErr');
   }
 };
@@ -530,6 +535,11 @@ window.heroEnterFromRegister = function (prov, idToken) {
   openLoginModal();
   if (prov === 'apple' && typeof window.heroAppleLogin === 'function') window.heroAppleLogin(idToken);
   else if (prov === 'google' && typeof window.heroGoogleLogin === 'function') window.heroGoogleLogin({ credential: idToken });
+};
+// §1031 - ביקש קוד ועוד לא נרשם. נמדד בנפרד, ואז אותו מעבר כמו "להרשמה" בראש החלון
+window.heroCodeToRegister = function () {
+  window.logEvent && window.logEvent('formStep', { blockId: 'loginResend', channel: 'toRegister' });
+  window.heroLoginRegister();
 };
 window.heroLoginRegister = function () {
   window.logEvent && window.logEvent('formOpen', { blockId: 'loginModalReg' });
@@ -1654,6 +1664,11 @@ button { font-family: inherit; }
 .forgot-toggle { background: none; border: none; color: var(--ink-3); font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
 .forgot-panel { display: none; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .forgot-panel.show { display: flex; }
+/* §1031 - אחרי בקשת קוד */
+.code-sent { background: var(--field); border: 1px solid var(--field-line); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.code-sent[hidden] { display: none; }
+.code-sent b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 4px; }
+.code-sent .nl-outline { margin-top: 12px; }
 
 /* ── §322 — "לא מצליחים להיכנס? כתבו לנו" ───────────────────────────────────────────────
    הכניסה השקטה בתחתית המודאל, באותו דפוס בדיוק כמו פאנל-העזרה של טופס ההרשמה (§303).
@@ -2708,6 +2723,11 @@ html.yz-app .lm-reg-wrap { display: block; }
         <div class="login-err phone-err" id="heroForgotPhoneErr" role="alert"></div>
         <button class="lp-btn lp-btn-outline" id="heroForgotBtn" onclick="heroRequestResend()" style="justify-content:center;height:44px">שלחו לי קוד למייל</button>
         <div class="login-err" id="heroForgotMsg"></div>
+        <div class="code-sent" id="heroCodeSent" role="status" hidden><!-- §1031 -->
+          <b>אם המספר רשום ומאושר, הקוד בדרך למייל שנרשם.</b>
+          <span>לא הגיע תוך כמה דקות? חפשו גם בספאם. אולי עוד לא נרשמתם, או שההרשמה עוד מחכה לאישור.</span>
+          <button type="button" class="nl-outline" onclick="heroCodeToRegister()">עוד לא נרשמתי - להרשמה</button>
+        </div>
       </div>
       </div>
 
@@ -5201,6 +5221,8 @@ window.heroRequestResend = async function() {
   if (!phoneRaw) { msgEl.textContent = 'נא להזין מספר טלפון'; msgEl.classList.add('show'); return; }
   if (!window.heroPhoneCheck('heroForgotPhoneInput', 'heroForgotPhoneErr')) { msgEl.classList.remove('show'); return; }   // §1010
   const btn = document.getElementById('heroForgotBtn');
+  const sentEl = document.getElementById('heroCodeSent');
+  msgEl.classList.remove('show'); sentEl.hidden = true;
   btn.disabled = true; btn.textContent = 'שולח...';
   // §312 — גם כאן היה fetch בלי גבול-זמן, ובדיוק לכפתור הזה פונה מי שכבר נתקע פעם אחת.
   // ── §408 — 🔴 **8 השניות חתכו את נתיב-המילוט שנייה לפני שהוא הגיע ליעד** ──────────────
@@ -5254,10 +5276,15 @@ window.heroRequestResend = async function() {
     });
   }
   window._hbResendVia = null;
-  msgEl.textContent = timedOut
-    ? HERO_TIMEOUT_MSG
-    : 'אם המספר קיים במערכת המאושרת - הקוד יישלח למייל שנרשם בהקדם.';
-  msgEl.classList.add('show');
+  // §1031 (24.12) - אדם אחד ביקש קוד 4 פעמים וחיכה 18 דקות. ההודעה אותה הודעה לכולם, רשום או לא (לא חושפת מי חבר),
+  // ועכשיו היא אומרת מה לעשות אם הקוד לא הגיע. בקשה שלא הגיעה לשרת - אומרים שלא נשלחה (קודם נראתה כמו הצלחה)
+  if (failed) {
+    msgEl.textContent = timedOut ? HERO_TIMEOUT_MSG : 'הבקשה לא נשלחה. בדקו שיש קליטה ונסו שוב.';
+    msgEl.classList.add('show');
+  } else {
+    sentEl.hidden = false;
+    try { sentEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
   btn.disabled = false; btn.textContent = 'שלחו לי קוד למייל';
 };
 

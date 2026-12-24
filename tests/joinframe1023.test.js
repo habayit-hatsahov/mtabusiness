@@ -8,14 +8,14 @@ const is = (n, a, b) => { if (a === b) pass++; else { fail++; console.log('✗',
 
 function make() {
   const cls = () => { const s = new Set(); return { add: (x) => s.add(x), remove: (x) => s.delete(x), contains: (x) => s.has(x) }; };
-  const state = { loads: 0, logs: [], tick: null, ready: false, started: false };
-  const frame = {
-    attrs: {}, getAttribute(k) { return this.attrs[k] || null; }, removeAttribute(k) { delete this.attrs[k]; },
-    set src(v) { this.attrs.src = v; state.loads++; }, get src() { return this.attrs.src; },
-    contentWindow: { location: { get href() { return state.started || state.ready ? 'https://x/fan-register.html' : 'about:blank'; }, replace() { state.loads++; } }, getComputedStyle: () => ({ display: 'none' }) },
+  const state = { loads: 0, reused: 0, logs: [], tick: null, ready: false, started: false };
+  const mk = () => ({
+    attrs: {}, cloneNode() { const n = mk(); Object.assign(n.attrs, this.attrs); n.isNew = true; return n; }, replaceWith(n) { n.isNew = false; els.joinFrame = n; }, getAttribute(k) { return this.attrs[k] || null; }, removeAttribute(k) { delete this.attrs[k]; },
+    set src(v) { this.attrs.src = v; state.loads++; if (!this.isNew) state.reused++; }, get src() { return this.attrs.src; },
+    contentWindow: { location: { get href() { return state.started || state.ready ? 'https://x/fan-register.html' : 'about:blank'; }, replace() { state.loads++; state.reused++; } }, getComputedStyle: () => ({ display: 'none' }) },
     get contentDocument() { return { readyState: 'loading', body: { textContent: '' }, getElementById: (id) => (state.ready && id === 'submitBtn' ? {} : null) }; },
-  };
-  const els = { joinFrame: frame, joinOverlay: { classList: cls() }, joinWait: { classList: cls(), hidden: true } };
+  });
+  const els = { joinFrame: mk(), joinOverlay: { classList: cls() }, joinWait: { classList: cls(), hidden: true } };
   const ctx = {
     document: { getElementById: (id) => els[id], body: { style: {} }, hidden: false }, location: { href: 'https://x/welcome.html' }, navigator: { onLine: true },
     URL, Date, setInterval: (f) => { state.tick = f; return 1; }, clearInterval: () => { state.tick = null; }, yzPushModalState() {},
@@ -45,6 +45,13 @@ function make() {
   const n = t.state.loads; t.ctx.yzJoinRetry(); is('הכפתור טוען שוב', t.state.loads, n + 1); is('וההודעה יורדת', t.els.joinWait.classList.contains('fail'), false);
   t.els.joinOverlay.classList.remove('open'); t.run(1); is('נסגר: המעקב נעצר', t.state.tick, null);
   t.ctx.openJoinModal(); is('פתיחה חוזרת אחרי תקיעה טוענת מחדש', t.state.loads, n + 2);
+}
+{ // §1028 - אף טעינה לא רצה במסגרת קיימת: אחרת ✕ מחזיר את הטופס הקודם במקום לסגור
+  const t = make(); t.ctx.openJoinModal(); t.state.ready = true; t.run(1);
+  t.ctx.openJoinModal({ resume: true }); t.ctx.openJoinModal({ fresh: true }); t.ctx.yzJoinRetry();
+  is('4 טעינות', t.state.loads, 4); is('כולן במסגרת חדשה', t.state.reused, 0);
+  is('resume נשמר בכתובת', /resume=1/.test(html.slice(html.indexOf('function openJoinModal'))), true);
+  is('ואין השמת src למסגרת הקיימת בשום מקום', /joinFrame'\)\.src\s*=|\bf\.removeAttribute\('src'\)/.test(html), false);
 }
 { // ברקע / בלי קליטה
   const t = make(); t.ctx.openJoinModal(); t.ctx.document.hidden = true; t.run(200); is('ברקע לא נספר', t.state.loads, 1);

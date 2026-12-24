@@ -13590,7 +13590,7 @@ let selectedTaskKey = null;     // "biz:ID" / "fan:ID" — הכרטיס הפתו
 // §356 — איזה סוג-תקלה מוצג בתוך קוביית "תקלות ופניות". 'all' = הרשימה המאוחדת, שהיא
 // **ברירת המחדל בכוונה**: הבקשה של המשתמש הייתה לראות מיד שיש מה לבדוק, ורשימה שמתחילה
 // על סוג מסוים היא בדיוק החזרה למצב שבו צריך לעבור סוג-סוג.
-let taskIssueKind = 'all';      // 'all' | 'mail' | 'reg' | 'login' | 'help' | 'fanMsg' | 'bizMsg' | 'conv' | 'bizErrors' | 'selfDelete'
+let taskIssueKind = 'all';      // 'all' | 'mail' | 'reg' | 'login' | 'help' | 'fanMsg' | 'fanReply' | 'bizMsg' | 'conv' | 'bizErrors' | 'selfDelete'
 
 const TASK_CLASS_TILES = [
   { key: 'pendingBiz', primary: 'עסק ממתין לאישור', label: 'עסקים ממתינים לאישור' },
@@ -13648,6 +13648,21 @@ function selfDeleteList() {
 function bizMsgOpenList() {
   return MOCK_BUSINESSES.filter(bizHasUnhandledNote).map(b => ({ b, at: toJsDate(b.noteAt) }));
 }
+// §1029 - רמי: "קיבלתי פוש ... הגיב על אימות ואני לא מקבל את זה בפניות ותקלות". תגובה בכתב ל"האימות לא עבר" (§735) נשמרת
+// על החבר (fixReplies) והופיעה רק בתוך הכרטיס שלו. כאן: כל מי שעדיין בתיקון, והתגובה האחרונה שלו לא סומנה כטופלה.
+// המפתח כולל את זמן התגובה - תגובה חדשה אחרי "טיפלתי" חוזרת לרשימה. אושר / שלח תמונה חדשה = יורד לבד.
+function fanReplyOpenList() {
+  return (MOCK_FANS || []).filter(f => f.status === 'rejected' && f.retryAllowed === true && Array.isArray(f.fixReplies))
+    .map(f => {
+      const rs = f.fixReplies.filter(r => r && r.text).map(r => ({ text: String(r.text), at: toJsDate(r.at) }))
+        .sort((a, b) => (a.at ? a.at.getTime() : 0) - (b.at ? b.at.getTime() : 0));
+      const last = rs[rs.length - 1], since = toJsDate(f.rejectedAt);
+      if (last && last.at && since && last.at < since) return null;   // תגובה מסבב קודם, מאז כבר ענינו לו
+      return last && { f, count: rs.length, text: last.text, at: last.at, key: 'fanreply|' + f.id + '|' + (last.at ? last.at.getTime() : 0) };
+    })
+    .filter(x => x && !handledRegIssues[x.key])
+    .sort((a, b) => (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0));
+}
 function selfDeleteOpenList() { return selfDeleteList().filter(x => !x.handled); }
 
 const ISSUE_KINDS = [
@@ -13662,6 +13677,7 @@ const ISSUE_KINDS = [
   // §501 — שיחות עם הצוות. ממתינה = המילה האחרונה של האדם.
   { key: 'conv',      label: 'שיחות',         open: () => convPendingList(),       urgent: l => l.length },
   { key: 'fanMsg',    label: 'כתבו לנו - אוהדים', open: () => fanMsgOpenList(),   urgent: l => l.length },
+  { key: 'fanReply',  label: 'הגיבו על אימות', open: () => fanReplyOpenList(),     urgent: l => l.length },   // §1029
   { key: 'bizMsg',    label: 'כתבו לנו - עסקים',  open: () => bizMsgOpenList(),   urgent: l => l.length },   // §750
   { key: 'bizErrors', label: 'דשבורד עסק',    open: () => bizWriteErrorList(),     urgent: l => l.length },
   // ⚠️ `urgent: 0` — עזיבה אינה תקלה שלנו ואי אפשר "לתקן" אותה, ולכן היא לא צריכה לצבוע
@@ -13867,6 +13883,16 @@ function unifiedIssueList() {
     markJs: 'markHelpReqHandled(' + [q1(x.id), q1(escJsAttr(x.who || ''))].join(',') + ')',
   }));
 
+  // §1029 - תגובה בכתב של אוהד על "האימות לא עבר"
+  fanReplyOpenList().forEach(x => out.push({
+    kind: 'fanReply', at: x.at, urgent: true,
+    who: x.f.name || 'ללא שם',
+    title: 'הגיב על "האימות לא עבר"' + (x.count > 1 ? ' · ' + x.count + ' תגובות' : ''),
+    meta: [x.text, [x.f.phone, x.f.email].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
+    entity: { kind: 'fan', id: x.f.id },
+    markJs: 'markRegIssueHandled(' + [q1(escJsAttr(x.key)), q1(escJsAttr((x.f.name || '') + ' · הגיב על אימות'))].join(',') + ')',
+  }));
+
   // §750 — "כתבו לנו" מעסק (שדה note על מסמך העסק, לא helpRequests). "טיפלתי" = opNoteDone, כמו "✓ סימון כטופל" ב"מה פתוח".
   bizMsgOpenList().forEach(({ b, at }) => out.push({
     kind: 'bizMsg', at, urgent: true,
@@ -13928,7 +13954,7 @@ function unifiedIssueFilteredList() {
   if (q) list = list.filter(x => (x.who + ' ' + x.title + ' ' + x.meta).includes(q));
   return list;
 }
-const ISSUE_KIND_LABELS = { mail: 'מייל', reg: 'הרשמה', login: 'כניסה', help: 'פניית עזרה', fanMsg: 'כתבו לנו', bizMsg: 'כתבו לנו - עסק', conv: 'שיחה', bizErrors: 'דשבורד עסק', selfDelete: 'מחק חשבון' };
+const ISSUE_KIND_LABELS = { mail: 'מייל', reg: 'הרשמה', login: 'כניסה', help: 'פניית עזרה', fanMsg: 'כתבו לנו', fanReply: 'הגיב על אימות', bizMsg: 'כתבו לנו - עסק', conv: 'שיחה', bizErrors: 'דשבורד עסק', selfDelete: 'מחק חשבון' };
 // ── §363 — שורות הרשימה המאוחדת, בפונקציה נפרדת ─────────────────────────────────────
 // הופרד מ-unifiedIssuesTableHtml כדי שאפשר יהיה להציג שורות **יחד עם** אזהרת-טעינה,
 // במקום לבחור בין השתיים. מצב טעינה-חלקית הוא מצב אמיתי: תקלות המייל והפניות זמינות
@@ -13980,6 +14006,7 @@ function unifiedIssuesTableHtml(list) {
       '<div style="margin-top:8px"><button class="act-btn tiny" onclick="retryIssueEvents()">נסה שוב</button></div></div>' +
       (list.length ? unifiedIssueRowsHtml(list) : '');
   }
+  if (!list.length && taskIssueKind === 'fanReply') return '<div class="placeholder-note">אין תגובות פתוחות. כאן ינחת כל אוהד שהגיב בכתב על "האימות לא עבר".</div>';   // §1029
   if (!list.length && taskIssueKind === 'bizMsg') return '<div class="placeholder-note">אין הודעות פתוחות מבעלי עסקים. כאן ינחת כל "כתבו לנו" שבעל עסק כתב בהרשמה או בדשבורד.</div>';   // §750
   if (!list.length && taskIssueKind === 'selfDelete') {
     return '<div class="placeholder-note">' + (delPending ? 'יומן המחיקות נטען…'
@@ -14050,6 +14077,7 @@ function taskCenterTableHtml() {
 }
 function taskCenterCountLabel() {
   if (issuesActive() && taskIssueKind === 'all') return `מציג ${unifiedIssueFilteredList().length} מתוך ${unifiedIssueList().length}`;
+  if (issuesActive() && taskIssueKind === 'fanReply') return `מציג ${unifiedIssueFilteredList().length} מתוך ${fanReplyOpenList().length}`;   // §1029
   if (issuesActive() && taskIssueKind === 'bizMsg') return `מציג ${unifiedIssueFilteredList().length} מתוך ${bizMsgOpenList().length}`;   // §750
   if (issuesActive() && taskIssueKind === 'selfDelete') return `מציג ${unifiedIssueFilteredList().length} מתוך ${selfDeleteOpenList().length}`;
   if (mailIssuesActive()) return `מציג ${mailFilteredList().length} מתוך ${mailIssueList().length}`;
