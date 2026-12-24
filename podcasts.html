@@ -45,7 +45,6 @@ svg { display: block; flex: none; }
 .top a { margin-inline-start: auto; min-height: 44px; display: flex; align-items: center; } .top img { height: 30px; display: block; }
 .sq { width: 44px; height: 44px; border-radius: 12px; background: var(--field); display: grid; place-items: center; flex: none; }
 #nm { position: absolute; top: calc(100% + 3px); inset-inline: 0; background: var(--surface); border-bottom: 3px solid var(--acc); box-shadow: 0 14px 28px rgba(10,42,102,.22); padding: 6px 8px 10px; } #nm a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--ink); text-decoration: none; } #nm a:active { background: var(--field); } #nm i { font-style: normal; width: 34px; height: 34px; border-radius: 10px; background: var(--field); display: grid; place-items: center; font-size: 17px; } #nm[hidden] { display: none; }
-body.leaving #app { opacity: .55; transition: opacity .15s; }
 .lines { display: grid; gap: 4px; } .lines i { width: 16px; height: 2px; border-radius: 2px; background: var(--ink); }
 
 .sec { padding: 26px 0 14px; }
@@ -231,7 +230,7 @@ body.vm #app { padding-bottom: calc(300px + var(--safe)); } body.vm #toast { bot
 <div id="toast" role="status" hidden></div>
 <audio id="au" preload="none"></audio>
 
-<script src="app-links.js?v=1012" defer></script>
+<script src="app-links.js?v=1015" defer></script>
 <script src="native-push.js?v=833b"></script>
 <script src="native-audio.js?v=997"></script>
 <script src="app-update.js?v=959"></script>
@@ -412,8 +411,8 @@ function back() { if (view.d) history.back(); else if (view.v !== 'list' && view
 /* §1007 יוצאים מהדף פעם אחת. באפליקציית האייפון ניווט שני, בזמן שהראשון עוד נטען, מבטל אותו, ו-Capacitor מציג "מתחברים…"
    (error.html) גם כשיש קליטה. קרה בלחיצה שנייה על החץ, כי שום דבר לא זז אחרי הראשונה. עכשיו הדף מתעמעם מיד ולחיצות נוספות לא נספרות */
 let leaving = 0;
-function leave(u) { if (leaving) return; leaving = setTimeout(stay, 20000); keep(); if (window.yzNav) yzNav(u); else { document.body.classList.add('leaving'); location.href = u; } }   // yzNav = באייפון, app-links.js
-function stay() { clearTimeout(leaving); leaving = 0; document.body.classList.remove('leaving'); }
+function leave(u) { if (leaving) return; leaving = setTimeout(stay, 15000); keep(); if (window.yzNav) yzNav(u); else location.href = u; }   // yzNav = באייפון, app-links.js
+function stay() { clearTimeout(leaving); leaving = 0; }
 addEventListener('pageshow', e => { if (e.persisted) stay(); });
 document.addEventListener('click', e => {
   if (leaving) { e.preventDefault(); e.stopImmediatePropagation(); return; }

@@ -19,22 +19,22 @@
   // ── §1012 — לחיצה כפולה על לוגו / קישור באייפון → "מתחברים…" עם קליטה מלאה ─────────────────────
   // Capacitor ל-iOS טוען את error.html על כל ניווט שבוטל, ולחיצה שנייה בזמן שהדף הבא נטען מבטלת את הראשונה.
   // גם יציאה בלחיצה אחת, כשהדף הנוכחי עוד לא סיים להיטען (תמונות, סרטון), היא ביטול של הטעינה שלו.
-  // לכן: אחרי לחיצה על קישור לדף שלנו הדף מתעמעם, מחכים שהדף הנוכחי יסיים (עד 8 שנ'), ולחיצות נוספות לא
+  // לכן: אחרי לחיצה על קישור לדף שלנו מחכים שהדף הנוכחי יסיים (עד 3 שנ'), ולחיצות נוספות לא
   // נספרות עד שהדף הבא עולה. window.yzNav(כתובת) = אותו מעבר מתוך קוד.
+  // §1015 (רמי: "לא יפה שהמסך מתעמעם, מעבר חד ופשוט כמו בליגה") - בלי עמעום: הדף נשאר כמו שהוא עד שהבא מחליף אותו.
   // בנוסף לשומר בקוד של iOS 1.0.4 (§1009); מכסה גם את מי שעוד לא עדכן. podcasts.html: ר' leave() (§1007).
   try { if (typeof c.getPlatform === 'function' && c.getPlatform() === 'ios') oneNav(); } catch (e) {}
   function oneNav() {
     var busy = 0, backAt = 0;
-    function dim(v) { document.documentElement.style.opacity = v ? '.6' : ''; }
-    function free() { clearTimeout(busy); busy = 0; dim(false); }
+    function free() { clearTimeout(busy); busy = 0; }
     function stop(e) { e.preventDefault(); e.stopImmediatePropagation(); }
     window.yzNav = function (u) {
       var went = false;
       function nav() { if (went) return; went = true; clearTimeout(busy); busy = setTimeout(free, 10000); location.href = u; }
-      clearTimeout(busy); busy = setTimeout(free, 20000); dim(true);
+      clearTimeout(busy); busy = setTimeout(free, 15000);
       if (document.readyState === 'complete') return nav();
       window.addEventListener('load', function () { setTimeout(nav, 50); });
-      setTimeout(nav, 8000);
+      setTimeout(nav, 3000);
     };
     window.addEventListener('pageshow', function (e) { if (e.persisted) free(); });
     window.addEventListener('click', function (e) {
