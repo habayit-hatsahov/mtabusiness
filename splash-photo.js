@@ -33,6 +33,46 @@
   if (window._yzEarlyBg) { document.documentElement.style.background = ''; document.documentElement.style.minHeight = ''; }
   function unboot() { document.documentElement.classList.remove('yz-app-boot'); }
 
+  // §1017 (רמי: "לפעמים זז קצת למעלה ורואים למטה לבן קצת") - באייפון התמונה של האפליקציה נמתחת עד תחתית המסך, אבל
+  // לדף האתר יש גובה בלי אזור הפס התחתון (34). השכבה של האתר יצאה נמוכה יותר: התמונה זזה 17 למעלה ומתחתיה נראה הדף.
+  // לכן: השכבה בגובה של האפליקציה (fullH), וכל עוד היא מוצגת הדף עצמו בצבע התמונה, מוסתר ולא נגרר באצבע.
+  var iphone = inApp && !preview && /iPhone/i.test(navigator.userAgent || '');
+  function fullH() {   // הגובה משורת השעה ועד תחתית המסך; 0 = לא ידוע, נשארים עם inset:0
+    if (!iphone || window.innerWidth > window.innerHeight) return 0;
+    var d = screen.height - window.innerHeight;       // שורת השעה (20-68), ועם אזור הפס התחתון 78 ומעלה
+    if (!(d >= 18 && d <= 110)) return 0;
+    return screen.height - (d >= 73 ? d - 34 : d);
+  }
+  var pageEl = null, fitted = [];
+  function noDrag(e) { if (e.cancelable) e.preventDefault(); }
+  function fit() {
+    var h = fullH();
+    fitted.forEach(function (n) { n.style.bottom = h ? 'auto' : '0'; n.style.height = h ? h + 'px' : ''; });
+    if (h) ss('yz_splash_h', h + 'px');               // ל-head של welcome/home
+    if (pageEl) pageEl.textContent = 'html,body{background:' + pageEl.getAttribute('data-c') + '!important}' +
+      'html{min-height:' + (h ? h + 'px' : '100vh') + '}body{visibility:hidden!important}';
+  }
+  function pageOn(layer, url) {
+    if (!iphone) return;
+    fitted.push(layer);
+    if (!pageEl) {
+      pageEl = document.createElement('style'); pageEl.id = 'yzSplashPage';
+      (document.head || document.documentElement).appendChild(pageEl);
+      document.addEventListener('touchmove', noDrag, { passive: false });
+      window.addEventListener('resize', fit);
+    }
+    pageEl.setAttribute('data-c', url ? baseColor(url) : BG);
+    fit();
+  }
+  function pageOff() {
+    if (!pageEl) return;
+    if (pageEl.parentNode) pageEl.parentNode.removeChild(pageEl);
+    pageEl = null;
+    document.removeEventListener('touchmove', noDrag, { passive: false });
+    window.removeEventListener('resize', fit);
+  }
+  function baseColor(url) { return /yl-launch/.test(url) ? '#0A2A65' : '#ECC94B'; }
+
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }
   function readCfg() {
@@ -55,7 +95,7 @@
     } catch (e) { return []; }
   }
   function backdrop(url) {
-    var c = /yl-launch/.test(url) ? '#0A2A63' : '#ECC94B';
+    var c = baseColor(url);
     var p = previews().filter(function (x) { return x.url === url; })[0];
     var full = 'url("' + String(url).replace(/["\\\n]/g, '') + '") center / cover no-repeat';
     return full + (p ? ', url("' + p.data + '") center / cover no-repeat' : '') + ' ' + c;
@@ -78,9 +118,10 @@
     ss(SS_URL, url); ss('yz_splash_bg', backdrop(url));   // נקרא ב-head של welcome/home, עוד לפני שהקובץ הזה נטען
     var st = document.getElementById('yzSplashDress');
     if (!st) { st = document.createElement('style'); st.id = 'yzSplashDress'; (document.head || document.documentElement).appendChild(st); }
-    st.textContent = '.lp-splash,.hb-splash{background:' + backdrop(url) + '!important}' +
+    var h = fullH();
+    st.textContent = '.lp-splash,.hb-splash{background:' + backdrop(url) + '!important' + (h ? ';bottom:auto!important;height:' + h + 'px!important' : '') + '}' +
       '.lp-splash>img,.hb-splash>img{display:none!important}' +
-      '.hb-splash-note{bottom:3%!important;left:20px!important;right:20px!important;padding:12px 16px!important;background:#fff;border-radius:16px}';
+      '.hb-splash-note{bottom:' + (h ? 'calc(3% + ' + Math.max(0, h - window.innerHeight) + 'px)' : '3%') + '!important;left:20px!important;right:20px!important;padding:12px 16px!important;background:#fff;border-radius:16px}';
   }
   function known() { return ss(SS_URL) || ss(SS_PICK) || readCfg()[0] || ''; }
 
@@ -112,8 +153,9 @@
       cover.setAttribute('aria-hidden', 'true');
       cover.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;pointer-events:auto;background:' + (known() ? backdrop(known()) : BG);
       (document.body || document.documentElement).appendChild(cover);
-      natCur().then(function (u) { if (u) { dress(u); cover.style.background = backdrop(u); } });
-      var uncover = function () { if (cover.parentNode) cover.parentNode.removeChild(cover); };
+      pageOn(cover, known());
+      natCur().then(function (u) { if (u) { dress(u); cover.style.background = backdrop(u); if (pageEl) pageOn(cover, u); } });
+      var uncover = function () { pageOff(); if (cover.parentNode) cover.parentNode.removeChild(cover); };
       window.yzSplashPhotoDone = function () { uncover(); natQuiet('hide'); };
       if (window.YZ_SPLASH_STAY !== true) setTimeout(uncover, 15000);   // רשת ביטחון; index הוא דף ריק - אין מה לחשוף
       return;
@@ -129,18 +171,21 @@
     img.style.cssText = IMG_CSS + ';opacity:0';
     el.appendChild(img);
     (document.body || document.documentElement).appendChild(el);
+    pageOn(el, known());
 
     var ready = false, handed = false, late = false, gone = false, shownAt = 0;
     function finish() {                       // השכבה של האתר יורדת (התמונה של האפליקציה כבר ירדה)
       if (gone) return;
       gone = true; ss(SS_DONE, '1'); ss(SS_SEEN, '1');
       if (!handed) natQuiet('hide');
+      pageOff();
       el.style.opacity = '0'; el.style.pointerEvents = 'none';
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     }
     function abort() {                        // אין תמונה להמשיך - בלי שכבה לבנה ביניים
       if (gone) return;
       gone = true; ss(SS_DONE, '1');
+      pageOff();
       if (el.parentNode) el.parentNode.removeChild(el);
       natQuiet('hide');
     }
@@ -164,6 +209,7 @@
       shownAt = +(r && r.shownAt) || Date.now();
       dress(url);
       el.style.background = backdrop(url);
+      pageOn(el, url);
       img.onerror = function () { clearTimeout(timer); giveUp(); };
       img.onload = function () {
         var painted = function () {
@@ -258,6 +304,7 @@
     img.src = pick;
     return;
   }
+  pageOn(el, pick);
 
   // §557ב (רמי: "אני לא רוצה שזה יקרה בכלל") - דף-מעבר (index, ו-welcome כשבדרך ל-home) לא מציג את התמונה:
   // השכבה נשארת לבנה והתמונה רק נטענת ברקע. היא מופיעה פעם אחת, בדף האחרון, וממשיכה בו עד הסוף -
@@ -300,6 +347,7 @@
     ss(SS_DONE, '1');
     if (shownAt) ss(SS_SEEN, '1');
     unboot();
+    pageOff();
     el.style.opacity = '0';
     el.style.pointerEvents = 'none';
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);

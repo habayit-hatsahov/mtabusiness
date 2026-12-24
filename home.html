@@ -7,7 +7,7 @@
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
        העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
   <!-- §936 - במעבר בין דפים בזמן הפתיחה: תמונת הפתיחה כבר מהציור הראשון, בלי הבזק לבן (רק באפליקציה; splash-photo.js מסיר) -->
-  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'&&sessionStorage.getItem('yz_splash_bg')){window._yzEarlyBg=1;document.documentElement.style.minHeight='100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')}}catch(e){}</script>
+  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'&&sessionStorage.getItem('yz_splash_bg')){window._yzEarlyBg=1;document.documentElement.style.minHeight=sessionStorage.getItem('yz_splash_h')||'100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')}}catch(e){}</script>
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
   <script src="demo-mode.js"></script><!-- §516 — מצב תצוגה לאורח (פעיל רק בסשן demo_…) -->
@@ -199,7 +199,7 @@
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
      ב-welcome.html, ויורד יחד עם המסך הצהוב (_hbRemoveSplash) או כשאין נתונים (_hbCoverIfNoData). -->
-<script src="splash-photo.js?v=936"></script>
+<script src="splash-photo.js?v=1017"></script>
 <script>
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
   // ר' §431: המסך נצבע לפני שהמודול נטען (ב-PWA כמעט מיידית), ולכן onclick שקורא לפונקציה

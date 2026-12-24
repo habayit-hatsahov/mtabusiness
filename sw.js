@@ -668,7 +668,8 @@
 // yz-shell-v900 - §1012 app-links.js?v=1012: באייפון, לחיצה כפולה על לוגו / קישור / חזרה לא מבטלת את הטעינה ("מתחברים…")
 // yz-shell-v901 - §1013 האזור שלי: אישור לפני שמירת טלפון/מייל, סטטוס אמיתי, "כתבו לנו" על פרטי מנוי (profile.html, terms.html, my-messages.js?v=1013)
 // yz-shell-v903 - §1015 app-links.js?v=1015: מעבר בין דפים בלי עמעום
-const CACHE_NAME = 'yz-shell-v904';   // §1016 שני מיילים מוכנים במעקבים בלי ההטבה של Glory Street שנגמרה (admin-dashboard.html, admin-trackers.js?v=1016)
+// yz-shell-v904 - §1016 שני מיילים מוכנים במעקבים בלי ההטבה של Glory Street שנגמרה (admin-dashboard.html, admin-trackers.js?v=1016)
+const CACHE_NAME = 'yz-shell-v905';   // §1017 splash-photo.js?v=1017: תמונת הפתיחה באייפון עד תחתית המסך
 // §471 — מטמון התמונות הסטטיות שלנו (images/, icons/ — לוגו, אייקוני קטגוריות). **בכוונה לא
 // מתחלף עם CACHE_NAME:** לפני כן כל באמפ מחק גם אותן, וה-activate (skipWaiting+claim) קרה
 // באמצע טעינת הדף — כל התמונות ירדו מחדש בבת אחת, ומה שנכשל באותו רגע הוצג כסימן-שאלה עד
