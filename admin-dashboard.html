@@ -3914,6 +3914,8 @@ function hydrateFan(id, raw) {
     fixPrevProfile: raw.fixPrevProfile || '',
     fixPrev: raw.fixPrev && typeof raw.fixPrev === 'object' ? raw.fixPrev : null,   // §1035 - פרטי האימות של מנוי לפני התיקון
     rejectPush: raw.rejectPush || '',
+    rejectPushAt: toJsDate(raw.rejectPushAt),
+    rejectPushTokens: Object.keys(raw.nativePushTokens || {}).length,   // §1036
   };
 }
 
@@ -12413,6 +12415,19 @@ function fanNewerDup(f) {
   return MOCK_FANS.find(x => x.id !== f.id && x.status !== 'rejected'
     && ((p.length === 9 && dig(x.phone) === p) || (e && em(x.email) === e)) && _sameFanPerson(x, f)) || null;
 }
+// §1036 - מה קרה עם הפוש "נשאר תיקון קטן" (worker → sendFixPush). null = אין מה להציג.
+// הבקשה הנוכחית בלבד: תוצאה שנשמרה לפני הדחייה האחרונה שייכת לבקשה קודמת. "נשלחה" = גוגל/אפל קיבלו, לא שהאוהד ראה.
+function fixPushState(f) {
+  if (!f || (f.status !== 'pending' && f.status !== 'rejected')) return null;
+  const at = f.rejectPushAt, rej = toJsDate(f.rejectedAt), mail = f.rejectEmailStatus === 'sent' ? ' המייל נשלח.' : '';
+  if (f.rejectPush && at && (!rej || at >= rej)) return f.rejectPush === 'sent'
+    ? { t: '✅ נשלחה', at, sub: '' }
+    : { t: '⚠️ לא נשלחה', at, sub: 'הייתה תקלה בשליחה, או שהאפליקציה נמחקה מהטלפון.' + mail };
+  if (!fanInFix(f)) return null;
+  if (f.rejectEmailStatus === 'pending') return { t: '⏳ בדרך', at: null, sub: 'יוצאת תוך כמה דקות' };
+  if (!f.rejectPushTokens) return { t: 'אין התראות בטלפון', at: null, sub: 'האוהד לא אישר התראות. הוא רואה את התיקון כשהוא פותח את האפליקציה.' + mail };
+  return { t: 'לא יצאה התראה', at: null, sub: 'ביקשנו את התיקון לפני שהתחלנו לשלוח התראות, או לפני שהוא אישר אותן.' + mail };
+}
 // §1035 - הסימון "כפילות אפשרית" מצביע על ההרשמה הקודמת של אותו אדם: מוצג כ"נרשם מחדש", לא ככפילות
 function dupIsPrevReg(f) {
   if (!f || f.reviewFlag !== 'possible_duplicate') return false;
@@ -12460,6 +12475,12 @@ function fanFullDetailHtml(id, opts) {
         <div class="qj-row-value"><span class="qj-value-text"><b>${esc(f.retryNote)}</b></span>${f.rejectedAt ? `<div style="font-size:12.5px;margin-top:3px;opacity:.75">נשלח ${fmtDateTime(toJsDate(f.rejectedAt))}</div>` : ''}</div>
       </div>`);
   }
+  { const ps = fixPushState(f);   // §1036
+    if (ps) fanQjRows.push(`
+      <div class="qj-row" style="background:#F6F7FA">
+        <div class="qj-row-label"><div class="qj-row-step">בקשת התיקון</div><div class="qj-row-name">🔔 התראה לטלפון</div></div>
+        <div class="qj-row-value"><div style="flex:1;min-width:0"><div style="font-size:13.5px"><b>${ps.t}</b>${ps.at ? ' · ' + fmtDateTime(ps.at) : ''}</div>${ps.sub ? `<div style="font-size:12.5px;margin-top:3px;opacity:.75">${ps.sub}</div>` : ''}</div></div>
+      </div>`); }
   if (Array.isArray(f.fixReplies) && f.fixReplies.length) {   // §735 - מה האוהד כתב לנו ממסך "האימות לא עבר"
     fanQjRows.push(`
       <div class="qj-row" style="background:#F0F9FF">
