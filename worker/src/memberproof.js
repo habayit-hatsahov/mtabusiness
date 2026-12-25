@@ -46,6 +46,6 @@ export async function handleUploadMemberProof(request, env) {
 
   const token = await getGoogleAccessToken(env);
   const path = `members/proofs/${memberId}_${crypto.randomUUID()}`;
-  const url = await uploadToFirebaseStorage(env, token, path, bytes, type, { withToken: true });
+  const url = await uploadToFirebaseStorage(env, token, path, bytes, type);
   return { ok: true, url };
 }
