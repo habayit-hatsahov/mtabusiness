@@ -678,7 +678,8 @@
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
-const CACHE_NAME = 'yz-shell-v920';   // §1036 מרכז הניהול: "התראה לטלפון" בכרטיס האוהד
+const CACHE_NAME = 'yz-shell-v921';   // §1038 מסך כניסה אחד: נשאר עד שדף הבית מוכן, ובלי קליטה מודיע (index, welcome, home, splash-photo.js?v=1038, דף הגיבוי כאן למטה)
+// CACHE_NAME = 'yz-shell-v920';   // §1036 מרכז הניהול: "התראה לטלפון" בכרטיס האוהד
 // CACHE_NAME = 'yz-shell-v919';   // §1035 משפט כניסה אחיד, "צריך לתקן" מכל טלפון, אין הרשמה חוזרת (welcome.html, fan-register.html, mail-format.js, מרכז הניהול)
 // CACHE_NAME = 'yz-shell-v918';   // §1034 fan-register.html: "האם היית מנוי בעבר?" ירדה מההרשמה
 // CACHE_NAME = 'yz-shell-v916';   // §1028, §1029, §1031 welcome.html: מה לעשות כשקוד הכניסה לא הגיע, ✕ אחרי הרשמה סוגר; מרכז הניהול: "הגיבו על אימות"
@@ -703,14 +704,21 @@ const NAV_TIMEOUT_MS = 4000;
 // §525 — דף "מתחברים…" לניווט שנכשל בלי עותק שמור. טוען את אותה כתובת שוב: אחרי 1.5, 3, 5, 8 שנ' ואז כל 10,
 // ומיד כשהדפדפן מדווח שהרשת חזרה. נשאר בתוך האתר (לא דף שגיאה של האפליקציה), ולכן ניסיון חוזר באמת טוען אותו.
 // עברית ומקף בינוני; בלי משאבים חיצוניים (אין רשת).
+const SPLASH_IMG = 'images/splash/yl-launch-3.jpg';   // §1038 - LATEST ב-splash-photo.js
 function navRetryPage() {
+  // §1038 (רמי: "מסך הכניסה מופיע, ואם אין קליטה הוא נשאר ומודיע... שלא יהיו מסכים אחרים") - אותה תמונה ואותה הודעה כמו ב-splash-photo.js
+  // (yzEntry.note). טוענים מחדש רק אחרי ש-HEAD קטן הצליח - בלי הבהוב של טעינה כל כמה שניות
   const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Yellow Zone</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A2A66;color:#fff;font-family:-apple-system,"Segoe UI",Arial,sans-serif;text-align:center;padding:24px}
-.w{max-width:320px}.d{width:56px;height:56px;border-radius:50%;background:#FFD400;margin:0 auto 20px;animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.4}}
-h1{font-size:20px;margin:0 0 8px}p{font-size:14.5px;line-height:1.6;color:#c9d3ea;margin:0 0 22px}button{font:inherit;font-weight:700;font-size:15px;background:#FFD400;color:#0A2A66;border:0;border-radius:12px;padding:13px 30px;width:100%}</style></head>
-<body><div class="w"><div class="d"></div><h1>מתחברים…</h1><p>נראה שהחיבור עוד לא מוכן. ננסה שוב לבד - רגע אחד.</p><button onclick="location.reload()">לנסות עכשיו</button></div>
-<script>(function(){var w=[1500,3000,5000,8000,10000],n=0,now=Date.now();try{var s=JSON.parse(sessionStorage.getItem('yzNavRetry')||'null');if(s&&now-s.t<60000)n=s.n+1;sessionStorage.setItem('yzNavRetry',JSON.stringify({n:n,t:now}))}catch(e){}
-function go(){location.reload()}function wait(){setTimeout(function(){if(navigator.onLine!==false)go();else wait()},w[Math.min(n,w.length-1)])}window.addEventListener('online',go);wait()})()</script></body></html>`;
+<style>@font-face{font-family:Rubik;font-weight:300 900;src:url(/fonts/rubik-hebrew.woff2) format("woff2")}html{height:100%;background:#0A2A65 url(/${SPLASH_IMG}) center/cover no-repeat}body{margin:0}
+.n{position:fixed;left:16px;right:16px;bottom:12px;box-sizing:border-box;max-width:460px;margin:0 auto;background:#fff;color:#0A2A66;border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:right;font-family:Rubik,-apple-system,"Segoe UI",Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.t{flex:1;min-width:0}b{display:block;font-size:17px;font-weight:800;line-height:1.3}p{font-size:14px;font-weight:500;line-height:1.45;margin:2px 0 0;color:#3A4C7A}button{flex:none;font:inherit;font-size:15px;font-weight:700;background:#FFD400;color:#0A2A66;border:0;border-radius:14px;min-height:44px;padding:0 16px}</style></head>
+<body><div class="n" role="status"><div class="t"><b>אין קליטה כרגע</b><p>כשהקליטה תחזור, ניכנס לבד.</p></div><button id="k">לנסות שוב</button></div>
+<script>(function(){var w=[2000,3000,5000,8000],n=0,t=0,busy=0,k=document.getElementById('k');
+function hide(){try{window.Capacitor.nativePromise('YZSplash','hide').catch(function(){})}catch(e){}}
+function go(tap){if(busy)return;busy=1;clearTimeout(t);if(tap===1){k.disabled=true;k.textContent='בודקים…'}var c=new AbortController(),m=setTimeout(function(){c.abort()},8000);
+fetch('/manifest.json?net='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal}).then(function(r){if(r.status<500){location.reload();return}throw 0}).catch(function(){clearTimeout(m);busy=0;k.disabled=false;k.textContent='לנסות שוב';t=setTimeout(go,w[Math.min(n++,3)])})}
+k.onclick=function(){go(1)};window.addEventListener('online',go);document.addEventListener('visibilitychange',function(){if(!document.hidden)go()});
+var im=new Image();im.onload=im.onerror=function(){requestAnimationFrame(function(){setTimeout(hide,60)})};im.src='/${SPLASH_IMG}';t=setTimeout(go,1500)})()</script></body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 // הגופנים נכנסים ל-precache: הם נדרשים לציור הראשון של דף-הנחיתה (§336, אירוח עצמי),
@@ -726,6 +734,8 @@ self.addEventListener('install', event => {
       Promise.all(PRECACHE_URLS.map(url => cache.add(url).catch(() => {})))
     )
   );
+  // §1038 - תמונת הפתיחה שמורה גם בלי קליטה. לא מעכב את ההתקנה
+  caches.open(IMG_CACHE).then(async c => { if (!(await c.match(SPLASH_IMG))) await c.add(SPLASH_IMG); }).catch(() => {});
   self.skipWaiting();
 });
 

@@ -1,4 +1,4 @@
-// בדיקת §525 — ה-fetch handler האמיתי של sw.js בניווט: בלי רשת ובלי עותק → דף "מתחברים…" (לא כשל);
+// בדיקת §525 — ה-fetch handler האמיתי של sw.js בניווט: בלי רשת ובלי עותק → מסך הכניסה עם "אין קליטה כרגע" (§1038, לא כשל);
 // עם עותק → העותק; 5xx → עותק או דף ההמתנה; תקין → התשובה מהרשת.
 import fs from 'fs';
 import vm from 'vm';
@@ -39,7 +39,7 @@ let h = boot({ net: async () => { throw new TypeError('Failed to fetch'); } });
 let r = await navigate(h);
 check('בלי רשת ובלי עותק → תשובה (לא כשל)', r instanceof Response && r.status === 200);
 const body = r ? await r.text() : '';
-check('→ דף "מתחברים…" שמנסה שוב לבד', /מתחברים/.test(body) && /location\.reload\(\)/.test(body) && /addEventListener\('online'/.test(body));
+check('→ מסך הכניסה עם "אין קליטה כרגע", מנסה שוב לבד', /אין קליטה כרגע/.test(body) && /yl-launch-3\.jpg/.test(body) && /location\.reload\(\)/.test(body) && /addEventListener\('online'/.test(body));
 check('הדף לא נשמר במטמון', r && r.headers.get('Cache-Control') === 'no-store');
 
 h = boot({ net: async () => { throw new TypeError('Failed to fetch'); }, cachedBody: '<html>עותק שמור</html>' });
@@ -48,7 +48,7 @@ check('בלי רשת עם עותק → העותק', /עותק שמור/.test(awa
 
 h = boot({ net: async () => new Response('bad gateway', { status: 502 }) });
 r = await navigate(h);
-check('502 בלי עותק → דף ההמתנה', /מתחברים/.test(await r.text()));
+check('502 בלי עותק → מסך הכניסה', /אין קליטה כרגע/.test(await r.text()));
 
 h = boot({ net: async () => new Response('bad gateway', { status: 503 }), cachedBody: '<html>עותק</html>' });
 r = await navigate(h);

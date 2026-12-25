@@ -82,11 +82,19 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!-- §1038 – תמונת הפתיחה של היום יורדת פעם ביום גם כשהאפליקציה סגורה -->
+        <service
+            android:name=".YZSplashJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- §1038 – הרענון היומי של תמונת הפתיחה (YZSplashJob) ממשיך גם אחרי הדלקה מחדש. הרשאה רגילה, לא מוצגת למשתמש -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- נגן הפודקאסטים ברקע. mediaPlayback מחייב הצהרה + סרטון ב-Play Console ← תוכן האפליקציה ← שירותים שפועלים בחזית. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

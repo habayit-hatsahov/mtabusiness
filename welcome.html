@@ -6,7 +6,7 @@
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
        העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
   <!-- §936 - במעבר בין דפים בזמן הפתיחה: תמונת הפתיחה כבר מהציור הראשון, בלי הבזק לבן (רק באפליקציה; splash-photo.js מסיר) -->
-  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'&&sessionStorage.getItem('yz_splash_bg')){window._yzEarlyBg=1;document.documentElement.style.minHeight=sessionStorage.getItem('yz_splash_h')||'100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')}}catch(e){}</script>
+  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'){var yzP=JSON.parse(localStorage.getItem('yz_splash_prev')||'[]')[0];window._yzEarlyBg=1;document.documentElement.style.minHeight=sessionStorage.getItem('yz_splash_h')||'100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')||((yzP&&/^data:image\//.test(yzP.data||'')?'url("'+yzP.data+'") center / cover no-repeat ':'')+'#0A2A65')}}catch(e){}</script>
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
 <script>
@@ -87,7 +87,10 @@
   // דשבורד הניהול בטאב השני (getAuth משותף לכל הדומיין). טופס ההרשמה עצמו לא מבצע signIn,
   // לכן שהייה על הדף הזה במצב הזה בטוחה לגמרי ל-session הקיים.
   window._hbForceGuest = new URLSearchParams(location.search).get('guest') === '1';
-  if (localStorage.getItem('hb_memberId') && !window._hbForceGuest) document.documentElement.classList.add('lp-checking');
+  // §1038 - home.html כבר בדק ומצא שהחיבור פג (yz_login_needed): ישר טופס הכניסה עם הטלפון שלו, בלי לבדוק שוב
+  window._yzInApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
+  try { window._yzLogin = window._yzInApp && !!localStorage.getItem('hb_memberId') && sessionStorage.getItem('yz_login_needed') === '1'; } catch (e) {}
+  if (localStorage.getItem('hb_memberId') && !window._hbForceGuest && !window._yzLogin) document.documentElement.classList.add('lp-checking');
   // §1020 (רמי: "אחרי מסך הכניסה הכחול מופיע מסך לבן ואז שוב הכחול") - התמונה של האפליקציה יורדת אחרי 8 שנ', ובפתיחה ארוכה
   // מעבר הדף welcome → home נחשף כלבן. דף הבית יורד כבר עכשיו, במקביל לבדיקת החיבור, והמעבר לוקח אותו מהמטמון.
   // רק באפליקציה בלי Service Worker (אייפון); עם SW הדפים ממילא שמורים.
@@ -281,6 +284,7 @@ function openLoginModal() {
   // בכל פעם קיבל את אותו כפתור מת, ואיבד שעה וחצי.
   window.heroResetLoginBtn();
   yzShowLastLogin();   // §668
+  window.yzWarmHome && window.yzWarmHome();   // §1038
   document.getElementById('loginOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   yzPushModalState();
@@ -319,7 +323,15 @@ function heroGoHome() {
   // (בעיקר במובייל) לא מספיק לצייר אפילו פריים אחד עם ה-splash לפני שהניווט כבר מתחיל —
   // בפועל המשתמש לא רואה אותו בכלל, קופץ ישר ל-home.html. setTimeout קצר נותן לדפדפן
   // הזדמנות אמיתית לצייר לפני שהעמוד מתחיל להיפרק.
-  setTimeout(function () { location.href = window._yzLinkTarget || 'home.html'; }, 60);
+  // §1038 - באפליקציה: דף הבית נפתח מתחת לתמונת הפתיחה עד שהכול מוכן, גם אחרי כניסה. ועוברים רק כשהוא כבר ירד
+  if (window._yzInApp) try { ['yz_splash_done', 'yz_splash_seen', 'hb_splash_shown', 'yz_login_needed'].forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
+  setTimeout(yzToHome, 60);
+}
+function yzToHome() {
+  if (window._yzHomeNav) return;
+  window._yzGoingHome = true;   // app-links.js: קישור שמגיע מכאן והלאה נפתח מתוך דף הבית
+  var to = window._yzLinkTarget || 'home.html';
+  if (window._yzInApp && window.yzEntry) { window._yzHomeNav = true; window.yzEntry.go(to); } else location.href = to;
 }
 function goToRealHome() { heroGoHome(); }
 window.shareLandingPage = async function() {
@@ -1363,8 +1375,8 @@ html.lp-checking .lp-splash { display: flex; }
      visibility:hidden שיורש מ-html.lp-checking body, כדי שהאלמנט הזה יישאר גלוי מעל התוכן
      המוסתר מתחתיו. -->
 <!-- §936 - הסקריפט לפני המסך הצהוב: באפליקציה הוא נצבע כבר כתמונת הפתיחה, לא בצהוב -->
-<script>if (document.documentElement.classList.contains('lp-checking')) window.YZ_SPLASH_HOLD = true;</script>
-<script src="splash-photo.js?v=1027"></script>
+<script>if (document.documentElement.classList.contains('lp-checking')) { window.YZ_SPLASH_HOLD = true; window.YZ_ENTRY_OWNED = window._yzInApp; }</script>
+<script src="splash-photo.js?v=1038"></script>
 <div class="lp-splash"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/></div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד). סינכרוני בכוונה: השכבה היא הציור הראשון.
      יורדת ב-yzSplashPhotoDone: אורח - ב-DOMContentLoaded; מחובר - כשהשער נפתח (ומעבר ל-home ממשיך אותה שם). -->
@@ -2877,7 +2889,12 @@ window._hbPrefillKnownPhone = function() {
     if (p && el && !el.value.trim()) el.value = p;
   } catch (_) {}
 };
-(function initState() { window.applyMemberUI(!window._hbForceGuest && !!localStorage.getItem('hb_memberId'), ''); })();
+// §1038 (רמי: "התמונה של ברוכים השבים גם מופיע כאשר אין קליטה") - באפליקציה אין מסך "ברוכים השבים": מחובר לא רואה את הדף הזה
+// בכלל, ומי שהחיבור שלו פג רואה את טופס הכניסה עם הטלפון שלו
+(function initState() {
+  window.applyMemberUI(!window._yzInApp && !window._hbForceGuest && !!localStorage.getItem('hb_memberId'), '');
+  if (window._yzLogin) document.addEventListener('DOMContentLoaded', function () { window._hbPrefillKnownPhone(); try { openLoginModal(); } catch (e) {} });
+})();
 
 // ── §612 — "הבקשה שלך בבדיקה" ────────────────────────────────────────────────────────────
 // `yz_reg` נכתב ב-fan-register.html אחרי הרשמה מוצלחת מהמכשיר הזה ({memberId, ticket, name}).
@@ -3474,6 +3491,18 @@ if (window.yzSplashPhotoInApp) {
     .then(snap => window.yzSplashPhotoStore(snap.exists() ? snap.data() : null))
     .catch(() => {});
 }
+// §1038 (רמי, 26.12: "התנתקתי וחזרתי, הקרוסלה לא הופיעה בהתחלה ואחרי זה השור") - מי שפתח את חלון הכניסה עומד להגיע לדף הבית.
+// בזמן שהוא מקליד, הקרוסלה של עכשיו (2 התיבות מתחלפות כל שבועיים) והתמונות שלה כבר יורדות. ברקע, כשלון שקט.
+window.yzWarmHome = function () {
+  if (window._yzWarm) return; window._yzWarm = [];
+  getDoc(doc(db, 'homeCarousel', 'current')).then(snap => {
+    if (!snap.exists()) return;
+    const d = snap.data(); try { localStorage.setItem('hb_wk_cache', JSON.stringify(d)); } catch (e) {}   // CACHE ב-weekly-render.js
+    const load = u => u && new Promise(ok => { const im = new Image(); window._yzWarm.push(im); im.onload = im.onerror = ok; im.src = u; });
+    Promise.all([load(d.ben && d.ben.photo), load(d.fan && d.fan.cover)]).then(() => Object.values(d.pages || {}).forEach(p => load(p.photo)));
+  }).catch(() => { window._yzWarm = null; });
+};
+if (document.getElementById('loginOverlay')?.classList.contains('open')) window.yzWarmHome();   // החלון נפתח לפני שהקוד הזה ירד
 // ── §374 — שלוש כתובות על שתי רשתות שונות ────────────────────────────────────────────────
 // §364 הניח שהבעיה היא **השם** `workers.dev` (סיומת גנרית שעל רשימות סינון), ולכן הוסיף שם
 // משלנו. שובל צ. (2.9, 10:31-10:32) הפריך את ההנחה: שלוש שורות `loginFail` רצופות
@@ -3892,6 +3921,8 @@ await new Promise(resolve => {
   const openGate = (byTime) => {
     if (opened) return;
     opened = true;
+    // §1038 - באפליקציה, חבר שמור והבדיקה לא הסתיימה (קליטה חלשה): ממשיכים לדף הבית מתחת לאותה תמונה, והוא בודק. לא חושפים את הדף הזה
+    if (byTime && window._yzInApp && !window._yzLogin && !window._hbForceGuest && localStorage.getItem('hb_memberId')) { window._yzGoingHome = true; yzToHome(); resolve(); return; }
     document.documentElement.classList.remove('lp-checking');
     // §536 — הדף נחשף → תמונת הפתיחה יורדת. לא כשכבר בדרך ל-home: שם היא ממשיכה ויורדת עם המסך הצהוב.
     // §930 — חיבור איטי (השער נפתח בפסק-זמן) ויש חבר שמור: התמונה נשארת עוד עד 5 שנ' כי כנראה עוברים ל-home. בלי הבזק באמצע
@@ -3906,7 +3937,7 @@ await new Promise(resolve => {
   // ב-heroLogin על signInWithCustomToken שנתקע *אחרי* ש-auth כבר הצליח בפועל.
   onAuthStateChanged(auth, async user => {
     const storedId = localStorage.getItem('hb_memberId');
-    if (!window._hbForceGuest && user && storedId && user.uid === storedId) { window._yzGoingHome = true; location.href = window._yzLinkTarget || 'home.html'; return; }
+    if (!window._hbForceGuest && user && storedId && user.uid === storedId) { window._yzGoingHome = true; if (window._yzInApp && !document.documentElement.classList.contains('lp-checking')) heroGoHome(); else yzToHome(); return; }
     // ── §360 — `null` אינו הוכחה שהוא התנתק ──────────────────────────────────────────────
     // המשתמש דיווח על אוהד שנתבקש קוד למרות שכבר נכנס. הענף הזה מחק את הזיהוי מהמכשיר בכל
     // פעם ש-onAuthStateChanged החזיר `user === null` — וזה **לא** אומר "התנתק": Firebase

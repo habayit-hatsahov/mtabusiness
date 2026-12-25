@@ -1558,18 +1558,34 @@
   // §974 - הכיסוי של הקישור הישיר יורד: הגיליון פתוח, או שהקישור ויתר (דף הבית מוצג כרגיל)
   function deepDone() { document.documentElement.classList.remove('wk-deep-wait'); }
   // §1020 (רמי: "השור לא הופיע בהתחלה ורק אחרי כמה זמן כן") - התמונה שבראש ההטבה והסיפור של עכשיו נטענת לפני שאר תמונות הדף
+  // §1038 (רמי, 26.12: "הקרוסלה לא הופיעה בהתחלה, אחרי זה השור") - קודם מה שרואים בדף עצמו: התמונות של 2 התיבות שמתחלפות.
+  // התמונות שבתוך הגיליונות (עוד כ-500KB) התחרו איתן על אותו חיבור, ולכן הן יוצאות רק אחרי שהתיבות ירדו (או אחרי 4 שניות)
   var early = {};
   function heroFirst(d) {
-    [isLive(d.ben) && (d.ben.heroWide || d.ben.photo || d.ben.heroImg), isLive(d.fan) && (d.fan.heroImg || d.fan.cover)].forEach(function (u) {
-      if (!u || early[u]) return;
-      var im = early[u] = new Image(); im.fetchPriority = 'high'; im.src = u;
-      if (im.decode) im.decode().catch(function () {});
+    var ben = isLive(d.ben) && d.ben, fan = isLive(d.fan) && d.fan;
+    function get(list, next) {
+      var n = 0, went = false;
+      function on() { if (!went && next && n <= 0) { went = true; next(); } }
+      list.forEach(function (u) {
+        if (!u || early[u]) return;
+        n++;
+        var im = early[u] = new Image(); im.fetchPriority = 'high';
+        im.onload = im.onerror = function () { n--; on(); };
+        im.src = u;
+        if (im.decode) im.decode().catch(function () {});
+      });
+      on();
+      if (n > 0 && next) setTimeout(function () { n = 0; on(); }, 4000);
+    }
+    get([ben && (ben.photo || ben.img), fan && (fan.cover || (KNOWN[fan.biz] || {}).cover)], function () {
+      get([ben && (ben.heroWide || ben.photo || ben.heroImg), fan && (fan.heroImg || fan.cover)]);
     });
   }
   function mount(root, data) {
     injectCss();
     state.root = root;
     var d = state.d = data || load(), ctx = ctxFor(d);
+    state.day = nowD().toDateString();
     if (!ctx.preview) heroFirst(d);
     var kb = benLikeKey(d);
     if (kb !== blike.key) { blike.key = kb; blike.count = null; blike.mine = false; }
@@ -1649,11 +1665,23 @@
     save(raw);
     if (!state.root) return;
     if (state.open) { state.pending = raw; return; }
-    if (same && state.d) { tryDeep(true); return; }
+    if (same && state.d && state.day === nowD().toDateString()) { tryDeep(true); return; }   // §1038 - יום חדש: ההטבה והסיפור מתחלפים גם בלי שהמסמך השתנה
     var x = state.root.querySelector('#wkTrack'), sl = x ? x.scrollLeft : 0;
     mount(state.root, merge(raw));
     var tr = document.getElementById('wkTrack'); if (tr && sl) { tr.scrollLeft = sl; arrows(); }
     tryDeep(true);
+  }
+  // §1038 (רמי, 26.12: "2 הריבועים האלה משתנים כל שבועיים וחשוב שזה ייטען כמו שצריך") - מי שחוזר לאפליקציה שנשארה פתוחה:
+  // קודם התמונות החדשות יורדות, ורק אז התיבות מתחלפות. בלי תיבה צהובה ריקה מולו
+  function refresh(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var d = merge(raw), n = 0, went = false;
+    function go() { if (!went && n <= 0) { went = true; apply(raw); } }
+    [isLive(d.ben) && d.ben.photo, isLive(d.fan) && d.fan.cover].forEach(function (u) {
+      if (!u) return;
+      n++; var im = new Image(); im.onload = im.onerror = function () { n--; go(); }; im.src = u;
+    });
+    go(); setTimeout(function () { n = 0; go(); }, 8000);
   }
   // כרטיס העסק נפתח **מעל** הגיליון (לא סוגרים אותו), כך שסגירת הכרטיס מחזירה בדיוק לאותו מקום ברשימה
   function biz(id) {
@@ -1677,7 +1705,7 @@
 
   window.WK = {
     KEY: KEY, KNOWN: KNOWN, US_DIRS: US_DIRS, ORDER: ORDER,
-    DEFAULTS: DEFAULTS, pageFromDir: pageFromDir, load: load, save: save, reset: reset, merge: merge, apply: apply,
+    DEFAULTS: DEFAULTS, pageFromDir: pageFromDir, load: load, save: save, reset: reset, merge: merge, apply: apply, refresh: refresh,
     period: period, dm: dm, timing: timing, esc: esc, span: span, isLive: isLive, ctxFor: ctxFor, order: order,
     slideHtml: slideHtml, sheetInner: sheetInner, injectCss: injectCss,
     mount: mount, step: step, tok: tok, track: track, setUsDir: setUsDir, deep: deep, usDir: function () { return state.d && state.d.usDir; }, open: open, close: close, biz: biz, act: doAct,

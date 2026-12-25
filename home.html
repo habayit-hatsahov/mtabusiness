@@ -7,7 +7,7 @@
   <!-- §518 — אפליקציית אנדרואיד חדשה (YZSplash/2): מסך הפתיחה הנייטיב מציג את הלוגו ב-180dp (מגבלת
        העיגול של אנדרואיד 12+), ולכן גם המסך הצהוב כאן ב-180 - בלי קפיצת-גודל במעבר. אייפון/דפדפן: 240. -->
   <!-- §936 - במעבר בין דפים בזמן הפתיחה: תמונת הפתיחה כבר מהציור הראשון, בלי הבזק לבן (רק באפליקציה; splash-photo.js מסיר) -->
-  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'&&sessionStorage.getItem('yz_splash_bg')){window._yzEarlyBg=1;document.documentElement.style.minHeight=sessionStorage.getItem('yz_splash_h')||'100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')}}catch(e){}</script>
+  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'){var yzP=JSON.parse(localStorage.getItem('yz_splash_prev')||'[]')[0];window._yzEarlyBg=1;document.documentElement.style.minHeight=sessionStorage.getItem('yz_splash_h')||'100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')||((yzP&&/^data:image\//.test(yzP.data||'')?'url("'+yzP.data+'") center / cover no-repeat ':'')+'#0A2A65')}}catch(e){}</script>
   <script>if(navigator.userAgent&&navigator.userAgent.indexOf('YZSplash/2')>-1)document.documentElement.classList.add('yz-splash-180');</script>
   <style>html.yz-splash-180 .lp-splash img,html.yz-splash-180 .hb-splash img{width:180px!important}</style>
   <script src="demo-mode.js"></script><!-- §516 — מצב תצוגה לאורח (פעיל רק בסשן demo_…) -->
@@ -191,16 +191,18 @@
      באותו סשן לא יציג אותו שוב. נשאר על המסך מינימום ~1.5 שניות (גם אם התוכן מוכן מהר יותר,
      כדי שהרגע יורגש ולא יבזיק), ונעלם ברגע שהתוכן האמיתי מוכן מאחוריו — עם רשת ביטחון של 3.5
      שניות למקרה שהנתונים לעולם לא מגיעים (כשל רשת וכו'), כדי לא להשאיר את המשתמש תקוע. -->
+<!-- §1038 — פתיחה של האפליקציה: הדף הזה מחליט לבד מתי מסך הפתיחה יורד (_hbEntry למטה), בלי טיימר שחושף דף חצי מוכן -->
+<script>try { window.YZ_ENTRY_OWNED = /YellowZoneApp/i.test(navigator.userAgent || '') && sessionStorage.getItem('yz_splash_done') !== '1' && !!localStorage.getItem('hb_memberId'); } catch (e) {}</script>
 <div class="hb-splash" id="hbSplash"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"/>
   <!-- הכיתוב מוסתר לגמרי (opacity:0) עד שמתברר שאין חיבור — ר' _hbCoverIfNoData -->
   <div class="hb-splash-note" id="hbSplashNote">
-    <b>נראה שהחיבור לאינטרנט חלש</b>
-    <span>ברגע שהרשת תחזור - הכול ייטען מעצמו</span>
+    <b>אין קליטה כרגע</b>
+    <span>כשהקליטה תחזור, ניכנס לבד.</span>
   </div>
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
      ב-welcome.html, ויורד יחד עם המסך הצהוב (_hbRemoveSplash) או כשאין נתונים (_hbCoverIfNoData). -->
-<script src="splash-photo.js?v=1027"></script>
+<script src="splash-photo.js?v=1038"></script>
 <script>
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
   // ר' §431: המסך נצבע לפני שהמודול נטען (ב-PWA כמעט מיידית), ולכן onclick שקורא לפונקציה
@@ -262,13 +264,16 @@
   });
 
   // §918 - תמונת הפתיחה כבר ירדה בדף הקודם (welcome בחיבור איטי): לא מציגים אחריה מסך צהוב
-  window._hbSplashFirstEntry = !sessionStorage.getItem('hb_splash_shown') && sessionStorage.getItem('yz_splash_seen') !== '1';
+  window._hbSplashFirstEntry = window.YZ_ENTRY_OWNED || !sessionStorage.getItem('hb_splash_shown') && sessionStorage.getItem('yz_splash_seen') !== '1';
   window._hbSplashReady = false;
   window._hbSplashPending = { cards: false, name: false };
   // §1027 (רמי: "אנשים שנכנסים אחרי הרבה זמן... זה מתחלף אונליין מולי") - הדף מצויר קודם מהעותק ששמור בטלפון. עבר יותר מיום
   // מהביקור האחרון: מסך הפתיחה מחכה גם לעסקים, לקרוסלה ולליגה של עכשיו, וההחלפה קורית מתחתיו. עד 6 שניות, ואז נפתח כמו תמיד.
   window._hbFreshMax = 6000;
   try { if (!(Date.now() - (+localStorage.getItem('yz_fresh_at') || 0) < 864e5)) { window._hbSplashPending.live = false; window._hbSplashPending.week = false; } } catch (e) {}
+  // §1038 (רמי: "מסך הבית צריך הכל להופיע ישירות על המסך ולא כל פעם משהו אחר קורה מולך ומשתנה") - בפתיחה של האפליקציה מחכים
+  // לכל מה שמזיז או מחליף משהו בדף: עסקים, קרוסלה, ליגה, הגדרות הסדר, קודים וכרטיס העסק. ואז גם לתמונות (_hbEntry)
+  if (window.YZ_ENTRY_OWNED) ['live', 'week', 'league', 'cfg', 'codes', 'biz'].forEach(function (k) { window._hbSplashPending[k] = false; });
   window._hbWaitFresh = function (p) { return Date.now() - window._hbSplashStart < window._hbFreshMax && (p.live === false || p.week === false || p.league === false); };
 
   // ── "עדיף מסך צהוב מאשר פלטפורמה בלי עסקים" (2026-08-19, החלטה מפורשת של המשתמש) ─────────
@@ -297,11 +302,12 @@
     if (!el) return;
     // §557 (רמי, סרטון 19.10) - כשתמונת הפתיחה מעליו, המסך הצהוב יורד מיד ובלי החלקה: אחרת הלוגו
     // שלו נחשף לשבריר שנייה דרך התמונה שמתעמעמת. מתחת לתמונה הוא ממילא לא נראה.
-    if (document.getElementById('yzSplashPhoto')) { el.remove(); return; }
+    if (window._hbEntry || document.getElementById('yzSplashPhoto')) { el.remove(); return; }   // §1038: גם בפתיחה של האפליקציה - חיתוך נקי
     el.classList.add('leaving');
     setTimeout(function () { el.remove(); }, 560);
   };
   window._hbCoverIfNoData = function () {
+    if (window._hbEntry && !window._hbSplashReady) return;   // §1038 - התמונה נשארת, וההודעה עליה
     if (window._hbCanReveal()) return;
     window.yzSplashPhotoDone();   // §536 — התמונה יורדת כדי שהודעת-החיבור תיראה
     var el = document.getElementById('hbSplash');
@@ -320,12 +326,98 @@
   window.addEventListener('online', function () {
     // תקועים על המסך הצהוב — טעינה מחדש נקייה. (התנאי אינו כולל _hbCanReveal: מרגע
     // ש-navigator.onLine חזר ל-true הוא כבר מחזיר true, וזה בדיוק המצב שבו צריך לרענן.)
-    if (window._hbWaitingData) { location.reload(); return; }
+    if (window._hbWaitingData) { try { sessionStorage.removeItem('yz_splash_done'); } catch (e) {} location.reload(); return; }   // §1038: הטעינה מכוסה בתמונת הפתיחה, לא בלבן
     // האפליקציה כבר חשופה, אבל בזמן הניתוק תמונות נכשלו — וה-onerror שלהן *הסיר אותן מה-DOM*.
     // הן לא יחזרו לבד: renderSections מדלג על סקשן שהרכבו לא השתנה. דווח בפועל (2026-08-19):
     // "החזרתי את הרשת והתמונות לא חזרו". לכן מרנדרים מחדש בכפייה ברגע שהחיבור חוזר.
     if (window._hbForceRerender) window._hbForceRerender();
   });
+
+  // ══ §1038 — הפתיחה של האפליקציה: מסך אחד, עד שהכול מוכן ══════════════════════════════════════════
+  // רמי: "מסך הכניסה מופיע. במידה ואין קליטה הוא נשאר על מסך הכניסה ומודיע לאוהד שאין קליטה. אם הוא מצליח שיציג את דף הבית
+  // ואם לא אז לא, אבל שלא יציג מסך לבן ועוד דפים". אין כאן טיימר שחושף. התמונה יורדת רק כשכל החלקים הגיעו מהשרת
+  // (_hbSplashPending) וגם התמונות של המסך הראשון, הקרוסלה והכרטיס של הליגה כבר ירדו.
+  //   • הטלפון אומר שאין רשת → ההודעה תוך פחות משנייה. אחרת: אחרי 5 שניות בודקים מול האתר, אין תשובה = "אין קליטה". אחרי 8 שניות = "החיבור חלש".
+  //   • הקליטה חזרה → הדף נטען מחדש מתחת לאותה תמונה (yzEntry.go), כי קוד שלא ירד לא מתאושש לבד.
+  //   • יש קליטה ורק חלק אחד לא עונה עוד 15 שניות → נכנסים בלעדיו. תקלה בחלק אחד לא נועלת את כולם בחוץ.
+  window._hbEntry = null;
+  if (window.YZ_ENTRY_OWNED) (function () {
+    var t0 = Date.now(), done = false, away = false, partial = false, imgs = 0, rerun = false, broken = 0, okSince = 0, offSince = 0, probing = false, next = 0;
+    var bg = {}, E = window.yzEntry, mainKeys = ['cards', 'name'];
+    function has(keys) { var p = window._hbSplashPending; return keys.every(function (k) { return p[k] !== false; }); }
+    function check() {
+      if (done || away || !window._hbCanReveal() || !has(partial ? mainKeys : Object.keys(window._hbSplashPending))) return;
+      if (!imgs) { imgs = 1; images(function () { imgs = 2; check(); }); }
+      if (imgs !== 2) return;
+      var left = 2000 - (Date.now() - t0);   // §754
+      if (left > 0) { setTimeout(check, left); return; }
+      done = true; clearInterval(iv); window.removeEventListener('error', failed, true);
+      window._hbSplashReady = true;
+      window._hbRemoveSplash();
+    }
+    function offline() { if (done || away) return; away = true; E.go(location.pathname + location.search, true); }
+    function failed(e) { var t = e.target; if (t && t.tagName === 'IMG' && near(t)) setTimeout(function () { if (!t.isConnected) broken++; }, 0); }   // onerror בכרטיסים מוריד את התמונה מהדף (או מנסה כתובת אחרת, ואז היא נשארת)
+    window.addEventListener('error', failed, true);
+
+    // התמונות: כל מה שרואים בלי לגלול (ועוד קצת), כל השקופיות של הקרוסלה, והכרטיס של הליגה (shadow root)
+    function near(el) {
+      if (el.closest && el.closest('#wkFrame')) return true;
+      var r = el.getBoundingClientRect(), H = window.innerHeight, W = window.innerWidth;
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H * 1.1 && r.right > -W * .1 && r.left < W * 1.1;
+    }
+    function waiting() {
+      var n = 0;
+      (function walk(root) {
+        root.querySelectorAll('*').forEach(function (el) {
+          if (el.shadowRoot) walk(el.shadowRoot);
+          if (!near(el) || el.closest('#hbSplash, #yzSplashPhoto, #yzEntryNote, .menu-overlay, .biz-overlay, .contact-overlay')) return;
+          if (el.tagName === 'IMG') { if (!el.getAttribute('src')) { if (el.getAttribute('data-src')) n++; } else { if (el.loading === 'lazy') el.loading = 'eager'; if (!el.complete) n++; } return; }
+          var m = /url\("?((?:https?:|\/)[^")]+)"?\)/.exec(getComputedStyle(el).backgroundImage || '');
+          if (!m) return;
+          if (!bg[m[1]]) { var im = new Image(), b = bg[m[1]] = { wait: true }; im.onload = im.onerror = function () { b.wait = false; }; im.src = m[1]; }
+          if (bg[m[1]].wait) n++;
+        });
+      })(document);
+      if (document.fonts && document.fonts.status === 'loading') n++;
+      return n;
+    }
+    function images(ok) {
+      var end = Date.now() + 10000, calm = 0;
+      (function pass() {
+        if (away) return;
+        calm = waiting() ? 0 : calm + 1;
+        if (calm < 2 && Date.now() < end) return void setTimeout(pass, 120);
+        if (calm >= 2 && !broken) return ok();
+        // תמונה לא ירדה: בלי קליטה - ההודעה. עם קליטה - ניסיון אחד נוסף, ואז נכנסים
+        E.probe(6000).then(function (net) {
+          if (!net) return offline();
+          if (rerun) return ok();
+          rerun = true; broken = 0; calm = 0; end = Date.now() + 8000;
+          if (window._hbForceRerender) window._hbForceRerender();
+          setTimeout(pass, 300);
+        });
+      })();
+    }
+    function tick() {
+      if (done || away) return;
+      var now = Date.now();
+      if (navigator.onLine === false) { offSince = offSince || now; if (now - offSince >= 500) offline(); return; }
+      offSince = 0;
+      if (now - t0 >= 8000) E.note('slow');
+      if (now - t0 < 5000 || probing || now < next) return;
+      probing = true;
+      E.probe(6000).then(function (net) {
+        probing = false; next = Date.now() + 4000;
+        if (done || away) return;
+        if (!net) return offline();
+        okSince = okSince || Date.now();
+        if (Date.now() - t0 < 23000 || Date.now() - okSince < 12000) return;
+        if (window._hbCanReveal() && has(['cards'])) { partial = true; window._hbSplashPending.name = true; check(); } else offline();
+      });
+    }
+    var iv = setInterval(tick, 250);
+    window._hbEntry = check;
+  })();
 
   if (window._hbSplashFirstEntry) {
     sessionStorage.setItem('hb_splash_shown', '1');
@@ -338,8 +430,10 @@
     // SDK+auth+Firestore) בלי להשאיר את המשתמש בתחושה שהאפליקציה תקועה. יחד עם מטמון-Firestore
     // מתמיד (firebase-config.js) וניסיונות-חוזרים חזקים יותר לקריאת מסמך-החבר (fetchMemberDocWithRetry
     // למטה) — פחות סיכוי להגיע בכלל לרשת-הביטחון הזו.
+    if (!window._hbEntry) {   // §1038 - באפליקציה אין טיימר שחושף את הדף
     window._hbSplashTimer = setTimeout(function () { window._hbHideSplash(true); }, 10000);
     setTimeout(function () { window._hbHideSplash(); }, window._hbFreshMax + 20);   // §1027
+    }
   } else {
     // לא כניסה-ראשונה בטאב: אין רגע-מותג, אבל האלמנט *נשאר* ב-DOM. בלי .show הוא שקוף לגמרי
     // ו-pointer-events:none — לא רואים ולא מרגישים אותו. הוא נשאר רק כדי שנוכל לכסות איתו אם
@@ -353,6 +447,7 @@
     window._hbHideSplash();
   };
   window._hbHideSplash = function (force) {
+    if (window._hbEntry && !window._hbSplashReady) { window._hbEntry(); return; }   // §1038
     // רשת-הביטחון כבר התפרצה פעם אחת (10s) אבל לא היה מה להציג — מרגע שהנתונים יגיעו סוף-סוף,
     // אין טעם לחכות שוב ל-pending.name (שאולי לעולם לא יסומן, למשל אם המודול כלל לא נטען).
     if (force) window._hbForcedOnce = true;
@@ -2272,7 +2367,7 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
 <div class="wk-frame" id="wkFrame"><div class="wk-frame-h"><div><div class="t">רק ב-Yellow Zone</div><div class="s">הטבה בלעדית והאוהד שמאחורי העסק - כל שבועיים</div></div><img src="images/categories/zmark-full.png" alt=""></div>
 <div id="wkRoot"></div>
 </div>
-<script src="weekly-render.js?v=1024b"></script>
+<script src="weekly-render.js?v=1038"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
 import { db } from './firebase-config.js';
@@ -2282,10 +2377,18 @@ import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase
 // §833 - קריאה שנכשלה (רשת שעוד לא עלתה בפתיחה) השאירה קרוסלה ישנה עד הכניסה הבאה - מנסים שוב
 window.yzReloadWk = function () { wkLoad(0); };
 function wkLoad(n) {
-  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } window._hbMarkReady && window._hbMarkReady('week'); })
+  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.apply(s.data()); syncWkLike(); } if (window.YZ_ENTRY_OWNED && s.metadata.fromCache) throw new Error('cache'); window._hbMarkReady && window._hbMarkReady('week'); })
     .catch(() => { if (n < 3) setTimeout(() => wkLoad(n + 1), [1000, 3000, 8000][n]); });
 }
 wkLoad(0);
+// §1038 - האפליקציה נשארה פתוחה ברקע: בחזרה אחרי 10 דקות ומעלה בודקים אם ההטבה והסיפור התחלפו
+let wkAway = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { wkAway = Date.now(); return; }
+  if (!wkAway || Date.now() - wkAway < 10 * 60 * 1000) return;
+  wkAway = 0;
+  getDoc(doc(db, 'homeCarousel', 'current')).then(s => { if (s.exists()) { WK.refresh(s.data()); syncWkLike(); } }).catch(() => {});
+});
 </script>
 
 <!-- ══ MAIN FEED ══ -->
@@ -6712,7 +6815,7 @@ function _hbRenderBusinesses() {
   window.loadFirebaseData(data);
   // §1027 - התוכן של עכשיו על המסך. מכאן נמדד "לא נכנס יותר מיום"
   if (data.length) { try { localStorage.setItem('yz_fresh_at', String(Date.now())); } catch (e) {} }
-  window._hbMarkReady && window._hbMarkReady('live');
+  if (!(window.YZ_ENTRY_OWNED && snap.metadata.fromCache)) window._hbMarkReady && window._hbMarkReady('live');   // §1038: מהמטמון = עוד לא של עכשיו
   // רק רשימה לא-ריקה נשמרת — ר’ ההסבר למעלה: [] שנדרס על מטמון תקין השאיר את האפליקציה
   // ריקה גם בפתיחה הבאה. אין מצב שבו כדאי לשמור "אין עסקים" כתמונת-פתיחה למחר.
   // §854 - מחוץ ל-legacy בלי likedBy (רשימת מזהי אוהדים) במטמון המקומי; _lcBase - פנימי (_applyLikeCounts).
@@ -6875,7 +6978,8 @@ document.addEventListener('visibilitychange', () => {
 
 // עיגוני סקשנים/קטגוריות (settings/sectionAnchors, נערך ב-admin-dashboard.html) — קריאה
 // ציבורית חד-פעמית, לא onSnapshot (אין צורך ברי-אקטיביות מיידית לביקור בודד). כשלון שקט = בלי עיגונים.
-getDoc(doc(db, 'settings', 'sectionAnchors'))
+const _hbCfg = [_likesModeKnown];   // §1038 - כל מה שקובע את סדר הדף. מסך הפתיחה של האפליקציה מחכה לכולם
+_hbCfg[1] = getDoc(doc(db, 'settings', 'sectionAnchors'))
   .then(snap => window.loadSectionAnchors(snap.exists() ? snap.data() : {}))
   .catch(err => console.error('Section anchors load error:', err));
 
@@ -6891,14 +6995,15 @@ if (window.yzSplashPhotoInApp) {
 // ⚠️ **ההפרדה הזאת אינה סגנון אלא תנאי לעבודה:** renderSections יושבת בבלוק script
 // אחר לגמרי, ו-let שמוגדר בתוך המודול הזה פשוט אינו קיים עבורה — היא הייתה זורקת
 // ReferenceError ומפילה את **כל** רינדור הסקשנים, לא רק את הפיצ'ר הזה.
-Promise.all([
+_hbCfg[2] = Promise.all([
   getDoc(doc(db, 'settings', 'sectionPolicy')).then(sn => sn.exists() ? sn.data() : null).catch(() => null),
   getDoc(doc(db, 'settings', 'sectionState')).then(sn => sn.exists() ? sn.data() : null).catch(() => null),
 ])
   .then(([pol, st]) => window.loadSectionPolicy(pol, st))
   .catch(err => console.error('Section policy load error:', err));
 // §848ב - "הכי פופולריים" לפי 30 יום (ר' loadPopular30 בסקריפט הראשי)
-getDoc(doc(db, 'settings', 'popular30')).then(sn => sn.exists() && window.loadPopular30(sn.data())).catch(() => {});
+_hbCfg[3] = getDoc(doc(db, 'settings', 'popular30')).then(sn => sn.exists() && window.loadPopular30(sn.data())).catch(() => {});
+Promise.all(_hbCfg).then(() => window._hbMarkReady && window._hbMarkReady('cfg'));
 
 // קריאת מסמך-חבר עם ניסיון-חוזר — נצפה race לסירוגין (2026-08-06, המשתמש דיווח חי, וחוזר שוב
 // ב-2026-08-13): הקריאה הראשונה ל-Firestore לפעמים מחזירה "לא קיים" על מסמך שבוודאות קיים
@@ -6952,12 +7057,17 @@ try {
 //    "המשתמש מנותק". לכן: אם יש hb_memberId שמור — ממשיכים בזהירות ונותנים לדף להיטען
 //    (חוקי Firestore הם שומר-האמת בצד השרת, הגארד כאן הוא UX). אם אין — welcome.html כרגיל.
 const HB_AUTH_GATE_MS = 6000;
+// §1038 - חבר שהחיבור שלו פג: מסך הכניסה נפתח ישר על הטופס (yz_login_needed), בלי "ברוכים השבים" ובלי לחזור לכאן. ועוברים רק כשהוא כבר ירד
+const _hbToLogin = () => {
+  try { if (localStorage.getItem('hb_memberId')) sessionStorage.setItem('yz_login_needed', '1'); } catch (e) {}
+  if (window.YZ_ENTRY_OWNED && window.yzEntry) window.yzEntry.go('welcome.html'); else location.href = 'welcome.html';
+};
 await new Promise(resolve => {
   let opened = false;
   const openGate = () => { if (opened) return; opened = true; resolve(); };
   setTimeout(() => {
     if (opened) return;
-    if (!localStorage.getItem('hb_memberId')) { location.href = 'welcome.html'; return; }
+    if (!localStorage.getItem('hb_memberId')) { _hbToLogin(); return; }
     console.warn('auth gate timed out - ממשיך עם hb_memberId שמור');
     openGate();
   }, HB_AUTH_GATE_MS);
@@ -6971,10 +7081,10 @@ await new Promise(resolve => {
     if (storedId && user && user.uid !== storedId) {
       ['hb_uid', 'hb_phone', 'hb_memberId'].forEach(k => localStorage.removeItem(k));
       try { Object.keys(localStorage).forEach(k => { if (k.indexOf('hb_my_likes_') === 0) localStorage.removeItem(k); }); } catch (e) {}   // §854 - "מה אהבתי" השמור
-      location.href = 'welcome.html';
+      _hbToLogin();
       return;
     }
-    if (!user || !storedId) { location.href = 'welcome.html'; return; }
+    if (!user || !storedId) { _hbToLogin(); return; }
     // בכניסה טרייה-לגמרי (מיד אחרי signInWithCustomToken ב-welcome.html + ניווט-דף-מלא) נצפה
     // (2026-08-13, המשתמש דיווח חי): auth.currentUser כבר קיים אבל קריאות-Firestore הראשונות
     // נכשלות עם "Missing or insufficient permissions" גם על מסמך-החבר-של-עצמו — נראה שה-ID
@@ -7002,8 +7112,9 @@ if (!/^demo_/.test(localStorage.getItem('hb_memberId') || '')) {
     window._hbCodes = m;
     try { if (window.WK && WK.codesReady) WK.codesReady(); } catch (e) {}   // §1024ב
     _hbRenderBusinesses();
-  }, err => console.warn('bizCodes load failed:', err && (err.code || err.message)));
-}
+    if (!snap.metadata.fromCache || !snap.empty) window._hbMarkReady && window._hbMarkReady('codes');
+  }, err => { console.warn('bizCodes load failed:', err && (err.code || err.message)); window._hbMarkReady && window._hbMarkReady('codes'); });
+} else window._hbMarkReady && window._hbMarkReady('codes');
 
 // ══ §372 — חיבור חשבון Google מהתפריט ═══════════════════════════════════════════════════
 // הנתיב החזק של §370: שתי הוכחות זהות — אחת מגוגל, ואחת שלנו (הוא כבר מחובר לדף הזה).
@@ -7102,6 +7213,7 @@ const hbApiFetch = (path, opts) => {
     if (auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId)) import('./predictions/home.js?v=1027').then((m) => m.warm?.({ db, auth, uid: memberId })).catch(() => {});
     // §918 - מי שכבר ראה את הכרטיס (יש צילום) ואושר: Yellow League עולה עכשיו, בלי לחכות לרשומת החבר. הפרטים מתעדכנים כשהיא מגיעה
     const ylArgs = (member) => ({ db, auth, uid: memberId, hosts: HB_API_HOSTS, card: document.getElementById('predCard'), member });
+    const ylShown = (r) => { if (r || !window._yzPredWait) window._hbMarkReady && window._hbMarkReady('league'); };   // §1038 - גם כשאין כרטיס. מקום שמור שנכשל = ננסה שוב, ו-done() יסמן
     const ylFail = (e) => { console.error('predictions failed:', e); const c = document.getElementById('predCard'); if (c && !window._yzPred && !window._yzPredWait?.fail()) c.hidden = true; };
     // §919 - הקריאה הרגילה של רשומת החבר יכולה להיתקע בלי סוף: הדרך הישירה מתחרה בה. נכשלה = מחכים לרגילה
     const ylFast = auth.currentUser && memberId === auth.currentUser.uid && !/^demo_/.test(memberId) ? import('./predictions/home.js?v=1027').then((m) => m.memberDoc({ db, auth, uid: memberId })).catch(() => new Promise(() => {})) : new Promise(() => {});
@@ -7110,7 +7222,7 @@ const hbApiFetch = (path, opts) => {
       const c = JSON.parse(localStorage.getItem('hb_profile_cache') || 'null');
       if ((window._yzYLShell || window._hbYLOld) && auth.currentUser && memberId === auth.currentUser.uid && c?.uid === memberId && c.status === 'approved') {
         ylMember = { firstName: c.firstName || '', lastName: c.lastName || '', approved: true, birthDate: '', parentOk: false };
-        import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(ylMember))).catch(ylFail);
+        import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(ylMember))).then(ylShown).catch(ylFail);
       }
     } catch (e) { ylMember = null; }
     const snap = /^demo_/.test(memberId || '') ? null : await Promise.race([fetchMemberDocWithRetry(memberId), ylFast]);
@@ -7143,8 +7255,8 @@ const hbApiFetch = (path, opts) => {
     if (ok && auth.currentUser && memberId === auth.currentUser.uid) {
       const member = { firstName: data.firstName || '', lastName: data.lastName || '', approved: data.status === 'approved', birthDate: data.birthDate || '', parentOk: data.parentOk === true };
       if (ylMember) { Object.assign(ylMember, member); window._yzYL?.redraw?.(); }
-      else import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(member))).catch(ylFail);
-    }
+      else import('./predictions/home.js?v=1027').then((m) => m.start(ylArgs(member))).then(ylShown).catch(ylFail);
+    } else if (ok || /^demo_/.test(memberId || '')) window._hbMarkReady && window._hbMarkReady('league');
     // §1030 - אישור הורה לבני 13-17 שנרשמו לפני 14.12: פעם אחת, אחרי שמסך הפתיחה ירד ואין מסך אחר מעל דף הבית
     if (ok && auth.currentUser && memberId === auth.currentUser.uid && data.status === 'approved' && data.birthDate && data.parentOk !== true) {
       import('./parent-ok.js?v=1030').then((m) => {
@@ -7758,7 +7870,7 @@ async function initBizNavItem() {
   // הדגל נשאר ל"צור קשר" (אפשרויות בעל עסק).
   window._yzBizOwner = true;
 }
-initBizNavItem();
+initBizNavItem().catch(() => {}).then(() => window._hbMarkReady && window._hbMarkReady('biz'));   // §1038
 
 // ── §420ו — פריקת הפיקדון: טוקן שהתקבל לפני שהייתה זהות ────────────────────────────────
 //  מי שאישר התראות ב-`welcome.html` (לפני הכניסה) קיבל טוקן שלא היה למי לשייך —

@@ -41,12 +41,12 @@ function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '�
     p.w.yzSplashPhotoStore({ enabled: true, items: [{ url: 'x.jpg', on: true }] });
     ok('דפדפן: store לא שומר', JSON.parse(p.dump().ls.yz_splash_cfg).urls[0] === 'a.jpg');
   }
-  // 2. אפליקציה בלי רשימה – כלום (התקנה טרייה)
+  // 2. אפליקציה בלי רשימה (התקנה טרייה / בלי קליטה) – §1038 התמונה של היום, מיד
   {
     const p = page();
-    await wait(50);   // §1027 בלי רשימה שואלים את השרת; כאן אין רשת
-    ok('בלי רשימה: אין שכבה', !p.el());
-    ok('בלי רשימה: מסומן done', p.dump().ss.yz_splash_done === '1');
+    ok('בלי רשימה: התמונה של היום, מיד', p.img() && /yl-launch-3\.jpg$/.test(p.img().src));
+    p.w.yzSplashPhotoDone();
+    ok('בלי רשימה: יורדת כשהדף מוכן, ומסומן done', p.dump().ss.yz_splash_done === '1');
   }
   // 3. כבוי (enabled:false) – כלום
   {
@@ -135,8 +135,8 @@ function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '�
       return dom.window;
     };
     ok('boot: דפדפן – מוסר מיד', !boot({ app: false }).document.documentElement.classList.contains('yz-app-boot'));
-    const nl = boot({}); await wait(50);   // §1027 קודם שואלים את השרת
-    ok('boot: בלי רשימה – מוסר', !nl.document.documentElement.classList.contains('yz-app-boot'));
+    const nl = boot({}); nl.yzSplashPhotoDone();   // §1038 גם בלי רשימה יש תמונה
+    ok('boot: בלי רשימה – מוסר כשהדף מוכן', !nl.document.documentElement.classList.contains('yz-app-boot'));
     const w = boot({ ls: { yz_splash_cfg: CFG(['a.jpg']) } });
     ok('boot: עם תמונה – נשאר עד שהשכבה יורדת', w.document.documentElement.classList.contains('yz-app-boot'));
     w.yzSplashPhotoDone();
@@ -155,6 +155,22 @@ function ok(name, cond) { if (cond) pass++; else fail++; console.log((cond ? '�
     ok('כמו שהיא: cover על כל המסך', st.objectFit === 'cover' && st.width === '100%' && st.height === '100%');
     ok('כמו שהיא: בלי הקטנה ובלי מסכה', !st.maxWidth && !/mask/.test(p.img().getAttribute('style')) && !/scale/.test(st.transform || ''));
     ok('כמו שהיא: תמונה אחת (בלי רקע מטושטש)', p.el().querySelectorAll('img').length === 1);
+  }
+  // 9ה. §1038 – ההודעה על מסך הכניסה, ורשימה ישנה מוחלפת מיד בתמונה של היום
+  {
+    const p = page({ storage: { ls: { yz_splash_cfg: JSON.stringify({ enabled: true, urls: ['old.jpg'], at: Date.now() - 30 * 86400e3 }) }, ss: {} } });
+    ok('רשימה בת חודש: התמונה של היום, לא הישנה', /yl-launch-3\.jpg$/.test(p.img().src));
+    const box = () => p.w.document.getElementById('yzEntryNote');
+    p.w.yzEntry.note('slow');
+    ok('הודעה: חיבור חלש, בלי כפתור', /החיבור חלש/.test(box().textContent) && !box().querySelector('button'));
+    let tried = 0;
+    p.w.yzEntry.note('off', () => tried++);
+    ok('הודעה: אין קליטה, אחת בלבד, עם "לנסות שוב"', /אין קליטה כרגע/.test(box().textContent) && p.w.document.querySelectorAll('#yzEntryNote').length === 1);
+    box().querySelector('button').click(); box().querySelector('button').click();
+    ok('הודעה: לחיצה כפולה = ניסיון אחד', tried === 1);
+    p.w.yzEntry.note('');
+    ok('הודעה: יורדת', !box());
+    ok('אין לבן: הרקע כחול', /BG = '#0A2A65'/.test(SRC));
   }
   // 10. רשת ביטחון – לעולם לא תקועים
   {

@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Yellow Zone - אוהדי מכבי קונים כחול־צהוב</title>
 
   <!-- Open Graph — §268/§269. הדף הזה מוגש על הדומיין החשוף (yellowzone.co.il), וזו הכתובת
@@ -22,6 +23,8 @@
   <meta property="og:locale" content="he_IL"/>
   <meta name="description" content="כל העסקים של אוהדי מכבי תל אביב במקום אחד: הטבות בלעדיות והמלצות אמיתיות. מורידים את האפליקציה ונרשמים."/>
   <link rel="canonical" href="https://yellowzone.co.il/welcome"/>
+  <!-- §1038 — באפליקציה: תמונת הפתיחה כבר בציור הראשון, מהעותק ששמור בטלפון, לפני כל קובץ מהרשת. בלי לבן ובלי צהוב -->
+  <script>try{if(/YellowZoneApp/i.test(navigator.userAgent)&&sessionStorage.getItem('yz_splash_done')!=='1'){var yzP=JSON.parse(localStorage.getItem('yz_splash_prev')||'[]')[0];window._yzEarlyBg=1;document.documentElement.style.minHeight='100vh';document.documentElement.style.background=sessionStorage.getItem('yz_splash_bg')||((yzP&&/^data:image\//.test(yzP.data||'')?'url("'+yzP.data+'") center / cover no-repeat ':'')+'#0A2A65')}}catch(e){}</script>
 </head>
 <body>
   <!-- §269 — ההפניה היא JavaScript ולא meta refresh, בכוונה. סורק-קישורים אינו מריץ JS ולכן
@@ -34,12 +37,21 @@
        welcome ממשיך אותה תמונה (sessionStorage) מיד, בלי עמעום שני. בדפדפן splash-photo.js לא עושה כלום. -->
   <!-- §557ב — דף-מעבר: השכבה לבנה בלבד, התמונה נטענת ברקע ומופיעה רק בדף האחרון (בלי מעבר באמצע התמונה). -->
   <script>window.YZ_SPLASH_HOLD = true; window.YZ_SPLASH_STAY = true;</script>
-  <script src="splash-photo.js?v=1027"></script>
+  <script src="splash-photo.js?v=1038"></script>
   <script>
     (function () {
       var inApp = !!window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || '');
-      var went = false;
-      var go = function () { if (went) return; went = true; location.replace(inApp ? "welcome.html" + location.search + location.hash : "landing.html" + location.search); };
+      var went = false, member = false;
+      try { member = !!localStorage.getItem('hb_memberId'); } catch (e) {}
+      // §1038 (רמי: "מסך הכניסה מופיע, ואם אין קליטה הוא נשאר ומודיע... שלא יציג מסך לבן ועוד דפים"):
+      // מי שמחובר עובר מכאן ישר לדף הבית, בלי לעבור ב-welcome (משם הגיע "ברוכים השבים" בקליטה חלשה). מי שלא - למסך ההרשמה והכניסה.
+      // עוברים רק אחרי שהדף הבא כבר ירד לטלפון; בלי קליטה נשארים כאן עם הודעה, ומנסים שוב לבד (yzEntry.go ב-splash-photo.js).
+      var go = function () {
+        if (went) return; went = true;
+        if (!inApp) { location.replace("landing.html" + location.search); return; }
+        var page = (member ? "home.html" : "welcome.html") + location.search + location.hash;
+        if (window.yzEntry) window.yzEntry.go(page); else location.replace(page);
+      };
       // באפליקציה - פריים אחד כדי שהשכבה תצויר לפני הניווט; בדפדפן - מיד, כמו קודם
       // (rAF לא רץ בלשונית מוסתרת - לכן גם תקרה של 120ms, שלא ניתקע כאן)
       if (inApp && window.requestAnimationFrame) { requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 120); } else go();

@@ -1,4 +1,5 @@
 import UIKit
+import BackgroundTasks
 import WebKit
 import Capacitor
 import FirebaseCore
@@ -15,6 +16,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
             FirebaseApp.configure()
             Messaging.messaging().delegate = self   // §1033 - משם מגיע מזהה ההתקנה (FID)
         }
+        YZSplash.registerDailyRefresh()   // §1038 - חייב להירשם לפני שהפונקציה הזאת חוזרת
         return true
     }
 
@@ -206,18 +208,20 @@ extension YZNavigationGuard: WKNavigationDelegate {
 //   לכאן ברקע. תמונה חדשה מופיעה מהפתיחה שאחרי שירדה. עד שיש רשימה – 6 התמונות שבחבילה.
 // • הסדר נקבע כאן בלבד (האתר לא בוחר כשיש תמונה נייטיב): נקודת התחלה אקראית, ואז לפי הסדר.
 // • המיקום זהה לשכבה של האתר: מתחת לשורת השעה ועד תחתית המסך, aspectFill = object-fit:cover.
-// • רשת ביטחון: יורדת לבד אחרי 8 שניות (דף שלא קורא hide, למשל קישור ישיר לדף אחר).
-// • §1032 (רמי: "אני רואה את המסך הישן בכניסה... יש הרבה משתמשים שנכנסים אחרי הרבה זמן") – הרשימה לא התעדכנה
-//   3 ימים (או אף פעם): לא מציגים את התמונה השמורה. כחול חלק, שואלים את השרת, ומציגים את התמונה של היום.
-//   עד 3 שניות – אחרת התמונה השמורה (ואם עוד לא התעדכנה בגרסה הזאת – זו שבחבילה, latest), והחדשה יורדת לפתיחה הבאה. `current` מחכה עד שהוחלט.
+// • יורדת לבד אחרי 8 שניות, אבל רק אם הדף כבר נטען: בקליטה חלשה היא נשארת, עם "החיבור חלש" (עד דקה), ולא חושפת דף לבן.
+// • §1038 (רמי: "מי שפותח, לא משנה אחרי כמה זמן, יראה את המסך המעודכן בלי 3 שניות כחול ובלי כלום") – תמיד תמונה, כבר
+//   בפריים הראשון: זו ששמורה בטלפון, ואם אין (התקנה חדשה / רשימה ישנה מגרסה קודמת) – זו שבחבילה (latest). בלי להמתין לשרת.
+//   כדי שהשמורה תהיה המעודכנת: היא מתרעננת בכל פתיחה, וגם ברקע בערך פעם ביום (BGAppRefreshTask; אייפון מחליט מתי).
+//   התמונה בכל זאת הוחלפה היום והטלפון עוד לא יודע? האתר (today ב-splash-photo.js) עובר לזו של היום באותה פתיחה.
 final class YZSplash {
     static let shared = YZSplash()
     private static let defaults = (1...6).map { "https://yellowzone.co.il/images/splash/splash-\($0)-s.jpg" }
     // התמונה של היום ביום הבנייה (Assets: splash-latest). החלפה: גם כאן, גם בקובץ וגם באנדרואיד
     private static let latest = "https://yellowzone.co.il/images/splash/yl-launch-3.jpg"
-    private static let kUrls = "yzSplashUrls", kEnabled = "yzSplashEnabled", kIdx = "yzSplashIdx", kAt = "yzSplashAt"
-    private static let oldAfter: TimeInterval = 3 * 24 * 3600, waitMax: TimeInterval = 3
-    private static let plain = UIColor(red: 10 / 255, green: 42 / 255, blue: 101 / 255, alpha: 1)   // #0A2A65 – הרקע של תמונת הפתיחה (PLAIN ב-splash-photo.js)
+    private static let kUrls = "yzSplashUrls", kEnabled = "yzSplashEnabled", kIdx = "yzSplashIdx", kAt = "yzSplashAt", kVer = "yzSplashVer", kLast = "yzSplashLast"
+    private static let oldAfter: TimeInterval = 3 * 24 * 3600, refreshAfter: TimeInterval = 6 * 3600
+    private static let taskId = "il.co.yellowzone.app.splash"   // גם ב-Info.plist (BGTaskSchedulerPermittedIdentifiers)
+    private static let plain = UIColor(red: 10 / 255, green: 42 / 255, blue: 101 / 255, alpha: 1)   // #0A2A65 – הרקע של תמונת הפתיחה
     private static let config = "https://firestore.googleapis.com/v1/projects/habayit-hatsahov/databases/(default)/documents/settings/splashScreen"
     private let ud = UserDefaults.standard
     private var overlay: UIImageView?
@@ -225,19 +229,6 @@ final class YZSplash {
     private(set) var shownAt: Double = 0
 
     var isShowing: Bool { overlay != nil }
-
-    // הכול ב-main thread
-    private var pending = false
-    private var waiting: [() -> Void] = []
-    func whenReady(_ run: @escaping () -> Void) {
-        if pending { waiting.append(run) } else { run() }
-    }
-    private func ready() {
-        pending = false
-        let list = waiting
-        waiting = []
-        list.forEach { $0() }
-    }
 
     private var dir: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -260,60 +251,61 @@ final class YZSplash {
         return ud.stringArray(forKey: Self.kUrls) ?? []
     }
 
-    func attach(to host: UIView) {
-        guard overlay == nil, ud.object(forKey: Self.kEnabled) as? Bool ?? true else { return }
+    // הכול ב-main thread
+    func attach(to host: WKWebView) {
+        guard overlay == nil else { return }
         let age = Date().timeIntervalSince1970 - ud.double(forKey: Self.kAt)
-        if age >= 0 && age < Self.oldAfter {
-            guard !list().isEmpty else { return }
-            cover(host)
-            if !pick(list()) {
-                overlay?.removeFromSuperview()
-                overlay = nil
-            }
-            return
+        let on = ud.object(forKey: Self.kEnabled) as? Bool ?? true
+        cover(host)   // תמיד: גם כשהתמונות כבויות במרכז הניהול נשאר כחול חלק, ולא לבן
+        if on && !(ud.object(forKey: Self.kAt) != nil && list().isEmpty) {
+            // הרשימה השמורה; אם אף תמונה ממנה עוד לא ירדה – האחרונה שהוצגה; ואם גם היא לא – זו שבחבילה
+            let last = ud.string(forKey: Self.kLast) ?? Self.latest
+            _ = pick(stored(age)) || pick([last]) || pick([Self.latest])
         }
-        cover(host)
-        pending = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.waitMax) { [weak self] in self?.settle(nil) }
-        fetchFresh { [weak self] fresh in
-            guard let self = self, let f = fresh, f.enabled, !f.urls.isEmpty else {
-                self?.settle(fresh)
-                return
-            }
-            // קודם התמונה שתוצג עכשיו; השאר יורדות ב-setList
-            let u = f.urls[self.ud.integer(forKey: Self.kIdx) % f.urls.count]
-            if self.image(for: u) != nil {
-                self.settle(f)
-            } else {
-                self.download(u) { self.settle(f) }
-            }
+        Self.scheduleDailyRefresh()
+        if age < 0 || age >= Self.refreshAfter { refresh { _ in } }
+    }
+
+    // הרשימה השמורה. לא מתי שהיא ישנה וגם נשמרה בגרסה קודמת של האפליקציה: אז התמונה שבחבילה חדשה ממנה
+    private func stored(_ age: TimeInterval) -> [String] {
+        guard ud.object(forKey: Self.kAt) != nil else { return [Self.latest] }
+        if age >= 0 && age < Self.oldAfter { return list() }
+        return ud.string(forKey: Self.kVer) == Self.version ? list() : [Self.latest]
+    }
+    private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
+
+    // הרשימה של היום והתמונות שלה, לפתיחה הבאה. true = הטלפון מעודכן
+    private func refresh(_ done: @escaping (Bool) -> Void) {
+        fetchFresh { fresh in
+            guard let f = fresh else { done(false); return }
+            self.setList(enabled: f.enabled, urls: f.urls, done: done)
         }
     }
 
-    // fresh = הרשימה של היום; nil = נגמר הזמן או אין רשת. נקרא פעמיים (הטיימר והשרת): הראשון קובע מה מוצג, והרשימה נשמרת תמיד
-    private func settle(_ fresh: Fresh?) {
-        if pending {
-            if overlay != nil {
-                var shown = false
-                if let f = fresh {
-                    if f.enabled && !f.urls.isEmpty { shown = pick(f.urls) || pick(stored()) }
-                } else {
-                    shown = pick(stored())
+    // ── §1038 פעם ביום, גם כשהאפליקציה סגורה: תמונת הפתיחה של היום יורדת לטלפון ──
+    static func registerDailyRefresh() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskId, using: .main) { task in
+            scheduleDailyRefresh()
+            var finished = false
+            let finish: (Bool) -> Void = { ok in
+                DispatchQueue.main.async {
+                    if finished { return }
+                    finished = true
+                    task.setTaskCompleted(success: ok)
                 }
-                if !shown { hide() }
             }
-            ready()
+            task.expirationHandler = { finish(false) }
+            shared.refresh(finish)
         }
-        if let f = fresh { setList(enabled: f.enabled, urls: f.urls) }
     }
-
-    // בלי תשובה מהשרת: הרשימה השמורה, אבל לא כזאת שנשמרה בגרסה קודמת של האפליקציה
-    private func stored() -> [String] {
-        ud.object(forKey: Self.kAt) == nil ? [Self.latest] : list()
+    private static func scheduleDailyRefresh() {
+        let req = BGAppRefreshTaskRequest(identifier: taskId)
+        req.earliestBeginDate = Date(timeIntervalSinceNow: 20 * 3600)
+        try? BGTaskScheduler.shared.submit(req)   // נכשל בסימולטור או כשהרענון ברקע כבוי: הרשימה מתעדכנת בפתיחה
     }
 
     // השכבה עצמה, עדיין בלי תמונה
-    private func cover(_ host: UIView) {
+    private func cover(_ host: WKWebView) {
         let v = UIImageView()
         v.contentMode = .scaleAspectFill
         v.clipsToBounds = true
@@ -330,7 +322,51 @@ final class YZSplash {
         overlay = v
         currentURL = ""
         shownAt = Date().timeIntervalSince1970 * 1000
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.hide() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak host, weak v] in
+            self?.release(v, over: host, noted: false)
+        }
+    }
+
+    // אחרי 8 שניות: יורדת אם יש מתחתיה דף טעון, אחרת נשארת עם הודעה ובודקת שוב כל חצי שנייה
+    private func release(_ v: UIImageView?, over host: WKWebView?, noted: Bool) {
+        guard let v = v, v === overlay else { return }
+        let loaded = host.map { !$0.isLoading && $0.url != nil } ?? true
+        if loaded || Date().timeIntervalSince1970 * 1000 - shownAt > 60000 { hide(); return }
+        if !noted { note(on: v) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak host, weak v] in
+            self?.release(v, over: host, noted: true)
+        }
+    }
+
+    // אותה הודעה כמו note('slow') ב-splash-photo.js: הדף עוד לא נטען, אז האתר לא יכול להציג אותה בעצמו
+    private func note(on v: UIView) {
+        let title = UILabel(), text = UILabel()
+        title.text = "החיבור חלש"
+        title.font = .systemFont(ofSize: 17, weight: .heavy)
+        title.textColor = UIColor(red: 10 / 255, green: 42 / 255, blue: 102 / 255, alpha: 1)
+        text.text = "עוד רגע נכנסים."
+        text.font = .systemFont(ofSize: 14, weight: .medium)
+        text.textColor = UIColor(red: 58 / 255, green: 76 / 255, blue: 122 / 255, alpha: 1)
+        [title, text].forEach { $0.textAlignment = .right }
+        let stack = UIStackView(arrangedSubviews: [title, text])
+        stack.axis = .vertical
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let box = UIView()
+        box.backgroundColor = .white
+        box.layer.cornerRadius = 18
+        box.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(stack)
+        v.addSubview(box)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: box.topAnchor, constant: 10),
+            stack.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10),
+            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -14),
+            box.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
+            box.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -16),
+            box.bottomAnchor.constraint(equalTo: v.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+        ])
     }
 
     // הבאה בתור שיש לה קובץ
@@ -344,6 +380,7 @@ final class YZSplash {
             currentURL = urls[i]
             shownAt = Date().timeIntervalSince1970 * 1000
             ud.set((i + 1) % urls.count, forKey: Self.kIdx)
+            ud.set(currentURL, forKey: Self.kLast)
             return true
         }
         return false
@@ -413,21 +450,38 @@ final class YZSplash {
     func hide() {
         guard let v = overlay else { return }
         overlay = nil
-        if pending { ready() }
         UIView.animate(withDuration: 0.15, animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
     }
 
-    // האתר מעביר את הרשימה מ-settings/splashScreen; מורידים מה שחסר ומוחקים מה שירד מהרשימה
-    func setList(enabled: Bool, urls: [String]) {
+    // האתר מעביר את הרשימה מ-settings/splashScreen בכל פתיחה. מורידים מה שחסר, ורק אחרי שהכול כאן מוחקים
+    // מה שירד מהרשימה: ירידה שנכשלה באמצע לא משאירה את הטלפון בלי תמונה
+    func setList(enabled: Bool, urls: [String], done: @escaping (Bool) -> Void = { _ in }) {
         ud.set(enabled, forKey: Self.kEnabled)
         ud.set(urls, forKey: Self.kUrls)
         ud.set(Date().timeIntervalSince1970, forKey: Self.kAt)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let keep = Set(urls.map { fileURL($0).lastPathComponent })
-        if let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
-            for f in files where !keep.contains(f) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
+        ud.set(Self.version, forKey: Self.kVer)
+        let all = DispatchGroup()
+        urls.forEach { all.enter(); download($0) { all.leave() } }
+        all.notify(queue: .main) {
+            guard urls.allSatisfy({ self.image(for: $0) != nil }) else { done(false); return }
+            // רשימה חדשה יותר הגיעה בינתיים? הניקוי שלה, לא של זאת
+            if self.list() == urls {
+                let keep = Set(urls.map { self.fileURL($0).lastPathComponent })
+                for f in (try? FileManager.default.contentsOfDirectory(atPath: self.dir.path)) ?? [] where !keep.contains(f) {
+                    try? FileManager.default.removeItem(at: self.dir.appendingPathComponent(f))
+                }
+            }
+            done(true)
         }
-        urls.forEach { download($0) }
+    }
+
+    // §1038 – התמונה שמוצגת (או שהוצגה אחרונה) בשביל error.html: אותו מסך גם כשהאתר לא נטען
+    func imageData() -> String {
+        let last = ud.string(forKey: Self.kLast) ?? Self.latest
+        let data = (try? Data(contentsOf: fileURL(last)))
+            ?? (image(for: last) ?? image(for: Self.latest))?.jpegData(compressionQuality: 0.9)
+        guard let d = data else { return "" }
+        return "data:image/jpeg;base64," + d.base64EncodedString()
     }
 }
 
@@ -439,14 +493,18 @@ public class YZSplashPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setList", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "image", returnType: CAPPluginReturnPromise),
     ]
+
+    // §1038 – התמונה עצמה, בשביל error.html (בלי קליטה אין מאיפה להוריד אותה)
+    @objc func image(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["data": YZSplash.shared.imageData()]) }
+    }
 
     @objc func current(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             let s = YZSplash.shared
-            s.whenReady {   // §1032 מחכה עד שנקבע איזו תמונה
-                call.resolve(["shown": s.isShowing, "url": s.currentURL, "shownAt": s.shownAt])
-            }
+            call.resolve(["shown": s.isShowing, "url": s.currentURL, "shownAt": s.shownAt])
         }
     }
 

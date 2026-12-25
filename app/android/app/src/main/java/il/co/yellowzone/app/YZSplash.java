@@ -1,21 +1,28 @@
 package il.co.yellowzone.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.os.Handler;
-import android.os.Looper;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
@@ -23,6 +30,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,41 +44,33 @@ import java.util.regex.Pattern;
  * §559 — תמונת הפתיחה מהפריים הראשון (אותו מנגנון כמו YZSplash ב-AppDelegate.swift באייפון).
  * האפליקציה מציגה מיד את התמונה הבאה בתור, האתר (splash-photo.js) מצייר מתחתיה את אותה תמונה
  * (שואל current) ורק אחרי שצייר קורא hide. הרשימה מגיעה מהאתר (setList, מתוך settings/splashScreen),
- * התמונות יורדות לכאן ברקע; עד שיש רשימה – 6 התמונות שבחבילה (res/drawable-nodpi/yz_splash_N.jpg).
+ * התמונות יורדות לכאן ברקע. 6 השוורים שבחבילה (res/drawable-nodpi/yz_splash_N.jpg) משמשים רק כשהם ברשימה.
  *
- * §1032 (רמי: "אני רואה את המסך הישן בכניסה... יש הרבה משתמשים שנכנסים אחרי הרבה זמן") – הרשימה לא התעדכנה 3 ימים
- * (או אף פעם): לא מציגים את התמונה השמורה. כחול חלק, שואלים את השרת, ומציגים את התמונה של היום. עד 3 שניות –
- * אחרת התמונה השמורה (ואם עוד לא התעדכנה בגרסה הזאת – זו שבחבילה, LATEST), והחדשה יורדת לפתיחה הבאה. `current` מחכה עד שהוחלט.
+ * §1038 (רמי: "מי שפותח, לא משנה אחרי כמה זמן, יראה את המסך המעודכן בלי 3 שניות כחול ובלי כלום") – תמיד תמונה, כבר
+ * בפריים הראשון: זו ששמורה בטלפון, ואם אין (התקנה חדשה / רשימה ישנה מגרסה קודמת) – זו שבחבילה (LATEST). בלי להמתין לשרת.
+ * כדי שהשמורה תהיה המעודכנת: הרשימה והתמונה מתעדכנות ברקע פעם ביום גם כשהאפליקציה סגורה (YZSplashJob), וגם בפתיחה.
+ * התמונה בכל זאת הוחלפה היום והטלפון עוד לא יודע? האתר (today ב-splash-photo.js) עובר לזו של היום באותה פתיחה.
  *
- * המיקום = בדיוק הגבולות של ה-WebView, CENTER_CROP = object-fit:cover. רשת ביטחון: 8 שניות.
+ * המיקום = בדיוק הגבולות של ה-WebView, CENTER_CROP = object-fit:cover. יורדת לבד אחרי 8 שניות, אבל רק אם הדף כבר נטען:
+ * בקליטה חלשה היא נשארת, עם "החיבור חלש" (עד דקה), ולא חושפת דף לבן.
  */
 final class YZSplash {
-    private static final String PREFS = "yz_splash", K_URLS = "urls", K_ENABLED = "enabled", K_IDX = "idx", K_AT = "at";
-    private static final long OLD_MS = 3L * 24 * 3600 * 1000, WAIT_MS = 3000;
-    private static final int PLAIN = Color.rgb(10, 42, 101);   // #0A2A65 – הרקע של תמונת הפתיחה (PLAIN ב-splash-photo.js)
+    private static final String PREFS = "yz_splash", K_URLS = "urls", K_ENABLED = "enabled", K_IDX = "idx", K_AT = "at", K_VER = "ver", K_LAST = "last";
+    private static final long OLD_MS = 3L * 24 * 3600 * 1000, REFRESH_MS = 6L * 3600 * 1000;
+    private static final int PLAIN = Color.rgb(10, 42, 101);   // #0A2A65 – הרקע של תמונת הפתיחה
     private static final String CONFIG = "https://firestore.googleapis.com/v1/projects/habayit-hatsahov/databases/(default)/documents/settings/splashScreen";
     private static final Pattern BUNDLED = Pattern.compile("/images/splash/splash-([0-9]+)-s\\.jpg$");
 
     // התמונה של היום ביום הבנייה (res/drawable-nodpi/yz_splash_latest.jpg). החלפה: גם כאן, גם בקובץ וגם באייפון
     private static final String LATEST = "https://yellowzone.co.il/images/splash/yl-launch-3.jpg";
 
-    private static ImageView overlay;
+    private static FrameLayout overlay;
+    private static ImageView picture;
     static String currentUrl = "";
     static double shownAt = 0;
-
-    // הכול ב-main thread
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final List<Runnable> waiting = new ArrayList<>();
-    private static boolean pending = false;
-
-    static void whenReady(Runnable r) { if (pending) waiting.add(r); else r.run(); }
-
-    private static void ready() {
-        pending = false;
-        List<Runnable> l = new ArrayList<>(waiting);
-        waiting.clear();
-        for (Runnable r : l) r.run();
-    }
+    // מתי הדף שמתחת סיים להיטען (MainActivity), 0 = עוד לא. getProgress לא מספיק: הוא 100 גם לפני שהטעינה התחילה.
+    // בכישלון אנדרואיד "מסיים" קודם את דף השגיאה שלו, ורק אז נטען error.html - לכן צריך שהדף יישאר טעון רגע
+    static long loadedAt = 0;
 
     static boolean isShowing() { return overlay != null; }
 
@@ -80,16 +80,16 @@ final class YZSplash {
         return l;
     }
 
-    private static File dir(Activity a) { return new File(a.getFilesDir(), "yz_splash"); }
+    private static File dir(Context a) { return new File(a.getFilesDir(), "yz_splash"); }
 
-    private static File fileFor(Activity a, String url) {
+    private static File fileFor(Context a, String url) {
         String safe = url.replaceAll("[^A-Za-z0-9.\\-]", "_");
         if (safe.length() > 150) safe = safe.substring(safe.length() - 150);
         return new File(dir(a), safe);
     }
 
     // קובץ שירד מהאתר (העדכני), אחרת התמונה שבחבילה
-    private static Bitmap bitmapFor(Activity a, String url) {
+    private static Bitmap bitmapFor(Context a, String url) {
         File f = fileFor(a, url);
         if (f.exists()) {
             Bitmap b = BitmapFactory.decodeFile(f.getPath());
@@ -115,58 +115,42 @@ final class YZSplash {
 
     static void attach(Activity a, WebView web) {
         if (overlay != null || web == null || !(web.getParent() instanceof ViewGroup)) return;
-        SharedPreferences p = a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
-        if (!p.getBoolean(K_ENABLED, true)) return;
+        SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long at = p.getLong(K_AT, 0), age = System.currentTimeMillis() - at;
+        boolean off = !p.getBoolean(K_ENABLED, true) || (at > 0 && list(p).isEmpty());
+        cover(a, web);   // תמיד: גם כשהתמונות כבויות במרכז הניהול נשאר כחול חלק, ולא לבן או דף השגיאה של אנדרואיד
+        // הרשימה השמורה; אם אף תמונה ממנה עוד לא ירדה – האחרונה שהוצגה; ואם גם היא לא – זו שבחבילה
+        if (!off && !pick(a, stored(a, p)) && !pick(a, Collections.singletonList(p.getString(K_LAST, LATEST)))) pick(a, Collections.singletonList(LATEST));
+        final Context c = a.getApplicationContext();
+        YZSplashJob.schedule(c);
+        if (age < 0 || age >= REFRESH_MS) new Thread(() -> refresh(c)).start();
+    }
+
+    // הרשימה השמורה. לא מתי שהיא ישנה וגם נשמרה בגרסה קודמת של האפליקציה: אז התמונה שבחבילה חדשה ממנה
+    private static List<String> stored(Context a, SharedPreferences p) {
         long age = System.currentTimeMillis() - p.getLong(K_AT, 0);
-        if (age >= 0 && age < OLD_MS) {
-            if (list(p).isEmpty()) return;
-            cover(a, web);
-            if (!pick(a, list(p))) drop();
-            return;
-        }
-        cover(a, web);
-        pending = true;
-        MAIN.postDelayed(() -> settle(a, null), WAIT_MS);
-        new Thread(() -> {
-            final Fresh f = fetchFresh();
-            if (f != null && f.enabled && !f.urls.isEmpty()) {   // קודם התמונה שתוצג עכשיו; השאר יורדות ב-setList
-                String u = f.urls.get(p.getInt(K_IDX, 0) % f.urls.size());
-                if (!BUNDLED.matcher(u).find()) download(a, u);
-            }
-            MAIN.post(() -> settle(a, f));
-        }).start();
+        if (p.contains(K_AT) && ((age >= 0 && age < OLD_MS) || p.getInt(K_VER, 0) == version(a))) return list(p);
+        return Collections.singletonList(LATEST);
     }
 
-    // f = הרשימה של היום; null = נגמר הזמן או אין רשת. נקרא פעמיים (הטיימר והשרת): הראשון קובע מה מוצג, והרשימה נשמרת תמיד
-    private static void settle(Activity a, Fresh f) {
-        if (pending) {
-            if (overlay != null) {
-                boolean off = f != null && (!f.enabled || f.urls.isEmpty());
-                if (off || !((f != null && pick(a, f.urls)) || pick(a, stored(a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE))))) hide();
-            }
-            ready();
-        }
-        if (f != null) setList(a, f.enabled, f.urls);
+    private static int version(Context a) {
+        try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
     }
 
-    // בלי תשובה מהשרת: הרשימה השמורה, אבל לא כזאת שנשמרה בגרסה קודמת של האפליקציה
-    private static List<String> stored(SharedPreferences p) {
-        if (p.contains(K_AT)) return list(p);
-        List<String> l = new ArrayList<>();
-        l.add(LATEST);
-        return l;
-    }
-
-    private static void drop() {
-        ImageView v = overlay;
-        overlay = null;
-        if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+    // §1038 – הרשימה של היום והתמונות שלה, לפתיחה הבאה. נקרא מ-thread ברקע. true = הטלפון מעודכן
+    static boolean refresh(Context a) {
+        Fresh f = fetchFresh();
+        if (f == null) return false;
+        save(a, f.enabled, f.urls);
+        return sync(a, f.urls);
     }
 
     // השכבה עצמה, עדיין בלי תמונה
     private static void cover(Activity a, WebView web) {
-        final ImageView v = new ImageView(a);
-        v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        final FrameLayout v = new FrameLayout(a);
+        final ImageView img = new ImageView(a);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        v.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         v.setBackgroundColor(PLAIN);
         v.setClickable(true);   // לא מעבירים נגיעות לאתר שמתחת
         ViewGroup parent = (ViewGroup) web.getParent();
@@ -184,24 +168,56 @@ final class YZSplash {
         web.addOnLayoutChangeListener(sync);
         web.post(() -> sync.onLayoutChange(w, 0, 0, 0, 0, 0, 0, 0, 0));
         overlay = v;
+        picture = img;
         currentUrl = "";
         shownAt = System.currentTimeMillis();
-        v.postDelayed(YZSplash::hide, 8000);
+        final long t0 = System.currentTimeMillis();
+        v.postDelayed(new Runnable() {
+            private boolean noted = false;
+            @Override public void run() {
+                if (overlay != v) return;
+                long now = System.currentTimeMillis();
+                if ((loadedAt > 0 && now - loadedAt > 700) || now - t0 > 60000) { hide(); return; }
+                if (!noted) { noted = true; note(a, v); }
+                v.postDelayed(this, 500);
+            }
+        }, 8000);
+    }
+
+    // אותה הודעה כמו note('slow') ב-splash-photo.js: הדף עוד לא נטען, אז האתר לא יכול להציג אותה בעצמו
+    private static void note(Activity a, FrameLayout v) {
+        float d = a.getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (10 * d));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(18 * d);
+        box.setBackground(bg);
+        TextView h = new TextView(a), t = new TextView(a);
+        h.setText("החיבור חלש"); h.setTextSize(17); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(Color.rgb(10, 42, 102));
+        t.setText("עוד רגע נכנסים."); t.setTextSize(14); t.setTextColor(Color.rgb(58, 76, 122));
+        box.addView(h);
+        box.addView(t);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        lp.setMargins((int) (16 * d), 0, (int) (16 * d), (int) (12 * d));
+        v.addView(box, lp);
     }
 
     // הבאה בתור שיש לה קובץ
     private static boolean pick(Activity a, List<String> urls) {
-        if (overlay == null || urls.isEmpty()) return false;
-        SharedPreferences p = a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+        if (picture == null || urls.isEmpty()) return false;
+        SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int start = p.contains(K_IDX) ? p.getInt(K_IDX, 0) : new Random().nextInt(urls.size());
         for (int k = 0; k < urls.size(); k++) {
             int i = (start + k) % urls.size();
             Bitmap b = bitmapFor(a, urls.get(i));
             if (b == null) continue;
-            overlay.setImageBitmap(b);
+            picture.setImageBitmap(b);
             currentUrl = urls.get(i);
             shownAt = System.currentTimeMillis();
-            p.edit().putInt(K_IDX, (i + 1) % urls.size()).apply();
+            p.edit().putInt(K_IDX, (i + 1) % urls.size()).putString(K_LAST, currentUrl).apply();
             return true;
         }
         return false;
@@ -278,7 +294,7 @@ final class YZSplash {
     }
 
     // מוריד תמונה אם עוד אין. כמה הורדות במקביל לא דורסות זו את זו (קובץ זמני נפרד לכל אחת)
-    private static void download(Activity a, String u) {
+    private static void download(Context a, String u) {
         File dest = fileFor(a, u), tmp = null;
         if (dest.exists() || u.equals(LATEST) || !u.startsWith("https://")) return;
         try {
@@ -296,32 +312,82 @@ final class YZSplash {
     }
 
     static void hide() {
-        final ImageView v = overlay;
+        final View v = overlay;
         if (v == null) return;
         overlay = null;
-        if (pending) ready();
+        picture = null;
         v.animate().alpha(0f).setDuration(150).withEndAction(() -> {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
         }).start();
     }
 
-    // האתר מעביר את הרשימה; מורידים מה שחסר ומוחקים מה שירד מהרשימה
-    static void setList(Activity a, boolean enabled, List<String> urls) {
-        a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
+    // האתר מעביר את הרשימה בכל פתיחה
+    static void setList(Context a, boolean enabled, List<String> urls) {
+        final Context c = a.getApplicationContext();
+        save(c, enabled, urls);
+        new Thread(() -> sync(c, urls)).start();
+    }
+
+    private static void save(Context a, boolean enabled, List<String> urls) {
+        a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(K_ENABLED, enabled).putString(K_URLS, new JSONArray(urls).toString())
-            .putLong(K_AT, System.currentTimeMillis()).apply();
-        final File d = dir(a);
-        final List<String> todo = new ArrayList<>();
+            .putLong(K_AT, System.currentTimeMillis()).putInt(K_VER, version(a)).apply();
+    }
+
+    // מוריד מה שחסר, ורק אחרי שהכול כאן מוחק מה שירד מהרשימה: ירידה שנכשלה באמצע לא משאירה את הטלפון בלי תמונה
+    private static synchronized boolean sync(Context a, List<String> urls) {
         final Set<String> keep = new HashSet<>();
-        for (String u : urls) { keep.add(fileFor(a, u).getName()); todo.add(u); }
-        final Activity act = a;
+        boolean all = true;
+        for (String u : new HashSet<>(urls)) {
+            download(a, u);
+            keep.add(fileFor(a, u).getName());
+            if (!fileFor(a, u).exists() && !u.equals(LATEST) && !BUNDLED.matcher(u).find()) all = false;
+        }
+        File[] files = all ? dir(a).listFiles() : null;
+        if (files != null) for (File f : files) if (!keep.contains(f.getName())) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        return all;
+    }
+
+    // §1038 – error.html (האתר לא נטען) מקבל מכאן את התמונה, כי אין בו גשר של Capacitor. שלנו יורדת אחרי שהוא צייר אותה
+    static void errorPage(WebView w) {
+        final Context c = w.getContext().getApplicationContext();
         new Thread(() -> {
-            //noinspection ResultOfMethodCallIgnored
-            d.mkdirs();
-            File[] files = d.listFiles();
-            if (files != null) for (File f : files) if (!keep.contains(f.getName())) //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            for (String u : todo) download(act, u);
+            final String data = imageData(c);
+            w.post(() -> {
+                w.evaluateJavascript("window.yzImage&&yzImage('" + data + "')", null);
+                painted(w, 0);
+            });
         }).start();
+    }
+
+    private static void painted(WebView w, int n) {
+        if (overlay == null) return;
+        w.evaluateJavascript("window.yzPainted===true", v -> {
+            if ("true".equals(v)) hide();
+            else if (n < 40) w.postDelayed(() -> painted(w, n + 1), 100);   // לא צייר תוך 4 שניות? יורדת לבד ב-8
+        });
+    }
+
+    // התמונה שמוצגת (או שהוצגה אחרונה). נקרא מ-thread ברקע
+    static String imageData(Context a) {
+        String u = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_LAST, LATEST);
+        byte[] b = bytesFor(a, u);
+        if (b == null) b = bytesFor(a, LATEST);
+        return b == null ? "" : "data:image/jpeg;base64," + Base64.encodeToString(b, Base64.NO_WRAP);
+    }
+
+    private static byte[] bytesFor(Context a, String url) {
+        File f = fileFor(a, url);
+        Matcher m = BUNDLED.matcher(url);
+        int id = url.equals(LATEST) ? R.drawable.yz_splash_latest
+            : m.find() ? a.getResources().getIdentifier("yz_splash_" + m.group(1), "drawable", a.getPackageName()) : 0;
+        if (!f.exists() && id == 0) return null;
+        try (InputStream in = f.exists() ? new FileInputStream(f) : a.getResources().openRawResource(id)) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[16384]; int n;
+            while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+            return buf.toByteArray();
+        } catch (Exception e) { return null; }
     }
 }

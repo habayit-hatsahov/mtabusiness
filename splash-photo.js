@@ -22,7 +22,7 @@
   var SS_PICK = 'yz_splash_pick', SS_T0 = 'yz_splash_t0', SS_DONE = 'yz_splash_done';
   var SS_SEEN = 'yz_splash_seen';   // §918 - תמונת הפתיחה כבר הוצגה בפתיחה הזאת: home.html לא מציג אחריה עוד מסך צהוב
   // §536ט (רמי: "מהבהב לבן, אז צהוב, אז התמונה - תוריד את הצהוב") - השכבה לבנה עד שהתמונה נטענת
-  var MIN_MS = 1500, MAX_MS = 12000, BG = '#ffffff';
+  var MIN_MS = 1500, MAX_MS = 12000, BG = '#0A2A65';   // §1038: היה לבן ("שלא יציג מסך לבן"). הרקע של תמונת הפתיחה
   // §536ח (רמי: "שים אותן איך שהן, הן עם רקע צהוב - כרגע זה נראה תמונה בתוך רקע") - התמונה על כל המסך
   // (cover), בלי הקטנה, בלי מסגרת ובלי טשטוש. נוסו ונדחו: contain+טשטוש (§536ג), צהוב חלק סביב (§536ו),
   // קצוות נמסים (§536ז). ⚠️ עותק של העיצוב ב-admin-dashboard.html (".sp-phone img") - שינוי כאן מחייב שם.
@@ -31,6 +31,11 @@
   var inApp = /YellowZoneApp/i.test(navigator.userAgent || '') || /[?&]splashtest=1/.test(location.search);
   // §936 - הרקע הזמני מה-head (welcome/home) מפנה מקום לשכבה שנבנית כאן, באותו ציור
   if (window._yzEarlyBg) { document.documentElement.style.background = ''; document.documentElement.style.minHeight = ''; }
+  // §1038 (רמי: "מסך הכניסה מופיע... שלא יציג מסך לבן ועוד דפים") - תמונת הפתיחה של היום, ידועה גם בלי רשימה שמורה ובלי קליטה.
+  // מחליפים כאן כשמחליפים את התמונה הקבועה (settings/splashScreen), וגם LATEST ב-YZSplash.java / AppDelegate.swift
+  var LATEST = 'https://yellowzone.co.il/images/splash/yl-launch-3.jpg';
+  // הדף (home / welcome של מי שמחובר) מחליט לבד מתי מסך הפתיחה יורד: אין טיימר שחושף דף חצי מוכן
+  var owned = window.YZ_ENTRY_OWNED === true;
   function unboot() { document.documentElement.classList.remove('yz-app-boot'); }
 
   // §1017 (רמי: "לפעמים זז קצת למעלה ורואים למטה לבן קצת") - באייפון התמונה של האפליקציה נמתחת עד תחתית המסך, אבל
@@ -85,7 +90,7 @@
   }
   // §1027 (רמי: "אני רואה את המסך הישן בכניסה... יש הרבה משתמשים שנכנסים אחרי הרבה זמן") - הרשימה השמורה מהביקור הקודם
   // יכולה להיות ישנה בשבועות. אחרי 6 שעות (או בלי רשימה) שואלים את השרת כבר בתחילת הדף, עד 2.5 שניות, ומציגים את התמונה של היום.
-  var OLD_MS = 6 * 3600e3, FRESH_WAIT = 2500, PLAIN = '#0A2A65', LS_SENT = 'yz_splash_sent', SS_NIDX = 'yz_splash_nidx';
+  var OLD_MS = 6 * 3600e3, FRESH_WAIT = 2500, LS_SENT = 'yz_splash_sent', SS_NIDX = 'yz_splash_nidx';
   var CFG_URL = 'https://firestore.googleapis.com/v1/projects/habayit-hatsahov/databases/(default)/documents/settings/splashScreen';
   function outdated() {
     try { var c = JSON.parse(ls(LS_CFG) || 'null'), a = Date.now() - ((c && c.at) || 0); return !(a >= 0 && a < OLD_MS); } catch (e) { return true; }
@@ -149,7 +154,96 @@
       '.lp-splash>img,.hb-splash>img{display:none!important}' +
       '.hb-splash-note{bottom:' + (h ? 'calc(3% + ' + Math.max(0, h - window.innerHeight) + 'px)' : '3%') + '!important;left:20px!important;right:20px!important;padding:12px 16px!important;background:#fff;border-radius:16px}';
   }
-  function known() { if (!nativeMode && !ss(SS_PICK) && !preview && outdated()) return ''; return ss(SS_URL) || ss(SS_PICK) || readCfg()[0] || ''; }
+  function off() { try { var c = JSON.parse(ls(LS_CFG) || 'null'); return !!c && c.enabled === false; } catch (e) { return false; } }   // כבוי במרכז הניהול
+  function known() { return ss(SS_URL) || ss(SS_PICK) || (outdated() ? '' : readCfg()[0]) || (off() ? '' : LATEST); }
+
+  // ══ §1038 — ההודעה על מסך הכניסה, ובדיקה אמיתית שיש קליטה ════════════════════════════════════
+  // yzEntry.note('off' | 'slow' | '')  אותו מסך, רק עם שורה למטה. לא עוברים לדף אחר ולא יורדת התמונה.
+  // yzEntry.probe(ms)                  HEAD קטן לאתר: navigator.onLine אומר "מחובר" גם כשיש 4G בלי נתונים. HEAD לא עובר ב-SW.
+  // yzEntry.go(דף)                     עוברים דף רק אחרי שהוא כבר ירד לטלפון. נכשל = נשארים כאן ומנסים שוב לבד.
+  var noteEl = null, noteKind = '';
+  function note(kind, onTry) {
+    if (!inApp || kind === noteKind) return;
+    noteKind = kind;
+    if (noteEl && noteEl.parentNode) noteEl.parentNode.removeChild(noteEl);
+    noteEl = null;
+    if (!kind) return;
+    noteEl = document.createElement('div');
+    noteEl.id = 'yzEntryNote'; noteEl.setAttribute('role', 'status'); noteEl.dir = 'rtl';
+    noteEl.style.cssText = 'position:fixed;left:16px;right:16px;bottom:12px;z-index:1000002;visibility:visible;box-sizing:border-box;max-width:460px;margin:0 auto;' +
+      'background:#fff;color:#0A2A66;border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:right;font-family:Rubik,-apple-system,"Segoe UI",Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)';
+    var t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0';
+    var b = document.createElement('div'); b.style.cssText = 'font-size:17px;font-weight:800;line-height:1.3';
+    var p = document.createElement('div'); p.style.cssText = 'font-size:14px;font-weight:500;line-height:1.45;margin-top:2px;color:#3A4C7A';
+    b.textContent = kind === 'off' ? 'אין קליטה כרגע' : 'החיבור חלש';
+    p.textContent = kind === 'off' ? 'כשהקליטה תחזור, ניכנס לבד.' : 'עוד רגע נכנסים.';
+    t.appendChild(b); t.appendChild(p); noteEl.appendChild(t);
+    if (kind === 'off' && onTry) {
+      var k = document.createElement('button'); k.type = 'button'; k.textContent = 'לנסות שוב';
+      k.style.cssText = 'flex:none;font:inherit;font-size:15px;font-weight:700;background:#FFD400;color:#0A2A66;border:0;border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer';
+      k.onclick = function () {
+        if (k.disabled) return;
+        k.disabled = true; k.textContent = 'בודקים…';
+        onTry(function () { k.disabled = false; k.textContent = 'לנסות שוב'; });
+      };
+      noteEl.appendChild(k);
+    }
+    (document.body || document.documentElement).appendChild(noteEl);
+    if (nativeMode) natQuiet('hide');   // התמונה של האפליקציה מעל האתר - מתחתיה אותה תמונה, עם ההודעה
+  }
+  function probe(ms) {
+    return new Promise(function (ok) {
+      if (navigator.onLine === false) return ok(false);
+      var c = window.AbortController ? new AbortController() : null;
+      var t = setTimeout(function () { ok(false); if (c) c.abort(); }, ms || 6000);
+      fetch('manifest.json?net=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: c ? c.signal : undefined })
+        .then(function (r) { clearTimeout(t); ok(r.status < 500); }, function () { clearTimeout(t); ok(false); });
+    });
+  }
+  function load(page) {   // הדף כולו כבר בטלפון (אייפון: במטמון של הדפדפן. אנדרואיד: ה-SW שומר, ולכן מספיק לדעת שיש קליטה)
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) return probe(8000);
+    return new Promise(function (ok) {
+      if (navigator.onLine === false) return ok(false);
+      var c = window.AbortController ? new AbortController() : null, t = 0, end = false;
+      function fin(x) { if (end) return; end = true; clearTimeout(t); ok(x); if (!x && c) c.abort(); }
+      // 5 שניות בלי הדף: בודקים אם בכלל יש קליטה. אין = ההודעה עכשיו. יש = ממשיכים לחכות לו, עד 30 שניות
+      t = setTimeout(function () { probe(6000).then(function (net) { if (!net) fin(false); else if (!end) t = setTimeout(function () { fin(false); }, 20000); }); }, 5000);
+      fetch(page, { credentials: 'same-origin', signal: c ? c.signal : undefined }).then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (x) {
+          // גם הקבצים שהדף מחכה להם לפני שהמסך שלו עולה: בלעדיהם, אם הקליטה נופלת בדיוק במעבר, נשארים על התמונה בלי הודעה
+          var head = x.slice(0, x.indexOf('src="splash-photo.js') + 60), re = /<script src="([^":]+)"><\/script>/g, m, all = [];
+          while ((m = re.exec(head))) all.push(fetch(m[1], c ? { signal: c.signal } : {}).then(function (r) { return r.text(); }));
+          return Promise.all(all).then(function () { fin(!!x); });
+        }).catch(function () { fin(false); });
+    });
+  }
+  // §1012 - באייפון יציאה מדף שעוד נטען היא "ביטול", והאפליקציה מציגה עליו את דף השגיאה שלה. מחכים שהדף הזה יסיים (הוא מכוסה בתמונה)
+  function leave(page) {
+    var gone = false, nav = function () { if (gone) return; gone = true; location.replace(page); };
+    if (document.readyState === 'complete') { nav(); return; }
+    window.addEventListener('load', function () { setTimeout(nav, 50); });
+    setTimeout(nav, 15000);
+  }
+  function go(page, isOff) {   // isOff - כבר ידוע שאין קליטה: ההודעה מיד, ואז מנסים
+    var busy = false, went = false, n = 0, timer = 0, waits = [2000, 3000, 5000, 8000];
+    function attempt(back) {
+      if (busy || went) return;
+      busy = true; clearTimeout(timer);
+      var slow = setTimeout(function () { if (!noteKind) note('slow'); }, 7000);
+      load(page).then(function (ok) {
+        busy = false; clearTimeout(slow);
+        if (back) back();
+        if (ok) { went = true; leave(page); return; }
+        note('off', attempt);
+        timer = setTimeout(attempt, waits[Math.min(n++, waits.length - 1)]);
+      });
+    }
+    window.addEventListener('online', function () { attempt(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) attempt(); });
+    if (isOff) note('off', attempt);
+    attempt();
+  }
+  window.yzEntry = { note: note, probe: probe, load: load, go: go, kind: function () { return noteKind; } };
 
   // ══ §559 — בנייה עם תמונה נייטיב (UA "YZPhoto/1": iOS 1.0.1+, Android 1.3+) ══════════════════
   // רמי: "אין אופציה לבטל את המסך הלבן ושיהיה ישר את התמונות?". האפליקציה מציגה את התמונה הבאה
@@ -181,9 +275,9 @@
       (document.body || document.documentElement).appendChild(cover);
       pageOn(cover, known());
       (window.YZ_SPLASH_STAY === true ? natCur() : fresh().then(natCur)).then(function (u) { if (u) { u = today(u); dress(u); cover.style.background = backdrop(u); if (pageEl) pageOn(cover, u); } });
-      var uncover = function () { pageOff(); if (cover.parentNode) cover.parentNode.removeChild(cover); };
+      var uncover = function () { note(''); pageOff(); if (cover.parentNode) cover.parentNode.removeChild(cover); };
       window.yzSplashPhotoDone = function () { uncover(); natQuiet('hide'); };
-      if (window.YZ_SPLASH_STAY !== true) setTimeout(uncover, 15000);   // רשת ביטחון; index הוא דף ריק - אין מה לחשוף
+      if (window.YZ_SPLASH_STAY !== true && !owned) setTimeout(uncover, 15000);   // רשת ביטחון; index הוא דף ריק - אין מה לחשוף
       return;
     }
     var el = document.createElement('div');
@@ -204,12 +298,14 @@
       if (gone) return;
       gone = true; ss(SS_DONE, '1'); ss(SS_SEEN, '1');
       if (!handed) natQuiet('hide');
-      pageOff();
+      note(''); pageOff();
+      if (owned) { if (el.parentNode) el.parentNode.removeChild(el); return; }   // §1038: דף הבית מוכן כולו - חיתוך נקי, בלי שני מסכים זה על זה
       el.style.opacity = '0'; el.style.pointerEvents = 'none';
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     }
     function abort() {                        // אין תמונה להמשיך - בלי שכבה לבנה ביניים
       if (gone) return;
+      if (owned) { late = true; shownAt = 0; maybeFinish(); return; }   // §1038: גם בלי תמונה - כחול עד שדף הבית מוכן, לא המסך הצהוב
       gone = true; ss(SS_DONE, '1');
       pageOff();
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -225,7 +321,7 @@
     // המסך הצהוב של home. עכשיו לא מחכים לה יותר, אבל השכבה יורדת רק כשהדף מוכן - ישר לדף הבית
     function giveUp() { late = true; maybeFinish(); }
     var timer = setTimeout(giveUp, 6000);
-    setTimeout(function () { ready = true; late = true; maybeFinish(); }, MAX_MS);   // רשת ביטחון
+    if (!owned) setTimeout(function () { ready = true; late = true; maybeFinish(); }, MAX_MS);   // רשת ביטחון
     fresh().then(function () { return nat('current'); }).then(function (r) {
       if (gone) return;
       // §918: shown=false עם כתובת = האפליקציה כבר הורידה את התמונה (8 שנ') והדף עוד נטען - ממשיכים אותה, לא צהוב
@@ -256,7 +352,7 @@
         if (img.decode) img.decode().then(painted, painted); else painted();
       };
       img.src = url;
-    }, function () { clearTimeout(timer); abort(); });
+    }, function () { clearTimeout(timer); if (owned && known()) giveUp(); else abort(); });
   }
 
   function readSent() {
@@ -291,6 +387,14 @@
         // §1027 - המונה של האפליקציה ממשיך מהרשימה הישנה, והתמונה הישנה יכלה לצאת גם בפתיחה הבאה. שמים אותה במקום שהמונה לא מצביע עליו
         if (ss(SS_NIDX) === null) ss(SS_NIDX, String((before.indexOf(u) + 1) % (before.length || 1)));
         if ((+ss(SS_NIDX) || 0) % (list.length + 1) === list.length) list.unshift(u); else list.push(u);
+        // §1038 (רמי: "לפעמים מופיע השור הצהוב הישן") - [חדשה, ישנה] והאפליקציה מחליפה ביניהן בכל פתיחה. בלי קליטה הרשימה לא
+        // מתעדכנת, ולכן הישנה חזרה כל פתיחה שנייה. אחרי שהחדשה ירדה, הישנה עוברת למקום הכי רחוק מהמונה: 23 פתיחות לפניה, והיא רק גיבוי.
+        // (לא מיד: האפליקציה באייפון מורידה כל כתובת ברשימה, וכפילויות היו מורידות את אותה תמונה שוב ושוב)
+        var L = 24, back = ((+ss(SS_NIDX) || 0) % L + L - 1) % L, wide = [];
+        for (var w = 0; w < L; w++) wide.push(w === back ? u : cfg.urls[w % cfg.urls.length]);
+        var im = new Image();
+        im.onload = function () { setTimeout(function () { ls(LS_SENT, JSON.stringify(wide)); natQuiet('setList', { enabled: true, urls: wide }); }, 10000); };
+        im.src = cfg.urls[0];
       }
       ls(LS_SENT, JSON.stringify(list));
       nat('setList', { enabled: cfg.enabled, urls: list });
@@ -308,24 +412,9 @@
   if (nativeMode && !preview) { runNative(); return; }
   if (!preview && (!inApp || ss(SS_DONE) === '1')) { unboot(); return; }
 
-  // §1027 - גרסה ישנה של האפליקציה, והרשימה ישנה: צבע הרקע של התמונה עד שהשרת עונה, ולא התמונה הישנה
-  if (!preview && ss(SS_PICK) === null && outdated()) {
-    ss('yz_splash_bg', PLAIN);
-    var wait = document.createElement('div'), asked = false;
-    wait.id = 'yzSplashPhoto'; wait.setAttribute('aria-hidden', 'true');
-    wait.style.cssText = 'position:fixed;inset:0;z-index:1000000;visibility:visible;pointer-events:auto;background:' + PLAIN;
-    (document.body || document.documentElement).appendChild(wait);
-    pageOn(wait, 'yl-launch');
-    if (window.YZ_SPLASH_STAY === true) return;   // index: עוברים דף מיד, ו-welcome שואל
-    window.yzSplashPhotoDone = function () { asked = true; };
-    fresh().then(function () {
-      window.yzSplashPhotoDone = function () {};
-      runWeb(); fitted = fitted.filter(function (n) { return n !== wait; });
-      if (wait.parentNode) wait.parentNode.removeChild(wait);
-      if (asked) window.yzSplashPhotoDone();
-    });
-    return;
-  }
+  // §1038 (רמי: "בלי 3 שניות כחול ובלי כלום") - גרסה ישנה של האפליקציה והרשימה השמורה ישנה: ישר התמונה של היום (LATEST).
+  // הרשימה מתעדכנת ברקע לפתיחה הבאה, ושום דבר לא מתחלף על המסך
+  if (!preview && ss(SS_PICK) === null && outdated() && !off()) { ss(SS_PICK, LATEST); fresh(); }
   runWeb();
   function runWeb() {
 
@@ -407,10 +496,11 @@
     ss(SS_DONE, '1');
     if (shownAt) ss(SS_SEEN, '1');
     unboot();
-    pageOff();
+    note(''); pageOff();
     el.style.opacity = '0';
     el.style.pointerEvents = 'none';
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    if (owned) { if (el.parentNode) el.parentNode.removeChild(el); }   // §1038: חיתוך נקי
+    else setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     var next = readCfg();
     if (next.length) preload(next[(+ls(LS_IDX) || 0) % next.length]);
   }
@@ -422,6 +512,6 @@
     if (left > 0) setTimeout(hide, left); else hide();
   };
   // רשת ביטחון - לעולם לא נשארים תקועים על התמונה
-  if (window.YZ_SPLASH_STAY !== true) setTimeout(hide, MAX_MS);
+  if (window.YZ_SPLASH_STAY !== true && !owned) setTimeout(hide, MAX_MS);
   }
 })();

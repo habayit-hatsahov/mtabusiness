@@ -1,4 +1,4 @@
-// §591 — מריץ את sw.js האמיתי: ניווט ל-home.html?biz= בכשל-רשת מקבל את home.html השמור, לא "מתחברים…".
+// §591 — מריץ את sw.js האמיתי: ניווט ל-home.html?biz= בכשל-רשת מקבל את home.html השמור, לא "אין קליטה כרגע".
 // node scratch_test_sw_nav_ignore_search.js
 const fs = require('fs');
 const path = require('path');
@@ -49,7 +49,7 @@ function loadSW(store, net) {
     return p ? await p : undefined;
   };
 }
-const isRetryPage = r => !!r && typeof r.body === 'string' && r.body.includes('מתחברים');
+const isRetryPage = r => !!r && typeof r.body === 'string' && r.body.includes('אין קליטה כרגע');
 
 (async () => {
   ok(!!CACHE, 'CACHE_NAME נמצא: ' + CACHE);
@@ -58,7 +58,7 @@ const isRetryPage = r => !!r && typeof r.body === 'string' && r.body.includes('�
   // 1. הרשת נופלת (כמו בפתיחה קרה) — home.html?biz= מקבל את home.html השמור
   let fetchSW = loadSW(store, async () => { throw new Error('offline'); });
   let r = await fetchSW(mkReq('home.html?biz=' + encodeURIComponent('אצל-אדרי')));
-  ok(r && r.body === 'HOME-CACHED', 'כשל רשת: home.html?biz= ← העותק של home.html (' + (isRetryPage(r) ? 'מתחברים…' : r && r.body) + ')');
+  ok(r && r.body === 'HOME-CACHED', 'כשל רשת: home.html?biz= ← העותק של home.html (' + (isRetryPage(r) ? 'אין קליטה כרגע' : r && r.body) + ')');
 
   // 2. 5xx — אותו דבר
   fetchSW = loadSW(store, async () => mkRes('ERR', 503));
@@ -70,10 +70,10 @@ const isRetryPage = r => !!r && typeof r.body === 'string' && r.body.includes('�
   r = await fetchSW(mkReq('home.html?biz=x'));
   ok(r && r.body === 'HOME-FRESH', 'רשת תקינה: הדף החדש מהרשת');
 
-  // 4. דף אחר שלא נשמר — עדיין "מתחברים…", לא home.html
+  // 4. דף אחר שלא נשמר — עדיין "אין קליטה כרגע", לא home.html
   fetchSW = loadSW(store, async () => { throw new Error('offline'); });
   r = await fetchSW(mkReq('profile.html?conv=1'));
-  ok(isRetryPage(r), 'דף שלא נשמר בכלל (profile.html) → "מתחברים…", לא דף אחר');
+  ok(isRetryPage(r), 'דף שלא נשמר בכלל (profile.html) → "אין קליטה כרגע", לא דף אחר');
 
   // 5. התאמה מדויקת עדיין קודמת
   store.get(CACHE).set(ORIGIN + '/home.html?biz=y', mkRes('HOME-Y'));
@@ -112,7 +112,7 @@ const isRetryPage = r => !!r && typeof r.body === 'string' && r.body.includes('�
     ok(cur && cur.get(ORIGIN + '/profile.html'), 'activate: גם דפים אחרים שנשמרו עוברים');
     ok(cur && !cur.get(ORIGIN + '/app-links.js'), 'activate: קבצי JS לא מועברים (נטענים מחדש עם ?v=)');
     const r1 = await run(down, 'fetch', mkReq(''));
-    ok(r1 && r1.body === 'ROOT-OLD', 'פתיחה בלי רשת מיד אחרי באמפ: "/" מהעותק ולא "מתחברים…" (' + (isRetryPage(r1) ? 'מתחברים…' : r1 && r1.body) + ')');
+    ok(r1 && r1.body === 'ROOT-OLD', 'פתיחה בלי רשת מיד אחרי באמפ: "/" מהעותק ולא "אין קליטה כרגע" (' + (isRetryPage(r1) ? 'אין קליטה כרגע' : r1 && r1.body) + ')');
 
     // עותק שכבר נשמר בגרסה החדשה (precache מהרשת) לא נדרס בישן
     const st2 = new Map([['yz-shell-v1', new Map([[ORIGIN + '/welcome.html', mkRes('WELCOME-OLD')]])]]);
