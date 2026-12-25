@@ -3912,6 +3912,8 @@ function hydrateFan(id, raw) {
     fixedAt: toJsDate(raw.fixedAt),
     fixPrevPhotoUrl: raw.fixPrevPhotoUrl || '',
     fixPrevProfile: raw.fixPrevProfile || '',
+    fixPrev: raw.fixPrev && typeof raw.fixPrev === 'object' ? raw.fixPrev : null,   // §1035 - פרטי האימות של מנוי לפני התיקון
+    rejectPush: raw.rejectPush || '',
   };
 }
 
@@ -12254,7 +12256,7 @@ function fanRowsHtml() {
     // על כל שורה — הוסר מכאן כי זה הפך את הרשימה לצפופה/ארוכה-מדי (כמעט כל שורה קיבלה באדג׳ נוסף).
     const badges = [`<span class="class-badge${primaryLabel === 'מאושר · אין פעולה' ? ' neutral' : ''}">${esc(primaryLabel)}</span>`]
       .concat(cls.treatments.map(t => treatBadgeHtml(t, f)));
-    if (f.reviewFlag === 'possible_duplicate') badges.push(`<span class="warn-badge">כפילות אפשרית</span>`);
+    if (f.reviewFlag === 'possible_duplicate' && !dupIsPrevReg(f)) badges.push(`<span class="warn-badge">כפילות אפשרית</span>`);
     else if (f.reviewFlag) badges.push(`<span class="warn-badge">שם לא תואם</span>`);
     if (f.isBusinessOwner) badges.push(`<span class="treat-badge">בעל עסק</span>`);
     if (isInReview(f)) badges.push(inReviewBadgeHtml(f));   // §637ב
@@ -12357,6 +12359,8 @@ function checkNoteTagHtml(f) {
   let out = inq;
   // §628 — חזר אחרי "האימות לא עבר" / נדחה בעבר ונרשם שוב
   if (f.fixedAt) out += ` <span class="warn-badge" style="vertical-align:middle;background:#E8EEFF;color:#2747A8" title="תיקן את האימות - לבדיקה מעמיקה">🔁 אחרי תיקון אימות</span>`;
+  { const pr = fanPrevRejected(f);   // §1035 - נרשם שוב במקום לתקן: בקשה אחת, ושתי הגרסאות בכרטיס
+    if (pr && fanInFix(pr) && _sameFanPerson(pr, f)) return out + ` <span class="warn-badge" style="vertical-align:middle;background:#E8EEFF;color:#2747A8" title="ביקשת ממנו תיקון, והוא נרשם מחדש - שתי הגרסאות בכרטיס">🔁 נרשם מחדש במקום לתקן</span>` + (f.checkNote ? ` <span class="warn-badge" style="vertical-align:middle" title="${esc(f.checkNote)}">⚠️ לבדיקה</span>` : ''); }
   if (fanPrevRejected(f)) out += ` <span class="warn-badge" style="vertical-align:middle;background:#FDE8E8;color:#B4351C" title="יש רשומה קודמת שנדחתה עם אותו טלפון או מייל">↩️ נדחה בעבר - נרשם שוב</span>`;
   if (f.checkNote) out += ` <span class="warn-badge" style="vertical-align:middle" title="${esc(f.checkNote)}">⚠️ לבדיקה</span>`;
   return out;
@@ -12399,7 +12403,7 @@ function _sameFanPerson(a, b) {
 }
 // §742 - הכיוון ההפוך: רשומה שנדחתה, ואותו אדם (טלפון/מייל) נרשם שוב - רשומה חדשה שלא נדחתה.
 // רמי (8.11): "שניהם נרשמו פעמיים… זה מייצר בעיה". הישנה יוצאת מ"צריך לתקן" (הוא כבר לא אמור לתקן בה),
-// ובכרטיס שלה - לאן הוא עבר + מחיקה. מי שנדחה רשאי להירשם שוב (§530) - זה לא משתנה.
+// ובכרטיס שלה - לאן הוא עבר + מחיקה. §1035 (רמי, 25.12): הרשמה חוזרת חסומה - זה רק לרשומות מלפני כן.
 function fanNewerDup(f) {
   if (!f || f.status !== 'rejected') return null;
   const dig = v => String(v || '').replace(/[^0-9]/g, '').slice(-9);
@@ -12409,7 +12413,22 @@ function fanNewerDup(f) {
   return MOCK_FANS.find(x => x.id !== f.id && x.status !== 'rejected'
     && ((p.length === 9 && dig(x.phone) === p) || (e && em(x.email) === e)) && _sameFanPerson(x, f)) || null;
 }
+// §1035 - הסימון "כפילות אפשרית" מצביע על ההרשמה הקודמת של אותו אדם: מוצג כ"נרשם מחדש", לא ככפילות
+function dupIsPrevReg(f) {
+  if (!f || f.reviewFlag !== 'possible_duplicate') return false;
+  const prev = fanPrevRejectedAll(f);
+  if (f.duplicateOfId && findFan(f.duplicateOfId)) return prev.some(x => x.id === f.duplicateOfId);
+  // בלי מזהה: רק אם אין רשומה אחרת עם אותו טלפון או מייל
+  const dig = v => String(v || '').replace(/[^0-9]/g, '').slice(-9), em = v => String(v || '').trim().toLowerCase();
+  return prev.length > 0 && !MOCK_FANS.some(x => x.id !== f.id && !prev.includes(x) && ((em(f.email) && em(x.email) === em(f.email)) || (dig(f.phone).length === 9 && dig(x.phone) === dig(f.phone))));
+}
 function fanInFixActive(f) { return fanInFix(f) && !fanNewerDup(f); }
+// §1035 - גרסה אחת של פרטי האימות (לפני/אחרי תיקון, הרשמה קודמת/חדשה): הדרך, הפרטים, והתמונה אם יש
+function fanVersionHtml(x, photo, id) {
+  const gate = x.subscriberSection ? (x.verifiedSport === 'basketball' ? 'אולם/יציע ' : 'שער ') + x.subscriberSection + (x.subscriberTier ? ' · ' + (x.subscriberTier === 'upper' ? 'עליון' : 'תחתון') : '') : '';
+  const v = [gate, fanVerifyValue(x)].filter(t => t && t !== '-').join(' · ');
+  return `<div style="font-size:13px;margin-top:4px"><b>${esc(fanVerifyMethodLabel(x))}</b>${v ? '<br>' + esc(v) : ''}</div>${photo ? `<img src="${esc(bizImageViewUrl(photo, 400))}" class="zoomable" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px;background:#000;margin-top:4px" onclick="openImageLightbox('${esc(photo)}','proof-${esc(id)}.jpg')">` : ''}`;
+}
 function fanFullDetailHtml(id, opts) {
   const f = MOCK_FANS.find(x => x.id === id);
   if (!f) return `<div class="placeholder-note">אוהד לא נמצא</div>`;
@@ -12463,15 +12482,16 @@ function fanFullDetailHtml(id, opts) {
   const qjStep = now => f.status === 'pending' ? now : 'היסטוריה';
   if (f.fixedAt) {
     const img = u => u ? `<img src="${esc(bizImageViewUrl(u, 400))}" class="zoomable" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px;background:#000" onclick="openImageLightbox('${esc(u)}','proof-${esc(f.id)}.jpg')">` : '<div class="owner-verify-photo-empty">אין תמונה</div>';
+    const isRoute = !!f.fixPrev;   // §1035 - מנוי בחר דרך אימות: מציגים את הדרך והפרטים, לא רק תמונה ופרופיל
     const prof = v => v ? (/^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(v)}</a>` : esc(v)) : '-';
     fanQjRows.push(`
       <div class="qj-row" style="background:#EEF2FF">
         <div class="qj-row-label"><div class="qj-row-step">${qjStep('לבדיקה מעמיקה')}</div><div class="qj-row-name">🔁 אחרי תיקון אימות</div></div>
-        <div class="qj-row-value"><span class="qj-value-text"><b>האימות לא עבר, והאוהד שלח תיקון</b> · ${fmtDateTime(f.fixedAt)}</span>${f.retryNote ? `<div style="margin-top:4px;font-size:13px">ההודעה שהשארת לו: <b>${esc(f.retryNote)}</b></div>` : ''}
+        <div class="qj-row-value"><div style="flex:1;min-width:0"><div style="font-size:13.5px"><b>האימות לא עבר, והאוהד שלח תיקון</b> · ${fmtDateTime(f.fixedAt)}</div>${f.retryNote ? `<div style="margin-top:4px;font-size:13px">ההודעה שהשארת לו: <b>${esc(f.retryNote)}</b></div>` : ''}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-            <div><div style="font-size:12px;color:var(--text-muted)">לפני</div>${img(f.fixPrevPhotoUrl)}<div style="font-size:12px;margin-top:4px">${prof(f.fixPrevProfile)}</div></div>
-            <div><div style="font-size:12px;color:var(--text-muted)">אחרי התיקון</div>${img(f.photoProofUrl)}<div style="font-size:12px;margin-top:4px">${prof(f.instagramUrl || f.facebookUrl)}</div></div>
-          </div></div>
+            <div><div style="font-size:12px;color:var(--text-muted)">לפני</div>${isRoute ? fanVersionHtml({ ...f.fixPrev, isSubscriber: true, verifiedSport: f.verifiedSport }, f.fixPrevPhotoUrl, f.id) : `${img(f.fixPrevPhotoUrl)}<div style="font-size:12px;margin-top:4px">${prof(f.fixPrevProfile)}</div>`}</div>
+            <div><div style="font-size:12px;color:var(--text-muted)">אחרי התיקון</div>${isRoute ? fanVersionHtml(f, f.photoProofUrl, f.id) : `${img(f.photoProofUrl)}<div style="font-size:12px;margin-top:4px">${prof(f.instagramUrl || f.facebookUrl)}</div>`}</div>
+          </div></div></div>
       </div>`);
   }
   const newerDup = fanNewerDup(f);   // §742
@@ -12484,7 +12504,26 @@ function fanFullDetailHtml(id, opts) {
       </div>`);
   }
   const prevRej = fanPrevRejected(f);
-  if (prevRej) {
+  const joined = f.status === 'rejected' ? [] : fanPrevRejectedAll(f);   // §1035 - אותו אדם נרשם שוב: בקשה אחת עם כל הגרסאות
+  if (joined.length) {
+    const prof = x => x.instagramUrl || x.facebookUrl || '';
+    const ver = (x, me) => `<div style="padding:8px 10px;border-radius:8px;background:#fff;border:1px solid var(--line, #E7E7E0)">
+          <div style="font-size:12px;color:var(--text-muted)">${me ? 'ההרשמה החדשה' : 'ההרשמה הקודמת · ' + esc(fanStatusLabel(x))}</div>
+          <div style="font-size:13.5px"><b>${esc(x.name)}</b>${x.registeredAt ? ' · ' + fmtDate(x.registeredAt) : ''}</div>
+          <div style="font-size:12.5px">${esc(x.phone || '-')} · ${esc(x.email || '-')}</div>
+          ${fanVersionHtml(x, x.photoProofUrl, x.id)}
+          ${prof(x) ? `<div style="font-size:12px;margin-top:4px"><a href="${esc(prof(x))}" target="_blank" rel="noopener" style="word-break:break-all">${esc(prof(x))}</a></div>` : ''}
+          ${!me && x.retryNote ? `<div style="font-size:13px;margin-top:4px">ביקשת ממנו: <b>${esc(x.retryNote)}</b></div>` : ''}
+          ${!me ? fixRepliesHtml(x.fixReplies, null, 'האוהד') : ''}
+          ${me ? '' : `<button class="qj-btn" style="margin-top:6px" onclick="selectFanDetail('${x.id}')">לרשומה הקודמת</button>`}</div>`;
+    fanQjRows.push(`
+      <div class="qj-row" style="background:#EEF2FF">
+        <div class="qj-row-label"><div class="qj-row-step">${qjStep('לבדיקה')}</div><div class="qj-row-name">🔁 ${joined.some(fanInFix) ? 'נרשם מחדש במקום לתקן' : 'נדחה בעבר ונרשם שוב'}</div></div>
+        <div class="qj-row-value"><div style="flex:1;min-width:0"><div style="font-size:13px">אותו אדם, בקשה אחת. ההחלטה כאן היא על ההרשמה החדשה.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px">${joined.map(x => ver(x, false)).join('')}${ver(f, true)}</div>
+        ${dupIsPrevReg(f) ? `<button class="qj-btn" style="margin-top:8px" onclick="resolveFanReviewFlagSamePerson('${f.id}')">ראיתי, להוריד את הסימון</button>` : ''}</div></div>
+      </div>`);
+  } else if (prevRej) {
     fanQjRows.push(`
       <div class="qj-row" style="background:#FDE8E8">
         <div class="qj-row-label"><div class="qj-row-step">${qjStep('לבדיקה')}</div><div class="qj-row-name">↩️ נדחה בעבר</div></div>
@@ -12545,7 +12584,7 @@ function fanFullDetailHtml(id, opts) {
     const otherInfo = other
       ? `${esc(other.name)} · ${esc(other.phone||'-')} · ${esc(other.email||'-')} · ${other.status==='approved'?'מאושר':other.status==='rejected'?'נדחה':'ממתין'}`
       : 'הרשומה הקיימת לא נמצאה (יתכן ונמחקה)';
-    fanQjRows.push(`
+    if (!(other && joined.some(x => x.id === other.id))) fanQjRows.push(`
       <div class="qj-row">
         <div class="qj-row-label"><div class="qj-row-step">דגל אוטומטי</div><div class="qj-row-name">כפילות אפשרית</div></div>
         <div class="qj-row-value"><span class="qj-value-text">הטלפון/מייל שהוזנו כאן תואמים רשומת-חבר קיימת: <b>${otherInfo}</b>. בדקו אם זה אותו אדם שנרשם שוב (למחוק את ההרשמה הכפולה) או שני אנשים שונים שחולקים פרט-קשר (לנקות את הדגל ולאשר כרשומה נפרדת).</span></div>
@@ -12599,7 +12638,7 @@ function fanFullDetailHtml(id, opts) {
   const idBadges = [`<span class="class-badge lg${idPrimaryLabel === 'מאושר · אין פעולה' ? ' neutral' : ''}">${esc(idPrimaryLabel)}</span>`]
     .concat(idCls.treatments.map(t => treatBadgeHtml(t, f, true)));
   if (f.reviewFlag === 'name_mismatch') idBadges.push(`<span class="warn-badge lg">שם לא תואם</span>`);
-  if (f.reviewFlag === 'possible_duplicate') idBadges.push(`<span class="warn-badge lg">כפילות אפשרית</span>`);
+  if (f.reviewFlag === 'possible_duplicate' && !dupIsPrevReg(f)) idBadges.push(`<span class="warn-badge lg">כפילות אפשרית</span>`);
   if (f.checkNote && f.status === 'pending') idBadges.push(`<span class="warn-badge lg" style="white-space:normal">⚠️ לבדיקה: ${esc(f.checkNote)}</span>`);
   const idDates = [
     `נרשם ${fmtDate(f.registeredAt)}`,
@@ -13650,9 +13689,10 @@ function bizMsgOpenList() {
 }
 // §1029 - רמי: "קיבלתי פוש ... הגיב על אימות ואני לא מקבל את זה בפניות ותקלות". תגובה בכתב ל"האימות לא עבר" (§735) נשמרת
 // על החבר (fixReplies) והופיעה רק בתוך הכרטיס שלו. כאן: כל מי שעדיין בתיקון, והתגובה האחרונה שלו לא סומנה כטופלה.
-// המפתח כולל את זמן התגובה - תגובה חדשה אחרי "טיפלתי" חוזרת לרשימה. אושר / שלח תמונה חדשה = יורד לבד.
+// המפתח כולל את זמן התגובה - תגובה חדשה אחרי "טיפלתי" חוזרת לרשימה. אושר = יורד לבד.
+// §1035 - שלח תיקון (ממתין + fixedAt) = נשאר עד "טיפלתי". עד כאן ירד לבד, ומה שכתב יחד עם התיקון לא היה מופיע בכלל.
 function fanReplyOpenList() {
-  return (MOCK_FANS || []).filter(f => f.status === 'rejected' && f.retryAllowed === true && Array.isArray(f.fixReplies))
+  return (MOCK_FANS || []).filter(f => ((f.status === 'rejected' && f.retryAllowed === true) || (f.status === 'pending' && f.fixedAt)) && Array.isArray(f.fixReplies))
     .map(f => {
       const rs = f.fixReplies.filter(r => r && r.text).map(r => ({ text: String(r.text), at: toJsDate(r.at) }))
         .sort((a, b) => (a.at ? a.at.getTime() : 0) - (b.at ? b.at.getTime() : 0));
@@ -13888,7 +13928,7 @@ function unifiedIssueList() {
     kind: 'fanReply', at: x.at, urgent: true,
     who: x.f.name || 'ללא שם',
     title: 'הגיב על "האימות לא עבר"' + (x.count > 1 ? ' · ' + x.count + ' תגובות' : ''),
-    meta: [x.text, [x.f.phone, x.f.email].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
+    meta: [x.text, x.f.status === 'pending' ? 'שלח גם תיקון - מחכה לבדיקה' : fanNewerDup(x.f) ? 'נרשם מחדש במקום לתקן' : 'עוד לא שלח תיקון', [x.f.phone, x.f.email].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
     entity: { kind: 'fan', id: x.f.id },
     markJs: 'markRegIssueHandled(' + [q1(escJsAttr(x.key)), q1(escJsAttr((x.f.name || '') + ' · הגיב על אימות'))].join(',') + ')',
   }));
@@ -14212,7 +14252,8 @@ function taskRow2Html(x) {
   const e = x.entity;
   const key = `${x.kind}:${x.id}`;
   const badges = [`<span class="class-badge">${x.c.primary}</span>`].concat(x.c.treatments.filter(t => x.kind === 'fan' || !NAME_TREATMENTS.includes(t)).map(t => treatBadgeHtml(t, e)));   // §652 - בעסק הבקשות ליד השם
-  if (x.kind === 'fan' && e.reviewFlag === 'possible_duplicate') badges.push(`<span class="warn-badge">דגל בדיקה - כפילות אפשרית</span>`);
+  if (x.kind === 'fan' && dupIsPrevReg(e)) { /* §1035 - "נרשם מחדש" כבר ליד השם */ }
+  else if (x.kind === 'fan' && e.reviewFlag === 'possible_duplicate') badges.push(`<span class="warn-badge">דגל בדיקה - כפילות אפשרית</span>`);
   else if (x.kind === 'fan' && e.reviewFlag) badges.push(`<span class="warn-badge">דגל בדיקה - שם לא תואם</span>`);
   // ── §366 — "בעל עסק" חסר דווקא במסך שבו מחליטים ──────────────────────────────────────
   // המשתמש: *"בכל האוהדים יש תגית בעל העסק, בדשבורד ראשי בממתינים אין להם תגית"*.
@@ -15990,7 +16031,7 @@ function askRejectKind(title, sub, pre) {
     ov.innerHTML = `<div dir="rtl" style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;color:#0A2A66;font-size:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
       <div style="font-size:17px;font-weight:800">${esc(title)}</div>
       <div style="margin:6px 0 14px;color:#3A4C7A">${esc(sub || 'מה עושים?')}</div>
-      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="radio" name="rjk" value="retry" ${pre === 'final' ? '' : 'checked'} style="margin-top:3px"><span><b>✏️ צריך לתקן</b><br><span style="color:#3A4C7A">באפליקציה יראה מה לתקן, ויוכל להעלות תמונה וקישור לפרופיל מחדש. מייל "האימות לא עבר". אפשר לבקש שוב כמה פעמים שצריך.</span></span></label>
+      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="radio" name="rjk" value="retry" ${pre === 'final' ? '' : 'checked'} style="margin-top:3px"><span><b>✏️ צריך לתקן</b><br><span style="color:#3A4C7A">באפליקציה יראה מה לתקן, ויוכל לשלוח מחדש: מנוי בוחר דרך אימות, לא-מנוי שולח תמונה ופרופיל. יוצאים מייל "האימות לא עבר" והתראה לטלפון. אפשר לבקש שוב כמה פעמים שצריך.</span></span></label>
       <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px"><input type="radio" name="rjk" value="final" ${pre === 'final' ? 'checked' : ''} style="margin-top:3px"><span><b>⛔ דחייה סופית</b><br><span style="color:#3A4C7A">באפליקציה "לא הצלחנו לאמת" + פנייה לצוות. מייל "הבקשה לא אושרה".</span></span></label>
       <div data-note-wrap style="margin:14px 0 0 0;padding-top:12px;border-top:1px solid #E7E7E0"><div data-note-h style="font-weight:700;font-size:13px">${pre === 'final' ? 'סיבת הדחייה - נשמרת אצלך בלבד (רשות)' : 'מה לתקן - גם הודעה לאוהד (רשות)'}</div>
         <div style="font-size:12px;color:#3A4C7A;margin-top:4px">אפשר לבחור כמה סיבות - לחיצה נוספת מורידה. נשמר אצלך בכרטיס ובספירה לפי סיבה.</div>
@@ -19713,7 +19754,7 @@ const MESSAGE_TEMPLATE_ITEMS = [
     who: 'אוהד שדחית ובחרת לתת לו הזדמנות שנייה.', when: 'כדקה אחרי הדחייה.', replyTo: true,
     vars: [['name', 'שם האוהד'], ['link', 'כפתור לפתיחת האפליקציה']],
     fields: [{ key: 'rejectRetrySubject', label: 'נושא', type: 'input' }, { key: 'rejectRetryBody', label: 'גוף ההודעה', type: 'textarea' }],
-    defaults: { rejectRetrySubject: "האימות שלך ב-Yellow Zone לא עבר", rejectRetryBody: "היי {name},\n\nלא הצלחנו לאמת את הפרופיל שלך.\n\nכדי שנוכל לזהות ולאמת אותך, פתחו את האפליקציה והעלו תמונה ביציע שרואים בה אתכם, וגם קישור לפרופיל שלכם בפייסבוק או באינסטגרם.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה - וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone" },
+    defaults: { rejectRetrySubject: "האימות שלך ב-Yellow Zone לא עבר", rejectRetryBody: "היי {name},\n\nלא הצלחנו לאמת אותך לפי מה ששלחת.\n\nנשאר תיקון קטן: פותחים את האפליקציה, ושם כתוב מה צריך ושולחים.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה - וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone" },
   },
   {
     id: 'rejectFinal', group: 'auto', storage: 'firestore', icon: '✋', title: 'הבקשה לא אושרה (דחייה סופית)',
@@ -20682,6 +20723,7 @@ function m2RenderPv() {
         : p.appleSub ? 'apple' : (p.googleSub || p.googleEmail) ? 'google' : 'code';
       const mode = T || m2.loginModeSet ? m2.loginMode : auto;
       v.login_mode = mode;
+      v.login_first = !!T && T.id === 'login';   // §1035 - רק מייל האישור
       v.login_account = mode === 'google' ? (p.googleEmail || p.email || 'name@gmail.com') : mode === 'code' && /@(gmail|googlemail)\.com$/i.test(p.email || '') ? p.email : '';
       v.phone_tail = String(p.phone || '').replace(/\D/g, '').slice(-2) || '67';
       if (v.code === undefined) v.code = '123456';
@@ -21150,9 +21192,9 @@ const M2_TPLS = [
     allow: { app: true, push: true }, appHint: 'מי שרק עכשיו אושר - יראה אותה בכניסה הראשונה לאפליקציה.' },
   // §628 — מיילי הדחייה
   { id: 'rejectRetry', grp: 'auto', icon: '🔁', t: 'האימות לא עבר - הזדמנות שנייה', aud: 'fans', block: 'personal',
-    who: 'אוהד שדחית ובחרת "כן - לאפשר תיקון אימות". באפליקציה הוא רואה טופס להעלאת תמונה וקישור לפרופיל.', when: 'לבד, כדקה אחרי הדחייה.',
+    who: 'אוהד שדחית ובחרת "כן - לאפשר תיקון אימות". באפליקציה הוא רואה טופס תיקון: מנוי בוחר דרך אימות, לא-מנוי שולח תמונה ופרופיל.', when: 'לבד, כדקה אחרי הדחייה.',
     vars: [M2_TV.name, ['link', '🔗 פתיחת האפליקציה', 'כפתור צהוב לפתיחת האפליקציה. בשורה נפרדת', () => 'https://yellowzone.co.il/download?src=reject']],
-    allow: { app: 'מי שנדחה לא מחובר - לא יראה את זה באפליקציה', push: 'מי שנדחה לא מחובר' } },
+    allow: { app: 'מי שנדחה לא מחובר - לא יראה את זה באפליקציה', push: 'יוצאת לבד, בנוסח קבוע: "נשאר תיקון קטן בהרשמה" - למי שאישר התראות' } },   // §1035 - worker FIX_PUSH
   { id: 'rejectFinal', grp: 'auto', icon: '✋', t: 'הבקשה לא אושרה - דחייה סופית', aud: 'fans', block: 'personal',
     who: 'אוהד שדחית בלי אפשרות תיקון.', when: 'לבד, כדקה אחרי הדחייה.',
     vars: [M2_TV.name],

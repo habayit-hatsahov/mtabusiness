@@ -38,7 +38,8 @@ eq('נרשם google, חיבר גם apple', loginMethodOf({ signupMethod: 'google
 // התשובה
 eq('מאושר בקוד', describeRegistration({ ...rec, signupMethod: 'manual' }), { status: 'approved', first: 'דני', method: 'code', mail: 'da•••@example.com' });
 eq('google – המייל של google', describeRegistration({ ...rec, signupMethod: 'google', googleSub: 'g', googleEmail: 'dd@gmail.com' }),
-  { status: 'approved', first: 'דני', method: 'google', mail: 'd•••@gmail.com' });
+  { status: 'approved', first: 'דני', method: 'google', mail: 'd•••@gmail.com', other: true });   // §1035 - חשבון אחר מהמייל שנרשם איתו
+eq('google – אותו מייל: בלי other', describeRegistration({ ...rec, email: 'DD@gmail.com', signupMethod: 'google', googleSub: 'g', googleEmail: 'dd@gmail.com' }).other, undefined);
 eq('apple – בלי מייל', describeRegistration({ ...rec, signupMethod: 'apple', appleSub: 'a', email: 'x@privaterelay.appleid.com' }),
   { status: 'approved', first: 'דני', method: 'apple' });
 eq('בעל עסק מאושר', describeRegistration({ ...rec, isBusinessOwner: true, signupMethod: 'manual' }, 'פרגולות הדוגמה'),

@@ -33,6 +33,21 @@ function sameHex(a, b) {
   return x === 0;
 }
 
+// §1035 - מפתח שני לאותה רשומה, רק ל"צריך לתקן": מי שהוכיח זהות עם Google / Apple בטלפון אחר מקבל מפתח משלו
+// (mintFixTicket). regTicketHash לא נדרס - הטלפון שנרשם ממנו ממשיך לעבוד.
+async function ticketOk(f, ticket) {
+  const h = await sha256Hex(ticket);
+  return (!!f.regTicketHash && sameHex(f.regTicketHash, h)) || (!!f.fixTicketHash && sameHex(f.fixTicketHash, h));
+}
+export const inFix = (f) => !!f && f.status === 'rejected' && f.retryAllowed === true;
+// ⚠️ רק אחרי הוכחת זהות מול הספק (index.js → pendingReply). המפתח מכניס לבד אחרי האישור, בדיוק כמו המפתח מההרשמה.
+export async function mintFixTicket(env, accessToken, row) {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  const ticket = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await firestorePatch(env, accessToken, `members/${row.id}`, { fixTicketHash: await sha256Hex(ticket), fixTicketAt: new Date() });
+  return { memberId: row.id, ticket, firstName: typeof row.fields.firstName === 'string' ? row.fields.firstName.slice(0, 40) : '' };
+}
+
 export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
   if (typeof memberId !== 'string' || !MEMBER_ID_RE.test(memberId)) return { error: 'invalid' };
   if (typeof ticket !== 'string' || !TICKET_RE.test(ticket)) return { error: 'invalid' };
@@ -42,7 +57,7 @@ export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
   // הרשומה לא קיימת: נמחקה, או שהכתיבה עוד לא הגיעה. הלקוח מנקה רק על 'gone'.
   if (!m) return { status: 'gone' };
   const f = m.fields || {};
-  if (!f.regTicketHash || !sameHex(f.regTicketHash, await sha256Hex(ticket))) return { error: 'invalid' };
+  if (!(await ticketOk(f, ticket))) return { error: 'invalid' };
 
   const firstName = typeof f.firstName === 'string' ? f.firstName.slice(0, 40) : '';
   if (f.status === 'approved') {
@@ -58,7 +73,8 @@ export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
   // ⚠️ רק לדף שמכיר את המצב (v>=2). דף ישן מהמטמון מקבל 'rejected' - לא מצב שהוא לא יודע לצייר.
   // §635 - הודעה של רמי למה לא עבר (רשות), מוצגת מעל טופס התיקון
   // §735 - askedAt: מתי ביקשנו (rejectedAt); replies: מה הוא כבר כתב לנו (3 האחרונות) - כדי שיראה שזה הגיע
-  if (f.status === 'rejected' && f.retryAllowed === true && Number(v) >= 2) return { status: 'retry', firstName, note: typeof f.retryNote === 'string' ? f.retryNote.slice(0, 400) : '',
+  // §1035 - isSub/sport: איזה טופס תיקון להציג (מנוי בוחר דרך אימות, לא-מנוי - תמונה ופרופיל)
+  if (inFix(f) && Number(v) >= 2) return { status: 'retry', isSub: f.isSubscriber === true, sport: fixSport(f), firstName, note: typeof f.retryNote === 'string' ? f.retryNote.slice(0, 400) : '',
     askedAt: f.rejectedAt || null, replies: (Array.isArray(f.fixReplies) ? f.fixReplies : []).filter((r) => r && typeof r.text === 'string').slice(-3).map((r) => ({ text: r.text.slice(0, 1000), at: r.at || null })) };
   if (f.status === 'rejected') return { status: 'rejected', firstName };
   return { status: 'pending', firstName };
@@ -68,7 +84,8 @@ export async function handleRegStatus({ memberId, ticket, v } = {}, env) {
 // מרכז הניהול דוחה עם retryAllowed:true (או false = דחייה סופית). /reg-status מחזיר אז 'retry'
 // והכרטיס ב-welcome.html מציג טופס: תמונה ביציע שרואים בה אותך + קישור לפרופיל - **שניהם חובה**.
 // התמונה עולה קודם דרך /upload-member-proof (כמו בהרשמה) - כאן מגיעה רק הכתובת שלה.
-// 🔑 אותה הוכחת-מכשיר של §612 (ticket ↔ regTicketHash). פעם אחת בלבד: retryAllowed נסגר.
+// 🔑 אותה הוכחת-מכשיר של §612 (ticketOk). פעם אחת בלבד: retryAllowed נסגר.
+// §1035 - זה המסלול של לא-מנוי (ושל דף ישן מהמטמון). מנוי שולח route → handleRouteRetry.
 const PROOF_URL_PREFIX = 'https://firebasestorage.googleapis.com/v0/b/';
 const PROFILE_HOSTS = { instagram: /^(www\.)?instagram\.com$/, facebook: /^(www\.|m\.)?facebook\.com$/ };
 
@@ -77,13 +94,13 @@ const PROFILE_HOSTS = { instagram: /^(www\.)?instagram\.com$/, facebook: /^(www\
 export async function handleRegReply({ memberId, ticket, text } = {}, env) {
   if (typeof memberId !== 'string' || !MEMBER_ID_RE.test(memberId)) return { error: 'invalid' };
   if (typeof ticket !== 'string' || !TICKET_RE.test(ticket)) return { error: 'invalid' };
-  const t = typeof text === 'string' ? text.trim().slice(0, 1000) : '';
+  const t = cleanText(text);
   if (!t) return { error: 'empty' };
   const accessToken = await getGoogleAccessToken(env);
   const m = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
   if (!m) return { error: 'gone' };
   const f = m.fields || {};
-  if (!f.regTicketHash || !sameHex(f.regTicketHash, await sha256Hex(ticket))) return { error: 'invalid' };
+  if (!(await ticketOk(f, ticket))) return { error: 'invalid' };
   const name = [f.firstName, f.lastName].filter((x) => typeof x === 'string' && x).join(' ') || 'אוהד';
   const phone = typeof f.phone === 'string' ? f.phone : '';
   // §766 - מאושר שהכניסה שלו נתקעה ("הכניסה מתעכבת" - בד"כ VPN / חוסם שחוסם את Google). הכרטיס כותב דרכנו,
@@ -104,24 +121,97 @@ export async function handleRegReply({ memberId, ticket, text } = {}, env) {
   }
   if (f.status !== 'rejected' || f.retryAllowed !== true) return { error: 'not_allowed' };
   const now = new Date();
-  const prev = Array.isArray(f.fixReplies) ? f.fixReplies.filter((r) => r && typeof r.text === 'string').map((r) => ({ text: r.text, at: new Date(r.at) })) : [];
-  await firestorePatch(env, accessToken, `members/${memberId}`, { fixReplies: prev.concat([{ text: t, at: now }]).slice(-20), fixReplyAt: now });
-  await alertAdmins(env, accessToken, {
-    title: `💬 ${name} הגיב על "האימות לא עבר"`,
-    line: t.slice(0, 120),
-    rows: [['מה קרה', 'אוהד ב"צריך לתקן" כתב תגובה'], ['מה כתב', t], ['שם', name], ['טלפון', typeof f.phone === 'string' ? f.phone : ''], ['מזהה חבר', memberId]],
-  });
+  await firestorePatch(env, accessToken, `members/${memberId}`, replyFields(f, t, now));
+  await alertReply(env, accessToken, { id: memberId, fields: f }, t, false);
   return { ok: true, at: now.toISOString() };
 }
 
-export async function handleRegRetry({ memberId, ticket, photoUrl, net, profileUrl } = {}, env) {
+// §1035 - התמונה: רק קובץ שהועלה ל-members/proofs/<אותו מזהה>_… (זה מה ש-/upload-member-proof מחזיר)
+function proofUrlOk(photoUrl, memberId) {
+  try {
+    const path = decodeURIComponent((new URL(String(photoUrl || '')).pathname.split('/o/')[1] || ''));
+    return String(photoUrl).startsWith(PROOF_URL_PREFIX) && String(photoUrl).length <= 2000 && path.startsWith(`members/proofs/${memberId}_`);
+  } catch (e) { return false; }
+}
+const fixSport = (f) => f.verifiedSport === 'basketball' || (!f.verifiedSport && f.fanSport === 'basketball') ? 'basketball' : 'football';
+// אותו כלל כמו subNumberOk ב-fan-register.html: ספרות בלבד, לא ספרה חוזרת ולא רצף
+function subNumberOk(n) {
+  if (!/^\d{3,20}$/.test(n) || /^(\d)\1*$/.test(n)) return false;
+  const d = [...n].slice(1).map((c, i) => +c - +n[i]);
+  return !(d.every((x) => x === 1) || d.every((x) => x === -1));
+}
+// ══ §1035 - מנוי ב"צריך לתקן" בוחר אחת מארבע הדרכים שבהרשמה (עד כאן גם הוא נדרש לתמונה ופרופיל) ═══
+// אותם שדות ואותו verifyTrust כמו fan-register.html (ROUTES). שדה של דרך אחרת מתאפס, כמו בהרשמה; מה שהיה קודם
+// נשמר ב-fixPrev ומוצג לרמי ליד החדש. השער נשמר בכל דרך (רמי, 24.12) ומתעדכן רק בפרטי המושב.
+export const FIX_ROUTES = { seatDetails: 'medium', passScreenshot: 'high', subNumber: 'medium', purchaseEmail: 'high' };
+const FIX_GATES = { football: ['1', '2', '7', '8', '11', '13'], basketball: Array.from({ length: 12 }, (_, i) => String(i + 1)) };
+function routeFields(route, b, f, memberId) {
+  const out = { verifyMethod: route, verifyTrust: FIX_ROUTES[route], photoProofUrl: '', subscriberNumber: null, seatArea: null, seatBlock: null, seatRow: null, seatNumber: null };
+  const s = (k) => (typeof b[k] === 'string' ? b[k].trim() : '');
+  if (route === 'passScreenshot' || route === 'purchaseEmail') {
+    if (!proofUrlOk(b.photoUrl, memberId)) return { error: 'bad_photo' };
+    out.photoProofUrl = String(b.photoUrl);
+  } else if (route === 'subNumber') {
+    if (!subNumberOk(s('number'))) return { error: 'bad_number' };
+    out.subscriberNumber = s('number');
+  } else {
+    const sport = fixSport(f), foot = sport === 'football';
+    const need = foot ? ['area', 'block', 'row', 'seat'] : ['row', 'seat'];
+    if (need.some((k) => !s(k) || s(k).length > 20) || !FIX_GATES[sport].includes(s('section'))) return { error: 'bad_seat' };
+    if (!foot && !['upper', 'lower'].includes(s('tier'))) return { error: 'bad_seat' };
+    Object.assign(out, { verifiedSport: sport, subscriberSection: s('section'), subscriberTier: foot ? null : s('tier'),
+      seatArea: foot ? s('area') : null, seatBlock: foot ? s('block') : null, seatRow: s('row'), seatNumber: s('seat') });
+  }
+  return { out };
+}
+const PREV_KEYS = ['verifyMethod', 'subscriberNumber', 'subscriberSection', 'subscriberTier', 'seatArea', 'seatBlock', 'seatRow', 'seatNumber'];
+
+async function handleRouteRetry(body, env) {
+  const { memberId, ticket, route } = body;
+  const accessToken = await getGoogleAccessToken(env);
+  const m = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
+  if (!m) return { error: 'gone' };
+  const f = m.fields || {};
+  if (!(await ticketOk(f, ticket))) return { error: 'invalid' };
+  if (!inFix(f)) return { error: 'not_allowed' };
+  if (f.isSubscriber !== true) return { error: 'bad_route' };
+  const r = routeFields(route, body, f, memberId);
+  if (r.error) return r;
+  await firestorePatch(env, accessToken, `members/${memberId}`, {
+    status: 'pending', retryAllowed: false, fixedAt: new Date(),
+    fixPrevPhotoUrl: f.photoProofUrl || '', fixPrevProfile: '',
+    fixPrev: Object.fromEntries(PREV_KEYS.map((k) => [k, f[k] == null ? null : f[k]])),
+    ...r.out, ...replyFields(f, body.text),
+  });
+  await alertReply(env, accessToken, m, body.text, true);
+  return { ok: true, status: 'pending' };
+}
+
+// מה שהאוהד כתב: מצטרף ל-fixReplies (עד 20). טקסט ריק = בלי שינוי.
+const cleanText = (t) => (typeof t === 'string' ? t.trim().slice(0, 1000) : '');
+function replyFields(f, text, now = new Date()) {
+  const t = cleanText(text);
+  if (!t) return {};
+  const prev = Array.isArray(f.fixReplies) ? f.fixReplies.filter((r) => r && typeof r.text === 'string').map((r) => ({ text: r.text, at: new Date(r.at) })) : [];
+  return { fixReplies: prev.concat([{ text: t, at: now }]).slice(-20), fixReplyAt: now };
+}
+async function alertReply(env, accessToken, m, text, withFix) {
+  const t = cleanText(text), f = m.fields || {};
+  if (!t) return;
+  const name = [f.firstName, f.lastName].filter((x) => typeof x === 'string' && x).join(' ') || 'אוהד';
+  await alertAdmins(env, accessToken, {
+    title: `💬 ${name} הגיב על "האימות לא עבר"`,
+    line: t.slice(0, 120),
+    rows: [['מה קרה', withFix ? 'אוהד ב"צריך לתקן" שלח תיקון וגם כתב' : 'אוהד ב"צריך לתקן" כתב תגובה'], ['מה כתב', t], ['שם', name], ['טלפון', typeof f.phone === 'string' ? f.phone : ''], ['מזהה חבר', m.id || '']],
+  });
+}
+
+export async function handleRegRetry(body = {}, env) {
+  const { memberId, ticket, photoUrl, net, profileUrl, route, text } = body || {};
   if (typeof memberId !== 'string' || !MEMBER_ID_RE.test(memberId)) return { error: 'invalid' };
   if (typeof ticket !== 'string' || !TICKET_RE.test(ticket)) return { error: 'invalid' };
-  // התמונה: רק קובץ שהועלה ל-members/proofs/<אותו מזהה>_… (זה מה ש-/upload-member-proof מחזיר)
-  let pu;
-  try { pu = new URL(String(photoUrl || '')); } catch (e) { return { error: 'bad_photo' }; }
-  const path = decodeURIComponent((pu.pathname.split('/o/')[1] || ''));
-  if (!String(photoUrl).startsWith(PROOF_URL_PREFIX) || !path.startsWith(`members/proofs/${memberId}_`)) return { error: 'bad_photo' };
+  if (route != null) return Object.hasOwn(FIX_ROUTES, route) ? handleRouteRetry(body, env) : { error: 'bad_route' };   // §1035
+  if (!proofUrlOk(photoUrl, memberId)) return { error: 'bad_photo' };
   // הפרופיל: קישור מלא לאינסטגרם או לפייסבוק, לא קישור-שיתוף (§628 - 64/76 לא נפתחו)
   if (net !== 'instagram' && net !== 'facebook') return { error: 'bad_profile' };
   let pr;
@@ -132,7 +222,7 @@ export async function handleRegRetry({ memberId, ticket, photoUrl, net, profileU
   const m = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
   if (!m) return { error: 'gone' };
   const f = m.fields || {};
-  if (!f.regTicketHash || !sameHex(f.regTicketHash, await sha256Hex(ticket))) return { error: 'invalid' };
+  if (!(await ticketOk(f, ticket))) return { error: 'invalid' };
   if (f.status !== 'rejected' || f.retryAllowed !== true) return { error: 'not_allowed' };
 
   await firestorePatch(env, accessToken, `members/${memberId}`, {
@@ -146,7 +236,9 @@ export async function handleRegRetry({ memberId, ticket, photoUrl, net, profileU
     facebookUrl: net === 'facebook' ? pr.toString() : '',
     profileRaw: String(profileUrl).slice(0, 300),
     profileSource: 'retry',
+    ...replyFields(f, text),   // §1035
   });
+  await alertReply(env, accessToken, m, text, true);
   return { ok: true, status: 'pending' };
 }
 
@@ -171,7 +263,7 @@ export async function handleRegPush({ memberId, ticket, installId, token, platfo
   const m = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
   if (!m) return { status: 'gone' };
   const f = m.fields || {};
-  if (!f.regTicketHash || !sameHex(f.regTicketHash, await sha256Hex(ticket))) return { error: 'invalid' };
+  if (!(await ticketOk(f, ticket))) return { error: 'invalid' };
   if (f.status === 'rejected') return { ok: false, reason: 'rejected' };
 
   const tokens = (f.nativePushTokens && typeof f.nativePushTokens === 'object') ? { ...f.nativePushTokens } : {};

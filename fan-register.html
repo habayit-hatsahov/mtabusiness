@@ -719,8 +719,9 @@
           <!-- §510 — כבר רשום (טלפון או מייל של רשומה פעילה) — ההרשמה חסומה. ר' showAlreadyRegistered -->
           <div class="field-warn" id="warn-registered">
             נראה שכבר נרשמת ל-Yellow Zone עם הטלפון או המייל האלה, ולכן אי אפשר להירשם שוב.
-            אם הבקשה שלך כבר אושרה - פשוט נכנסים. אם היא עדיין ממתינה - אין צורך לעשות כלום, נעדכן אותך במייל.
-            <div class="field-warn-actions"><button type="button" onclick="goLoginFromDup()">לכניסה</button><button type="button" class="ghost" id="dupResendBtn" onclick="dupSendCode()">שלחו לי את קוד הכניסה למייל</button></div>
+            אושרת? פשוט נכנסים. עוד בבדיקה? אין צורך לעשות כלום, פותחים את האפליקציה מאוחר יותר.
+            ביקשנו ממך תיקון? פותחים את האפליקציה בטלפון שממנו נרשמת, או נכנסים עם Google או Apple.
+            <div class="field-warn-actions"><button type="button" onclick="goLoginFromDup()">לכניסה</button><button type="button" class="ghost" id="dupResendBtn" onclick="dupSendCode()">שלחו לי את קוד הכניסה למייל</button><button type="button" class="ghost" onclick="openHelp('question')">כתבו לנו</button></div>
             <div id="dupResendMsg" style="margin-top:6px;font-size:13px"></div>
           </div>
         </div>
@@ -1327,7 +1328,7 @@
         signal: ctl.signal
       });
       const data = await resp.json();
-      // §510 — registered: רשומה פעילה (לא נדחתה) עם אותו טלפון/מייל → ההרשמה נחסמת.
+      // §510 — registered: רשומה קיימת עם אותו טלפון/מייל, בכל מצב (§1035 - גם מי שנדחה) → ההרשמה נחסמת.
       // `=== true` ולא `!!`: ורקר ישן (בלי השדה) או תשובת-שגיאה → לא חוסמים (fail-open).
       // §517 — הוורקר כבר לא מחזיר memberId (מיפוי טלפון/מייל → מזהה-חבר לכל אחד). exists מספיק לדגל.
       return { exists: data.exists === true, memberId: data.memberId || null, nameMismatch: !!data.nameMismatch, registered: data.registered === true, how: (data.how && typeof data.how === 'object') ? data.how : null, ok: true };
@@ -2478,8 +2479,8 @@
 
     // ── §510 — בדיקת-הכפילות רצה כאן, **לפני** התמונה והשליחה ─────────────────────────────
     // רמי (12.10): "אני בכלל לא רוצה שתהיה אופציה לאוהד להירשם פעם שנייה". רשומה פעילה עם
-    // אותו טלפון או מייל → עוצרים עם "כנראה כבר רשום" (רשומה שנדחתה — כן מותר לנסות שוב, ואז
-    // היא מסומנת למנהל כמו קודם). לפני התמונה כדי לא להעלות הוכחה של הרשמה שלא תקרה.
+    // אותו טלפון או מייל → עוצרים. §1035 (רמי, 25.12): גם רשומה שנדחתה - מתקנים אותה, לא נרשמים
+    // שוב. לפני התמונה כדי לא להעלות הוכחה של הרשמה שלא תקרה.
     // אם החימום כבר רץ על אותם פרטים בדיוק — אוספים את התוצאה המוכנה במקום לצאת שוב לרשת.
     // ok:false (הבדיקה נכשלה/נקטעה בזמן המילוי) מריץ אותה מחדש — לא "חוסכים" בדיקה שלא קרתה.
     // כשל של הבדיקה עצמה → fail-open, כמו תמיד: עדיף כפילות שמנהל יצליב מאוהד חסום בגלל רשת.
@@ -2592,16 +2593,8 @@
       // עצמו דרסה בשקט את הטלפון האמיתי שלו (אין תג/סימן, אי אפשר לדעת שזה קרה) —
       // וזה גם וקטור השתלטות-חשבון אמיתי, כי הכניסה היא טלפון+קוד: מי שיודע שם+מייל
       // של חבר קיים יכול "לדרוס" את הטלפון שלו לטלפון שבשליטתו. אם ה-Worker מוצא
-      // התאמת טלפון/מייל לרשומה קיימת — מסמנים דגל להצלבה ידנית ע"י מנהל
-      // (admin-dashboard.html, "כל האוהדים") במקום לגעת ברשומה הקיימת בכלל.
-      // §510 — הבדיקה עצמה רצה למעלה (לפני התמונה); כאן מגיעה רק התאמה לרשומה שנדחתה.
-      // §517 — בלי duplicateOfId: הוורקר כבר לא מחזיר מזהה-חבר. מרכז הניהול מוצא את הרשומה הקיימת
-      // בעצמו לפי טלפון/מייל (admin-dashboard, 'כפילות אפשרית').
-      if (dedup.exists || dedup.memberId) {
-        data.reviewFlag   = 'possible_duplicate';
-        data.reviewFlagAt = serverTimestamp();
-        if (dedup.memberId) data.duplicateOfId = dedup.memberId;
-      }
+      // התאמת טלפון/מייל לרשומה קיימת — ההרשמה נעצרת למעלה, והרשומה הקיימת לא נוגעת.
+      // §1035 — reviewFlag 'possible_duplicate' לא נכתב יותר: אין הרשמה חוזרת. מרכז הניהול עדיין מציג אותו ברשומות ישנות.
       // setDoc על מזהה שנוצר מראש, במקום addDoc — התמונה כבר בפנים ב-data, ואין יותר
       // כתיבה שנייה (updateDoc) שיכולה להיכשל בנפרד ולהשאיר רשומה בלי קישור לתמונה.
       const reg = await regTicketP;   // §612
@@ -3329,20 +3322,29 @@
     const wasShown = !panel.hidden;
     panel.innerHTML = '';
     let title, text;
-    if (how.status === 'pending') {
+    const rej = how.status === 'fix' || how.status === 'rejected';   // §1035 - נדחה: מתקנים או כותבים לנו, לא נרשמים שוב
+    if (how.status === 'fix') {
+      title = 'נשאר תיקון קטן' + (first ? ', ' + first : '');
+      text = 'כבר נרשמת, ואין צורך להירשם שוב. משלימים את התיקון באפליקציה, בטלפון שממנו נרשמת. טלפון אחר? נכנסים עם Google או Apple, באותו מייל.';
+    } else if (how.status === 'rejected') {
+      title = 'הבקשה שלך כבר נבדקה' + (first ? ', ' + first : '');
+      text = 'לא הצלחנו לאשר אותה, ולכן אי אפשר להירשם שוב. לדעתך זו טעות? כתבו לנו ונבדוק.';
+    } else if (how.status === 'pending') {
       title = 'הבקשה שלך כבר אצלנו' + (first ? ', ' + first : '');
       text = biz
         ? 'העסק "' + biz + '" כבר אצלנו ובבדיקה. אין צורך להירשם כאוהד - כשנאשר, פותחים את האפליקציה ונכנסים.'
         : (how.since ? 'נרשמת ב-' + how.since + ' והבקשה עוד בבדיקה. ' : 'הבקשה שלך עוד בבדיקה. ') + 'אין צורך להירשם שוב ואין צורך לעשות כלום - כשנאשר, פותחים את האפליקציה ונכנסים.';
     } else {
       title = biz ? 'כבר נרשמת - כבעל העסק 🏪' : 'כבר נרשמת' + (first ? ', ' + first : '') + ' 👋';
-      text = (biz ? 'נרשמת עם העסק "' + biz + '", ולכן כבר יש לך חשבון כאוהד בקהילת Yellow Zone - אין צורך להירשם כאוהד. ' : 'אין צורך להירשם שוב. ')
-        + (how.method === 'apple' ? 'נכנסים עם Apple - עם אותו Apple ID שבטלפון.'
-          : how.method === 'google' ? 'נכנסים עם Google, בחשבון:'
-          : 'נכנסים עם קוד כניסה - לא עם Google או Apple. הקוד נשלח למייל שלך כשאושרת (חפשו בתיבת המייל: yellowzone):');
+      text = biz ? 'נרשמת עם העסק "' + biz + '", ולכן כבר יש לך חשבון כאוהד בקהילת Yellow Zone - אין צורך להירשם כאוהד.' : 'אין צורך להירשם שוב.';
     }
     panel.appendChild(el('div', 'dp-t', title));
     panel.appendChild(el('div', 'dp-x', text));
+    // §1035 - אותו משפט כניסה כמו במייל (mail-format.js → LOGIN_SAY) ובמסך הכניסה. נרשם עם טלפון ויש לו Gmail → Google.
+    const enter = how.method === 'apple' || how.method === 'google' ? how.method : /@(gmail|googlemail)\.com$/i.test(how.mail || '') ? 'google' : 'code';
+    if (how.status !== 'pending' && !rej) panel.appendChild(el('div', 'dp-x', enter === 'apple' ? 'הכי קל עם Apple, באותו Apple ID. לא עובד? טלפון וקוד.'
+      : enter === 'google' ? (how.other && how.mail ? 'הכי קל עם Google, בחשבון ' + how.mail + '. לא עובד? טלפון וקוד.' : 'הכי קל עם Google, במייל שבו נרשמתם. לא עובד? טלפון וקוד.')
+      : 'נכנסים עם הטלפון והקוד.'));
     const msg = el('div', 'dp-msg');
     const sendBtn = (label, cls) => {
       const b = el('button', 'dp-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button';
@@ -3355,14 +3357,20 @@
     };
     const loginBtn = (label, cls) => {
       const b = el('button', 'dp-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button';
-      b.onclick = () => { logEvent('formStep', { blockId: 'dupPanel', channel: 'login:' + (how.method || '') }); goLoginFromDup(how.method === 'apple' || how.method === 'google' ? how.method : 'code'); };
+      b.onclick = () => { logEvent('formStep', { blockId: 'dupPanel', channel: 'login:' + (how.method || '') }); goLoginFromDup(enter); };
       return b;
     };
-    if (how.status !== 'pending') {
-      if (how.mail && how.method !== 'apple') panel.appendChild(el('div', 'dp-chip', (how.method === 'google' ? 'Google · ' : '✉️ ') + how.mail));
-      if (how.method === 'google') { panel.appendChild(loginBtn('לכניסה עם Google')); panel.appendChild(sendBtn('אין גישה לחשבון? שלחו לי קוד כניסה', 'ghost')); }
-      else if (how.method === 'apple') { panel.appendChild(loginBtn('לכניסה עם Apple')); panel.appendChild(sendBtn('לא מצליח? שלחו לי קוד כניסה', 'ghost')); }
-      else { panel.appendChild(sendBtn('שלחו לי את הקוד שוב')); panel.appendChild(loginBtn('יש לי את הקוד - לכניסה', 'ghost')); }
+    if (rej) {
+      const act = (label, cls, ch, fn) => { const b = el('button', 'dp-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = () => { logEvent('formStep', { blockId: 'dupPanel', channel: ch }); fn(); }; panel.appendChild(b); };
+      if (how.status === 'fix') act('להשלמת התיקון', '', 'fix:open', () => {
+        let ok = false;
+        try { ok = window.parent !== window && typeof window.parent.yzFixResume === 'function' && window.parent.yzFixResume(first) === true; } catch (e) { console.error('dupPanel: פתיחת התיקון נכשלה', e); }
+        if (!ok) goLoginFromDup('fix');
+      });
+      act('כתבו לנו', how.status === 'fix' ? 'ghost' : '', 'help:' + how.status, () => openHelp('question'));
+    } else if (how.status !== 'pending') {
+      panel.appendChild(loginBtn(enter === 'google' ? 'לכניסה עם Google' : enter === 'apple' ? 'לכניסה עם Apple' : 'לכניסה עם טלפון וקוד'));
+      panel.appendChild(sendBtn('שלחו לי את הקוד למייל', 'ghost'));
       panel.appendChild(msg);
     }
     const back = el('button', 'dp-link', 'זה לא אני - חזרה לטופס'); back.type = 'button';
@@ -3376,7 +3384,7 @@
     panel.hidden = false;
     form.style.display = 'none';
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    logEvent('formStep', { blockId: 'dupPanel', channel: (biz ? 'biz:' : '') + (how.status === 'pending' ? 'pending' : how.method || 'code') });
+    logEvent('formStep', { blockId: 'dupPanel', channel: (biz ? 'biz:' : '') + (how.status === 'pending' || rej ? how.status : how.method || 'code') });
   }
 
   // 'change' על input טקסט נורה ביציאה מהשדה — בדיוק הרגע שבו הערך סופי
@@ -3386,7 +3394,8 @@
   // הכניסה עושה (/apple-login, /google-login) - ולכן ברגע שהטוקן הגיע שואלים "כבר חבר?":
   //   customToken (מאושר) / linkable (המייל המאומת יושב על רשומה) → welcome מכניס במסלול הרגיל.
   //   pending → "הבקשה שלך כבר אצלנו" מיד, לא אחרי טופס שלם.
-  //   כל השאר (חדש, נדחה, תקלה) → ממשיכים בטופס כמו היום, בלי להציג כלום.
+  //   נדחה → התיקון, או "כתבו לנו" (§1035).
+  //   כל השאר (חדש, תקלה) → ממשיכים בטופס כמו היום, בלי להציג כלום.
   // ⚠️ רק בתוך welcome (iframe) - שם יש את מסלול הכניסה. פעם אחת לכל טוקן (onFilled נורה שוב
   // כשהשם משוחזר).
   let directProbeTok = null;
@@ -3412,6 +3421,18 @@
       logEvent('formStep', { blockId: 'directLogin', channel: prov + (data.customToken ? ':approved' : ':linkable') });
       showDirectPanel();
       setTimeout(() => { try { window.parent.heroEnterFromRegister(prov, tok); } catch (e) { console.error('directLogin: המעבר לכניסה נכשל', e); } }, 1200);
+      return;
+    }
+    // §1035 - ביקשנו ממנו תיקון: פותחים את טופס התיקון במקום הרשמה שנייה
+    if (data && data.fix) {
+      let opened = false;
+      try { opened = typeof window.parent.yzFixFromLogin === 'function' && window.parent.yzFixFromLogin(data.fix, prov + ':reg') === true; } catch (e) { console.error('directLogin: פתיחת התיקון נכשלה', e); }
+      if (!opened) showDupPanel({ status: 'fix', first: data.fix.firstName || '' });
+      return;
+    }
+    if (data && data.error === 'rejected') {   // §1035 - דחייה סופית: לא ממלאים טופס לשווא
+      logEvent('formStep', { blockId: 'directLogin', channel: prov + ':rejected' });
+      showDupPanel({ status: 'rejected', first: (document.getElementById('firstName').value || '').trim() });
       return;
     }
     if (data && data.error === 'pending' && !data.biz) {

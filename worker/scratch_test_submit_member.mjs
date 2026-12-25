@@ -110,7 +110,7 @@ await dupCase('מאושר עם אותו טלפון', existing('approved', '05012
 await dupCase('ממתין עם אותו מייל', existing('pending', '0549999999', 'a@b.co'), good(), true);
 await dupCase('מייל באותיות גדולות בטופס', existing('approved', '0549999999', 'a@b.co'), { ...good(), email: 'A@B.CO' }, true);
 await dupCase('טלפון בפורמט 972+', existing('approved', '+972501234567', 'x@y.co'), good(), true);
-await dupCase('נדחה עם אותו טלפון – מותר לנסות שוב', existing('rejected', '0501234567', 'a@b.co'), { ...good(), reviewFlag: 'possible_duplicate' }, false);
+await dupCase('נדחה עם אותו טלפון – §1035 גם הוא', existing('rejected', '0501234567', 'a@b.co'), good(), true);
 await dupCase('אין התאמה', existing('approved', '0549999999', 'x@y.co'), good(), false);
 
 // הגיבוי אחרי שהכתיבה מהדפדפן כבר נקלטה: הרשומה של עצמו לא חוסמת

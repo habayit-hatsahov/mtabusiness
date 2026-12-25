@@ -25,7 +25,8 @@ export const PERSONAL_SENDER_NAME = 'רמי מ-Yellow Zone';
 // אינה יודעת להתנות. היא רק אומרת **איפה**; הוורקר אומר **מה**.
 // ⚠️ תבנית שאין בה `{login}` נשלחת כמו לפני §389 — בלי שום אזכור של Google.
 function loginVars(login) {
-  return { login_mode: (login && login.mode) || '', login_account: (login && login.account) || '', phone_tail: (login && login.phoneTail) || '' };   // §847
+  return { login_mode: (login && login.mode) || '', login_account: (login && login.account) || '', phone_tail: (login && login.phoneTail) || '',   // §847
+    login_other: !!(login && login.other), login_first: !!(login && login.first) };   // §1035
 }
 
 const sendError = (text, retry) => Object.assign(new Error('brevo_send_failed: ' + text), { retry });
@@ -291,7 +292,7 @@ export async function sendAdminAlertEmail(env, { to, subject, rows }) {
 // הנוסח מ-settings/messageTemplates (rejectRetry*/rejectFinal*, נערך במרכז הניהול); אלה ברירות המחדל.
 export const REJECT_TPL_DEFAULTS = {
   rejectRetrySubject: 'האימות שלך ב-Yellow Zone לא עבר',
-  rejectRetryBody: 'היי {name},\n\nלא הצלחנו לאמת את הפרופיל שלך.\n\nכדי שנוכל לזהות ולאמת אותך, פתחו את האפליקציה והעלו תמונה ביציע שרואים בה אתכם, וגם קישור לפרופיל שלכם בפייסבוק או באינסטגרם.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה - וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone',
+  rejectRetryBody: 'היי {name},\n\nלא הצלחנו לאמת אותך לפי מה ששלחת.\n\nנשאר תיקון קטן: פותחים את האפליקציה, ושם כתוב מה צריך ושולחים.\n\n{link}\n\nאחרי השליחה הבקשה חוזרת לבדיקה - וכשנאשר, נכנסים לאפליקציה לבד.\n\nקונים כחול - צהוב\nרמי, Yellow Zone',
   rejectFinalSubject: 'הבקשה שלך ל-Yellow Zone לא אושרה',
   rejectFinalBody: 'היי {name},\n\nבדקנו את הבקשה שלך ל-Yellow Zone ולא הצלחנו לאשר אותה.\n\nאם לדעתך זו טעות - פשוט השיבו למייל הזה ונבדוק יחד.\n\nרמי, Yellow Zone',
 };

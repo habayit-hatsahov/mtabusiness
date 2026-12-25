@@ -49,7 +49,10 @@ export function describeRegistration(fields, bizName) {
   }
   out.method = loginMethodOf(f);
   // Apple - בלי מייל: כתובת-ממסר מוסתרת לא אומרת לו כלום, והכניסה היא לפי ה-Apple ID
-  if (out.method === 'google') out.mail = maskEmail(f.googleEmail || f.email);
+  if (out.method === 'google') {
+    out.mail = maskEmail(f.googleEmail || f.email);
+    if (norm(f.googleEmail) && norm(f.googleEmail) !== norm(f.email)) out.other = true;   // §1035 - חשבון Google אחר מהמייל שנרשם איתו
+  }
   else if (out.method === 'code') out.mail = maskEmail(f.email);
   return out;
 }

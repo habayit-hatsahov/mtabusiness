@@ -838,7 +838,8 @@ window.hbRenderGoogleLoginBtn = function (tries) {
       // §415 — התנאי מתאר את המייל, לא קישור שנעשה בעבר.
       // §465 — "בלי קוד" ולא "עם Google": אחידות עם הכותרת שמתחת (שמונה את Google ו-Apple),
       // ובלי להבטיח את אפל — היא עוד לא בהכרח צוירה ברגע הזה.
-      if (sub) sub.textContent = 'נכנסים בלי קוד - או עם הטלפון והקוד בן 6 הספרות';
+      // §1035 - אותו משפט כמו במייל האישור (mail-format.js → LOGIN_SAY) וב"כבר נרשמת" (fan-register.html)
+      if (sub) sub.textContent = 'הכי קל עם Google, במייל שבו נרשמתם. לא עובד? טלפון וקוד.';
 
       // ══ §415ב — 🔴 **כאן, ורק כאן, מסלול הקוד מתקפל** ═════════════════════════════
       // זה הענף היחיד בקובץ שיודע בוודאות שכפתור גוגל **צויר על המסך**. כל שאר המצבים —
@@ -1568,13 +1569,36 @@ button { font-family: inherit; }
 .rp-retry .rr-net button { flex: 1; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
 .rp-retry .rr-net button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .rp-retry .rr-input { width: 100%; height: 46px; padding: 0 14px; border-radius: 11px; border: 1.5px solid #E4E4DC; background: #F2F2EC; font: inherit; font-size: 15px; color: var(--ink); direction: ltr; text-align: left; }
-.rp-retry .rr-msg { font-size: 13px; line-height: 1.6; margin-top: 8px; color: #B4351C; display: none; }
+.rp-retry .rr-msg { font-size: 13px; line-height: 1.6; margin-top: 8px; color: #C2570C; display: none; }
 .rp-retry .rr-msg.on { display: block; }
 /* §635 — הודעה מהצוות למה האימות לא עבר */
 .rp-retry .rr-note { background: #FFF6D6; border: 1px solid #F2D675; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 14px; line-height: 1.6; white-space: pre-line; }
 .rp-retry .rr-note b { display: block; font-size: 12.5px; margin-bottom: 2px; }
 .rp-retry .rr-hint { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; line-height: 1.5; }
 .reg-pending .rp-retry .rp-btn-send { display: flex; margin-top: 16px; }
+/* §1035 - טופס התיקון: מנוי בוחר אחת מארבע הדרכים שבהרשמה, לא-מנוי - תמונה ופרופיל. data-fx = wait | sub | non */
+.reg-pending[data-fx="sub"] .fx-non, .reg-pending:not([data-fx="sub"]) .fx-sub { display: none; }
+.reg-pending[data-fx="wait"] .rp-retry { opacity: .45; pointer-events: none; }
+.rp-retry .fx-r { display: block; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+.rp-retry .fx-r.on { border-color: var(--ink); background: #FFFBEA; }
+.rp-retry .fx-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); text-align: right; cursor: pointer; }
+.rp-retry .fx-h::before { content: ''; flex: 0 0 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; background: #fff; }
+.rp-retry .fx-r.on .fx-h::before { border-width: 6px; }
+.rp-retry .fx-b { display: none; padding: 0 12px 12px; }
+.rp-retry .fx-r.on .fx-b { display: block; }
+.rp-retry .fx-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rp-retry .fx-g label, .rp-retry .fx-one { font-size: 13px; font-weight: 700; color: var(--ink); display: block; }
+.rp-retry .fx-b .rr-input { margin-top: 4px; background: #fff; box-sizing: border-box; min-width: 0; }
+.rp-retry select.rr-input { direction: rtl; text-align: right; }
+.rp-retry .fx-g .rr-input { text-align: right; }
+.rp-retry textarea.rr-input { padding: 10px 14px; direction: rtl; text-align: right; }
+.reg-pending .rp-mine { display: none; background: #EEF2FB; border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.reg-pending .rp-mine b { display: block; font-size: 12.5px; }
+.reg-pending[data-state="fixed"] .rp-mine.on, .reg-pending[data-state="msgsent"] .rp-mine.on { display: block; }
+.reg-pending[data-state="fixed"] .rp-badge, .reg-pending[data-state="msgsent"] .rp-badge { background: #E7F6EC; border-color: #BFE6CC; color: #1B8A4B; }
+.reg-pending[data-state="fixed"] .rp-dot, .reg-pending[data-state="msgsent"] .rp-dot,
+.reg-pending[data-state="fixed"] .rp-steps, .reg-pending[data-state="msgsent"] .rp-steps { display: none; }
+.reg-pending[data-state="msgsent"] .rp-btn-back { display: flex; margin-top: 16px; }
 .reg-pending .rp-retry .rr-reply-btn { display: flex; margin-top: 8px; background: #fff; color: #0A2A66; border: 1.5px solid #0A2A66; }   /* §735 */
 /* §766 - מאושר שהכניסה שלו נתקעה: "כתבו לנו" בתוך הכרטיס, נשלח דרך הוורקר (/reg-reply) */
 .reg-pending .rp-stuck { display: none; margin-top: 16px; border-top: 1px solid #EAE3C8; padding-top: 12px; }
@@ -2322,11 +2346,33 @@ html.yz-app .lm-reg-wrap { display: block; }
       <li><span class="rp-chk now">2</span><span><b>אימות על ידי הצוות</b> - עכשיו</span></li>
       <li><span class="rp-chk next">3</span><span>נכנסים לכל העסקים וההטבות</span></li>
     </ul>
-    <!-- §628 — "האימות לא עבר": רק למי שרמי אפשר לו תיקון (retryAllowed). שניהם חובה. -->
+    <div class="rp-mine" id="rpMine"><b>כתבת לנו:</b><span id="rpMineText"></span></div>   <!-- §1035 -->
+    <button class="lp-btn lp-btn-yellow rp-btn rp-btn-back" type="button" onclick="window.yzFixBack()">חזרה לתיקון</button>
+    <!-- §628 — "צריך לתקן": רק למי שרמי אפשר לו תיקון (retryAllowed). §1035 - מנוי: דרך אחת מארבע. לא-מנוי: תמונה ופרופיל, שניהם חובה. -->
     <div class="rp-retry" id="rpRetry">
       <div class="rr-note" id="rrNote" hidden><b>הודעה מהצוות</b><span id="rrNoteText"></span></div>
       <div class="rr-hint" id="rrAsked" hidden style="margin:-6px 0 10px"></div>   <!-- §735 - מתי ביקשנו -->
 
+      <!-- §1035 - אותן דרכים, אותם שמות ואותם כללים כמו בהרשמה (fan-register.html → routeBlock). נבדק שוב בוורקר (regstatus.js → FIX_ROUTES) -->
+      <div class="fx-sub" id="fxSub">
+        <span class="rr-label">איך הכי נוח לך לאמת?</span>
+        <div class="fx-r" data-route="seatDetails"><button type="button" class="fx-h" aria-expanded="false">פרטי המושב</button>
+          <div class="fx-b"><div class="fx-g">
+            <label><span id="fxSecLbl">שער</span><select class="rr-input" id="fxSection"></select></label>
+            <label class="fx-bas">יציע<select class="rr-input" id="fxTier"><option value="">בחירה...</option><option value="upper">עליון</option><option value="lower">תחתון</option></select></label>
+            <label class="fx-foot">אזור<input class="rr-input" id="fxArea" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+            <label class="fx-foot">גוש<input class="rr-input" id="fxBlock" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+            <label>שורה<input class="rr-input" id="fxRow" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+            <label>כיסא<input class="rr-input" id="fxSeat" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+          </div><div class="rr-hint">מה שכתוב במנוי בארנק הדיגיטלי, או על הכרטיס.</div></div></div>
+        <div class="fx-r" data-route="passScreenshot"><button type="button" class="fx-h" aria-expanded="false">צילום מסך של המנוי - ללא ברקוד</button>
+          <div class="fx-b"><label class="fx-one">התמונה<input type="file" id="fxPass" accept="image/*" style="margin-top:6px"></label><div class="rr-hint">להסתיר את הברקוד לפני הצילום. שיהיו קריאים: השם המלא והענף.</div></div></div>
+        <div class="fx-r" data-route="subNumber"><button type="button" class="fx-h" aria-expanded="false">מספר מנוי</button>
+          <div class="fx-b"><label class="fx-one">מספר המנוי<input class="rr-input" id="fxNumber" inputmode="numeric" maxlength="20" autocomplete="off"></label><div class="rr-hint">מופיע על כרטיס המנוי, באזור האישי באתר מכבי ובמייל אישור החידוש.</div></div></div>
+        <div class="fx-r" data-route="purchaseEmail"><button type="button" class="fx-h" aria-expanded="false">אישור רכישה או חידוש מנוי</button>
+          <div class="fx-b"><label class="fx-one">צילום המסך<input type="file" id="fxMail" accept="image/*" style="margin-top:6px"></label><div class="rr-hint">צילום מסך של המייל ממכבי. שיהיו קריאים: השם והעונה.</div></div></div>
+      </div>
+      <div class="fx-non">
       <label class="rr-label" for="rrPhoto">תמונה שלך עם מכבי <span class="req">*</span></label>
       <input type="file" id="rrPhoto" accept="image/*">
       <div class="rr-hint">רצוי ביציע או עם חולצה. חייבים לראות את הפנים, צילום של המגרש או הקהל לא יאושר.</div>
@@ -2334,15 +2380,16 @@ html.yz-app .lm-reg-wrap { display: block; }
       <div class="rr-net" id="rrNet"><button type="button" data-net="instagram" class="on">אינסטגרם</button><button type="button" data-net="facebook">פייסבוק</button></div>
       <input type="text" id="rrProfile" class="rr-input" placeholder="שם המשתמש, או קישור לפרופיל" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="rr-hint">הפרופיל צריך להיות של אותו אדם שבתמונה - כדי שנוכל לזהות ולאמת אותך.</div>
+      </div>
       <div class="rr-msg" id="rrMsg"></div>
       <button class="lp-btn lp-btn-yellow rp-btn rp-btn-send" id="rrSend" type="button" onclick="window.yzRetrySubmit()">שליחה לבדיקה</button>
       <!-- §735 - תגובה בכתב בלי תמונה ("אין לי אינסטגרם…") → /reg-reply. מה שכבר כתב - עם תאריך. -->
       <div class="rr-reply" style="margin-top:16px;border-top:1px solid #EAE3C8;padding-top:12px">
-        <label class="rr-label" for="rrReply">אין לך תמונה או פרופיל? רוצה לכתוב לנו משהו?</label>
+        <label class="rr-label" for="rrReply">אין לך את זה? רוצה לכתוב לנו משהו?</label>
         <div id="rrReplies"></div>
         <textarea id="rrReply" class="rr-input" maxlength="1000" style="min-height:76px;resize:vertical;width:100%;box-sizing:border-box;font:inherit" placeholder="כתבו לנו כאן - ונחזור אליכם"></textarea>
         <div class="rr-msg" id="rrReplyMsg"></div>
-        <button class="lp-btn rp-btn rr-reply-btn" id="rrReplyBtn" type="button" onclick="window.yzRegReplySend()">שליחת ההודעה לצוות</button>
+        <button class="lp-btn rp-btn rr-reply-btn" id="rrReplyBtn" type="button" onclick="window.yzRegReplySend()">שליחת ההודעה בלבד</button>
       </div>
     </div>
     <button class="lp-btn lp-btn-yellow rp-btn rp-btn-in" id="rpEnterBtn" type="button">כניסה לכל העסקים וההטבות</button>
@@ -2614,7 +2661,6 @@ html.yz-app .lm-reg-wrap { display: block; }
              ⚠️ **התנאי מתאר מצב ולא פעולה בעבר**: "המייל שאיתו נרשמתם" הוא מה שבאמת קובע.
              ⚠️ §415ב — הבלוק הזה עלה מאז מעל טלפון+קוד. ר' ההערה הגדולה שמעליו. -->
         <!-- §465 — הכותרת מכסה את שני הכפתורים (Google ו-Apple יושבים תחתיה, ר' §446). -->
-        <div class="gs-login-or"><span>נכנסים בלי קוד - עם Google או Apple</span></div>
         <div class="gs-login-btn" id="gsLoginBtnHost"></div>
         <div class="gs-login-msg" id="gsLoginMsg"></div>
         <!-- ⚠️ הערה קבועה, ולא הודעת-שגיאה: היא נועדה להיקרא **לפני** הלחיצה. אותה
@@ -2630,10 +2676,8 @@ html.yz-app .lm-reg-wrap { display: block; }
              מוקדם — ורק אחריו את המקרה של מי שאין לו חשבון Google. ר' §403/§409 לזרימה עצמה.
              ⚠️ **הקישור מתוך האתר לא נמחק מהעולם**, רק ירד מכאן: הוא רלוונטי למי שכבר בפנים
              (הבאנר של §388), והזכרתו במסך-הכניסה הזיזה אנשים למסלול הארוך. -->
-        <div class="gs-login-note" id="gsLoginNote">
-          <b>גם אם לא חיברתם חשבון קודם</b> - הלחיצה הראשונה מחברת ומכניסה, כשחשבון ה-Google
-          הוא זה שנושא את המייל שאיתו נרשמתם.<br>
-          אין לכם חשבון Google עם המייל הזה? היכנסו עם הטלפון והקוד.
+        <!-- §1035 - ההסבר הארוך ירד: המשפט האחיד יושב בראש החלון (#loginModalSub). המכל נשאר ריק - הקוד מזיז ומסתיר אותו -->
+        <div class="gs-login-note" id="gsLoginNote" hidden>
         </div>
       </div>
 
@@ -2863,8 +2907,10 @@ window.yzRegShow = function (state, name, note) {
     approved: window._yzRegBizName ? ['✓ אושר', '"' + window._yzRegBizName + '" אושר! 🎉', 'מכניסים אותך לאפליקציה…'] : ['✓ אושרתם', 'ברוכים הבאים ל-Yellow Zone' + (name ? ', ' + name : '') + '!', 'החברות אושרה. נכנסים…'],
     rejected: ['לא אושר', hi + 'לא הצלחנו לאמת את הבקשה', 'זה קורה בדרך כלל כשחסר פרט שמאפשר לנו לוודא שאתם אוהדים. כתבו לנו ונבדוק יחד.'],
     // §628
-    retry:    ['האימות לא עבר', hi + 'לא הצלחנו לאמת את הפרופיל שלך', 'כדי לאמת אותך צריך תמונה שלך עם מכבי וגם פרופיל ברשת.'],
-    fixed:    ['ממתין לאימות', 'קיבלנו' + (name ? ', ' + name : '') + ' - תודה!', 'הפרטים החדשים אצלנו והבקשה חזרה לבדיקה. כשתאושרו - פותחים את האפליקציה ונכנסים, בלי לעשות כלום.'],
+    // §1035 - הטקסט הכללי רק כשאין הודעה מהצוות
+    retry:    ['צריך לתקן', 'נשאר תיקון קטן' + (name ? ', ' + name : ''), note ? '' : 'לא הצלחנו לאמת אותך לפי מה ששלחת. אפשר לשלוח שוב מכאן.'],
+    fixed:    ['התיקון התקבל', 'תודה' + (name ? ', ' + name : '') + '. בודקים שוב', 'אין צורך לעשות כלום. כשנאשר, פותחים את האפליקציה ונכנסים.'],
+    msgsent:  ['ההודעה התקבלה', 'תודה' + (name ? ', ' + name : '') + '. קיבלנו', 'נקרא ונחזור אליך. אפשר גם להשלים את התיקון בכל רגע.'],
   }[state] || [];
   document.getElementById('rpBadge').textContent = T[0] || '';
   document.getElementById('rpTitle').textContent = T[1] || '';
@@ -2874,7 +2920,55 @@ window.yzRegShow = function (state, name, note) {
   const nt = state === 'retry' && note ? String(note) : '';
   document.getElementById('rrNoteText').textContent = nt;
   document.getElementById('rrNote').hidden = !nt;
+  if (state === 'retry') window.yzFixForm();   // §1035
+  const mine = state === 'fixed' || state === 'msgsent' ? String(window._yzRegMine || '') : '';
+  document.getElementById('rpMineText').textContent = mine;
+  document.getElementById('rpMine').classList.toggle('on', !!mine);
 };
+// ══ §1035 - "צריך לתקן": איזה טופס, ופתיחה מכל טלפון ══════════════════════════════════════════
+// isSub/sport מגיעים מ-/reg-status ונשמרים ב-yz_reg (כדי שהפתיחה הבאה תציג מיד את הטופס הנכון). עד שהתשובה מגיעה -
+// 'wait'. וורקר ישן / אין רשת → 'non' (תמונה ופרופיל, הטופס שהיה - גם מנוי יכול לשלוח בו).
+window.yzFixForm = function (d) {
+  const box = document.getElementById('pendingRegBlock');
+  const known = d || (function () { const r = window.yzRegGet(); return r && typeof r.isSub === 'boolean' ? r : null; })();
+  const fx = !known ? (box.dataset.fx || 'wait') : known.isSub === true ? 'sub' : 'non';
+  if (box.dataset.fx !== fx) box.dataset.fx = fx;
+  if (fx !== 'sub') return;
+  const sport = known && known.sport === 'basketball' ? 'basketball' : 'football';
+  if (box.dataset.sport === sport) return;   // לא לאפס בחירה באמצע מילוי
+  box.dataset.sport = sport;
+  const foot = sport === 'football';
+  document.getElementById('fxSecLbl').textContent = foot ? 'שער' : 'אולם/יציע';
+  const sel = document.getElementById('fxSection');
+  sel.innerHTML = '<option value="">בחירה...</option>' + (foot ? [1, 2, 7, 8, 11, 13] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map((n) => '<option>' + n + '</option>').join('');
+  document.querySelectorAll('#fxSub .fx-foot').forEach((x) => { x.style.display = foot ? '' : 'none'; });
+  document.querySelectorAll('#fxSub .fx-bas').forEach((x) => { x.style.display = foot ? 'none' : ''; });
+};
+window.yzFixBack = function () { const r = window.yzRegGet(); if (r) window.yzRegShow('retry', r.name || '', r.note || ''); };
+// Google / Apple זיהו אדם שביקשנו ממנו תיקון (הוורקר: pendingReply → fix). שומרים את המפתח שלו במכשיר הזה ופותחים את הטופס,
+// במקום "הבקשה נדחתה". המפתח של המכשיר שנרשם נשאר - לא מחליפים אותו כשזו אותה רשומה.
+window.yzFixFromLogin = function (fix, via) {
+  if (!fix || typeof fix.memberId !== 'string' || typeof fix.ticket !== 'string') return false;
+  try {
+    const cur = JSON.parse(localStorage.getItem('yz_reg') || 'null');
+    if (!cur || cur.memberId !== fix.memberId) localStorage.setItem('yz_reg', JSON.stringify({ memberId: fix.memberId, ticket: fix.ticket, name: fix.firstName || '', last: 'retry', t: Date.now() }));
+    sessionStorage.removeItem('yz_reg_skip');
+  } catch (e) { return false; }
+  const r = window.yzRegGet();
+  if (!r) return false;
+  ['loginOverlay', 'joinOverlay'].forEach((id) => { try { if (document.getElementById(id).classList.contains('open')) closeModal(id); } catch (e) {} });
+  window.yzRegShow('retry', r.name || '', r.note || '');
+  try { document.getElementById('pendingRegBlock').scrollIntoView({ block: 'start' }); } catch (e) {}
+  window.logEvent && window.logEvent('formStep', { blockId: 'regRetry', channel: ('fromLogin:' + (via || '')).slice(0, 50) });
+  window.yzRegCheck && window.yzRegCheck();
+  return true;
+};
+// מטופס ההרשמה ("כבר נרשמת, נשאר תיקון"): אם המפתח של אותו אדם שמור כאן - ישר לטופס התיקון. אחרת false → חלון הכניסה.
+window.yzFixResume = function (first) {
+  try { const c = JSON.parse(localStorage.getItem('yz_reg') || 'null'); if (!c || c.name !== first) return false; return window.yzFixFromLogin({ memberId: c.memberId, ticket: c.ticket, firstName: c.name }, 'dupPanel'); } catch (e) { return false; }
+};
+// טלפון + קוד: הטלפון לבד לא מוכיח מי זה, ולמי שלא אושר אין קוד - לכן רק הסבר איך מגיעים לתיקון
+window.YZ_FIX_PHONE_MSG = 'נשאר תיקון קטן בהרשמה, ולכן עוד אין לכם קוד. להשלמה: היכנסו כאן עם Google או Apple, באותו מייל - או פתחו את האפליקציה בטלפון שממנו נרשמתם.';
 // "כניסה עם חשבון אחר" - לחלון הזה בלבד. המפתח נשאר: בפתיחה הבאה הכרטיס חוזר.
 window.yzRegSkip = function () {
   try { sessionStorage.setItem('yz_reg_skip', '1'); } catch (e) {}
@@ -2932,32 +3026,72 @@ window.yzRegSkip = function () {
       img.src = url;
     });
   }
+  // §1035 - בחירת דרך אימות (מנוי). לחיצה על דרך פותחת אותה וסוגרת את האחרות; מה שמולא באחרות נשאר על המסך ולא נשלח.
+  let route = '';
+  const fxSub = document.getElementById('fxSub');
+  if (fxSub) fxSub.addEventListener('click', (e) => {
+    const h = e.target.closest('.fx-h'); if (!h) return;
+    route = h.parentNode.dataset.route;
+    fxSub.querySelectorAll('.fx-r').forEach((x) => { const on = x.dataset.route === route; x.classList.toggle('on', on); x.querySelector('.fx-h').setAttribute('aria-expanded', String(on)); });
+    msg('');
+  });
+  const val = (id) => (document.getElementById(id).value || '').trim();
+  // אותו כלל כמו subNumberOk ב-fan-register.html
+  function subNumberOk(n) {
+    if (!/^\d{3,20}$/.test(n) || /^(\d)\1*$/.test(n)) return false;
+    const d = n.split('').slice(1).map((c, i) => +c - +n[i]);
+    return !(d.every((x) => x === 1) || d.every((x) => x === -1));
+  }
+  // מחזיר { err } או { file, body }
+  function collect(box) {
+    const img = (file, miss) => !file ? { err: miss } : !/^image\//.test(file.type || 'image/') ? { err: 'צריך קובץ תמונה.' } : null;
+    if (box.dataset.fx !== 'sub') {
+      const file = document.getElementById('rrPhoto').files[0];
+      const bad = img(file, 'נא לצרף תמונה שלך עם מכבי, שרואים בה את הפנים.');
+      if (bad) return bad;
+      const p = profileUrl(document.getElementById('rrProfile').value);
+      return p.err ? { err: p.err } : { file, body: { net: p.net, profileUrl: p.url } };
+    }
+    if (!route) return { err: 'נא לבחור דרך אימות אחת.' };
+    if (route === 'passScreenshot' || route === 'purchaseEmail') {
+      const file = document.getElementById(route === 'passScreenshot' ? 'fxPass' : 'fxMail').files[0];
+      return img(file, 'נא לצרף תמונה.') || { file, body: { route } };
+    }
+    if (route === 'subNumber') return subNumberOk(val('fxNumber')) ? { body: { route, number: val('fxNumber') } } : { err: 'נא להזין את מספר המנוי, ספרות בלבד. אין לך אותו? אפשר לבחור דרך אחרת.' };
+    const foot = box.dataset.sport !== 'basketball';
+    const b = { route, section: val('fxSection'), row: val('fxRow'), seat: val('fxSeat'), ...(foot ? { area: val('fxArea'), block: val('fxBlock') } : { tier: val('fxTier') }) };
+    return Object.values(b).every(Boolean) ? { body: b } : { err: 'נא למלא את כל פרטי המושב.' };
+  }
   let busy = false;
   window.yzRetrySubmit = async function () {
     if (busy) return;
     const reg = window.yzRegGet();
     if (!reg || typeof window.hbApiFetch !== 'function') { msg('משהו השתבש. סגרו ופתחו את האפליקציה ונסו שוב.'); return; }
-    const file = document.getElementById('rrPhoto').files[0];
-    if (!file) { msg('נא לצרף תמונה שלך עם מכבי, שרואים בה את הפנים.'); return; }
-    if (!/^image\//.test(file.type || 'image/')) { msg('צריך קובץ תמונה.'); return; }
-    const p = profileUrl(document.getElementById('rrProfile').value);
-    if (p.err) { msg(p.err); return; }
+    const c = collect(document.getElementById('pendingRegBlock'));
+    if (c.err) { msg(c.err); return; }
+    const text = val('rrReply').slice(0, 1000);   // §1035 - מה שכתב נשלח יחד עם התיקון
     msg('');
     busy = true;
     const btn = document.getElementById('rrSend');
     btn.disabled = true; btn.textContent = 'שולח…';
     window.logEvent && window.logEvent('formStep', { blockId: 'regRetry', channel: 'submit' });
     try {
-      const fd = new FormData();
-      fd.append('memberId', reg.memberId);
-      fd.append('file', await shrink(file), 'proof.jpg');
-      const up = await window.hbApiFetch('/upload-member-proof', { method: 'POST', body: fd });
-      const uj = await up.json().catch(() => ({}));
-      if (!up.ok || !uj.ok || !uj.url) throw new Error('upload:' + (uj.error || up.status));
+      let photoUrl;
+      if (c.file) {
+        const fd = new FormData();
+        fd.append('memberId', reg.memberId);
+        fd.append('file', await shrink(c.file), 'proof.jpg');
+        const up = await window.hbApiFetch('/upload-member-proof', { method: 'POST', body: fd });
+        const uj = await up.json().catch(() => ({}));
+        if (!up.ok || !uj.ok || !uj.url) throw new Error('upload:' + (uj.error || up.status));
+        photoUrl = uj.url;
+      }
       const r = await window.hbApiFetch('/reg-retry', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: reg.memberId, ticket: reg.ticket, photoUrl: uj.url, net: p.net, profileUrl: p.url }) });
+        body: JSON.stringify({ memberId: reg.memberId, ticket: reg.ticket, ...(photoUrl ? { photoUrl } : {}), ...c.body, ...(text ? { text } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (!j.ok) throw new Error('retry:' + (j.error || r.status));
+      window._yzRegMine = text;
+      document.getElementById('rrReply').value = '';
       try { localStorage.setItem('yz_reg', JSON.stringify({ ...reg, last: 'fixed' })); } catch (e) {}
       window.yzRegShow('fixed', reg.name || '');
       window.logEvent && window.logEvent('formStep', { blockId: 'regRetry', channel: 'ok' });
@@ -2966,6 +3100,8 @@ window.yzRegSkip = function () {
       const code = String(e && e.message || '');
       msg(/not_allowed/.test(code) ? 'האפשרות לתקן כבר לא פתוחה. אפשר לפנות לצוות.'
         : /bad_profile/.test(code) ? 'הקישור לפרופיל לא תקין. נסו להעתיק את הכתובת מהדפדפן.'
+        : /bad_number/.test(code) ? 'מספר המנוי לא תקין. אפשר לבחור דרך אחרת.'
+        : /bad_seat/.test(code) ? 'פרטי המושב לא תקינים. כדאי לבדוק אותם שוב.'
         : /not_image|file_too_large|upload/.test(code) ? 'לא הצלחנו להעלות את התמונה. נסו תמונה אחרת.'
         : 'השליחה לא הצליחה. בדקו את החיבור ונסו שוב.');
       window.logEvent && window.logEvent('formError', { blockId: 'regRetry', channel: code.slice(0, 50) });
@@ -3042,13 +3178,14 @@ window.yzRegSkip = function () {
       x.replies = (x.replies || []).concat([{ text: text.slice(0, 1000), at: j.at || new Date().toISOString() }]).slice(-3);
       ta.value = '';
       window.yzRegReplyRender();
-      say('✓ ההודעה הגיעה אלינו - נחזור אליך.', true);
+      window._yzRegMine = text;   // §1035 - מסך "ההודעה התקבלה" עם חזרה לתיקון
+      window.yzRegShow('msgsent', reg.name || '');
       window.logEvent && window.logEvent('formStep', { blockId: 'regReply', channel: 'ok' });
     } catch (e) {
       console.warn('reg-reply failed:', e);
       say(/not_allowed/.test(String(e && e.message)) ? 'אי אפשר לשלוח מכאן כרגע. אפשר לפנות לצוות.' : 'השליחה לא הצליחה. בדקו את החיבור ונסו שוב.');
       window.logEvent && window.logEvent('formError', { blockId: 'regReply', channel: String(e && e.message || '').slice(0, 50) });
-    } finally { busy = false; btn.disabled = false; btn.textContent = 'שליחת ההודעה לצוות'; }
+    } finally { busy = false; btn.disabled = false; btn.textContent = 'שליחת ההודעה בלבד'; }
   };
 })();
 
@@ -4242,6 +4379,8 @@ function yzRegDiagState() {
   try { if (sessionStorage.getItem('yz_reg_skip')) return 'skip'; } catch (e) {}
   return 'has:' + (r.last || 'pending');
 }
+// §1035 - אין תשובה מהשרת: לא משאירים את טופס התיקון נעול
+function fixFallback() { const b = document.getElementById('pendingRegBlock'); if (b.dataset.state === 'retry' && b.dataset.fx === 'wait') window.yzFixForm({ isSub: false }); }
 async function yzRegCheck() {
   yzRegDiag(yzRegDiagState());
   const reg = window.yzRegGet();
@@ -4256,7 +4395,7 @@ async function yzRegCheck() {
       if (!r.ok) why = 'http' + r.status;
       data = await r.json().catch(() => null);
     } catch (e) { console.warn('reg-status failed:', e); why = /timeout/i.test(String(e && e.message)) ? 'timeout' : 'netError'; }
-    if (!data) { yzRegDiag('res:' + why); return; }
+    if (!data) { yzRegDiag('res:' + why); fixFallback(); return; }
     yzRegDiag('res:' + (data.error || data.status || 'unknown') + (data.status === 'approved' && !data.customToken ? ':noToken' : ''));
     const name = data.firstName || reg.name || '';
     if (data.error === 'invalid' || data.status === 'gone') {
@@ -4269,11 +4408,15 @@ async function yzRegCheck() {
       // §628 - 'fixed' ("קיבלנו, תודה") נשאר כל עוד הבקשה ממתינה אחרי תיקון
       const last = data.status === 'pending' && reg.last === 'fixed' ? 'fixed' : data.status;
       const note = data.status === 'retry' && typeof data.note === 'string' ? data.note.slice(0, 400) : '';   // §635
-      try { localStorage.setItem('yz_reg', JSON.stringify({ ...reg, name, last, note })); } catch (e) {}
+      const fx = data.status === 'retry' && typeof data.isSub === 'boolean' ? { isSub: data.isSub, sport: data.sport } : {};   // §1035
+      try { localStorage.setItem('yz_reg', JSON.stringify({ ...reg, ...fx, name, last, note })); } catch (e) {}
       if (data.status === 'retry') { window._yzRegExtra = { askedAt: data.askedAt || null, replies: Array.isArray(data.replies) ? data.replies : [] }; window.yzRegReplyRender && window.yzRegReplyRender(); }   // §735
       // לא לדרוס טופס שהאוהד באמצע מילוי שלו (חזרה לאפליקציה מבחירת תמונה מפעילה visibilitychange)
-      if (!(last === 'retry' && document.getElementById('pendingRegBlock').dataset.state === 'retry')) window.yzRegShow(last, name, note);
-      else { document.getElementById('rrNoteText').textContent = note; document.getElementById('rrNote').hidden = !note; }
+      const onScreen = document.getElementById('pendingRegBlock').dataset.state;
+      if (last === 'retry' && onScreen === 'msgsent') return;   // §1035 - "ההודעה התקבלה" נשאר עד "חזרה לתיקון"
+      if (last === 'retry') window.yzFixForm(fx.isSub === undefined ? { isSub: false } : fx);
+      if (!(last === 'retry' && onScreen === 'retry')) window.yzRegShow(last, name, note);
+      else { if (note) document.getElementById('rpText').textContent = ''; document.getElementById('rrNoteText').textContent = note; document.getElementById('rrNote').hidden = !note; }
       return;
     }
     if (data.status === 'approved' && data.customToken) {
@@ -4617,6 +4760,7 @@ async function heroGoogleLogin(res) {
       return;
     }
     if (data.error === 'pending' && data.biz && window.yzBizFromLogin && window.yzBizFromLogin(data.biz, 'google')) return;   // §666
+    if (data.fix && window.yzFixFromLogin(data.fix, 'google')) return;   // §1035
     fail(data.error || 'unknown', HERO_G_MSGS[data.error] || 'לא הצלחנו להתחבר. נסו שוב, או היכנסו עם הטלפון והקוד.');
   } catch (e) {
     // §353 — תשובה שמאחרת מעבר לסף הרך עדיין מכניסה, בלי לגעת במסך שכבר עודכן.
@@ -4869,6 +5013,7 @@ async function heroAppleLogin(idToken) {
     }
 
     if (data.error === 'pending' && data.biz && window.yzBizFromLogin && window.yzBizFromLogin(data.biz, 'apple')) return;   // §666
+    if (data.fix && window.yzFixFromLogin(data.fix, 'apple')) return;   // §1035
     fail(data.error || 'unknown', HERO_A_MSGS[data.error] || 'לא הצלחנו להתחבר. נסו שוב, או היכנסו עם הטלפון והקוד.');
   } catch (e) {
     // §353 — תשובה שמאחרת מעבר לסף הרך עדיין מכניסה.
@@ -5064,6 +5209,7 @@ window.heroLogin = async function() {
     window.heroResetLoginBtn();
     // §709 — בעל עסק ממתין: הקישור לדף העסק נשלח למייל שברשומה - מסך "העסק שלך אצלנו" במקום השגיאה
     if (data.error === 'pending' && data.bizMail && window.yzBizMailed && window.yzBizMailed(data.bizMail)) return;
+    if (data.error === 'rejected' && data.retry === true) { heroShowErr(window.YZ_FIX_PHONE_MSG); return; }   // §1035
     window.heroShowLoginHelp && window.heroShowLoginHelp(failReason);
     if (data.error === 'pending') heroShowErr('הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.');
     else if (data.error === 'rejected') heroShowErr('הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.');
@@ -5177,6 +5323,7 @@ window.heroLogin = async function() {
         // אחרת המנהל רואה 'badCode' רגיל ומפספס שהתשובה בכלל **איחרה**. הניסוח בפאנל
         // נופל חזרה לבסיס בתוך heroShowLoginHelp.
         if (lateReason === 'pending' && d.bizMail && window.yzBizMailed && window.yzBizMailed(d.bizMail)) return;   // §709
+        if (lateReason === 'rejected' && d.retry === true) { heroShowErr(window.YZ_FIX_PHONE_MSG); return; }   // §1035
         window.heroShowLoginHelp && window.heroShowLoginHelp(lateChannel);
         heroShowErr(lateReason === 'pending' ? 'הבקשה שלכם עדיין ממתינה לאישור - ברגע שתאושר, באפליקציה שבה נרשמתם תיכנסו לבד, ובנוסף יישלח אליכם מייל עם קוד כניסה.'
                   : lateReason === 'rejected' ? 'הבקשה שלכם נדחתה. לפרטים צרו קשר עם הצוות.'

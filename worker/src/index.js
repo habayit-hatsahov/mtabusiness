@@ -9,7 +9,7 @@ import { firestoreRunQuery, firestoreGetDoc, firestorePatch, firestoreBatchCreat
 import { normalizePhoneDigits, phoneCandidates } from './phone.js';
 import { isRateLimited, recordAttempt, overIpQuota } from './ratelimit.js';
 import { wrapEnvKv } from './safekv.js';
-import { handleRegStatus, handleRegRetry, handleRegReply, handleRegPush } from './regstatus.js';
+import { handleRegStatus, handleRegRetry, handleRegReply, handleRegPush, inFix, mintFixTicket } from './regstatus.js';
 import { handleBizRegStatus } from './bizregstatus.js';
 import { handleBizFixDone, handleBizFixDecline, handleBizFixReply, runBizRequestAlerts } from './bizfix.js';   // §672 · §696
 import { isStrongMatch, describeRegistration } from './regmethod.js';
@@ -568,14 +568,15 @@ async function handleMemberLogin({ phone, code }, request, env) {
 
   // קוד/טלפון לא תואמים — בדיקה נוספת רק לפי טלפון, כדי להחזיר הודעה מדויקת
   // (חבר ממתין לאישור עדיין לא קיבל loginCode בכלל, לכן לא יימצא בשאילתה למעלה)
-  let phoneDoc = null;
-  for (const c of candidates) {
-    const rows = await firestoreRunQuery(env, accessToken, 'members', 'phone', c);
-    phoneDoc = rows.find((m) => m.fields.status !== 'approved');
-    if (phoneDoc) break;
-  }
+  // §1035 - מי שנדחה ונרשם שוב: הרשומה הממתינה קובעת, ולא הראשונה שנמצאה (עד כאן יכול היה לקבל "נדחתה")
+  // ומי שכבר אושר והקליד קוד שגוי מקבל "קוד שגוי", גם אם יש לו רשומה ישנה שנדחתה.
+  let rows = [];
+  for (const c of candidates) rows = rows.concat(await firestoreRunQuery(env, accessToken, 'members', 'phone', c));
+  const phoneDoc = rows.find((m) => m.fields.status === 'pending')
+    || (rows.some((m) => m.fields.status === 'approved') ? null : lastRejected(rows));
   if (phoneDoc) {
-    if (phoneDoc.fields.status !== 'pending') return { error: 'rejected' };
+    // §1035 - retry: ביקשנו ממנו תיקון. הטלפון אינו הוכחת זהות, ולכן בלי מפתח - רק הסבר איך להגיע לתיקון
+    if (phoneDoc.fields.status !== 'pending') return inFix(phoneDoc.fields) ? { error: 'rejected', retry: true } : { error: 'rejected' };
     // §709 — בעל עסק ממתין: הקישור לדשבורד יוצא למייל שברשומה (ownerpending.js). כשל לא מפיל את התשובה.
     try {
       const mail = await pendingOwnerMailLink(env, accessToken, phoneDoc, sendPendingBizLinkEmail);
@@ -598,6 +599,23 @@ async function membersByGoogleSub(env, accessToken, sub) {
   return firestoreRunQuery(env, accessToken, 'members', 'googleSub', sub, 2);
 }
 
+// §1035 - הדחייה האחרונה מבין כמה רשומות (סופית שבאה אחרי "צריך לתקן" - היא שקובעת)
+const lastRejected = (rows) => rows.slice().sort((a, b) => (Date.parse(b.fields.rejectedAt) || 0) - (Date.parse(a.fields.rejectedAt) || 0))[0] || null;
+
+// §1035 - החשבון מקושר לרשומה שנדחתה, אבל אותו מייל נרשם שוב: הרשומה החדשה קובעת. עד כאן מי שנרשם שוב ואושר
+// המשיך לקבל "הבקשה נדחתה" ב-Google / Apple, כי הקישור נשאר על הישנה. מחזיר תשובה, או null = אין רשומה חדשה.
+async function newerThanRejected(env, accessToken, g, subField, provider, member) {
+  if (member.fields.status !== 'rejected') return null;
+  const linkable = await linkableByVerifiedEmail(env, accessToken, g, subField);
+  if (linkable) return { error: provider + '_not_linked', email: g.email, linkable };
+  const un = await unapprovedByVerifiedEmail(env, accessToken, g);
+  return un && un.reason === 'pending' ? await pendingReply(env, accessToken, un) : null;
+}
+// הקישור עובר מהרשומה שנדחתה לרשומה שנרשמה אחריה. נקרא רק אחרי שהמייל המאומת הושווה למייל שברשומה החדשה.
+async function releaseRejectedSub(env, accessToken, rows, subField, toId) {
+  for (const r of rows) await firestorePatch(env, accessToken, `members/${r.id}`, { [subField]: null, subMovedTo: toId });
+}
+
 async function handleGoogleLogin({ idToken }, request, env) {
   let g;
   try { g = await verifyGoogleIdToken(env, idToken); }
@@ -618,6 +636,8 @@ async function handleGoogleLogin({ idToken }, request, env) {
     return { error: 'google_not_linked', email: g.email, linkable };
   }
   if (member.fields.status !== 'approved') {
+    const newer = await newerThanRejected(env, accessToken, g, 'googleSub', 'google', member);   // §1035
+    if (newer) return newer;
     return await pendingReply(env, accessToken, { reason: member.fields.status === 'pending' ? 'pending' : 'rejected', row: member });
   }
 
@@ -664,13 +684,19 @@ async function unapprovedByVerifiedEmail(env, accessToken, g) {
   const rows = await firestoreRunQuery(env, accessToken, 'members', 'email', String(g.email).toLowerCase(), 3);
   if (!rows.length || rows.some((m) => m.fields.status === 'approved')) return null;
   const row = rows.find((m) => m.fields.status === 'pending');
-  return { reason: row ? 'pending' : 'rejected', row: row || null };
+  return { reason: row ? 'pending' : 'rejected', row: row || lastRejected(rows) };   // §1035 - גם רשומה שנדחתה, בשביל "צריך לתקן"
 }
 
 // §666 — תשובת 'pending'/'rejected' של Google/Apple. לבעל עסק ממתין (אחרי הוכחת זהות אצל הספק)
 // מצורף `biz` = מה שמסך "העסק שלך אצלנו" צריך (ownerpending.js). כשל בצירוף לא מפיל את התשובה.
 async function pendingReply(env, accessToken, { reason, row }) {
   const out = { error: reason };
+  // §1035 - ביקשנו ממנו תיקון: מפתח לטלפון הזה, ו-welcome פותח את טופס התיקון (yzFixFromLogin) במקום "נדחתה".
+  // error נשאר 'rejected' - דף ישן מהמטמון מתנהג כמו קודם.
+  if (reason === 'rejected' && row && inFix(row.fields)) {
+    try { out.fix = await mintFixTicket(env, accessToken, row); } catch (e) { console.warn('mintFixTicket:', e.message); }
+    return out;
+  }
   if (reason !== 'pending' || !row) return out;
   try {
     const biz = await pendingOwnerExtras(env, accessToken, row);
@@ -685,7 +711,9 @@ async function linkableByVerifiedEmail(env, accessToken, g, subField) {
   // §460ב — כתובת-ממסר של אפל עוברת כאן (מאומתת), ותמצא רק רשומה שנרשמה איתה — כלומר
   // של מי שנרשם עם "הסתר" וה-attach שלו לא הושלם. חבר ותיק עם מייל אמיתי לא יימצא. ר' `apple.js`.
   if (!g.emailVerified || !g.email) return null;
-  let rows = await firestoreRunQuery(env, accessToken, 'members', 'email', g.email, 2);
+  let rows = await firestoreRunQuery(env, accessToken, 'members', 'email', g.email, 5);
+  // §1035 - רשומה שנדחתה לא מסתירה את מי שנרשם שוב עם אותו מייל. שתי רשומות פעילות = עדיין עצירה.
+  if (rows.length > 1) { const act = rows.filter((m) => m.fields.status !== 'rejected'); if (act.length) rows = act; }
   // ── §437 — 🔴 **שאילתת Firestore רגישה לרישיות, והמייל מהספק תמיד באותיות קטנות** ────
   // דווח חי (2026-09-16): חבר **מאושר** לחץ על Google, בחר חשבון, וחזר למסך הכניסה עם
   // "עדיין לא חיברתם". רשומה ששמורה כ-`Israel@Gmail.com` אינה נמצאת בחיפוש של
@@ -772,8 +800,8 @@ async function handleGoogleAttach({ idToken, memberId }, request, env) {
   if (!g.emailVerified || !g.email) return { error: 'google_email_unverified' };
 
   const accessToken = await getGoogleAccessToken(env);
-  const existing = await membersByGoogleSub(env, accessToken, g.sub);
-  if (existing.some((m) => m.id !== memberId)) return { error: 'google_already_linked' };
+  const others = (await membersByGoogleSub(env, accessToken, g.sub)).filter((m) => m.id !== memberId);
+  if (others.some((m) => m.fields.status !== 'rejected')) return { error: 'google_already_linked' };   // §1035 - נדחתה = הקישור עובר למטה
 
   const me = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
   if (!me) return { error: 'member_not_found' };
@@ -781,6 +809,7 @@ async function handleGoogleAttach({ idToken, memberId }, request, env) {
 
   const onRecord = String(me.fields.email || '').trim().toLowerCase();
   if (!onRecord || onRecord !== g.email) return { error: 'email_mismatch' };
+  await releaseRejectedSub(env, accessToken, others, 'googleSub', memberId);
 
   await firestorePatch(env, accessToken, `members/${memberId}`, {
     googleSub: g.sub, googleEmail: g.email, googleLinkedAt: new Date(),
@@ -878,6 +907,8 @@ async function handleAppleLogin({ idToken }, request, env) {
              ticket: await mintAppleTicket(env, accessToken, a) };   // §582 - להרשמה שתבוא אחרי
   }
   if (member.fields.status !== 'approved') {
+    const newer = await newerThanRejected(env, accessToken, a, 'appleSub', 'apple', member);   // §1035
+    if (newer) return newer.linkable ? { ...newer, isPrivateRelay: a.isPrivateRelay, ticket: await mintAppleTicket(env, accessToken, a) } : newer;
     return await pendingReply(env, accessToken, { reason: member.fields.status === 'pending' ? 'pending' : 'rejected', row: member });
   }
 
@@ -939,8 +970,8 @@ async function handleAppleAttach({ idToken, memberId, ticket }, request, env) {
 
   if (!a.emailVerified || !a.email) return { error: 'apple_email_unverified' };
 
-  const existing = await membersByAppleSub(env, accessToken, a.sub);
-  if (existing.some((m) => m.id !== memberId)) return { error: 'apple_already_linked' };
+  const others = (await membersByAppleSub(env, accessToken, a.sub)).filter((m) => m.id !== memberId);
+  if (others.some((m) => m.fields.status !== 'rejected')) return { error: 'apple_already_linked' };   // §1035
 
   const me = await firestoreGetDoc(env, accessToken, `members/${memberId}`);
   if (!me) return { error: 'member_not_found' };
@@ -953,6 +984,7 @@ async function handleAppleAttach({ idToken, memberId, ticket }, request, env) {
   const onRecordGoogle = String(me.fields.googleEmail || '').trim().toLowerCase();
   const matches = (onRecord && onRecord === a.email) || (onRecordGoogle && onRecordGoogle === a.email);
   if (!matches) return { error: 'email_mismatch' };
+  await releaseRejectedSub(env, accessToken, others, 'appleSub', memberId);
 
   await firestorePatch(env, accessToken, `members/${memberId}`, {
     appleSub: a.sub, appleEmail: a.email, appleLinkedAt: new Date(),
@@ -1201,7 +1233,9 @@ async function handleCheckMemberExists({ phone, email, firstName, lastName, excl
     nameMismatch: nameMismatch(first.fields),
     hasName: !!first.fields.firstName,
     hasBirthDate: !!first.fields.birthDate,
-    registered: others.some(m => m.fields.status !== 'rejected'),
+    // §1035 — רמי (25.12): אין הרשמה חוזרת בכלל, גם לא למי שנדחה. profile.html (excludeMemberId) שואל רק על חבר
+    // פעיל אחר - אחרת רשומה ישנה שנדחתה, של אותו אדם, הייתה חוסמת לו שינוי טלפון או מייל.
+    registered: exclude ? others.some(m => m.fields.status !== 'rejected') : true,
   };
   // §665 — איך הוא רשום (קוד/Google/Apple, מייל מוסתר, שם העסק) - רק בהתאמה חזקה (regmethod.js)
   const strong = others.find((m) => m.fields.status !== 'rejected' && isStrongMatch(m.fields, { phone, email, firstName, lastName }));
@@ -1213,6 +1247,10 @@ async function handleCheckMemberExists({ phone, email, firstName, lastName, excl
       catch (e) { console.warn('check-member-exists: biz name', e.message); }
     }
     out.how = describeRegistration(strong.fields, bizName);
+  } else if (!exclude) {
+    // §1035 — נדחה: הטופס אומר לו להשלים את התיקון (או לכתוב לנו), במקום להירשם שוב
+    const rej = lastRejected(others.filter((m) => m.fields.status === 'rejected' && isStrongMatch(m.fields, { phone, email, firstName, lastName })));
+    if (rej) out.how = { status: inFix(rej.fields) ? 'fix' : 'rejected', first: String(rej.fields.firstName || '').slice(0, 40) };
   }
   return out;
 }
@@ -1293,11 +1331,11 @@ async function handleSubmitMember({ memberId, data } = {}, env) {
 
   const accessToken = await getGoogleAccessToken(env);
 
-  // §530 — אוהד לא נרשם פעמיים (§510) גם כשעוקפים את הטופס: רשומה פעילה (לא 'rejected') עם אותו
+  // §530 — אוהד לא נרשם פעמיים (§510) גם כשעוקפים את הטופס: רשומה קיימת, בכל מצב (§1035 - גם נדחה), עם אותו
   // טלפון או מייל → לא נוצרת. הרשומה עצמה (אותו memberId, כשהכתיבה מהדפדפן כבר נקלטה) לא נספרת -
-  // אחרת הגיבוי היה חוסם את ההרשמה של עצמו. מי שנדחה רשאי לנסות שוב, כמו בטופס.
+  // אחרת הגיבוי היה חוסם את ההרשמה של עצמו. מי שנדחה מתקן את הבקשה שלו (/reg-retry), לא יוצר חדשה.
   const others = (await findMembersByContact(env, accessToken, out.phone, out.email)).filter((m) => m.id !== memberId);
-  if (others.some((m) => m.fields.status !== 'rejected')) {
+  if (others.length) {
     console.log(`submit-member: already_registered ${memberId}`);
     return { error: 'already_registered' };
   }
@@ -2204,13 +2242,15 @@ function memberLoginFor(fields) {
   if (!fields || fields.status !== 'approved') return null;
   // §847 - מצב לכל ספק ("נרשמתם עם Apple / Google / טלפון") + חשבון ה-Google + סוף הטלפון.
   const mode = loginModeFor({ googleEmail: fields.googleEmail, googleSub: fields.googleSub, appleSub: fields.appleSub, signupMethod: fields.signupMethod });
-  return { mode, account: loginAccountFor(fields, mode), phoneTail: phoneTailFor(fields.phone) };
+  // §1035 - other: חשבון ה-Google המקושר הוא לא המייל שברשומה - ואז המשפט אומר איזה חשבון
+  const low = (v) => String(v || '').trim().toLowerCase();
+  return { mode, account: loginAccountFor(fields, mode), phoneTail: phoneTailFor(fields.phone), other: mode === 'google' && !!low(fields.googleEmail) && low(fields.googleEmail) !== low(fields.email) };
 }
 // §847 - אותם משתנים לבלוק {login} בשידורים ממרכז ההודעות. עד היום השידור לא העביר אותם כלל,
 // ולכן {login} בהודעה ממרכז ההודעות יצא ריק.
 function memberLoginVars(fields) {
   const l = memberLoginFor(fields);
-  return { login_mode: (l && l.mode) || '', login_account: (l && l.account) || '', phone_tail: (l && l.phoneTail) || '' };
+  return { login_mode: (l && l.mode) || '', login_account: (l && l.account) || '', phone_tail: (l && l.phoneTail) || '', login_other: !!(l && l.other) };
 }
 
 // ══ §526 — התבניות הקבועות באותה זרימה (§504ג, שלב 5) ══════════════════════════════════════════
@@ -2313,6 +2353,22 @@ export async function tplDeliver(env, accessToken, templates, { id, rowId, t, me
   catch (e) { console.error('tpl stats row failed', id, rowId, e); }
   return row;
 }
+// ══ §1035 - פוש "נשאר תיקון קטן" ══════════════════════════════════════════════════════════════
+// עד כאן בקשת תיקון יצאה רק במייל. הטוקן יושב על הרשומה מההרשמה (/reg-push, §757). פעם אחת לכל בקשת תיקון
+// (rejectPushFor = זמן הדחייה). הלחיצה פותחת את welcome, ושם כרטיס התיקון. לא זורק - המייל לא תלוי בזה.
+export const FIX_PUSH = { title: 'נשאר תיקון קטן בהרשמה', body: 'לא הצלחנו לאמת אותך. לחיצה כאן פותחת את התיקון.' };
+async function sendFixPush(env, accessToken, m) {
+  try {
+    const tokens = m.fields.nativePushTokens || {}, forAt = String(m.fields.rejectedAt || '');
+    if (!Object.keys(tokens).length || (forAt && m.fields.rejectPushFor === forAt)) return;
+    // נרשם לפני השליחה: סריקה שנקטעת באמצע לא תשלח את אותו פוש שוב
+    await firestorePatch(env, accessToken, `members/${m.id}`, { rejectPushFor: forAt });
+    const res = await sendFcmToMember(env, accessToken, tokens, { ...FIX_PUSH, data: { link: '/welcome.html' } });
+    const patch = { rejectPush: res.sent ? 'sent' : 'failed', rejectPushAt: new Date() };
+    if (res.deadKeys && res.deadKeys.length) patch.nativePushTokens = Object.fromEntries(Object.entries(tokens).filter(([k]) => !res.deadKeys.includes(k)));
+    await firestorePatch(env, accessToken, `members/${m.id}`, patch);
+  } catch (e) { console.error('fix push failed', m.id, e); }
+}
 const tplName = (f) => `${(f && f.firstName) || ''} ${(f && f.lastName) || ''}`.trim();
 
 async function runEmailSweeps(env) {
@@ -2385,7 +2441,7 @@ async function runEmailSweeps(env) {
           code: await loginCodeFor(env, accessToken, m.id),   // §248
           tpl: loginTpl,
           kind: isResend ? 'resend' : 'welcome',
-          login: memberLoginFor(m.fields),   // §444 — גם ב'שכחתי קוד'; התבנית קובעת אם להציג
+          login: { ...memberLoginFor(m.fields), first: !isResend },   // §444 — גם ב'שכחתי קוד'; התבנית קובעת אם להציג · §1035 first = מייל האישור
         });
         await firestorePatch(env, accessToken, `members/${m.id}`, {
           loginCodeEmailStatus: 'sent',
@@ -2515,6 +2571,7 @@ async function runEmailSweeps(env) {
     for (const m of pendingRejects) {
       if (sentRejects >= MAX_SWEEP_RECIPIENTS) break;
       const kind = m.fields.retryAllowed === true ? 'retry' : 'final';
+      if (inFix(m.fields)) await sendFixPush(env, accessToken, m);   // §1035 - גם בלי מייל, וגם אם המייל ייכשל
       if (m.fields.status !== 'rejected' || !m.fields.email) {
         await firestorePatch(env, accessToken, `members/${m.id}`, { rejectEmailStatus: 'skipped' });
         continue;
