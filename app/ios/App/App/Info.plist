@@ -5,6 +5,11 @@
 	<!-- §457 פוש באייפון: טוקן APNs מועבר ל-Firebase ידנית ב-AppDelegate, בלי swizzling שמתערב בתוסף של Capacitor -->
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<!-- §1033 רישום לפושים לפי מזהה ההתקנה (FID) במקום טוקן FCM. AutoInit כבוי: נרשמים רק כשהאתר מבקש, כי הרישום מבטל את הטוקן הישן -->
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>

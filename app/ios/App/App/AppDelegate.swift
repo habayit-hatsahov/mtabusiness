@@ -5,7 +5,7 @@ import FirebaseCore
 import FirebaseMessaging
 
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
 
     var window: UIWindow?
 
@@ -13,15 +13,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // §457 — Firebase רק כשקובץ ההגדרות באמת בחבילה: configure() בלעדיו מפיל את האפליקציה בפתיחה.
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
+            Messaging.messaging().delegate = self   // §1033 - משם מגיע מזהה ההתקנה (FID)
         }
         return true
     }
 
     // ── §457 — פוש באייפון ────────────────────────────────────────────────────────────────
     // אפל נותנת טוקן APNs (בייטים), אבל הוורקר שולח דרך FCM (fcm.js) – כמו באנדרואיד. לכן
-    // ממירים כאן ל-טוקן FCM ומעבירים אותו לתוסף כמחרוזת: התוסף מקבל גם String ויורה איתו את
+    // ממירים כאן למזהה של FCM ומעבירים אותו לתוסף כמחרוזת: התוסף מקבל גם String ויורה איתו את
     // האירוע `registration` שהאתר (native-push.js) כבר מחכה לו. בלי שתי הפונקציות האלה
     // האירוע לא נורה כלל וההרשמה נגמרת ב-timeout.
+    // §1033 - הרישום החדש של Firebase: במקום טוקן FCM נרשמים עם מזהה ההתקנה (FID). דורש ב-Info.plist
+    // FirebaseMessagingInstallationIdEnabled=YES. ברגע הרישום הטוקן הישן של המכשיר מת, ולכן
+    // FirebaseMessagingAutoInitEnabled=NO: נרשמים רק כשהאתר ביקש, והוא שומר את המזהה מיד (home.html, YZFid/1).
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         guard FirebaseApp.app() != nil else {
             NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
@@ -29,14 +33,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             return
         }
         Messaging.messaging().apnsToken = deviceToken
-        Messaging.messaging().token { token, error in
-            if let token = token, !token.isEmpty {
-                NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: token)
-            } else {
-                NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
-                                                object: error ?? NSError(domain: "YZPush", code: 2, userInfo: [NSLocalizedDescriptionKey: "empty_fcm_token"]))
+        Messaging.messaging().register { error in
+            // הצלחה מגיעה ב-didReceiveRegistration, עם המזהה עצמו
+            if let error = error {
+                NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
             }
         }
+    }
+
+    // §1033 - בפתיחה הראשונה אחרי העדכון Firebase עלול לקרוא לכאן עם הטוקן הישן מהמטמון. בטוקן ישן יש ":",
+    // ב-FID אף פעם לא. בלי הבדיקה האתר היה שומר טוקן שעומד למות.
+    func messaging(_ messaging: Messaging, didReceiveRegistration installationId: String?) {
+        guard let fid = installationId, !fid.isEmpty, !fid.contains(":") else { return }
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: fid)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

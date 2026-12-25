@@ -7549,6 +7549,7 @@ window.enableNativePush = async function() {
         token: res.token,
         platform: res.platform,
         updatedAt: new Date().toISOString(),
+        ...(window.YZFeel?.on ? { badge: true } : {}),   // §1033 - בלי זה הרישום השבועי מחק את סימון המספר על האייקון
       },
     });
   } catch (e) {
@@ -7854,7 +7855,9 @@ const PUSH_CARD_KEY = 'yz_pushcard_dismissed';
     // לשאול, אבל ייתכן שאין טוקן על **החבר הזה** (מעולם לא נרשם / חבר אחר באותו מכשיר / טוקן
     // שהתחלף). רישום שקט, בלי שום חלון, פעם בשבוע לכל חבר במכשיר.
     if (st === 'granted') {
-      const k = 'yz_push_synced_' + auth.currentUser.uid;
+      // §1033 - YZFid/1 (אייפון 1.0.4): הגרסה נרשמת עם מזהה מסוג חדש. מפתח נפרד = רישום מיד בפתיחה
+      // הראשונה אחרי העדכון, ולא רק כשיעבור השבוע.
+      const k = 'yz_push_synced_' + (/YZFid\/1/.test(navigator.userAgent) ? 'fid_' : '') + auth.currentUser.uid;
       let lastSync = 0;
       try { lastSync = +localStorage.getItem(k) || 0; } catch (e) {}
       if (Date.now() - lastSync < 7 * 86400000) return;

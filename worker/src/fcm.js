@@ -17,6 +17,13 @@
 const FCM_ENDPOINT = (projectId) =>
   `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
 
+// ── §1033 - שני סוגי מזהים, שדה אחר לכל אחד ───────────────────────────────────────────────
+//  מאייפון 1.0.4 המכשיר נרשם עם Firebase Installation ID (22 תווים, מתחיל ב-c-f) ולא עם טוקן FCM
+//  (ארוך, ותמיד עם ':'). שניהם נשמרים באותו שדה `token` במפה. `message.token` מקבל היום גם FID, אבל
+//  גוגל תסיר אותו; `message.fid` לא מקבל טוקן ישן. לכן בוחרים לפי הצורה.
+const FID_RE = /^[c-f][A-Za-z0-9_-]{21}$/;
+export const fcmTarget = (t) => (FID_RE.test(t) ? { fid: t } : { token: t });
+
 // ── שליחה לטוקן בודד ──────────────────────────────────────────────────────────────────────
 //  מחזיר { ok, dead, status, error }.
 //
@@ -28,7 +35,7 @@ const FCM_ENDPOINT = (projectId) =>
 export async function sendFcmToToken(env, accessToken, token, { title, body, data, link, badge }) {
   const message = {
     message: {
-      token,
+      ...fcmTarget(token),
       notification: { title, body },
       // ⚠️ ערכי data חייבים להיות **מחרוזות** ב-FCM. מספר או boolean מחזירים
       // INVALID_ARGUMENT, והשגיאה מצביעה על ההודעה כולה ולא על השדה.
