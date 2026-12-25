@@ -1040,15 +1040,7 @@
         </div>
 
         <div class="sub-block" id="nonSubFields">
-          <div class="form-group">
-            <label for="wasSubscriber">האם היית מנוי בעבר? <span class="req">*</span></label>
-            <select id="wasSubscriber">
-              <option value="">בחר תשובה...</option>
-              <option value="yes">כן, הייתי מנוי</option>
-              <option value="no">לא, אבל אני אוהד</option>
-            </select>
-            <div class="field-error" id="err-wasSubscriber">נא לענות על השאלה</div>
-          </div>
+          <!-- §1034 - "האם היית מנוי בעבר?" ירדה (רמי, 25.12): לא השפיעה על ההחלטה. ברשומות ישנות התשובה נשארת. -->
           <div class="form-group photo-group">
             <!-- §628 — חצי מהלא-מנויים העלו צילום של המגרש בלי עצמם; ההנחיה הייתה באפור קטן מתחת לכפתור.
                  רמי: "אל תרשום סלפי, תרשום תמונה שרואים אותך". -->
@@ -2113,7 +2105,6 @@
       // הבדיקות של §567 הוסרו מכאן ולא מ-profileFieldOk, שממשיכה להזין את ההערות.
     }
     if (isSub === 'no') {
-      ok = vf('wasSubscriber', document.getElementById('wasSubscriber').value !== '') && ok;
       ok = vf('fansPhoto',     document.getElementById('fansPhoto').files.length > 0) && ok;
       // §342 — **כאן כן חוסמים בקפדנות, בכוונה.** החלטת המשתמש: *"במידה ובחר לא מנוי כן
       // חייב שיהיה קישור טוב שאני אהיה יכול לראות מי המשתמש"*. לא-מנוי אינו מביא שום ראיה
@@ -2392,7 +2383,6 @@
       // §318 — 'upper'/'lower'/null. נשמר כשדה משלו (ולא מודבק לתוך subscriberSection) כדי
       // שמפתח-המושב במרכז הניהול יוכל להבדיל בין שתי הטבעות בלי לפרסר מחרוזת.
       subscriberTier:    isSub === 'yes' ? (document.getElementById('subscriberTier').value || null) : null,
-      wasSubscriber:     isSub === 'no'  ? document.getElementById('wasSubscriber').value : null,
       photoProofUrl:     '',
       status:            'pending',
       submittedAt:       serverTimestamp(),
@@ -3548,7 +3538,6 @@
       subscriberSection: document.getElementById('subscriberSection').value,
       subscriberTier:    document.getElementById('subscriberTier').value,
       subscriberNumber:  document.getElementById('subscriberNumber').value,
-      wasSubscriber:     document.getElementById('wasSubscriber').value,
       facebookUrl:       document.getElementById('facebookUrl').value,
       profileNet:        document.getElementById('profileNet').value,
       socialNet:         document.getElementById('socialNet').value,
@@ -3593,7 +3582,6 @@
     document.getElementById('subscriberSection').value = d.subscriberSection || '';
     document.getElementById('subscriberTier').value     = d.subscriberTier    || '';
     document.getElementById('subscriberNumber').value  = d.subscriberNumber  || '';
-    document.getElementById('wasSubscriber').value     = d.wasSubscriber     || '';
     document.getElementById('facebookUrl').value       = d.facebookUrl       || '';
     refreshProfileNet();
     // §856 - הרשת נבחרת לפני ההקלדה, ולכן משוחזרת תמיד (לא רק לשם משתמש בלי קישור)

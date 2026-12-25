@@ -19,6 +19,7 @@ function ok(name, cond, extra) {
   else { fail++; console.log('  ✗ ' + name + (extra ? '\n      ' + extra : '')); }
 }
 
+const DRAFT = '_hb_regDraft';
 const FORMS = {
   fan: {
     file: 'fan-register.html', yes: 'subYesBtn', no: 'subNoBtn',
@@ -42,7 +43,7 @@ const FORMS = {
   },
 };
 
-async function load(f) {
+async function load(f, draft) {
   const html = read(f.file)
     // קבצים מקומיים שהטופס נשען עליהם מוטמעים בפנים (jsdom כאן לא טוען קבצים)
     .replace(/<script src="(categories|social-links|phone-check|email-domain-check|hours|cities|pexels)\.js[^"]*"[^>]*><\/script>/g, (m, n) => '<script>' + read(n + '.js').replace(/<\/script/g, '<\\/script') + '</' + 'script>')
@@ -55,6 +56,7 @@ async function load(f) {
     url: 'https://example.test/' + f.file + '?embed=1', runScripts: 'dangerously',
     virtualConsole: new VirtualConsole(), pretendToBeVisual: true,
     beforeParse(w) {
+      if (draft) w.localStorage.setItem(DRAFT, JSON.stringify(draft));
       const doc = { id: 'fakeid' };
       Object.assign(w, {
         db: {}, getStorageLazy: async () => ({}), attachImageGuard() {}, collection: (d, n) => n, doc: () => doc,
@@ -143,6 +145,22 @@ async function testForm(key) {
       JSON.stringify(p.visibleErrors()));
   } else {
     ok('שלב 5 מלא אחרי המעבר עובר את הבדיקה', reachable && p.w.__v5() === true, JSON.stringify(p.visibleErrors()));
+  }
+
+  if (key === 'fan') {   // §1034 - בלי "האם היית מנוי בעבר?"; השער נשאר חובה לכל מנוי, בכל דרך אימות
+    p = await load(f); p.click(f.yes, S.basketball, 'route-subNumber'); p.set('subscriberNumber', '4827193');
+    await p.submit(); await sleep(400);
+    ok('מנוי עם מספר מנוי: בלי שער ויציע נעצר, והשגיאה גלויה', ['err-subscriberSection', 'err-subscriberTier'].every((e) => p.visibleErrors().includes(e)) && !p.writes.some((x) => x && x.firstName));
+    p = await load(f); p.click(f.yes, S.football, 'route-subNumber'); p.set(f.gate, '7'); p.set('subscriberNumber', '4827193');
+    await p.submit(); await sleep(400);
+    let rec = p.writes.find((x) => x && x.firstName);
+    ok('  ועם שער נשלח, והשער נשמר', rec && rec.subscriberSection === '7' && rec.subscriberNumber === '4827193' && !('wasSubscriber' in rec), JSON.stringify(p.visibleErrors()));
+    p = await load(f); p.click(f.no, S.football);
+    ok('לא מנוי: אין שאלה על מנוי בעבר', p.vis('nonSubFields') && !p.$('wasSubscriber') && !/מנוי בעבר/.test(p.$('nonSubFields').textContent));
+    await p.submit();
+    ok('  ונשארו רק תמונה ופרופיל', p.visibleErrors().slice().sort().join() === 'err-facebookUrl,err-fansPhoto', String(p.visibleErrors()));
+    p = await load(f, { isSubscriber: 'no', fanSport: 'football', wasSubscriber: 'yes', facebookUrl: 'https://www.instagram.com/someone' });
+    ok('טיוטה ישנה עם התשובה שהוסרה נפתחת כרגיל', p.vis('nonSubFields') && p.$('fanSport').value === 'football' && /someone/.test(p.$('facebookUrl').value));
   }
 
   // רשת ביטחון: גם אם שדה חובה יישאר מוסתר בעתיד מסיבה אחרת - לא שותקים

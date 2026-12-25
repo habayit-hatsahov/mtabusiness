@@ -12711,7 +12711,7 @@ function fanFullDetailHtml(id, opts) {
                  מסלולים בכלל היו פתוחים ומה רף-הראיה. אחריו "היה מנוי בעבר", ורק ללא-מנוי
                  (למנוי הוא חסר-משמעות, ו-"-" בשדה קבוע נקרא כמו רשומה חסרה). -->
             <div><div class="form-field-label">מנוי בפועל</div><div class="form-field-val${f.isSubscriber ? '' : ' empty'}">${f.isSubscriber ? 'כן' : 'לא'}</div></div>
-            ${f.isSubscriber ? '' : `<div><div class="form-field-label">היה מנוי בעבר</div><div class="form-field-val${f.wasSubscriber === 'yes' ? '' : ' empty'}">${f.wasSubscriber === 'yes' ? 'כן' : f.wasSubscriber === 'no' ? 'לא' : 'לא נשאל (טופס העסק)'}</div></div>`}
+            ${f.isSubscriber ? '' : `<div><div class="form-field-label">היה מנוי בעבר</div><div class="form-field-val${f.wasSubscriber === 'yes' ? '' : ' empty'}">${f.wasSubscriber === 'yes' ? 'כן' : f.wasSubscriber === 'no' ? 'לא' : 'לא נשאל'}</div></div>`}
             <div><div class="form-field-label">ענף</div><div class="form-field-val${!f.fanSport ? ' empty' : ''}">${f.fanSport ? esc(SPORT_LABELS[f.fanSport] || f.fanSport) : '-'}</div></div>
             ${f.isSubscriber ? verifiedSportCellHtml(f.verifiedSport, f.fanSport) : ''}
             ${f.isSubscriber ? `<div><div class="form-field-label">${esc(sectionLabelFor(f.verifiedSport))}</div><div class="form-field-val${!f.subscriberSection ? ' empty' : ''}">${esc(sectionWithTier(f.subscriberSection, f.subscriberTier) || '-')}</div></div>` : ''}
@@ -12826,7 +12826,7 @@ function fanFullDetailHtml(id, opts) {
         <div id="fanEditNoSubFields_${f.id}" style="display:${f.isSubscriber ? 'none' : 'block'};margin-top:10px">
           <div class="form-row" style="margin:0">
             <label>היה מנוי בעבר?</label>
-            <select id="fanEditWasSub_${f.id}"><option value="yes" ${f.wasSubscriber==='yes'?'selected':''}>כן</option><option value="no" ${f.wasSubscriber!=='yes'?'selected':''}>לא</option></select>
+            <select id="fanEditWasSub_${f.id}"><option value="yes" ${f.wasSubscriber==='yes'?'selected':''}>כן</option><option value="no" ${f.wasSubscriber==='no'?'selected':''}>לא</option><option value="" ${!f.wasSubscriber?'selected':''}>לא נשאל</option></select>
           </div>
         </div>
         <!-- §321 - מחוץ ל-fanEditNoSubFields: גם מנוי מחזיק קישור סושיאל, ר' ההערה ב-saveFanDetails -->
@@ -12912,7 +12912,7 @@ window.saveFanDetails = async function(id) {
     subscriberSection: isSub ? document.getElementById('fanEditGate_' + id).value.trim() : null,
     subscriberTier:    isSub ? (document.getElementById('fanEditTier_' + id).value || null) : null, // §318
     subscriberNumber: isSub ? document.getElementById('fanEditSubNum_' + id).value.trim() : null,
-    wasSubscriber: isSub ? null : document.getElementById('fanEditWasSub_' + id).value,
+    wasSubscriber: isSub ? null : (document.getElementById('fanEditWasSub_' + id).value || null),   // §1034 - "לא נשאל" לא הופך ל"לא"
     // §321 — ללא תנאי isSub. הניסוח הקודם (`isSub ? null : ...`) מחק את הקישור של כל מנוי.
     facebookUrl: document.getElementById('fanEditFbUrl_' + id).value.trim() || null,
     instagramUrl: document.getElementById('fanEditInstagram_' + id).value.trim() || null,
