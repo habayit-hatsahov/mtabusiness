@@ -20641,10 +20641,10 @@ function m2BuiltinSaved() {
   const approvedNotIn = (() => {
     // פוש רק יחד עם הודעה באפליקציה (§504ו) - בלי app הוורקר דוחה את כל החבילה (push_needs_app, 7.12).
     const d = m2Blank(); d.ch.mail = true; d.ch.app = true; d.ch.push = true;
-    d.app = { title: 'אושרתם ב-Yellow Zone', text: 'ברוכים הבאים! מעכשיו נכנסים תמיד ב"להתחברות" - לא צריך להירשם שוב.', link: '' };
+    d.app = { title: 'אושרתם ב-Yellow Zone', text: 'ברוכים הבאים! מעכשיו נכנסים תמיד ב"כבר נרשמתי, כניסה" - לא צריך להירשם שוב.', link: '' };
     d.mail = { subject: '{name}, אושרתם ב-Yellow Zone - ככה נכנסים', personal: true,
       body: 'היי {name},\n\n{big}*אושרתם - החשבון שלכם ב-Yellow Zone מחכה*\n\nנרשמתם ל-Yellow Zone ואישרנו אתכם, אבל עוד לא נכנסתם לאפליקציה. אין צורך להירשם שוב - הנה בדיוק איך נכנסים:\n\n{login}\n\nבפנים: כל העסקים של אוהדי מכבי, והטבות שרק חברי הקהילה מקבלים.\n\nלא מצליחים? במסך הכניסה יש כפתור "לא מצליחים להיכנס? כתבו לנו" - ונחזור אליכם.\n\nרמי' };
-    d.push = { title: 'אושרתם ב-Yellow Zone', body: 'נכנסים ב"להתחברות" - לא צריך להירשם שוב. במייל שלחנו בדיוק איך.' };
+    d.push = { title: 'אושרתם ב-Yellow Zone', body: 'נכנסים ב"כבר נרשמתי, כניסה" - לא צריך להירשם שוב. במייל שלחנו בדיוק איך.' };
     return { id: 'b847_approved', name: 'אושרתם - ככה נכנסים (למי שלא נכנס אף פעם)', aud: 'fans', doc: d, builtin: true };
   })();
   return [mk('fanManual', 'fans'), mk('bizManual', 'biz'), approvedNotIn].filter(Boolean);

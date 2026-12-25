@@ -2161,7 +2161,7 @@ html.yz-app .lm-reg-wrap { display: block; }
   <div class="lp-header-actions" id="headerActions">
     <button class="lp-btn lp-btn-blue" onclick="openLoginModal()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-      להתחברות
+      כניסה
     </button>
     <div class="lp-header-divider lp-header-outline-only"></div>
     <!-- §354 — חמשת הקישורים לטופס העסקים הם ניווט באותו טאב, בלי target="_blank".
@@ -2253,11 +2253,12 @@ html.yz-app .lm-reg-wrap { display: block; }
           להרשמה כאוהד
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m10 6 6 6-6 6"/></svg>
         </button>
-        <div class="reg-divider"><div class="line"></div><span>כבר רשומים?</span><div class="line"></div></div>
-        <!-- §444 — היה "התחברות עם קוד": הנוסח אמר לאנשים שצריך קוד עוד לפני שראו את Google,
+        <div class="reg-divider"><div class="line"></div><span>או</span><div class="line"></div></div>
+        <!-- §1039 (רמי, 26.12: "אנשים מתבלבלים שם קצת") - היה "להתחברות", ומי שעוד לא נרשם לחץ עליו. בפס העליון רק "כניסה": הנוסח המלא שובר שם שורה.
+             §444 — היה "התחברות עם קוד": הנוסח אמר לאנשים שצריך קוד עוד לפני שראו את Google,
              שמופיע ראשון בתוך החלון. -->
         <button class="reg-login-btn" onclick="openLoginModal()">
-          להתחברות
+          כבר נרשמתי, כניסה
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
         </button>
       </div>
@@ -2315,8 +2316,8 @@ html.yz-app .lm-reg-wrap { display: block; }
         '<button class="reg-cta-btn" type="button" onclick="yzResumeReg()">להמשיך מאיפה שעצרתי ' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m10 6 6 6-6 6"/></svg></button>' +
         '<button class="fr-restart" type="button" onclick="yzRestartReg()">להתחיל מחדש</button>' +
-        '<div class="reg-divider"><div class="line"></div><span>כבר רשומים?</span><div class="line"></div></div>' +
-        '<button class="reg-login-btn" type="button" onclick="openLoginModal()">להתחברות ' +
+        '<div class="reg-divider"><div class="line"></div><span>או</span><div class="line"></div></div>' +
+        '<button class="reg-login-btn" type="button" onclick="openLoginModal()">כבר נרשמתי, כניסה ' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg></button>';
       if (!shownLogged) {
         shownLogged = true;

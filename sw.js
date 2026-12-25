@@ -678,7 +678,7 @@
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
-const CACHE_NAME = 'yz-shell-v921';   // §1038 מסך כניסה אחד: נשאר עד שדף הבית מוכן, ובלי קליטה מודיע (index, welcome, home, splash-photo.js?v=1038, דף הגיבוי כאן למטה)
+const CACHE_NAME = 'yz-shell-v922';   // §1039 welcome: "כבר נרשמתי, כניסה" במקום "להתחברות"
 // CACHE_NAME = 'yz-shell-v920';   // §1036 מרכז הניהול: "התראה לטלפון" בכרטיס האוהד
 // CACHE_NAME = 'yz-shell-v919';   // §1035 משפט כניסה אחיד, "צריך לתקן" מכל טלפון, אין הרשמה חוזרת (welcome.html, fan-register.html, mail-format.js, מרכז הניהול)
 // CACHE_NAME = 'yz-shell-v918';   // §1034 fan-register.html: "האם היית מנוי בעבר?" ירדה מההרשמה
