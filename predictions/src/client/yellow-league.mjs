@@ -523,7 +523,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const M = actM();
     if (M.q.state !== 'todo') return home();
     qset(`<div class="qhero"><h2 style="margin-top:0">מוכנים?</h2><p>${esc(quizTitle(M.m.opponent))}. ${quizClose(M.q.lockAt)}.</p></div>
-      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b> · 2 נקודות לכל תשובה נכונה</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> · 18 עד 30 שניות</span></li><li><i>1</i><span><b>ניסיון אחד</b> · בוחרים ומאשרים, בלי חזרה</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון</b></span></li></ul></div>
+      <div class="card"><ul class="rules"><li><i>5</i><span><b>5 שאלות</b> · 2 נקודות לכל תשובה נכונה</span></li><li><i>⏱</i><span><b>שעון לכל שאלה</b> · 22 עד 35 שניות</span></li><li><i>1</i><span><b>ניסיון אחד</b> · בוחרים ומאשרים, בלי חזרה</span></li><li><i>!</i><span><b>יציאה לא עוצרת את השעון</b></span></li></ul></div>
       <button class="btn" data-a="q:start" style="margin-top:14px">יאללה, מתחילים</button><p class="note">בלי לחפש ובלי עזרה - כולם באותם תנאים. התשובות אחרי המשחק.</p>`);
   };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

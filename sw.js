@@ -678,7 +678,8 @@
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
-const CACHE_NAME = 'yz-shell-v924';   // §1041 חידון המכביסטים: יותר זמן לכל שאלה (predictions/home.js, yl.js, admin.js ?v=1040)
+const CACHE_NAME = 'yz-shell-v925';   // §1042 חידון המכביסטים: עוד קצת זמן לכל שאלה (predictions/home.js, yl.js, admin.js ?v=1042)
+// CACHE_NAME = 'yz-shell-v924';   // §1041 חידון המכביסטים: יותר זמן לכל שאלה (predictions/home.js, yl.js, admin.js ?v=1040)
 // CACHE_NAME = 'yz-shell-v923';   // §1040 עסקאות: האוהד מעדכן, עובד מרשימה, בלי קליטה, מרכז ניהול תפעולי (admin-deals / deals-card / fan-deals / biz-deals ?v=1040). המתג כבוי
 // CACHE_NAME = 'yz-shell-v922';   // §1039 welcome: "כבר נרשמתי, כניסה" במקום "להתחברות"
 // CACHE_NAME = 'yz-shell-v920';   // §1036 מרכז הניהול: "התראה לטלפון" בכרטיס האוהד

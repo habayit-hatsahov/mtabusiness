@@ -20,11 +20,11 @@ ok('"הראשון" עם שני מקורות שונים - עובר', sourceProble
 for (const w of ['השחקן היחיד', 'שיא השערים', 'מעולם לא', 'בפעם הראשונה', 'לראשונה']) ok(`"${w}" דורש שני מקורות`, sourceProblems({ text: `שאלה על ${w}?`, source: A }).length === 1);
 
 console.log('\n── §976 זמנים');
-ok('§1040: הקלדה, רמזים וסידור 30, תמונה 22, תוצאה 20, בחירה ושנה 18', TIMES.typed === 30 && TIMES.hints === 30 && TIMES.score === 20 && TIMES.mc === 18 && TIMES.image === 22 && TIMES.order === 30 && TIMES.year === 18);
+ok('§1042: הקלדה, רמזים וסידור 35, תמונה 26, תוצאה 25, בחירה ושנה 22', TIMES.typed === 35 && TIMES.hints === 35 && TIMES.score === 25 && TIMES.mc === 22 && TIMES.image === 26 && TIMES.order === 35 && TIMES.year === 22);
 ok('חידון בלי חתימה = הזמנים הישנים', timesOf({}).typed === 18 && timesOf(null).score === 13);
-ok('חידון חתום = מה שנחתם', timesOf({ times: { ...TIMES } }).typed === 30);
+ok('חידון חתום = מה שנחתם', timesOf({ times: { ...TIMES } }).typed === 35);
 const qT = { id: 't', type: 'typed', text: 'מי?', accept: ['זהבי'], near: ['פרץ'], tests: { pos: [], neg: ['פרץ'] }, source: A };
-ok('האוהד רואה את הזמן של החידון', publicQuestion(qT, 'u', timesOf({ times: { ...TIMES } })).time === 30 && publicQuestion(qT, 'u', timesOf({})).time === 18);
+ok('האוהד רואה את הזמן של החידון', publicQuestion(qT, 'u', timesOf({ times: { ...TIMES } })).time === 35 && publicQuestion(qT, 'u', timesOf({})).time === 18);
 const t0 = Date.parse('2026-12-22T10:00:00Z'), at = (s) => new Date(t0 + s * 1000).toISOString();
 const att = { q: { t: { shownAt: at(0), deadline: at(26), last: 'זהבי', lastAt: at(22), lockedAt: at(22) } } };
 ok('הניקוד סופר זמן לפי החידון (22 שניות נספרות כשהתקרה 25)', scoreAttempt([qT], att, [], TIMES).time === 22000 && scoreAttempt([qT], att, [], LEGACY_TIMES).time === 18000);
@@ -58,6 +58,6 @@ r = await call({ action: 'approve', matchId: 'C' }); ok('עם שני מקורו�
 r = await call({ action: 'upsert', matchId: 'C', questions: qs.map((q) => ({ ...q, source2: 'לא קישור' })), lockAt: 'default' }); ok('מקור שני שאינו קישור - נדחה בשמירה', r.status === 400, r);
 await runQuiz(store, {}, '2026-12-22T10:05:00.000Z');
 const z = (await store.get('quizzes/C')).data;
-ok('בפתיחה: החידון נפתח והזמנים החדשים נחתמו בו', z.status === 'open' && z.times?.typed === 30 && z.times?.score === 20 && timesOf(z).hints === 30, z);
+ok('בפתיחה: החידון נפתח והזמנים החדשים נחתמו בו', z.status === 'open' && z.times?.typed === 35 && z.times?.score === 25 && timesOf(z).hints === 35, z);
 
 await env.cleanup(); console.log(fail ? `נכשלו ${fail}` : 'עבר'); process.exit(fail ? 1 : 0);
