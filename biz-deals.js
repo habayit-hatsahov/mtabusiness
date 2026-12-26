@@ -36,18 +36,19 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function when(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function waited(ts) { var d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? '' : d === 1 ? 'יום בלי עדכון' : d + ' ימים בלי עדכון'; }
   function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   var WAIT = ['eligible', 'later', 'lead', 'fanSaid'];
-  var DONE_L = { closed: ['נסגרה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'] };
-  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false;
+  var DONE_L = { closed: ['הושלמה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'] };
+  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, newName = '', staffErr = '';
 
   function head(r) {
-    if (r.kind === 'store') return r.fan + ' קיבל את ההטבה בקופה' + (r.branch ? ' · ' + r.branch : '');
+    if (r.kind === 'store') return r.fan + (r.eligibleAt ? ' קיבל את ההטבה בקופה' : ' עדכן שקנה אצלכם') + (r.branch ? ' · ' + r.branch : '');
     return r.fan + (r.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + (r.phone4 ? ' · טלפון שמסתיים ב-' + r.phone4 : '');
   }
   function waitRow(r) {
     var id = esc(r.id), dis = busy ? ' disabled' : '';
-    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + ' עדכן שבוצעה עסקה' + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מאשרים?</div>' : '';
+    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מאשרים?</div>' : '';
     var body;
     if (r.status === 'later') {
       body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="הסכום ב-₪" data-amt="' + id + '" aria-label="הסכום"><button class="bd-b f" data-do="amount" data-id="' + id + '"' + dis + '>שמירה</button></div>';
@@ -56,8 +57,8 @@
         '<div class="bd-btns"><button class="bd-b" data-do="later" data-id="' + id + '"' + dis + '>בוצעה, סכום אחר כך</button><button class="bd-b" data-do="no" data-id="' + id + '"' + dis + '>לא בוצעה</button>' +
         (r.kind === 'sale' ? '<button class="bd-b" data-do="notyet" data-id="' + id + '"' + dis + '>עוד לא</button>' : '') + '</div>';
     }
-    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד אישר זכאות ולא סימן מה קרה' : r.notYetAt ? 'סימנתם "עוד לא" ב-' + when(r.notYetAt) : '';
-    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (sub ? ' · ' + esc(sub) : '') + '</span>' + said + body +
+    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'סימנתם "עוד לא" ב-' + when(r.notYetAt) : '';
+    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (r.staff ? ' · הזין: ' + esc(r.staff) : '') + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }
   function draw() {
@@ -67,16 +68,22 @@
     var done = past.filter(function (r) { return r.status === 'closed'; }), sum = done.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
     var h = '<p class="bd-intro">כל אוהד שקיבל אצלכם את ההטבה מופיע כאן. ' + (R.sale ? 'גם כל פנייה מהאפליקציה בוואטסאפ או בטלפון. ' : '') +
       '<b>האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה</b> - עם סכום, או "סכום אחר כך".</p>';
+    var box = '';   // מה שמחכה לעדכון קודם; הקישור והעובדים אחריו
     if (R.store) {
-      h += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
+      box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
         '<div class="bd-url">' + esc(R.link) + '</div><div class="bd-btns"><button class="bd-b f" data-copy>' + (copied ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-b" data-wa>שליחה בוואטסאפ לעובדים</button>' +
         '<button class="bd-lk" data-reset' + (busy ? ' disabled' : '') + '>החלפת הקישור</button></div></div>';
+      var by = {}; rows.forEach(function (r) { if (r.staff && (r.status === 'closed' || r.status === 'later')) by[r.staff] = (by[r.staff] || 0) + 1; });
+      var sl = R.staff || [], gone = Object.keys(by).filter(function (n) { return sl.indexOf(n) < 0; });
+      box += '<div class="bd-box"><b>העובדים שמזינים</b><p>כל עובד בוחר את השם שלו כשהוא פותח את הקישור, גם בטלפון שלו. ככה רואים מי הזין כל קוד. לא צריך טלפון.</p>' +
+        sl.concat(gone).map(function (n) { return '<div class="bd-old"><span class="m">' + esc(n) + (gone.indexOf(n) >= 0 ? ' (הוסר)' : '') + '</span><span class="d">' + (by[n] === 1 ? 'עסקה אחת' : (by[n] || 0) + ' עסקאות') + '</span>' + (gone.indexOf(n) >= 0 ? '' : '<button class="bd-lk" data-unstaff="' + esc(n) + '"' + (busy ? ' disabled' : '') + '>הסרה</button>') + '</div>'; }).join('') +
+        '<div class="bd-amt"><input id="bdStaff" type="text" maxlength="20" placeholder="שם העובד" aria-label="שם העובד" value="' + esc(newName) + '"><button class="bd-b f" data-staff' + (busy ? ' disabled' : '') + '>הוספה</button></div>' + (staffErr ? '<div class="bd-err" role="alert">' + esc(staffErr) + '</div>' : '') + '</div>';
     }
-    h += '<div class="bd-h">מחכות לעדכון' + (wait.length ? ' (' + wait.length + ')' : '') + '</div>' + (wait.length ? wait.map(waitRow).join('') : '<p class="bd-note">אין עסקאות שמחכות לעדכון ✓</p>');
+    h += '<div class="bd-h">מחכות לעדכון' + (wait.length ? ' (' + wait.length + ')' : '') + '</div>' + (wait.length ? wait.map(waitRow).join('') : '<p class="bd-note">אין עסקאות שמחכות לעדכון ✓</p>') + box;
     if (past.length) {
       var list = more ? past : past.slice(0, 10);
-      h += '<div class="bd-h">עודכנו' + (done.length ? ' · ' + done.length + ' נסגרו' + (sum ? ' · ' + money(sum) : '') : '') + '</div>' +
-        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; return '<div class="bd-old"><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(l[0]) + '</span></div>'; }).join('') +
+      h += '<div class="bd-h">עודכנו' + (done.length ? ' · ' + (done.length === 1 ? 'אחת הושלמה' : done.length + ' הושלמו') + (sum ? ' · ' + money(sum) : '') : '') + '</div>' +
+        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; return '<div class="bd-old"><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' + (r.staff ? ' · ' + esc(r.staff) : '') : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(l[0]) + '</span></div>'; }).join('') +
         (past.length > 10 && !more ? '<button class="bd-lk" data-more>הצגת כל ' + past.length + '</button>' : '');
     }
     var sumEl = host.querySelector('.bd-sumline');
@@ -94,10 +101,17 @@
       errs[id] = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר עודכנה.' : 'לא נשמר - נסו שוב.'; draw();
     }, function () { busy = ''; errs[id] = 'אין חיבור - נסו שוב.'; draw(); });
   }
+  function setStaff(names) {
+    busy = 'staff'; staffErr = ''; draw();
+    O.api({ action: 'staffSet', names: names }).then(function (j) { busy = ''; if (j && j.ok) { R.staff = j.staff; newName = ''; } else staffErr = 'לא נשמר - נסו שוב.'; draw(); }, function () { busy = ''; staffErr = 'אין חיבור - נסו שוב.'; draw(); });
+  }
   function bind() {
+    host.addEventListener('input', function (e) { if (e.target.id === 'bdStaff') newName = e.target.value; });
     host.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
       if (t.hasAttribute('data-do')) { act(t.getAttribute('data-id'), t.getAttribute('data-do')); return; }
+      if (t.hasAttribute('data-staff')) { if (newName.trim()) setStaff((R.staff || []).concat(newName)); return; }
+      if (t.hasAttribute('data-unstaff')) { var un = t.getAttribute('data-unstaff'); setStaff((R.staff || []).filter(function (n) { return n !== un; })); return; }
       if (t.hasAttribute('data-more')) { more = true; draw(); return; }
       if (t.hasAttribute('data-copy')) {
         var done = function () { copied = true; draw(); setTimeout(function () { copied = false; draw(); }, 2500); };
@@ -106,7 +120,7 @@
         return;
       }
       if (t.hasAttribute('data-wa')) {
-        var txt = 'הקישור לאימות הטבות של Yellow Zone בקופה:\n' + R.link + '\n\nהאוהד אומר קוד של 4 ספרות, מזינים אותו בקישור ומסמנים מה קרה (סכום / בוצעה, סכום אחר כך / לא בוצעה).';
+        var txt = 'הקישור לאימות הטבות של Yellow Zone בקופה:\n' + R.link + '\n\nהאוהד אומר קוד של 4 ספרות, בוחרים בקישור את השם שלכם, מזינים את הקוד ומסמנים מה קרה (סכום / בוצעה, סכום אחר כך / לא בוצעה).';
         window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
         return;
       }

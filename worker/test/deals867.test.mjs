@@ -1,7 +1,7 @@
 // §867 – עסקאות: קוד בקופה + פנייה במעמד המכירה. הוורקר האמיתי (deals.js) מול Firestore בזיכרון.
 // הרצה: node worker/test/deals867.test.mjs
 import assert from 'node:assert/strict';
-import { handleDealsFan, handleDealsBiz, handleDealsAdmin, CODE_TTL_MS, LEAD_MERGE_MS } from '../src/deals.js';
+import { handleDealsFan, handleDealsBiz, handleDealsAdmin, runDealsCron, CODE_TTL_MS, LEAD_MERGE_MS } from '../src/deals.js';
 
 const STORE = 'StoreBiz000000000001', PRO = 'ProBiz00000000000001', BOTH = 'BothBiz0000000000001';
 function mkDb(nowRef, mode = 'on') {
@@ -17,7 +17,7 @@ function mkDb(nowRef, mode = 'on') {
   docs.set(`businesses/${BOTH}`, { status: 'approved', name: 'גם וגם', hasDiscount: true, discountRedeemMode: ['physical', 'sale'], ownerEmail: 'o@example.com', ownerMemberId: 'ownerQQQQQQQQ8' });
   docs.set('members/ownerQQQQQQQQ8', { status: 'approved', firstName: 'רינה' });
   const codes = [1234, 1234, 5678, 4321, 1111, 2222, 3333, 4444];
-  const sent = { push: [], mail: [] };
+  const sent = { push: [], mail: [], files: new Map() };
   const d = {
     getToken: async () => 't',
     uid: async (env, tok) => { if (!tok || tok === 'bad') throw new Error('x'); return tok; },
@@ -30,6 +30,7 @@ function mkDb(nowRef, mode = 'on') {
     list: async (env, t, col) => [...docs.entries()].filter(([p]) => p.split('/').length === 2 && p.startsWith(col + '/')).map(([p, v]) => ({ id: p.split('/').pop(), fields: JSON.parse(JSON.stringify(v)) })),
     push: async (env, t, tok, payload) => { sent.push.push(payload); return { sent: 1, deadKeys: [] }; },
     mail: async (env, m) => { sent.mail.push(m); },
+    upload: async (env, t, p, b) => { sent.files.set(p, b); }, file: async (env, t, p) => sent.files.get(p) || null,
     now: () => nowRef.t, rand: () => codes.shift() ?? 9999, key: () => 'key' + String(++keys).padStart(16, 'x'),
   };
   return { d, docs, sent };
@@ -143,9 +144,6 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   // בעל עסק בלי חבר מקושר - מייל
   await handleDealsFan({ idToken: F, action: 'contact', bizId: BOTH, via: 'call' }, env, d);
   assert.equal(sent.mail.length, 1); assert.ok(sent.mail[0].vars.link.startsWith('https://yellowzone.co.il/deal.html?d='));
-  // בחנות אין לאוהד עדכון
-  const s = await handleDealsFan({ idToken: F, action: 'code', bizId: BOTH }, env, d);
-  assert.equal((await handleDealsFan({ idToken: F, action: 'fanSay', id: s.id, outcome: 'done' }, env, d)).error, 'not_allowed');
   ok('פנייה: הודעה מיד, איחוד 7 ימים, דף בלי כניסה, האוהד מעדכן, מחלוקת, מייל כשאין חבר');
 }
 
@@ -159,5 +157,121 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   const L = await handleDealsAdmin({ idToken: 'admin', action: 'list' }, env, d);
   assert.equal(L.rows.length, 2); assert.ok(L.rows.some((r) => r.legacy && r.fanName === 'דני כהן'));
   ok('ניהול: מתג, כל העסקאות + מה שהיה עד עכשיו');
+}
+{ // §1040 - טיפול ממרכז הניהול
+  const now = { t: T0 }, { d, docs, sent } = mkDb(now);
+  const A = (b) => handleDealsAdmin({ idToken: 'admin', ...b }, env, d);
+  const l = await handleDealsFan({ idToken: F, action: 'contact', bizId: PRO, via: 'wa' }, env, d), p = 'deals/' + l.id, key = docs.get(p).key;
+  assert.equal((await handleDealsAdmin({ idToken: 'x', action: 'decide', id: l.id, outcome: 'no' }, env, d)).error, 'not_admin');
+  const n0 = sent.push.length;
+  assert.ok((await A({ action: 'remind', id: l.id })).ok); assert.equal(sent.push.length, n0 + 1);
+  assert.equal((await A({ action: 'remind', id: l.id })).error, 'too_soon'); assert.equal(sent.push.length, n0 + 1, 'לא נשלח שוב');
+  now.t += 3600e3 + 1; assert.ok((await A({ action: 'remind', id: l.id })).ok);
+  assert.ok((await A({ action: 'log', id: l.id, type: 'call', text: 'לא ענה' })).ok);
+  assert.equal((await A({ action: 'log', id: l.id, type: 'note', text: ' ' })).error, 'invalid_request');
+  assert.ok((await A({ action: 'follow', id: l.id, days: 3 })).ok);
+  // מחלוקת → החלטת מנהל סופית
+  await handleDealsFan({ idToken: F, action: 'fanSay', id: l.id, outcome: 'done', amount: 300 }, env, d);
+  assert.equal((await handleDealsBiz({ d: l.id, k: key, action: 'decide', outcome: 'no' }, env, d)).deal.status, 'dispute');
+  assert.equal((await A({ action: 'decide', id: l.id, outcome: 'closed', amount: '' })).error, 'bad_amount');
+  assert.ok((await A({ action: 'decide', id: l.id, outcome: 'no', text: 'דיברתי עם שניהם' })).ok);
+  assert.equal(docs.get(p).status, 'no', 'לא חוזר לבירור'); assert.equal(docs.get(p).followAt, null);
+  assert.equal((await handleDealsBiz({ d: l.id, k: key, action: 'decide', outcome: 'closed', amount: 5 }, env, d)).error, 'not_allowed', 'העסק לא משנה החלטת מנהל');
+  await handleDealsFan({ idToken: F, action: 'fanSay', id: l.id, outcome: 'done' }, env, d);
+  assert.equal(docs.get(p).status, 'no', 'האוהד לא פותח מחדש החלטת מנהל');
+  // בעיה נסגרת
+  const c = await handleDealsFan({ idToken: F, action: 'code', bizId: STORE }, env, d);
+  await handleDealsFan({ idToken: F, action: 'problem', id: c.id, text: 'לא הכירו' }, env, d);
+  assert.ok((await A({ action: 'problemDone', id: c.id })).ok);
+  const L = await A({ action: 'list' }), r = L.rows.find((x) => x.id === c.id), r2 = L.rows.find((x) => x.id === l.id);
+  assert.ok(r.problem.doneAt && r.problem.text === 'לא הכירו'); assert.ok(r.link.includes('/deal.html?d='));
+  assert.deepEqual(r2.log.map((x) => x.type), ['remind', 'remind', 'call', 'follow', 'decide']);
+  ok('ניהול: תזכורת יזומה (לא פעמיים בשעה), יומן, מעקב, החלטה סופית, סגירת בעיה');
+}
+{ // §1040 - האוהד צד גם בחנות
+  const now = { t: T0 }, { d, docs, sent } = mkDb(now);
+  const fan = (b, who = F) => handleDealsFan({ idToken: who, ...b }, env, d);
+  const L = await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d), tok = L.link.split('t=')[1];
+  const staff = (b) => handleDealsBiz({ t: tok, ...b }, env, d);
+  // רשימת עובדים: מוסיפים מהקופה, הבעלים עורך, ובלי בחירה אי אפשר להזין
+  assert.deepEqual((await staff({ action: 'staffAdd', name: ' דנה <b> ' })).staff, ['דנה b']);
+  assert.deepEqual((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'staffSet', names: ['דנה', 'איתי', 'דנה'] }, env, d)).staff, ['דנה', 'איתי']);
+  const a = await fan({ action: 'code', bizId: STORE }), b = await fan({ action: 'code', bizId: STORE }, F2);
+  assert.equal((await staff({ action: 'verify', code: a.code, dev: 'device-aaaa' })).error, 'who');
+  assert.equal((await staff({ action: 'verify', code: a.code, dev: 'device-aaaa', staff: 'דנה' })).deal.staff, 'דנה');
+  // נעילה לפי מכשיר: אותו מכשיר נעול, מכשיר אחר עובד
+  assert.equal((await staff({ action: 'verify', code: b.code, dev: 'device-aaaa', staff: 'דנה' })).error, 'pending');
+  assert.equal((await staff({ action: 'info', dev: 'device-bbbb' })).pending.length, 0);
+  const vb = await staff({ action: 'verify', code: b.code, dev: 'device-bbbb', staff: 'איתי' }); assert.equal(vb.deal.status, 'eligible'); assert.ok(!('dev' in vb.deal));
+  // האוהד אומר שקנה - הקופה נשארת נעולה עד שהעובד מסמן, ובלי מטבעות
+  assert.equal((await fan({ action: 'fanSay', id: a.id, outcome: 'done', amount: 80 })).deal.status, 'fanSaid');
+  assert.equal((await staff({ action: 'info', dev: 'device-aaaa' })).pending.length, 1); assert.equal(docs.get('deals/' + a.id).coins, false);
+  assert.equal((await fan({ action: 'review', id: a.id, stars: 5, text: 'שירות מצוין ומהיר' })).error, 'not_allowed', 'ביקורת רק אחרי אישור');
+  assert.equal((await staff({ action: 'decide', id: a.id, outcome: 'no' })).deal.status, 'dispute', 'גם בחנות: מחלוקת');
+  assert.ok((await handleDealsAdmin({ idToken: 'admin', action: 'decide', id: a.id, outcome: 'closed', amount: 80 }, env, d)).ok);
+  // ביקורת: כוכבים בלבד = 0, עם מלל = 2
+  assert.equal((await fan({ action: 'review', id: a.id, stars: 6, text: '' })).error, 'no_stars');
+  assert.equal((await fan({ action: 'review', id: a.id, stars: 5 })).deal.review.coins, 0);
+  assert.equal((await fan({ action: 'review', id: a.id, stars: 5, text: 'שירות מצוין ומהיר' })).deal.review.coins, 2);
+  docs.set('couponBuyers/k1', { memberId: F, bizId: 'onl', bizName: 'אתר', amount: 100, orderAt: new Date(T0).toISOString() });
+  docs.set('couponBuyers/k2', { memberId: F, bizId: 'onl', bizName: 'אתר', amount: 50, orderAt: new Date(T0).toISOString(), cancelledAt: new Date(T0).toISOString() });
+  let mine = await fan({ action: 'mine' }); assert.equal(mine.coins, 5 + 2 + 5, 'עסקה + ביקורת + אונליין; בוטלה לא נספרת');
+  assert.equal(mine.rows.find((r) => r.id === 'on_k2').status, 'cancelled');
+  // האוהד אומר שלא, ומתחרט
+  assert.equal((await fan({ action: 'fanSay', id: b.id, outcome: 'no' }, F2)).deal.status, 'no');
+  assert.equal((await fan({ action: 'fanSay', id: b.id, outcome: 'done' }, F2)).deal.status, 'fanSaid');
+  assert.equal((await fan({ action: 'fanSay', id: b.id, outcome: 'done' })).error, 'not_found', 'רק האוהד של העסקה');
+  // קוד שפג: "רק בדקתי" לא נהיה עסקה, "קניתי" מחכה לעסק ולא נועל קופה
+  const c = await fan({ action: 'code', bizId: STORE }), e = await fan({ action: 'code', bizId: STORE }); now.t += CODE_TTL_MS + 1;
+  assert.equal((await fan({ action: 'fanSay', id: c.id, outcome: 'just' })).deal.status, 'expired');
+  assert.equal((await fan({ action: 'fanSay', id: e.id, outcome: 'done' })).deal.status, 'fanSaid');
+  assert.equal((await staff({ action: 'info', dev: 'device-cccc' })).pending.length, 0);
+  assert.equal((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'decide', id: e.id, outcome: 'closed', amount: 30 }, env, d)).deal.status, 'closed');
+  // בלי קליטה: קנייה בלי קוד, פעם ביום לעסק
+  const w = await fan({ action: 'bought', bizId: STORE, amount: 45, at: now.t - 3600e3 }); assert.equal(w.deal.status, 'fanSaid'); assert.ok(w.deal.noCode); assert.equal(w.deal.coins, false);
+  assert.ok((await fan({ action: 'bought', bizId: STORE })).merged); assert.equal((await fan({ action: 'bought', bizId: PRO })).error, 'no_store');
+  // קבלה: פרטית, רק תמונה, והעסק לא רואה אותה
+  assert.equal((await fan({ action: 'file', id: w.deal.id, data: btoa('not an image') })).error, 'bad_file');
+  const jpg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1, 2, 3, 4, 5, 6, 7));
+  assert.equal((await fan({ action: 'file', id: w.deal.id, data: jpg })).files, 1); assert.equal((await fan({ action: 'file', id: w.deal.id, data: jpg }, F2)).error, 'not_found');
+  assert.ok((await handleDealsAdmin({ idToken: 'admin', action: 'file', id: w.deal.id, n: 0 }, env, d)).url.endsWith(jpg));
+  assert.ok(!JSON.stringify(await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d)).includes('dealfiles'));
+  await fan({ action: 'peek', bizId: STORE }); await fan({ action: 'peek', bizId: STORE });
+  assert.equal((await handleDealsAdmin({ idToken: 'admin', action: 'list' }, env, d)).peeks[STORE], 2);
+  ok('חנות: רשימת עובדים, נעילה לפי מכשיר, קניתי / לא / רק בדקתי, מחלוקת, בלי קליטה, קבלה, ביקורת, מטבעות, ביטול');
+}
+
+{ // §1040 - תזכורות
+  const now = { t: Date.parse('2026-12-14T10:00:00+02:00') }, { d, docs, sent } = mkDb(now);   // יום שני
+  const A = (b) => handleDealsAdmin({ idToken: 'admin', ...b }, env, d), at = (s) => { now.t = Date.parse(s + '+02:00'); }, run = () => runDealsCron(env, 't', d);
+  const l = await handleDealsFan({ idToken: F, action: 'contact', bizId: PRO, via: 'wa' }, env, d); await handleDealsFan({ idToken: F2, action: 'contact', bizId: PRO, via: 'wa' }, env, d);
+  sent.push.length = 0;
+  at('2026-12-15T18:05:00'); assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'כבוי כברירת מחדל'); assert.equal(sent.push.length, 0);
+  assert.equal((await A({ action: 'setRules', limStore: 0, limSale: 5 })).error, 'bad_days');
+  const R = { on: true, hour: '18:00', store: [1, 3], sale: [1, 3] };
+  const cfg = (await A({ action: 'setRules', limStore: 5, limSale: 5, remind: R })).cfg; assert.equal(cfg.limSale, 5); assert.ok(cfg.remind.on);
+  assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'הדלקה אחרי השעה - ממחר');
+  at('2026-12-16T18:05:00'); assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'יום 2 לא ברשימה');
+  at('2026-12-17T17:55:00'); assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'לפני השעה');
+  at('2026-12-17T18:00:00'); assert.deepEqual(await run(), { biz: 1, fan: 2 }, 'הודעה אחת לעסק על שתי פניות');
+  assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'לא פעמיים באותו יום');
+  assert.ok(docs.get(`members/${F}/inbox/dealfan_${l.id}`).link.includes('tab=deals')); assert.equal(docs.get('deals/' + l.id).log.at(-1).type, 'auto');
+  // "במהלך" מאפס את הספירה; 18.12 = יום אחרי
+  await handleDealsFan({ idToken: F, action: 'fanSay', id: l.id, outcome: 'notyet' }, env, d);
+  at('2026-12-18T18:00:00'); assert.deepEqual(await run(), { biz: 1, fan: 1 });
+  const s = await handleDealsFan({ idToken: F, action: 'contact', bizId: BOTH, via: 'wa' }, env, d);
+  at('2026-12-19T18:00:00'); assert.deepEqual(await run(), { biz: 0, fan: 0 }, 'לא בשבת');
+  // העסק אומר שלא - האוהד מקבל הודעה
+  await handleDealsBiz({ d: s.id, k: docs.get('deals/' + s.id).key, action: 'decide', outcome: 'no' }, env, d);
+  assert.ok(docs.get(`members/${F}/inbox/dealfan_${s.id}`).text.includes('גם וגם'));
+  ok('תזכורות: כבוי כברירת מחדל, ימים ושעה, פעם ביום, לא בשבת, "במהלך" מאפס, הודעה לאוהד כשהעסק אמר שלא');
+}
+{ // §1040 - הרבה עסקאות: הסבב ממשיך ולא נתקע
+  const now = { t: Date.parse('2026-12-15T18:00:00+02:00') }, { d, docs, sent } = mkDb(now);
+  docs.set('settings/deals', { mode: 'on', remind: { on: true, hour: '18:00', store: [1], sale: [1] } });
+  for (let i = 0; i < 100; i++) { docs.set('businesses/b' + i, { status: 'approved', name: 'ע' + i, ownerEmail: i + '@x.co' }); docs.set('deals/d' + i, { kind: 'sale', status: 'later', bizId: i < 60 ? 'b0' : 'b' + i, memberId: 'x', key: 'k', createdAt: '2026-12-14T10:00:00Z' }); }
+  const r = [await runDealsCron(env, 't', d), await runDealsCron(env, 't', d), await runDealsCron(env, 't', d)].map((x) => x.biz);
+  assert.deepEqual(r, [40, 1, 0]); assert.equal(sent.mail.length, 41);
+  ok('תזכורות: 100 עסקאות בסבבים, בלי כפל');
 }
 console.log(`\n${n} בדיקות עברו`);

@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <!-- §867 - הקישור לעובדים, לכל עסק עם חנות (dealLinks/{t} - סוד, לא בריפו). כל הנתונים דרך הוורקר (/deals-biz).
      קוד מהאוהד ← "זכאי" (זה לא עסקה) ← חובה לבחור: סכום / בוצעה, סכום אחר כך / לא בוצעה. בלי בחירה אי אפשר להזין קוד חדש
+     §1040: מי מזין - בוחרים מרשימה (העובדים מוסיפים את עצמם, בעל העסק עורך ב"העסקאות שלי"). המכשיר זוכר את הבחירה,
+     ובמכשיר משותף מחליפים בלחיצה. הנעילה היא של המכשיר שהזין, לא של כל העסק.
      (גם אחרי רענון - הוורקר מחזיר את העסקה שמחכה). מבוסס על store-redeem.html (§816). -->
 <style>
   *{box-sizing:border-box}
@@ -40,6 +42,8 @@
   .br{display:flex;gap:8px;flex-wrap:wrap}
   .br button{flex:1;font:inherit;font-size:14.5px;font-weight:700;padding:11px 6px;border-radius:12px;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;cursor:pointer;min-width:30%}
   .br button.on{background:#0A2A66;color:#FFD400}
+  .who{padding:14px 16px}.who h2{margin-bottom:8px}.who .br button{flex:0 1 auto;min-width:84px;padding:11px 14px}
+  .lk{background:none;border:0;color:#3E63B8;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;padding:10px 0 0;cursor:pointer;min-height:40px}
   .done{text-align:center}
   .done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
   .log h3{margin:22px 16px 8px;font-size:15px;font-weight:800}
@@ -72,6 +76,7 @@
       <li><b>האוהד אומר לכם קוד של 4 ספרות</b> מהאפליקציה של Yellow Zone (בכרטיס שלכם, בכפתור "קוד לקנייה בקופה"). לא צריך תעודה, צילום מסך או מספר חבר.</li>
       <li><b>מזינים את הקוד כאן.</b> מופיע "✓ זכאי" עם השם - נותנים את ההטבה.</li>
       <li><b>חובה לסמן מה קרה:</b> סכום, "בוצעה עסקה, סכום אחר כך" או "לא בוצעה עסקה". האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה. עד שמסמנים - אי אפשר להזין קוד חדש.</li>
+      <li><b>אין קליטה או שהקוד לא עבר?</b> רואים אצל האוהד על המסך קוד פתוח - נותנים את ההטבה. האוהד מעדכן שקנה, ובעל העסק מאשר אחר כך.</li>
       <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> קוד שפג או שכבר שומש - האוהד לוחץ באפליקציה "קוד חדש".</li>
     </ol>
   </details>
@@ -81,15 +86,20 @@
 (function () {
   var HOSTS = location.hostname === 'localhost' && /[?&]localapi=1/.test(location.search) ? [location.origin] : ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];   // localapi - בדיקה מקומית בלבד
   var T = new URLSearchParams(location.search).get('t') || '';
+  // מזהה אקראי של המכשיר (לנעילה) והעובד האחרון שבחרו בו
+  var mem = {}, get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return mem[k] || ''; } }, put = function (k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* מצב פרטי */ } };
+  var DEV = get('yz_till_dev'); if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); put('yz_till_dev', DEV); }
+  var who = get('yz_till_name'), adding = false, newName = '';
   var info = null, view = 'code', err = '', cur = null, branch = '', busy = false, lastDone = '';
-  var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
-  var ST = { closed: 'נסגרה', later: 'בוצעה, מחכה לסכום', no: 'לא בוצעה', eligible: 'מחכה לבחירה' };
+  var NET = 'אין חיבור כרגע. הקוד פתוח אצל האוהד על המסך? נותנים את ההטבה, והאוהד לוחץ אצלו "קניתי, הקוד לא הוזן". תוכלו לאשר אחר כך ב"העסקאות שלי".';
+  var ST = { fanSaid: 'מחכה לבחירה', dispute: 'נבדק מול Yellow Zone', closed: 'הושלמה', later: 'בוצעה, מחכה לסכום', no: 'לא בוצעה', eligible: 'מחכה לבחירה' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dhm(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + hm(ts); }
+  function waited(ts) { var d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? '' : d === 1 ? 'יום בלי עדכון' : d + ' ימים בלי עדכון'; }
   function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   function api(body) {
-    var i = 0, payload = JSON.stringify(Object.assign({ t: T }, body || {}));
+    var i = 0, payload = JSON.stringify(Object.assign({ t: T, dev: DEV }, body || {}));
     function next() {
       if (i >= HOSTS.length) return Promise.reject(new Error('network'));
       var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 9000);
@@ -113,19 +123,30 @@
     }, function () { if (!info) document.getElementById('main').innerHTML = '<div class="card"><h2>אין חיבור</h2><p>' + NET + '</p><button class="btn" type="button" onclick="location.reload()">לנסות שוב</button></div>'; });
   }
 
+  function staffHtml() {
+    var l = info.staff || [], add = adding || !l.length;
+    return '<div class="card who"><h2>' + (l.length ? 'מי מזין?' : 'מי בקופה?') + '</h2>' +
+      (l.length ? '<div class="br">' + l.map(function (n) { return '<button type="button" data-who="' + esc(n) + '" aria-pressed="' + (n === who) + '" class="' + (n === who ? 'on' : '') + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '<p>כותבים שם פעם אחת, ומהפעם הבאה בוחרים מהרשימה. לא צריך טלפון ולא סיסמה.</p>') +
+      (add ? '<div class="amtrow" style="margin-top:10px"><input class="amt" id="nm" type="text" maxlength="20" placeholder="שם העובד" aria-label="שם העובד" value="' + esc(newName) + '"><button class="btn" id="nmGo" type="button">הוספה</button></div>' : '<button class="lk" id="nmNew" type="button">אני לא ברשימה</button>') + '</div>';
+  }
   function render() {
     var m = document.getElementById('main'), h = '';
     if (!info) return;
-    var br = info.branches || [];
-    if (view === 'code') {
-      h = '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד אומר לכם קוד של 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להטבה.</p>' +
+    var br = info.branches || [], sl = info.staff || [];
+    if (who && sl.indexOf(who) < 0) who = '';
+    if (view === 'code' && !who) {
+      h = staffHtml() + (err ? '<div class="card"><div class="err" role="alert" style="margin:0">' + err + '</div></div>' : '');
+    } else if (view === 'code') {
+      h = staffHtml() + '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד אומר לכם קוד של 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להטבה.</p>' +
         '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="----" dir="ltr" aria-label="הקוד מהאוהד">' +
         '<button class="btn" id="check" type="button" disabled>' + (busy ? 'בודק…' : 'בדיקה') + '</button>' + (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else if (view === 'decide') {
-      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.fan) + '</span><small>חבר Yellow Zone מאושר · ' + hm(cur.eligibleAt || Date.now()) + '</small></div>' +
+      var late = waited(cur.eligibleAt || Date.now()), sd = cur.fanSaid && cur.fanSaid.outcome === 'done';
+      h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.fan) + '</span><small>חבר Yellow Zone מאושר · ' + (late ? dhm(cur.eligibleAt) : hm(cur.eligibleAt || Date.now())) + (cur.staff ? ' · הזין: ' + esc(cur.staff) : '') + '</small></div>' +
+        (late ? '<div class="must">' + late + '. המסך נעול עד שמסמנים מה קרה.</div>' : '') + (sd ? '<div class="must">האוהד עדכן שקנה' + (cur.fanSaid.amount ? ' ב-' + money(cur.fanSaid.amount) : '') + '.</div>' : '') +
         '<div class="must">נותנים את ההטבה, ואז חובה לסמן מה קרה. האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה.</div>' +
         (br.length ? '<span class="lbl">באיזה סניף?</span><div class="br">' + br.map(function (b) { return '<button type="button" data-br="' + esc(b) + '" class="' + (b === branch ? 'on' : '') + '">' + esc(b) + '</button>'; }).join('') + '</div>' : '') +
-        '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="closed"' + (busy ? ' disabled' : '') + '>סגירה</button></div>' +
+        '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום" value="' + (sd && cur.fanSaid.amount ? cur.fanSaid.amount : '') + '"><button class="btn" type="button" data-do="closed"' + (busy ? ' disabled' : '') + '>סגירה</button></div>' +
         '<div class="or">או</div>' +
         '<button class="btn sec" type="button" data-do="later"' + (busy ? ' disabled' : '') + '>בוצעה עסקה, סכום אחר כך</button>' +
         '<button class="btn sec" type="button" data-do="no"' + (busy ? ' disabled' : '') + '>לא בוצעה עסקה</button>' +
@@ -143,20 +164,33 @@
       c.oninput = function () { c.value = c.value.replace(/\D/g, '').slice(0, 4); chk.disabled = busy || c.value.length !== 4; };
       c.onkeydown = function (e) { if (e.key === 'Enter' && c.value.length === 4) check(c.value); };
       chk.onclick = function () { check(c.value); };
-      c.focus();
+      if (!adding) c.focus();
     }
+    document.querySelectorAll('#main [data-who]').forEach(function (b) { b.onclick = function () { who = b.getAttribute('data-who'); put('yz_till_name', who); adding = false; err = ''; render(); }; });
+    var nn = document.getElementById('nmNew'); if (nn) nn.onclick = function () { adding = true; render(); document.getElementById('nm').focus(); };
+    var nm = document.getElementById('nm'); if (nm) { nm.oninput = function () { newName = nm.value; }; nm.onkeydown = function (e) { if (e.key === 'Enter') addName(); }; document.getElementById('nmGo').onclick = addName; }
     document.querySelectorAll('#main [data-br]').forEach(function (b) { b.onclick = function () { branch = b.getAttribute('data-br'); err = ''; var a = (document.getElementById('amt') || {}).value; render(); if (a) document.getElementById('amt').value = a; }; });
     document.querySelectorAll('#main [data-do]').forEach(function (b) { b.onclick = function () { decide(cur.id, b.getAttribute('data-do'), (document.getElementById('amt') || {}).value); }; });
     var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
+  }
+  function addName() {
+    if (busy || !newName.trim()) return;
+    busy = true; err = '';
+    api({ action: 'staffAdd', name: newName }).then(function (j) {
+      busy = false;
+      if (j && j.ok) { who = j.name; put('yz_till_name', who); newName = ''; adding = false; take(j); render(); return; }
+      err = 'לא נשמר - נסו שוב.'; render();
+    }, function () { busy = false; err = NET; render(); });
   }
   var ERR = { bad_code: 'הקוד לא נמצא. בקשו מהאוהד לקרוא שוב את הקוד שבמסך שלו.', expired: 'תוקף הקוד נגמר (15 דקות). בקשו מהאוהד ללחוץ באפליקציה "קוד חדש".',
     too_many_attempts: 'יותר מדי ניסיונות - חכו כמה דקות ונסו שוב.', bad_link: 'הקישור לא תקין.', bad_amount: 'צריך סכום במספרים. אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".', not_allowed: 'העסקה הזאת כבר סומנה.' };
   function check(code) {
     if (busy) return;
     busy = true; err = ''; render();
-    api({ action: 'verify', code: code }).then(function (j) {
+    api({ action: 'verify', code: code, staff: who }).then(function (j) {
       busy = false;
       if (j && j.ok) { cur = j.deal; branch = ''; view = 'decide'; if (j.branches) info.branches = j.branches; render(); return; }
+      if (j && j.error === 'who') { info.staff = j.staff || []; who = ''; err = 'בוחרים מי מזין, ואז מזינים את הקוד.'; render(); return; }
       if (j && j.error === 'pending') { cur = j.deal; branch = ''; view = 'decide'; err = 'קודם מסמנים מה קרה בעסקה הקודמת.'; render(); return; }
       err = j && j.error === 'used' ? 'הקוד הזה כבר שומש' + (j.at ? ' ב-' + hm(j.at) : '') + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש - נסו שוב.');
       render(); var c = document.getElementById('code'); if (c) { c.value = code; document.getElementById('check').disabled = false; }
@@ -181,14 +215,14 @@
     var later = (info && info.later) || [], el = document.getElementById('later');
     document.getElementById('laterWrap').hidden = !later.length;
     el.innerHTML = later.map(function (r) {
-      return '<div class="row"><div class="h"><span class="t">' + dhm(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + (r.branch ? '<small>' + esc(r.branch) + '</small>' : '') + '</span></div>' +
+      return '<div class="row"><div class="h"><span class="t">' + dhm(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + '<small>' + esc([r.branch, r.staff, waited(r.since || r.at)].filter(Boolean).join(' · ')) + '</small>' + '</span></div>' +
         '<div class="amtrow"><input class="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + esc(r.id) + '" aria-label="הסכום"><button class="btn" type="button" data-fill="' + esc(r.id) + '">שמירה</button></div></div>';
     }).join('');
     el.querySelectorAll('[data-fill]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-fill'), v = el.querySelector('[data-amt="' + id + '"]').value; if (!String(v).replace(/\D/g, '')) return; decide(id, 'amount', v, true); }; });
     var today = (info && info.today) || [], lg = document.getElementById('log');
     document.getElementById('logWrap').hidden = !info;
     lg.innerHTML = today.length ? today.map(function (r) {
-      return '<div class="row"><div class="h"><span class="t">' + hm(r.eligibleAt) + '</span><span class="m">' + esc(r.fan) + '<small>' + esc(ST[r.status] || '') + (r.amount ? ' · ' + money(r.amount) : '') + (r.branch ? ' · ' + esc(r.branch) : '') + '</small></span></div></div>';
+      return '<div class="row"><div class="h"><span class="t">' + hm(r.eligibleAt) + '</span><span class="m">' + esc(r.fan) + '<small>' + esc(ST[r.status] || '') + (r.amount ? ' · ' + money(r.amount) : '') + (r.branch ? ' · ' + esc(r.branch) : '') + (r.staff ? ' · ' + esc(r.staff) : '') + '</small></span></div></div>';
     }).join('') : '<p class="empty">עוד אין קודים היום.</p>';
   }
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(T)) { bad(); return; }

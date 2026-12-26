@@ -158,6 +158,9 @@ async function testKey(k, code, env) {
 // Wix כבר מחזיר sum מ-testWix. מחזיר { ok, orders, revenue, list } או { ok:false, err } (אז מוצג למה אין סכום).
 const num2 = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
 const BAD_ST = /refunded|cancel|failed|closed/i;
+const GONE = /^(wc-)?(refunded|cancelled|canceled|closed)$/i;   // §1040 - בוטלה / הוחזרה כולה (לא החזר חלקי ולא תשלום שנכשל): gone = המפתחות שלהן
+// פרטי ההזמנה נשמרים עם השיוך, כדי ש"העסקאות שלי" של האוהד לא תצטרך לפנות לאתר של העסק
+const orderOf = b => (/^[A-Za-z0-9_-]{4,64}$/.test(String(b.bizId || '')) ? { bizId: String(b.bizId), bizName: String(b.bizName || '').slice(0, 80), amount: Number.isFinite(b.amount) ? b.amount : null, orderAt: Number.isFinite(b.orderAt) ? new Date(b.orderAt) : null } : {});
 export async function couponSales(k, code, bizId) {
   const key = id => 'k:' + bizId + ':' + id;
   try {
@@ -169,9 +172,10 @@ export async function couponSales(k, code, bizId) {
       const tm = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), rng = `coupon_includes=${c.id}&after=2020-01-01T00:00:00&before=${tm}T00:00:00`;
       const { j: st } = await getJson(`${k.base}/wp-json/wc-analytics/reports/orders/stats?${rng}&interval=year`, H);
       const t = (st && st.totals) || {};
-      let list = [];
+      let list = [], gone = [];
       try {
         const { j: os } = await getJson(`${k.base}/wp-json/wc-analytics/reports/orders?${rng}&per_page=100&orderby=date&order=desc`, H);
+        gone = (Array.isArray(os) ? os : []).filter(o => GONE.test(String(o.status || ''))).map(o => key(o.order_id));
         list = (Array.isArray(os) ? os : []).filter(o => !BAD_ST.test(String(o.status || ''))).map(o => ({ id: o.order_id, at: String(o.date_created || o.date || ''), amount: num2(o.net_total), customer: '' }));
         const ids = list.map(x => x.id).filter(Boolean).slice(0, 100);
         if (ids.length) {
@@ -181,7 +185,7 @@ export async function couponSales(k, code, bizId) {
         }
       } catch (e) { /* רשימה ושמות לא חובה - הסיכום נשאר */ }
       list.forEach(x => { x.key = key(x.id); delete x.id; });
-      return { ok: true, orders: num2(t.orders_count), revenue: num2(t.net_revenue), list };
+      return { ok: true, orders: num2(t.orders_count), revenue: num2(t.net_revenue), list, gone };
     }
     if (k.platform === 'magento') {
       const H = { Authorization: 'Bearer ' + k.creds.token, Accept: 'application/json' };
@@ -190,8 +194,9 @@ export async function couponSales(k, code, bizId) {
       if (r.status === 401 || r.status === 403) return { ok: false, err: 'אין הרשאה לקריאת הזמנות (Sales) בטוקן' };
       if (!r.ok) return { ok: false, err: 'קריאת ההזמנות נכשלה (' + r.status + ')' };
       const j = await r.json();
+      const gone = ((j && j.items) || []).filter(o => GONE.test(String(o.status || ''))).map(o => key(o.entity_id));
       const list = ((j && j.items) || []).filter(o => !BAD_ST.test(String(o.status || ''))).map(o => ({ key: key(o.entity_id), at: String(o.created_at || ''), amount: num2(o.grand_total), customer: [o.customer_firstname, o.customer_lastname].filter(Boolean).join(' ').trim().slice(0, 60) }));
-      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list };
+      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list, gone };
     }
     if (k.platform === 'shopify') {
       const tr = await fetch(`https://${k.creds.shop}/admin/oauth/access_token`, {
@@ -207,9 +212,10 @@ export async function couponSales(k, code, bizId) {
       });
       const j = await gq.json();
       if (j.errors) return { ok: false, err: 'חסרה הרשאה לקריאת הזמנות (read_orders) באפליקציה' };
+      const gone = (((j.data || {}).orders || {}).nodes || []).filter(o => o.cancelledAt || /^(REFUNDED|VOIDED)$/.test(String(o.displayFinancialStatus || ''))).map(o => key(o.legacyResourceId));
       const list = (((j.data || {}).orders || {}).nodes || []).filter(o => !o.cancelledAt && !/REFUNDED|VOIDED/.test(String(o.displayFinancialStatus || '')))
         .map(o => { const b = o.billingAddress || {}; return { key: key(o.legacyResourceId), at: String(o.createdAt || ''), amount: num2(o.currentTotalPriceSet && o.currentTotalPriceSet.shopMoney && o.currentTotalPriceSet.shopMoney.amount), customer: [b.firstName, b.lastName].filter(Boolean).join(' ').trim().slice(0, 60) }; });
-      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list };
+      return { ok: true, orders: list.length, revenue: num2(list.reduce((s, x) => s + x.amount, 0)), list, gone };
     }
     return { ok: false, err: 'למערכת הזאת עוד אין קריאת סכום' };
   } catch (e) { return { ok: false, err: 'קריאת הסכום נכשלה (' + err(e) + ')' }; }
@@ -612,7 +618,7 @@ export async function handleOnlineShops(body, env) {
             // §821 - סכום לכולם: הבדיקה לא החזירה סכום (Woo / Magento / Shopify) → קריאת ההזמנות בקוד
             if (r.revenue == null && code) {
               const sl = await couponSales(kd.fields, code, d.id);
-              if (sl.ok) { r.revenue = sl.revenue; r.list = sl.list; if (sl.orders > (r.orders || 0)) r.orders = sl.orders; }
+              if (sl.ok) { r.revenue = sl.revenue; r.list = sl.list; r.gone = sl.gone || []; if (sl.orders > (r.orders || 0)) r.orders = sl.orders; }
               else r.amountErr = sl.err;
             }
           }
@@ -644,7 +650,13 @@ export async function handleOnlineShops(body, env) {
     // §812 - שיוך שאושר ידנית (רמי: "לאחר שאנחנו מאשרים שזה הוא… אופציה להחליף… לבחור מישהו אחר"): couponBuyers/{key}
     const buyers = await firestoreListDocs(env, at, 'couponBuyers').catch(() => []);
     const bmap = Object.fromEntries(buyers.map(d => [d.id, d.fields]));
-    for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '' }; }
+    for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '' }; if (bk && bk.cancelledAt) x.cancelled = bk.cancelledAt; }
+    // §1040 - הזמנה ששויכה לאוהד ובוטלה באתר: מסומנת לבד (המטבעות יורדים) ומוחזרת לרשימה כ"בוטלה"
+    for (const r of rows) for (const k of r.gone || []) {
+      const id = k.replace(/[/]/g, '_'), bk = bmap[id]; if (!bk || !bk.memberId) continue;
+      if (!bk.cancelledAt) { bk.cancelledAt = new Date().toISOString(); await firestorePatch(env, at, 'couponBuyers/' + id, { cancelledAt: new Date(), cancelledBy: 'site' }).catch(() => {}); }
+      (r.goneList = r.goneList || []).push({ key: k, at: bk.orderAt || bk.at || '', amount: bk.amount ?? null, customer: '', buyer: { id: bk.memberId, name: bk.memberName || '' }, cancelled: bk.cancelledAt });
+    }
     // §827 - רמי: "במידה ולא הצלחת לשייך לאוהד תן לנו את האוהד שפתח את ההטבה אם אתה מצליח לקשר" (מקרה גולפיט: הזמנה על
     // שם בן משפחה, 9 דק' אחרי שהאוהד פתח את ההטבה). רכישה בלי שיוך ובלי אוהד יחיד בשם → מי פתח את ההטבה של אותו עסק (benefitRedeem)
     // עד 72 שעות לפני ההזמנה (ועד 15 דק' אחרי - שעון/התראה מאוחרת). הקרוב ביותר לפני ההזמנה = ההצעה; השאר = מספר. הצעה בלבד, לא שיוך.
@@ -682,9 +694,11 @@ export async function handleOnlineShops(body, env) {
     return { ok: true, rows, unmatched: mails.filter(x => !x.fields.bizId).length };
   }
   // §812 - שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
-  if (action === 'setBuyer') {
+  if (action === 'setBuyer' || action === 'setCancel') {
     const key = String(body.key || '');
     if (!/^(m:[A-Za-z0-9]{10,40}|wc:[a-z0-9_-]{1,30}:\d{1,12}|k:[A-Za-z0-9]{10,40}:\d{1,15})$/.test(key)) return { error: 'bad_key' };
+    // §1040 - הזמנה שבוטלה או הוחזרה (רמי, 25.12). המטבעות נספרים מהמסמך הזה, אז הסימון מוריד אותם
+    if (action === 'setCancel') { await firestorePatch(env, at, 'couponBuyers/' + key.replace(/[/]/g, '_'), { key, cancelledAt: body.cancelled ? new Date() : null, cancelledBy: body.cancelled ? by : null }); return { ok: true }; }
     const docId = key.replace(/[/]/g, '_');
     const mid = String(body.memberId || '');
     if (!mid) { await firestoreDeleteDoc(env, at, 'couponBuyers/' + docId).catch(() => {}); return { ok: true, cleared: true }; }
@@ -692,7 +706,7 @@ export async function handleOnlineShops(body, env) {
     const md = await firestoreGetDoc(env, at, 'members/' + mid);
     if (!md) return { error: 'האוהד לא נמצא' };
     const memberName = ((md.fields.firstName || '') + ' ' + (md.fields.lastName || '')).trim();
-    await firestorePatch(env, at, 'couponBuyers/' + docId, { key, memberId: mid, memberName, by, at: new Date() });
+    await firestorePatch(env, at, 'couponBuyers/' + docId, { key, memberId: mid, memberName, by, at: new Date(), ...orderOf(body) });
     return { ok: true, buyer: { id: mid, name: memberName } };
   }
   if (typeof bizId !== 'string' || !/^[A-Za-z0-9_-]{4,64}$/.test(bizId)) return { error: 'bad_biz' };

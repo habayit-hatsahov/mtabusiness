@@ -4,7 +4,10 @@
 // • פנייה לבעל מקצוע: וואטסאפ / חיוג של חבר מחובר מהכרטיס = הבקשה להטבה (רשומה + הודעה מיד לבעל העסק).
 // • "איך זה נגמר?" בכרטיס העסק - הפניות הפתוחות לעסק הזה (fan-deals.js במצב compact).
 // הכול רק כשהמתג (settings/deals) פתוח לחבר הזה: window._yzDealsOn. אחרת הכרטיס נשאר כמו שהוא (תעודת החבר).
-import { REASONS, mountDeals } from './fan-deals.js?v=867';
+// §1040: לפני הקוד שואלים "איפה אתה עכשיו?" ("רק רוצה לראות" = הסבר, בלי קוד ובלי עסקה). אחרי שהעובד הזין / כשהקוד פג - "קנית?"
+//   באותו מסך. חזרה מוואטסאפ = "נסגרה עסקה?". שאלה שנשארה פתוחה - פס בראש דף הבית. בלי קליטה בחנות - "קניתי בלי קוד",
+//   נשמר במכשיר ונשלח כשחוזרת הקליטה.
+import { REASONS, mountDeals, needsAnswer } from './fan-deals.js?v=1040';
 
 let API = null, first = '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,24 +31,43 @@ const CSS = `
 #yzCodeOv textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;border:1.5px solid #C9D3E6;border-radius:12px;padding:9px 12px;color:#0A2A66;margin:0 0 8px}
 #yzCodeOv .cs-msg{font-size:14px;font-weight:700;background:#EEF3FB;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 #yzCodeOv .cs-err{font-size:14px;font-weight:700;background:#FFF4CC;border:1px solid #F2C200;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+#yzCodeOv .cs-q{font-size:20px;font-weight:900;margin:0 0 12px}#yzCodeOv .cs-ol{margin:0 0 12px;padding-inline-start:22px;font-size:15px;line-height:1.7}
+#yzCodeOv [data-deal]{margin:0 0 4px}
 .yz-deal-out{margin:0 0 12px}
+#yzDealAsk{display:flex;align-items:center;gap:4px;max-width:640px;margin:0 auto 14px;background:#FFD400;border-radius:16px;color:#0A2A66;width:calc(100% - 32px);direction:rtl}
+#yzDealAsk button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;min-height:44px}#yzDealAsk [data-go]{flex:1;text-align:right;padding:12px 16px}#yzDealAsk b{display:block;font-size:16px;font-weight:900}#yzDealAsk span{font-size:13.5px;font-weight:600}#yzDealAsk [data-no]{width:44px;font-size:16px;font-weight:800}
 `;
 
 export async function init({ api, me }) {
   API = api;
   if (!document.getElementById('yzDealsCss')) { const s = document.createElement('style'); s.id = 'yzDealsCss'; s.textContent = CSS; document.head.append(s); }
-  try { const c = await api({ action: 'cfg' }); window._yzDealsOn = !!(c && c.on); } catch (e) { window._yzDealsOn = false; }
+  // נפתח בלי קליטה (בחנות): לפי התשובה האחרונה מהשרת, כדי שהכרטיס לא יחזור לתעודת החבר
+  const ON = 'yz_deals_on';
+  try { const c = await api({ action: 'cfg' }); window._yzDealsOn = !!(c && c.on); localStorage.setItem(ON, window._yzDealsOn ? '1' : ''); }
+  catch (e) { try { window._yzDealsOn = localStorage.getItem(ON) === '1'; } catch (x) { window._yzDealsOn = false; } }
   if (!window._yzDealsOn) return;
   try { const m = await me(); first = String((m && m.firstName) || '').trim(); } catch (e) { /* בלי שם - הנוסח בלי "אני X" */ }
   window.YZDeals = { openCode, contact, outcome, waText };
+  await flushBought(); window.addEventListener('online', flushBought);
+  document.addEventListener('visibilitychange', onBack);
+  askHome();
 }
 
 // ── פנייה ─────────────────────────────────────────────────────────────────────────────
 export function waText(benefit) { return `היי, ${first ? 'אני ' + first + ' ' : ''}מ-Yellow Zone, לגבי ההטבה שלכם: ${String(benefit || '').replace(/<[^>]*>/g, '').trim()}`; }
+let away = null;   // הפנייה האחרונה: כשחוזרים מוואטסאפ לאפליקציה שואלים עליה, פעם אחת
+function onBack() {
+  if (!away) return;
+  if (document.visibilityState === 'hidden') { away.left = Date.now(); return; }
+  if (!away.left || !away.id) return;
+  const a = away, out = Date.now() - a.left; away = null;
+  if (out > 60e3) askSheet(a.id, a.bizName); else away = { ...a, left: 0 };   // הציץ וחזר - עוד לא דיברו
+}
 function contact(bizId, via) {
   if (!API) return;
+  const a = away = { id: '', bizName: (document.getElementById('sheetName') || {}).textContent || '', left: document.visibilityState === 'hidden' ? Date.now() : 0 };
   // לא מחכים - הוואטסאפ / החיוג נפתחים מיד. keepalive בוורקר לא נדרש: הדף נשאר פתוח מאחור.
-  API({ action: 'contact', bizId, via }).then((j) => { if (j && j.ok) refreshOutcome(bizId); }).catch(() => {});
+  API({ action: 'contact', bizId, via }).then((j) => { if (j && j.ok) { a.id = j.id; if (document.visibilityState === 'visible') onBack(); refreshOutcome(bizId); } }).catch(() => {});
 }
 let outEl = null, outBiz = '';
 function outcome(area, bizId) {
@@ -57,6 +79,37 @@ function outcome(area, bizId) {
 function refreshOutcome(bizId) {
   if (!outEl || outBiz !== bizId || !outEl.isConnected) return;
   const area = outEl.parentNode; outEl.remove(); setTimeout(() => outcome(area, bizId), 1500);
+}
+
+// שאלה על עסקה אחת, במסך משלה
+function askSheet(id, bizName) { stop(); S = { id, bizName: bizName || '', status: 'ask', bare: true }; draw(); }
+// פס בראש דף הבית: השאלה הפתוחה הכי חדשה. ✕ סוגר ליום. קוד שפג נשאל רק 3 ימים, פנייה אחרי 3 שעות
+const LATER = 'yz_dealask_later', H = 3600e3;
+async function askHome() {
+  try {
+    const hero = document.querySelector('.hero'); if (!hero || Date.now() - Number(localStorage.getItem(LATER) || 0) < 20 * H) return;
+    const j = await API({ action: 'mine' }); if (!j || !j.ok) return;
+    const now = Date.now(), r = (j.rows || []).find((x) => needsAnswer(x) && (x.status === 'expired' ? now - x.at < 72 * H : x.kind === 'sale' ? now - x.since > (x.fanSaid ? 48 : 3) * H : true)); if (!r) return;
+    const el = document.createElement('div'); el.id = 'yzDealAsk';
+    el.innerHTML = `<button type="button" data-go><b>${r.kind === 'sale' ? 'סגרת עם' : 'קנית ב'}${r.kind === 'sale' ? ' ' : ''}${esc(r.bizName)}?</b><span>${r.status === 'expired' ? 'או שרק בדקת? עונים בלחיצה' : 'עונים בלחיצה ומקבלים מטבעות'}</span></button><button type="button" data-no aria-label="לא עכשיו">✕</button>`;
+    el.addEventListener('click', (e) => { const t = e.target.closest('button'); if (!t) return; el.remove(); if ('go' in t.dataset) askSheet(r.id, r.bizName); else localStorage.setItem(LATER, Date.now()); });
+    hero.after(el);
+  } catch (e) { /* בלי הפס; השאלה מחכה ב"העסקאות שלי" */ }
+}
+// קנייה בלי קוד, כשאין קליטה: במכשיר עד שנשלח
+const BK = 'yz_deal_bought';
+const queue = () => { try { return JSON.parse(localStorage.getItem(BK) || '[]'); } catch (e) { return []; } };
+let flushing = false;
+async function flushBought() {
+  if (flushing) return; flushing = true;
+  try {
+    for (const q of queue()) {
+      const j = await API({ action: 'bought', ...q }); if (!j) break;
+      if (!j.ok && ['too_many_attempts', 'not_signed_in'].includes(j.error)) break;   // ננסה שוב. תשובה סופית אחרת - יורד מהתור
+      localStorage.setItem(BK, JSON.stringify(queue().filter((x) => x.at !== q.at)));
+    }
+  } catch (e) { /* עדיין אין קליטה */ }
+  flushing = false;
 }
 
 // ── קוד לקנייה בקופה ──────────────────────────────────────────────────────────────────────
@@ -71,7 +124,7 @@ async function openCode(bizId, bizName) {
   draw();
   const old = saved(bizId);
   if (old) { Object.assign(S, old, { status: 'code' }); start(); check(); return; }
-  await newCode();
+  S.status = 'where'; draw();
 }
 async function newCode() {
   S.status = 'loading'; S.err = ''; S.msg = ''; draw();
@@ -84,9 +137,9 @@ async function newCode() {
     }
     Object.assign(S, { id: j.id, code: j.code, exp: j.exp, status: 'code' });
     try { sessionStorage.setItem(keyOf(S.bizId), JSON.stringify({ id: j.id, code: j.code, exp: j.exp })); } catch (e) { /* מצב פרטי */ }
-    window.logEvent && window.logEvent('dealCode', { bizId: S.bizId });
+    window.logEvent && window.logEvent('benefitRedeem', { bizId: S.bizId, channel: 'dealCode' });   // סוג שכבר מותר במדידה
     start();
-  } catch (e) { S.status = 'error'; S.err = 'אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.'; draw(); }
+  } catch (e) { S.status = 'offline'; S.err = ''; draw(); }
 }
 function start() {
   draw();
@@ -117,22 +170,25 @@ function draw() {
     document.body.append(o);
   }
   const b = esc(S.bizName);
-  let h = `<div class="cs"><button class="cs-x" data-x aria-label="סגירה">✕</button><h3>קוד לקנייה בקופה</h3><p class="cs-sub">${b}</p>`;
+  let h = `<div class="cs"><button class="cs-x" data-x aria-label="סגירה">✕</button><h3>${S.bare ? 'איך זה נגמר?' : 'קוד לקנייה בקופה'}</h3><p class="cs-sub">${b}</p>`, ask = '';
   if (S.status === 'loading') h += '<p class="cs-sub" style="text-align:center;padding:30px 0">מביאים קוד…</p>';
+  else if (S.status === 'where') h += '<p class="cs-q">איפה אתה עכשיו?</p><button class="cs-b" data-new>בחנות, ליד הקופה</button><button class="cs-b s" data-peek>רק רוצה לראות איך זה עובד</button>';
+  else if (S.status === 'peek') h += '<ol class="cs-ol"><li>כשנמצאים ליד הקופה, פותחים כאן קוד של 4 ספרות.</li><li>אומרים אותו לעובד ומקבלים את ההטבה.</li><li>אחרי שהעסק מאשר את הקנייה, נכנסים לך 5 מטבעות.</li></ol><div class="cs-how">עוד לא נפתח קוד. הקוד תקף 15 דקות, ולכן פותחים אותו רק בחנות.</div><button class="cs-b" data-where>הבנתי</button>';
+  else if (S.status === 'offline') h += `<div class="cs-ok"><b>אין קליטה</b><span>${first ? esc(first) + ', חבר' : 'חבר'} Yellow Zone. אפשר להראות את המסך הזה בקופה ולבקש את ההטבה.</span></div><button class="cs-b" data-new>לנסות שוב</button><button class="cs-b s" data-bought>קניתי, לעדכן בלי קוד</button>`;
+  else if (S.status === 'saved') h += '<div class="cs-ok"><b>נשמר ✓</b><span>נשלח לעסק לאישור כשתהיה קליטה. המטבעות נכנסים אחרי האישור.</span></div><button class="cs-b" data-x>סגירה</button>';
   else if (S.status === 'error') h += `<div class="cs-err">${esc(S.err)}</div><button class="cs-b" data-new>לנסות שוב</button>`;
   else if (S.status === 'code') {
     h += `<div class="cs-code" aria-label="הקוד">${esc(S.code)}</div><div class="cs-time">תקף עוד ${left()} דקות</div>
-      <div class="cs-how">אומרים את הקוד בקופה. העובד מזין אותו ורואה שאתם זכאים להטבה. הקוד לקנייה אחת.<br>אחרי שהעסק מסמן שבוצעה קנייה - נצברים לכם מטבעות.</div>`;
+      <div class="cs-how">אומרים את הקוד בקופה. העובד מזין אותו ורואה שאתם זכאים להטבה. הקוד לקנייה אחת.<br>אחרי שהעסק מאשר את הקנייה, נכנסים 5 מטבעות.</div><button class="cs-lk" data-noentry>בחנות אין קליטה, או שלא הצליחו להזין?</button>`;
+    if (S.noentry) h += '<div class="cs-how">מראים לעובד את המסך הזה, הוא נותן את ההטבה. אחרי הקנייה לוחצים כאן, והעסק מאשר אחר כך.</div><button class="cs-b s" data-said>קניתי, הקוד לא הוזן</button>';
   } else if (S.status === 'expired') {
-    h += `<div class="cs-ok"><b>הקוד פג</b><span>עברו 15 דקות. אפשר לקחת קוד חדש כשאתם ליד הקופה.</span></div><button class="cs-b" data-new>קוד חדש</button>`;
-  } else if (S.status === 'eligible' || S.status === 'later' || S.status === 'closed') {
-    h += `<div class="cs-ok"><b>✓ ההטבה אושרה ב${b}</b><span>${S.status === 'eligible' ? 'מחכים שהעסק יסמן שבוצעה קנייה - ואז נצברים לכם מטבעות.' : 'הקנייה נרשמה ונצברים לכם מטבעות.'}</span></div>
-      <button class="cs-b" data-x>סגירה</button><button class="cs-b s" data-new>קוד לקנייה נוספת</button>`;
-  } else if (S.status === 'no') {
-    h += `<div class="cs-ok"><b>העסק סימן שלא בוצעה קנייה</b><span>אם קניתם - ספרו לנו כאן למטה ונבדוק.</span></div>`;
-  }
+    h += `<div class="cs-ok"><b>הקוד פג</b><span>עברו 15 דקות. ליד הקופה אפשר לפתוח קוד חדש.</span></div>`; ask = '<button class="cs-b s" data-new>קוד חדש</button>';
+  } else if (S.status !== 'ask') { ask = '<button class="cs-b s" data-new>קוד לקנייה נוספת</button>'; }
+  // מכאן והלאה השאלות, הקבלה, הביקורת ו"בעיה" - אותו רכיב של "העסקאות שלי", על העסקה הזאת בלבד
+  const mount = !['loading', 'where', 'peek', 'offline', 'saved', 'error', 'code'].includes(S.status);
+  if (mount) h += '<div data-deal></div>' + ask;
   if (S.msg) h += `<div class="cs-msg">${esc(S.msg)}</div>`;
-  if (S.id && S.status !== 'loading') {
+  if (S.id && S.status === 'code') {
     if (S.prob) {
       h += `<div class="cs-rs">${REASONS.store.map((x) => `<button type="button" data-reason="${esc(x)}" class="${S.reason === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
         <textarea rows="3" placeholder="ספרו לנו מה קרה" aria-label="מה קרה">${esc(S.text || '')}</textarea>
@@ -141,13 +197,25 @@ function draw() {
     } else h += '<button class="cs-lk" data-prob>בעיה בקבלת ההטבה?</button>';
   }
   o.innerHTML = h + '</div>';
+  if (mount) mountDeals({ root: o.querySelector('[data-deal]'), api: API, onlyId: S.id, compact: true });
 }
 async function onClick(e) {
   if (e.target.id === 'yzCodeOv') { close(); return; }
   const t = e.target.closest('button'); if (!t || !S) return;
   const d = t.dataset;
+  if (t.closest('[data-deal]')) return;   // הרכיב של העסקה מטפל בעצמו
   if (d.x !== undefined) { close(); return; }
-  if (d.new !== undefined) { stop(); forget(); Object.assign(S, { id: '', code: '', prob: false, msg: '' }); await newCode(); return; }
+  if (d.where !== undefined) { S.status = 'where'; draw(); return; }
+  if (d.peek !== undefined) { S.status = 'peek'; draw(); API({ action: 'peek', bizId: S.bizId }).catch(() => {}); return; }
+  if (d.noentry !== undefined) { S.noentry = !S.noentry; draw(); return; }
+  if (d.bought !== undefined) { try { localStorage.setItem(BK, JSON.stringify(queue().concat({ bizId: S.bizId, at: Date.now() }))); S.status = 'saved'; } catch (x) { S.status = 'error'; S.err = 'לא נשמר במכשיר. אפשר לעדכן אותנו מהתפריט, ב"כתבו לנו".'; } draw(); flushBought(); return; }
+  if (d.said !== undefined) {
+    if (S.busy) return; S.busy = true; S.msg = '';
+    try { const j = await API({ action: 'fanSay', id: S.id, outcome: 'done' }); if (!j || !j.ok) throw new Error(); if (S) { stop(); forget(); S.status = j.deal.status; } }
+    catch (x) { if (S) S.msg = 'לא נשמר, אין קליטה. לוחצים שוב כשיש, או עונים אחר כך בדף הבית.'; }
+    if (S) { S.busy = false; draw(); } return;
+  }
+  if (d.new !== undefined) { stop(); forget(); Object.assign(S, { id: '', code: '', prob: false, msg: '', noentry: false }); await newCode(); return; }
   if (d.prob !== undefined) { S.prob = true; S.msg = ''; draw(); return; }
   if (d.unprob !== undefined) { S.prob = false; S.err = ''; draw(); return; }
   if (d.reason) { S.reason = S.reason === d.reason ? '' : d.reason; draw(); return; }

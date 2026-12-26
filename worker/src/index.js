@@ -55,7 +55,7 @@ import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
 import { runPodcasts, handleAdminPodcasts, handlePodLog, deleteMemberPodcasts } from './podcasts.js';   // §860
 import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
-import { handleDealsFan, handleDealsBiz, handleDealsAdmin } from './deals.js';   // §867
+import { handleDealsFan, handleDealsBiz, handleDealsAdmin, runDealsCron } from './deals.js';   // §867
 import { handleBizCarouselStats, snapshotCarousel } from './carouselstats.js';   // §816י - התוצאות בקרוסלה לבעל העסק   // §816 - קוד אישי לקנייה בחנות   // §804 - מימושי קופון במייל (Email Routing של in.yellowzone.co.il)
 
 const SITE_BASE = 'https://yellowzone.co.il/';
@@ -470,6 +470,10 @@ export default {
         .then(() => getGoogleAccessToken(env)).then((t) => runQuizCron(env, t))
         .then((r) => { if (r.did?.length || r.errors?.length) console.log('quiz', JSON.stringify(r)); })
         .catch((e) => console.error('quiz failed', String(e))));
+      // §1040 - תזכורות על עסקאות שמחכות לעדכון. כבוי (ברירת המחדל) = קריאה אחת ויציאה. כשל כאן לא נוגע בשאר.
+      ctx.waitUntil(getGoogleAccessToken(env).then((t) => runDealsCron(env, t))
+        .then((r) => { if (r.biz || r.fan) console.log('deals remind', JSON.stringify(r)); })
+        .catch((e) => console.error('deals remind failed', String(e))));
       // §816י - פעם בשעה: צילום ההטבה והסיפור שבקרוסלה ל-carouselHistory (כל עסק בקרוסלה מקבל תוצאות)
       if (!(event && event.scheduledTime) || new Date(event.scheduledTime).getUTCMinutes() < 5) {
         ctx.waitUntil(getGoogleAccessToken(env).then((t) => snapshotCarousel(env, t))

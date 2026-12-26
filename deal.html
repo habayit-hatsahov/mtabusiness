@@ -63,14 +63,14 @@
   }
   function head() {
     var d = deal;
-    if (d.kind === 'store') return d.fan + ' קיבל את ההטבה בקופה ב-' + when(d.eligibleAt || d.at);
+    if (d.kind === 'store') return d.fan + (d.eligibleAt ? ' קיבל את ההטבה בקופה ב-' : ' עדכן שקנה אצלכם ב-') + when(d.eligibleAt || d.at) + (d.staff ? ' · הזין: ' + d.staff : '');
     return d.fan + (d.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + ' מ-Yellow Zone ב-' + when(d.at);
   }
   function render() {
     var m = document.getElementById('main'), d = deal, h;
     if (!d) return;
     var open = d.status === 'lead' || d.status === 'fanSaid' || d.status === 'eligible';
-    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + ' עדכן שבוצעה עסקה' + (d.fanSaid.amount ? ' ב-' + money(d.fanSaid.amount) : '') + '.</div>' : '';
+    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + (d.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + (d.fanSaid.amount ? ' ב-' + money(d.fanSaid.amount) : '') + '.</div>' : '';
     if (msg) h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(msg) + '</p></div>';
     else if (open) {
       h = '<div class="card"><h2>' + esc(head()) + '</h2>' + (d.phone4 ? '<p>טלפון שמסתיים ב-<bdi>' + esc(d.phone4) + '</bdi></p>' : '') + said +
@@ -78,13 +78,13 @@
         '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" value="' + (d.fanSaid && d.fanSaid.amount ? d.fanSaid.amount : '') + '" aria-label="הסכום"><button class="btn" type="button" data-do="closed">סגירה</button></div>' +
         '<div class="or">או</div><button class="btn sec" type="button" data-do="later">בוצעה עסקה, סכום אחר כך</button>' +
         '<button class="btn sec" type="button" data-do="no">לא בוצעה עסקה</button>' +
-        (d.kind === 'sale' ? '<button class="btn sec" type="button" data-do="notyet">עוד לא, נמשיך לדבר</button>' : '') +
+        (d.kind === 'sale' ? '<button class="btn sec" type="button" data-do="notyet">עוד לא, זה במהלך</button>' : '') +
         (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else if (d.status === 'later') {
       h = '<div class="card"><h2>' + esc(head()) + '</h2><p>סימנתם שבוצעה עסקה. חסר רק הסכום.</p><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="amount">שמירה</button></div>' +
         (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else {
-      var t = d.status === 'closed' ? 'העסקה נסגרה ב-' + money(d.amount) + '.' : d.status === 'no' ? 'סימנתם שלא בוצעה עסקה.' : d.status === 'dispute' ? 'סימנתם שלא בוצעה עסקה, והאוהד עדכן שכן. נחזור אליכם כדי לברר.' : 'העסקה הזאת כבר טופלה.';
+      var t = d.status === 'closed' ? 'העסקה הושלמה, ' + money(d.amount) + '.' : d.status === 'no' ? 'סימנתם שלא בוצעה עסקה.' : d.status === 'dispute' ? 'סימנתם שלא בוצעה עסקה, והאוהד עדכן שכן. נחזור אליכם כדי לברר.' : 'העסקה הזאת כבר טופלה.';
       h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + esc(t) + '</p></div>';
     }
     m.innerHTML = h;
@@ -97,7 +97,7 @@
     busy = true; err = '';
     api({ action: 'decide', outcome: out, amount: a }).then(function (j) {
       busy = false;
-      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? 'נשאל אתכם שוב בהמשך. אפשר לחזור לכאן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה נסגרה ב-' + money(j.deal.amount) + '. תודה!'; render(); return; }
+      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? 'סימנתם שזה במהלך. אפשר לחזור לכאן ולעדכן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה הושלמה, ' + money(j.deal.amount) + '. תודה!'; render(); return; }
       err = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר סומנה.' : 'לא נשמר - נסו שוב.'; render();
     }, function () { busy = false; err = NET; render(); });
   }

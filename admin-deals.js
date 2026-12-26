@@ -4,46 +4,202 @@
 // הנתונים: הוורקר (/deals-admin - עסקאות + ישנות + המתג; /admin-shops redemptions - הזמנות אונליין, כמו במרכז הנתונים).
 // המתג (settings/deals): כבוי / בדיקה (רק בודקים) / פעיל. כבוי = אף אוהד ובעל עסק לא רואים כלום.
 let C = null, root = null;
+let RD = null;   // טיוטת ההגדרות של הכללים והתזכורות, עד ששומרים
 let ROWS = [], CFG = { mode: 'off', testers: [] }, loaded = false, busy = '', err = '', onlineErr = '', onlineBusy = false, msg = '';
-const F = { kind: '', st: '', biz: '', fan: '', day: '', flag: '' };
+// §1040 - רמי (20.12): דף תפעולי. "לטיפול" = מה שמחכה לי; "כל העסקאות" = כל ההיסטוריה לפי ימים; "הושלמו" = מה שבוצע, לפי יום / עסק / אוהד.
+const F = { kind: '', step: '', st: '', q: '', from: '', to: '' };
+let view = 'all', group = 'day', rank = 'n', openId = '', draft = { amount: '', text: '', fanQ: '' }, rowMsg = '', rowBusy = false;
+const openGroups = new Set();
+// מה לראות בתוך עסק / אוהד פתוח (רמי, 20.12: "לראות על העסק את כל העסקאות ולבחור מה לראות"). groupPick: מזהה הקבוצה ← הבחירה
+const groupPick = {};
+const PICKS = [['done', 'בוצעו', (r) => isDone(r)], ['wait', 'מחכות לעדכון', (r) => OPEN.includes(r.status)], ['care', 'בבירור או בעיה', (r) => r.status === 'dispute' || isProb(r)], ['no', 'לא בוצעו או בוטלו', (r) => r.status === 'no' || r.status === 'cancelled'], ['code', 'קוד שלא הוזן', (r) => r.status === 'code' || r.status === 'expired'], ['legacy', 'מימוש ישן', (r) => r.status === 'legacy']];
+function groupBody(id, rs) {
+  const av = PICKS.map(([k, l, fn]) => [k, l, rs.filter(fn)]).filter((x) => x[2].length), cur = av.find((x) => x[0] === groupPick[id]), show = cur ? cur[2] : rs, sum = sumOf(show);
+  return `<div class="flt gp"><div>${[['', 'הכול', rs], ...av].map(([k, l, a]) => `<button class="b${(cur ? cur[0] : '') === k ? ' on' : ''}" data-pick="${k}" data-gid="${esc(id)}">${l} (${a.length})</button>`).join('')}</div>${sum ? `<b style="font-size:14px">${money(sum)}</b>` : ''}</div>` + show.map((r) => rowHtml(r, true)).join('');
+}
 let testerQ = '';
-const DAY = 24 * 3600e3, OLD = 7 * DAY;
+const DAY = 24 * 3600e3;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dt = (v) => (v ? new Date(v).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-');
+const dm = (v) => new Date(v).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric', year: '2-digit' });
+const hm = (v) => new Date(v).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
 const dayKey = (v) => (v ? new Date(v).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) : '');
 const money = (n) => Number(n).toLocaleString('he-IL') + ' ₪';
-const $ = (s) => root.querySelector(s);
 
 // ── המקרא: סטטוסים לפי דרך רכישה (רמי, 15.12: "תשים לי מקרא... והסבר על הסטטוסים בכל דרך רכישה") ──
-export const KINDS = { store: 'קוד בקופה', sale: 'פנייה', online: 'הזמנה אונליין' };
+export const KINDS = { store: 'חנות פיזית', sale: 'בעל מקצוע', online: 'אונליין' };
 export const STATUS = {
   store: [
     ['code', 'קוד פתוח', 'האוהד לחץ "קוד לקנייה בקופה". הקוד תקף 15 דקות ועוד לא הוזן בחנות.', 'g'],
-    ['expired', 'קוד פג', 'עברו 15 דקות והקוד לא הוזן. לא קרה כלום - אין עסקה.', 'g'],
-    ['eligible', 'זכאי, לא נבחר', 'העובד הזין את הקוד וראה "זכאי", אבל עוד לא סימן מה קרה. זו לא הוכחה לעסקה. הקישור של העובד נעול עד שיבחר.', 'y'],
+    ['expired', 'קוד פג', 'עברו 15 דקות והקוד לא הוזן. לא נכנס לרשימת העסקאות. האוהד נשאל באפליקציה: "קנית או רק בדקת?"', 'g'],
+    ['eligible', 'זכאי, עוד לא יודעים אם קנה', 'העובד הזין את הקוד וראה "זכאי", ועוד לא סימן מה קרה. מסך הקופה נעול עד שיסמן, וגם האוהד נשאל אם קנה.', 'y'],
+    ['fanSaid', 'האוהד אומר שקנה, העסק עוד לא אישר', 'האוהד עדכן שקנה (אפשר עם סכום וקבלה). העסק מקבל פוש לאשר.', 'y'],
+    ['dispute', 'בבירור', 'האוהד אומר שקנה והעסק סימן שלא. לא משנה מתי העסק סימן, גם אחרי שבוע. אתה רואה את הקבלה ומחליט.', 'y'],
     ['later', 'בוצעה, ממתינה לסכום', 'העסק סימן שבוצעה עסקה, הסכום יגיע אחר כך. האוהד כבר זכאי למטבעות.', 'y'],
-    ['closed', 'נסגרה', 'בוצעה עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
-    ['no', 'לא בוצעה', 'העסק סימן שלא בוצעה עסקה. בלי מטבעות.', 'g'],
+    ['closed', 'הושלמה', 'בוצעה עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
+    ['no', 'לא בוצעה', 'העסק או האוהד אמרו שלא הייתה קנייה. אם העסק אמר - האוהד מקבל הודעה, ויכול ללחוץ "כן קניתי" או לכתוב לנו.', 'g'],
     ['legacy', 'מימוש ישן', 'מימוש בקוד בחנות מלפני הקוד החדש (ההטבה הבלעדית, §816). אז העסק רק אישר זכאות ולא נשאל אם בוצעה עסקה.', 'g'],
   ],
   sale: [
-    ['lead', 'פנייה', 'אוהד מחובר פנה מהכרטיס בוואטסאפ או בחיוג. בעל העסק קיבל הודעה מיד ועוד לא עדכן.', 'y'],
+    ['lead', 'פנייה, מחכה לעדכון', 'אוהד מחובר פנה מהכרטיס בוואטסאפ או בחיוג. בעל העסק קיבל הודעה מיד ועוד לא עדכן.', 'y'],
+    ['progress', 'במהלך, עוד לא נסגרה', 'בעל העסק או האוהד עדכנו שעוד לא סגרו. העסקה נשארת פתוחה עד שיעדכנו מה קרה.', 'y'],
     ['fanSaid', 'האוהד עדכן שבוצעה, ממתינה לבעל העסק', 'האוהד סימן שבוצעה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
     ['later', 'בוצעה, ממתינה לסכום', 'בעל העסק אישר שבוצעה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
-    ['closed', 'נסגרה', 'בעל העסק אישר עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
-    ['no', 'לא בוצעה', 'בעל העסק סימן שלא בוצעה עסקה. בלי מטבעות.', 'g'],
+    ['closed', 'הושלמה', 'בעל העסק אישר עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
+    ['no', 'לא נסגרה', 'בעל העסק או האוהד אמרו שלא נסגרה עסקה. אם בעל העסק אמר - האוהד מקבל הודעה, ויכול ללחוץ "כן סגרנו" או לכתוב לנו.', 'g'],
     ['dispute', 'בבירור', 'האוהד אומר שבוצעה ובעל העסק אומר שלא. צריך לברר מולם - בלי מטבעות עד שמתברר.', 'y'],
   ],
   online: [
-    ['assigned', 'שויכה', 'הזמנה בקוד הקופון באתר של העסק, ויודעים איזה אוהד קנה (שויך במרכז הנתונים או לפי השם).', 'b'],
-    ['order', 'לא שויכה', 'הזמנה בקוד הקופון באתר, אבל עוד לא יודעים איזה אוהד. משייכים במרכז הנתונים ← מעורבות ← מימוש קוד קופון.', 'y'],
+    ['cancelled', 'בוטלה', 'הלקוח ביטל או החזיר את ההזמנה. אם האוהד כבר קיבל מטבעות, הם יורדים לו.', 'g'],
+    ['assigned', 'אושרה', 'הזמנה בקוד הקופון באתר של העסק, ואישרת מי האוהד שקנה. האוהד זכאי למטבעות.', 'b'],
+    ['order', 'מחכה לאישור האוהד', 'הזמנה בקוד הקופון באתר, אבל עוד לא אישרת מי האוהד שקנה. לוחצים על ההזמנה ובוחרים.', 'y'],
   ],
 };
-const FLAGS = [['old', 'פתוחה יותר מ-7 ימים', 'זכאי שלא נבחר, בוצעה בלי סכום, פנייה שלא עודכנה או עדכון של האוהד שלא אושר - יותר משבוע.'], ['problem', 'האוהד דיווח על בעיה', 'האוהד לחץ "בעיה בקבלת ההטבה". הפנייה עצמה נמצאת גם ב"פניות".']];
+// פנייה שעודכן בה "עוד לא נסגרה" = במהלך (השדה notYetAt / fanSaid.notyet; במסד הסטטוס נשאר lead)
+const stKey = (r) => (r.status === 'lead' && (r.notYetAt || (r.fanSaid && r.fanSaid.outcome === 'notyet')) ? 'progress' : r.status);
+const FLAGS = [['old', 'חריג', 'עברו {s} ימים בלי עדכון (בפנייה לבעל מקצוע: {p}). "במהלך" הוא עדכון, וממנו סופרים מחדש. עוברת לבד ל"לטיפול". את מספר הימים משנים בהגדרות.'], ['problem', 'האוהד דיווח על בעיה', 'האוהד לחץ "בעיה בקבלת ההטבה". הפנייה עצמה נמצאת גם ב"פניות".']];
 const OPEN = ['eligible', 'later', 'lead', 'fanSaid'];
-const stOf = (r) => (STATUS[r.kind] || []).find((s) => s[0] === r.status) || [r.status, r.status, '', 'g'];
-const isOld = (r) => OPEN.includes(r.status) && Date.now() - (r.eligibleAt || r.at) > OLD;
+const stOf = (r) => (STATUS[r.kind] || []).find((s) => s[0] === stKey(r)) || [r.status, r.status, '', 'g'];
+// אחרי כמה ימים בלי עדכון העסקה עוברת לרמי כחריג (רמי, 25.12: 5 ימים, גם בבעל מקצוע. "במהלך" הוא עדכון, וממנו סופרים מחדש)
+const LIM = { store: 5, sale: 5 };   // נטען מההגדרות (settings/deals)
+const limOf = (kind, k) => (kind === 'sale' && ['lead', 'progress'].includes(k) ? LIM.sale : LIM.store);
+const nx = (kind, k, x) => x.replace('{d}', limOf(kind, k));
+const lm = (x) => x.replace('{s}', LIM.store).replace('{p}', LIM.sale);
+const openSince = (r) => r.since || (r.kind === 'store' ? r.eligibleAt || r.at : waitSince(r));   // since - מהוורקר
+const openDays = (r) => Math.floor((Date.now() - openSince(r)) / DAY);
+const isOld = (r) => OPEN.includes(r.status) && Date.now() - openSince(r) >= limOf(r.kind, stKey(r)) * DAY;
+const isProb = (r) => !!(r.problem && !r.problem.doneAt);
+const isDone = (r) => ['closed', 'later', 'assigned', 'order'].includes(r.status);
+const isSnoozed = (r) => !!(r.followAt && r.followAt > Date.now());
+const isDue = (r) => !!(r.followAt && r.followAt <= Date.now());
+const biz = (id) => (C.businesses() || []).find((b) => b.id === id) || {};
+const owner = (id) => { const b = biz(id); return [b.ownerFirst, b.ownerLast].filter(Boolean).join(' '); };
+// הקבוצות של "לטיפול", לפי דחיפות. עסקה מופיעה פעם אחת - בקבוצה הראשונה שמתאימה לה
+const TODO = [
+  ['due', 'לחזור היום', 'קבעת לחזור לעסקאות האלה.', isDue],
+  ['decide', 'להחליט', 'העסק והאוהד לא מסכימים, העסק לא ענה לאוהד, או שהאוהד דיווח על בעיה.', (r) => r.status === 'dispute' || isProb(r) || (r.status === 'fanSaid' && isOld(r))],
+  ['order', 'לאשר אוהד', 'הזמנות מהאתר שצריך לאשר מי קנה.', (r) => r.status === 'order'],
+  ['old', 'חריגים, אין עדכון', 'הזמן עבר ואף אחד לא עדכן. מדברים עם העסק.', isOld],
+  ['wait', 'מחכות', 'עוד בזמן, לא צריך לעשות כלום.', (r) => OPEN.includes(r.status)],
+];
+// משפט אחד: למה זה אצלי. והכפתור שפותר את זה
+const why = (r) => {
+  const k = todoOf(r);
+  if (isProb(r) && r.status !== 'dispute') return 'האוהד דיווח: ' + [r.problem.reason, r.problem.text].filter(Boolean).join(' - ');
+  if (r.status === 'dispute') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid && r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק אומר שלא.`;
+  if (r.status === 'fanSaid') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק לא עונה כבר ${ago(waitSince(r))}.`;
+  if (r.status === 'order') return r.cand ? `יש אוהד עם אותו שם: ${r.cand.name}.` : r.opener ? `${r.opener.name} פתח את ההטבה סמוך להזמנה.` : 'לא ידוע מי קנה.';
+  if (r.status === 'later') return 'בוצעה, אבל העסק לא כתב סכום.';
+  return k === 'due' ? 'קבעת לחזור לזה היום.' : `אף אחד לא עדכן מה קרה כבר ${ago(waitSince(r))}.`;
+};
+const quick = (r) => {
+  const q = (a, l, x = '') => `<button class="b${x ? '' : ''} m" data-quick="${esc(r.id)}" data-act="${a}"${x}${rowBusy ? ' disabled' : ''}>${l}</button>`, k = todoOf(r), tel = biz(r.bizId).ownerPhone;
+  if (r.status === 'order') { const c = r.cand || r.opener; return (c ? q('buyer', 'לאשר: ' + esc(c.name), ` data-m="${esc(c.id)}"`) : '') + q('', c ? 'אוהד אחר' : 'לבחור אוהד'); }
+  if (k === 'decide') return q('', r.status === 'dispute' || r.status === 'fanSaid' ? 'לראות ולהחליט' : 'לטפל בבעיה');
+  return tel ? q('wa', 'וואטסאפ לעסק') + q('call', 'חיוג') : q('', 'לפתוח');
+};
+let todoTab = '';
+const todoOf = (r) => (isSnoozed(r) ? 'snooze' : (TODO.find((x) => x[3](r)) || [''])[0]);
+
+// ── התהליך (רמי, 21.12: "לכל סוג צריך להיות תהליך שונה... לראות את כל התהליך ואיפה היא עכשיו") ──
+// לכל סוג השלבים שלו. כל סטטוס שייך לשלב אחד: או שהעסקה מחכה בו (wait = למי), או שהיא נגמרה בו (end). next = מה יכול לקרות מכאן.
+const FLOW = {
+  store: { steps: ['האוהד פותח קוד לקנייה', 'הזנת הקוד בקופה', 'קנה או לא? העסק והאוהד מעדכנים', 'סכום הקנייה'], at: {
+    code: { s: 2, wait: 'העובד בקופה', next: ['העובד מזין את הקוד ← עוברת לשלב 3', 'עוברות 15 דקות בלי שהוזן ← הקוד פג ולא נכנס לרשימה'] },
+    expired: { s: 2, end: 'הקוד לא הוזן, אין עסקה. אם האוהד אומר שבכל זאת קנה - זה עובר לאישור העסק.' },
+    eligible: { s: 3, wait: 'העובד בקופה ולאוהד', next: ['העובד מסמן "בוצעה" ← הושלמה, או שלב 4 אם חסר סכום', 'האוהד אומר שקנה והעסק שותק ← העסק מקבל פוש לאשר', 'העובד מסמן "לא בוצעה" ← נסגרת, והאוהד יכול לערער', 'האוהד אומר שלא קנה ← נסגרת', 'אף אחד לא מעדכן {d} ימים ← חריג, עוברת אליך'] },
+    fanSaid: { s: 3, wait: 'העסק', next: ['העסק מאשר ← האוהד מקבל מטבעות', 'העסק אומר שלא ← בבירור אצלך', 'העסק שותק {d} ימים ← חריג, עוברת אליך, עם הקבלה של האוהד'] },
+    dispute: { s: 3, wait: 'ההחלטה שלך', next: ['אתה קובע שבוצעה ← האוהד מקבל מטבעות', 'אתה קובע שלא בוצעה ← נגמרת, בלי מטבעות'] },
+    no: { s: 3, end: 'לא בוצעה עסקה. בלי מטבעות.' },
+    later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה'] },
+    closed: { s: 5 } } },
+  sale: { steps: ['האוהד פונה לבעל המקצוע', 'נסגרה עסקה? שניהם מעדכנים', 'בעל העסק מאשר', 'סכום העסקה'], at: {
+    lead: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'אחד מהם אומר "עוד לא" ← במהלך', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
+    progress: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
+    no: { s: 2, end: 'לא נסגרה עסקה. בלי מטבעות.' },
+    fanSaid: { s: 3, wait: 'בעל העסק', next: ['מאשר ← האוהד מקבל מטבעות', 'אומר שלא נסגרה ← בבירור אצלך', 'שותק {d} ימים ← חריג, עוברת אליך, עם מה שהאוהד צירף'] },
+    dispute: { s: 3, wait: 'ההחלטה שלך', next: ['אתה קובע שבוצעה ← האוהד מקבל מטבעות', 'אתה קובע שלא בוצעה ← נגמרת, בלי מטבעות'] },
+    later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה'] },
+    closed: { s: 5 } } },
+  online: { steps: ['הזמנה באתר עם קוד הקופון', 'אתה מאשר מי האוהד שקנה'], at: {
+    order: { s: 2, wait: 'האישור שלך', next: ['בוחרים את האוהד ← הושלמה, האוהד זכאי למטבעות', 'ההזמנה בוטלה באתר ← נגמרת, בלי מטבעות'] },
+    cancelled: { s: 2, end: 'ההזמנה בוטלה או הוחזרה.' },
+    assigned: { s: 3 } } },
+};
+const SAYS = [['אומר שכן', 'אומר שכן', 'הושלמה, האוהד מקבל מטבעות'], ['אומר שכן', 'לא ענה', 'הושלמה. האישור של העסק מספיק'], ['לא ענה', 'אומר שכן', 'פוש לעסק לאשר. אחרי {s} ימים חריג, עוברת אליך'], ['אומר שלא', 'אומר שכן', 'בבירור. אתה מחליט, עם הקבלה של האוהד'], ['אומר שלא', 'לא ענה', 'נסגרת. האוהד מקבל הודעה ויכול לערער'], ['לא ענה', 'אומר שלא', 'נסגרת. האוהד הוא זה שמוותר על המטבעות'], ['לא ענה', 'לא ענה', 'פוש לשניהם, ואז חריג שעובר אליך: חנות אחרי {s} ימים, בעל מקצוע אחרי {p}']];
+const flowOf = (r) => (r.legacy ? null : (FLOW[r.kind] || { at: {} }).at[stKey(r)] || null);
+// "לא נסגרה" אחרי שהאוהד אמר שכן - נגמרה בשלב האישור, לא בשלב העדכון
+const stepAt = (r) => { const f = flowOf(r); return f ? (r.kind === 'sale' && r.status === 'no' && r.fanSaid && r.fanSaid.outcome === 'done' ? 3 : f.s) : 0; };
+const waitSince = (r) => +new Date({ eligible: r.eligibleAt, later: r.decidedAt, progress: Math.max(r.notYetAt || 0, r.fanSaid ? +new Date(r.fanSaid.at) || 0 : 0), fanSaid: r.fanSaid && r.fanSaid.at, dispute: r.decidedAt }[stKey(r)] || r.at);
+const ago = (t) => { const m = Math.max(0, Math.floor((Date.now() - t) / 60e3)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d > 1 ? d + ' ימים' : d === 1 ? 'יום' : h > 1 ? h + ' שעות' : h === 1 ? 'שעה' : m > 1 ? m + ' דקות' : 'דקה'; };
+const BY = { staff: 'העובד בקופה', link: 'בעל העסק', owner: 'בעל העסק', admin: 'אתה', fan: 'האוהד' };
+function stepNote(r, n) {   // מה קרה בכל שלב שכבר עבר: מתי, ומי
+  const by = r.decidedBy === 'staff' && r.staff ? r.staff + ' בקופה' : BY[r.decidedBy] || 'העסק', said = r.fanSaid && r.fanSaid.outcome, S = (t, x) => [t ? dt(t) : '', x].filter(Boolean).join(' · ');
+  if (n === 1) return S(r.at, r.kind === 'sale' ? (r.via === 'call' ? 'בטלפון' : 'בוואטסאפ') : r.orderNo ? 'הזמנה ' + r.orderNo : '');
+  if (r.kind === 'online') return r.status === 'cancelled' ? S(r.cancelAt, 'ההזמנה בוטלה') : r.fanName ? 'אישרת: ' + r.fanName : '';
+  if (r.kind === 'store') return n === 2 ? S(r.eligibleAt, r.eligibleAt ? 'זכאי להטבה' + (r.staff ? ', הזין: ' + r.staff : '') : 'הקוד לא הוזן, האוהד אמר שקנה') : n === 3 ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא בוצעה' : 'בוצעה'}`) : S(r.amountAt, r.amount != null ? money(r.amount) : '');
+  if (n === 2) return said === 'done' ? S(r.fanSaid.at, 'האוהד: נסגרה' + (r.fanSaid.amount ? ', ' + money(r.fanSaid.amount) : '')) : S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`);
+  if (n === 3) return said === 'done' ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`) : r.decidedBy === 'admin' ? 'נקבע על ידך' : 'בעל העסק עדכן בעצמו, לא צריך אישור נוסף';
+  return S(r.amountAt, r.amount != null ? money(r.amount) : '');
+}
+// מה כל צד אמר (רמי, 23.12). files = קבלה / תמונות שהאוהד צירף, review = ביקורת
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const filesN = (r) => (typeof r.files === 'number' ? r.files : ((r.fanSaid || {}).files || []).length), PIC = {};   // קבלות פרטיות: נטענות דרך הוורקר רק בלחיצה
+function saysHtml(r) {
+  if (['code', 'expired'].includes(r.status)) return '';
+  const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner'].includes(r.decidedBy) ? (r.status === 'dispute' ? 'no' : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
+  const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: 'עוד לא', closed: 'בוצעה', later: 'בוצעה, סכום אחר כך' };
+  const fan = f.outcome ? `<b>${f.outcome === 'done' ? (r.kind === 'sale' ? 'סגרנו' : 'קניתי') : f.outcome === 'no' ? (r.kind === 'sale' ? 'לא סגרנו' : 'לא קניתי') : W[f.outcome]}${f.amount ? ', ' + money(f.amount) : ''}</b>${f.at ? `<small>${dt(f.at)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>';
+  const add = (f.text ? `<p>"${esc(f.text)}"</p>` : '') + (filesN(r) ? `<div class="ph">${Array.from({ length: filesN(r) }, (_, i) => { const u = (f.files || [])[i] || PIC[r.id + ':' + i]; return u ? `<a href="${esc(u)}" data-pic><img src="${esc(u)}" alt="קבלה או תמונה מהאוהד"></a>` : `<button class="b" data-pf="${i}">${u === '' ? 'לא נטען, לנסות שוב' : 'להציג תמונה ' + (i + 1)}</button>`; }).join('')}</div>` : f.outcome === 'done' ? '<small>לא צירף קבלה</small>' : '');
+  return `<h4>מה כל צד אמר</h4><div class="sy"><div><span>האוהד</span>${fan}${add}${v ? `<p><span class="str" aria-label="${v.stars} מתוך 5">${stars(v.stars)}</span> ${esc(v.text || '')} <small>${v.coins === 0 ? 'בלי מלל, בלי מטבעות' : '2 מטבעות על הביקורת'}</small></p>` : ''}</div><div><span>העסק</span>${r.kind === 'online' ? '<b>ההזמנה הגיעה מהאתר</b><small>בעל העסק לא צריך לעדכן</small>' : bz ? `<b>${bz === 'no' ? (r.kind === 'sale' ? 'לא נסגרה' : 'לא בוצעה') : W[bz]}${bz === 'closed' && r.amount && r.decidedBy !== 'admin' ? ', ' + money(r.amount) : ''}</b>${r.decidedAt && r.decidedBy !== 'admin' ? `<small>${dt(r.decidedAt)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>'}</div></div>`;
+}
+function miniHtml(r) {
+  const f = flowOf(r); if (!f) return '';
+  const N = FLOW[r.kind].steps.length, at = stepAt(r), fin = at > N;
+  const t = fin ? 'עברה את כל השלבים' : f.end ? `נגמרה בשלב ${at} מתוך ${N}` : `שלב ${at} מתוך ${N} · מחכה ל${f.wait.replace(/^ה/, '')}${OPEN.includes(r.status) && openDays(r) >= 1 ? '' : ' ' + ago(waitSince(r))}`;
+  return `<span class="mn" aria-hidden="true">${FLOW[r.kind].steps.map((_, i) => `<i class="${i + 1 < at ? 'd' : i + 1 === at ? (f.end ? 'x' : 'c') : ''}"></i>`).join('')}</span><small>${t}</small>`;
+}
+function trackHtml(r) {
+  const f = flowOf(r); if (!f) return '';
+  const st = FLOW[r.kind].steps, at = stepAt(r), fin = at > st.length, coin = ['closed', 'later', 'assigned'].includes(r.status);
+  const live = r.status === 'code' && r.exp ? `הקוד תקף עד ${hm(r.exp)}` : '';
+  const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: עוד לא נסגרה` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? 'האוהד אומר שסגרו, בעל העסק אומר שלא' : 'האוהד אומר שקנה, העסק אומר שלא') : live;
+  return `<h4 style="margin-top:0">איפה העסקה עומדת</h4><div class="tr2"><ol class="trk">${st.map((n, i) => {
+    const k = i + 1, c = k < at ? 'd' : k === at ? (f.end ? 'x' : 'c') : '', nt = k < at || (k === at && f.end) ? stepNote(r, k) : k === at ? extra : '';
+    return `<li class="${c}"${c === 'c' ? ' aria-current="step"' : ''}><i>${c === 'd' ? '✓' : c === 'x' ? '–' : k}</i><div><b>${n}</b>${c === 'c' ? `<span class="fl">כאן עכשיו · מחכה ל${f.wait.replace(/^ה/, '')} כבר ${ago(waitSince(r))}</span>` : ''}${c === 'x' && r.status !== 'expired' ? '<span class="st">נגמרה כאן</span>' : ''}${nt && !(c === 'x' && r.status === 'expired') ? `<small>${esc(nt)}</small>` : ''}</div></li>`;
+  }).join('')}</ol><div class="nx">${fin ? '<b>העסקה הושלמה</b><p>אין מה לעשות.</p>' : f.end ? `<b>העסקה נגמרה</b><p>${f.end}</p>` : `<b>מה יכול לקרות עכשיו</b><ul>${f.next.map((x) => `<li>${nx(r.kind, stKey(r), x)}</li>`).join('')}</ul>`}<p>מטבעות: ${coin ? 'האוהד זכאי' : f.end ? 'אין' : 'עוד לא'}</p></div></div>`;
+}
+// לשונית "קודים שנפתחו" (רמי, 25.12: "תציג לי את כמות הפתיחות שקורות בלי שעסקים יזינו, שנגלה אם יש בעיות")
+// קוד נוצר רק אחרי שהאוהד אמר "אני בחנות". מי שרק הסתכל - נספר ב-PEEK ולא נוצר לו קוד.
+let codeDays = 30, openCodes = '', PEEK = {};
+function codesHtml() {
+  const from = Date.now() - codeDays * DAY, rs = ROWS.filter((r) => r.kind === 'store' && !r.legacy && r.status !== 'code' && r.at >= from);
+  const cnt = (a) => { const no = a.filter((r) => !r.eligibleAt), o = (k) => no.filter((r) => r.fanSaid && r.fanSaid.outcome === k).length; return { n: a.length, inn: a.length - no.length, no: no.length, bought: o('done'), just: o('just'), q: no.length - o('done') - o('just') }; };
+  const T = cnt(rs), g = new Map(); rs.forEach((r) => g.set(r.bizId, (g.get(r.bizId) || []).concat(r)));
+  const sus = (c) => (c.bought ? `${c.bought === 1 ? 'אוהד אחד אומר שקנה' : c.bought + ' אוהדים אומרים שקנו'}, אבל הקוד לא הוזן` : c.n - c.just >= 3 && c.inn / (c.n - c.just) < 0.5 ? 'רוב הקודים לא הוזנו' : '');
+  const list = [...g].map(([id, a]) => [id, a, cnt(a)]).sort((x, y) => !!sus(y[2]) - !!sus(x[2]) || y[2].no - x[2].no);
+  const pk = Object.values(PEEK).reduce((a, b) => a + b, 0), box = (n, l) => `<span class="nb"><b>${n}</b> ${l}</span>`;
+  return `<p class="mut">קוד שנפתח ולא הוזן בקופה לא נחשב עסקה. כאן רואים אם זה סתם אוהד שבדק, או עסק שלא מזין קודים.</p>
+    <div class="flt"><div>${[[7, '7 ימים'], [30, '30 ימים'], [365, 'שנה']].map(([n, l]) => `<button class="b${codeDays === n ? ' on' : ''}" data-cd="${n}">${l}</button>`).join('')}</div></div>
+    <div class="stp">${box(T.n, 'קודים נפתחו')}${box(T.inn, 'הוזנו בקופה')}${box(T.no, 'לא הוזנו')}</div>
+    ${T.no ? `<p class="lg1" style="margin:0 0 14px">מתוך מה שלא הוזן: ${T.bought} אמרו שקנו, ${T.just} אמרו שרק בדקו, ${T.q} עוד לא ענו.${pk ? ` חוץ מזה, ${pk} רק רצו לראות איך זה עובד, ולא נפתח להם קוד.` : ''}</p>` : ''}
+    ${list.map(([id, a, c]) => `<div class="li${openCodes === id ? ' on' : ''}"><button class="cdr" data-cbiz="${esc(id)}" aria-expanded="${openCodes === id}"><b>${esc(a[0].bizName)}</b><span class="cdb" role="img" aria-label="${c.inn} מתוך ${c.n} הוזנו"><i style="width:${Math.round(100 * c.inn / c.n)}%"></i></span><span>${c.inn} מתוך ${c.n} הוזנו</span>${sus(c) ? `<span class="fl hot">לבדוק: ${sus(c)}</span>` : ''}</button>${openCodes === id ? `<div class="bd">${a.filter((r) => !r.eligibleAt).map((r) => `<p class="lg1">${dt(r.at)} · ${esc(r.fanName || r.fan)} · ${r.fanSaid ? (r.fanSaid.outcome === 'done' ? 'אומר שקנה' : 'רק בדק') : 'לא ענה'}</p>`).join('') || '<p class="lg1">כל הקודים הוזנו.</p>'}<div>${biz(id).ownerPhone ? `<a class="b" style="display:inline-block;text-decoration:none" href="tel:${esc(String(biz(id).ownerPhone).replace(/[^0-9]/g, ''))}">חיוג לבעל העסק</a>` : ''}</div></div>` : ''}</div>`).join('') || '<p class="mut">לא נפתחו קודים בתקופה הזאת.</p>'}`;
+}
+// לשונית "התהליך": המפה המלאה של כל סוג, וכמה עסקאות עומדות בכל נקודה. מחליפה את המקרא
+let flowKind = 'store';
+function flowHtml() {
+  const f = FLOW[flowKind], N = f.steps.length, by = (k) => ROWS.filter((r) => r.kind === flowKind && stKey(r) === k).length;
+  const card = (k) => { const s = STATUS[flowKind].find((x) => x[0] === k), a = f.at[k] || {}, n = by(k);
+    return `<div class="fc ${a.wait ? 'w' : a.end ? 'e' : ''}"><div class="fh"><span class="st ${s[3]}">${esc(s[1])}</span><button class="b" data-fst="${k}"${n ? '' : ' disabled style="cursor:default"'}>${n ? (n === 1 ? 'עסקה אחת כאן' : n + ' עסקאות כאן') : 'אין כרגע'}</button></div>${n && OPEN.includes(k === 'progress' ? 'lead' : k) ? `<p><b>הכי ותיקה: ${ago(Math.min(...ROWS.filter((r) => r.kind === flowKind && stKey(r) === k).map(openSince)))} בלי עדכון</b></p>` : ''}<p>${esc(s[2])}</p>${a.wait ? `<p><b>מחכה ל${a.wait.replace(/^ה/, '')}.</b> מה ההמשך:</p><ul>${a.next.map((x) => `<li>${nx(flowKind, k, x)}</li>`).join('')}</ul>` : a.end ? '<p><b>נגמרת כאן.</b></p>' : ''}</div>`; };
+  return `<p class="mut">כל סוג עסקה עובר שלבים אחרים. בכל שלב רואים איפה עסקאות מחכות, למי, ומה ההמשך. לחיצה על המספר מציגה את העסקאות.</p>
+    <div class="flt"><div>${Object.entries(KINDS).map(([k, l]) => `<button class="b${flowKind === k ? ' on' : ''}" data-fk="${k}">${l}</button>`).join('')}</div></div>
+    ${f.steps.map((n, i) => `<section class="fs"><h3><i>${i + 1}</i>${n}</h3>${i ? `<div class="fg">${Object.keys(f.at).filter((k) => f.at[k].s === i + 1).map(card).join('')}</div>` : '<p class="mut">מכאן כל עסקה מתחילה, ועוברת מיד לשלב 2.</p>'}</section>`).join('')}
+    <section class="fs fin"><h3><i>✓</i>הושלמה</h3><div class="fg">${card(Object.keys(f.at).find((k) => f.at[k].s === N + 1))}</div></section>
+    ${flowKind === 'store' && by('legacy') ? `<section class="fs fin"><h3><i>–</i>מלפני התהליך הזה</h3><div class="fg">${card('legacy')}</div></section>` : ''}
+    ${flowKind === 'online' ? '' : `<div class="p"><h3>כשהעסק והאוהד עונים, או לא עונים</h3><div class="sg"><b>העסק</b><b>האוהד</b><b>מה קורה</b>${SAYS.map((x) => x.map((y) => `<span>${lm(y)}</span>`).join('')).join('')}</div></div>`}
+    <div class="p"><h3>בכל התהליכים</h3><p class="lg1">מטבעות רק כשהעסק (או אתה) קבע שבוצעה עסקה. "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים. באונליין - אחרי שאישרת מי האוהד.</p>${FLAGS.map(([, l, t]) => `<p class="lg1" style="margin-top:8px"><span class="fl">${esc(l)}</span> ${esc(lm(t))}</p>`).join('')}</div>`;
+}
 
 const CSS = `
 .yzd{max-width:1000px;color:var(--text,#101828)}
@@ -67,20 +223,49 @@ const CSS = `
 .yzd .lgc h4{margin:0 0 6px;font-size:14.5px}
 .yzd .lgi{font-size:13.5px;line-height:1.55;color:#344054;margin:0 0 8px}
 .yzd .lgi .st,.yzd .lgi .fl{margin:0 0 2px}
-.yzd .sum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-.yzd .chip{border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:8px 12px;font-size:13px;color:#475467;cursor:pointer;text-align:start}
-.yzd .chip b{display:block;font-size:19px;color:#0A2A66}
-.yzd .chip.on{border-color:#0A2A66;box-shadow:inset 0 0 0 1px #0A2A66}
 .yzd .flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .yzd .flt input,.yzd .flt select{font:inherit;font-size:14px;border:1px solid var(--line,#E7E7E0);border-radius:10px;padding:6px 10px;min-height:36px;background:#fff;color:#101828}
-.yzd table{width:100%;border-collapse:collapse;font-size:14px}
-.yzd th{text-align:start;font-size:12.5px;color:#667085;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line,#E7E7E0)}
-.yzd td{padding:9px 8px;border-bottom:1px solid #F0F1F3;vertical-align:top}
-.yzd td small{display:block;color:#667085;font-size:12.5px;margin-top:2px;line-height:1.45}
-.yzd a.fan{font-weight:700;color:#0A2A66}
-.yzd .tw{overflow-x:auto}
 .yzd .more{margin:10px 0 0}
-@media (max-width:700px){.yzd table,.yzd tbody,.yzd tr,.yzd td{display:block}.yzd thead{display:none}.yzd tr{border-bottom:1px solid var(--line,#E7E7E0);padding:8px 0}.yzd td{border:0;padding:2px 0}}
+.yzd .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.yzd .tab{font-size:15px;font-weight:700;border:1px solid var(--line,#E7E7E0);background:#fff;color:#0A2A66;border-radius:12px;padding:9px 16px;min-height:42px}
+.yzd .tab.on{background:#0A2A66;border-color:#0A2A66;color:#FFD400}
+.yzd .tab i{font-style:normal;font-size:12.5px;background:#FFD400;color:#0A2A66;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+.yzd .gh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:16px 0 6px}.yzd .gh h3{margin:0}.yzd .gh span{font-size:13.5px;color:#667085}
+.yzd button.gh{width:100%;background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:12px;padding:11px 14px;text-align:start;margin:0 0 8px;color:inherit}
+.yzd button.gh b{font-size:15.5px;color:#0A2A66}.yzd button.gh .w{background:#FFF4C2;color:#7A5B00;border-radius:999px;padding:1px 9px;font-weight:700}
+.yzd .gin{margin:0 0 16px;padding-inline-start:12px;border-inline-start:3px solid #FFD400}
+.yzd .li{background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:14px;margin:0 0 8px;overflow:hidden}
+.yzd .li.on{border-color:#0A2A66}
+.yzd .lh{display:grid;grid-template-columns:52px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr) 84px;gap:4px 12px;align-items:center;width:100%;background:none;border:0;padding:11px 14px;text-align:start;color:inherit}
+.yzd .lh.wd{grid-template-columns:104px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr) 84px}
+.yzd .lh .t{font-size:13.5px;color:#667085}.yzd .lh b{font-size:15px;display:block;overflow-wrap:anywhere}.yzd .lh small{display:block;font-size:12.5px;color:#667085;line-height:1.45}
+.yzd .lh .st{white-space:normal}.yzd .st.b{min-height:0;margin:0;border:0;padding:1px 9px;font-size:12.5px;font-weight:700}
+.yzd .lh .am{font-weight:800;color:#0A2A66;font-size:15px;text-align:end;white-space:nowrap}
+.yzd .bd{border-top:1px solid #F0F1F3;padding:12px 14px;background:#FAFBFD}
+.yzd .bd h4{margin:14px 0 6px;font-size:14px}
+.yzd .bd input{font:inherit;font-size:14px;border:1px solid var(--line,#E7E7E0);border-radius:10px;padding:7px 10px;min-height:38px;background:#fff;color:#101828;max-width:100%;box-sizing:border-box}
+.yzd .bd input[data-d=text]{width:100%}
+.yzd .lg1{font-size:13.5px;line-height:1.6;color:#344054;margin:0}
+.yzd .mn{display:flex;gap:3px;margin:5px 0 2px}.yzd .mn i{height:5px;width:22px;border-radius:9px;background:#E3E5EA}.yzd .mn i.d{background:#0A2A66}.yzd .mn i.c{background:#FFD400}.yzd .mn i.x{background:#98A2B3}
+.yzd .tr2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin:0 0 12px}
+.yzd .trk{list-style:none;margin:0;padding:0}.yzd .trk li{display:flex;gap:10px;position:relative;padding:0 0 14px;color:#667085}.yzd .trk li:last-child{padding:0}
+.yzd .trk li:not(:last-child)::before{content:"";position:absolute;inset-inline-start:12px;top:26px;bottom:0;width:2px;background:#E3E5EA}.yzd .trk li.d:not(:last-child)::before{background:#0A2A66}
+.yzd .trk i,.yzd .fs h3 i{flex:none;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;background:#fff;border:2px solid #D0D5DD;box-sizing:border-box}
+.yzd .trk .d i,.yzd .fs h3 i{background:#0A2A66;border-color:#0A2A66;color:#fff}.yzd .trk .c i{background:#FFD400;border-color:#FFD400;color:#0A2A66}.yzd .trk .x i{background:#667085;border-color:#667085;color:#fff}
+.yzd .trk b{font-size:14.5px;line-height:26px;margin-inline-end:6px}.yzd .trk .d b,.yzd .trk .c b,.yzd .trk .x b{color:#101828}.yzd .trk small{display:block;font-size:13px;line-height:1.5;color:#475467}.yzd .trk .fl{margin:0}
+.yzd .nx{background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.6;align-self:start}.yzd .nx b{font-size:14.5px}.yzd .nx p{margin:6px 0 0}.yzd .nx ul,.yzd .fc ul{margin:6px 0 0;padding-inline-start:18px}.yzd .nx li,.yzd .fc li{margin:0 0 4px}
+.yzd .fs{position:relative;padding:0 0 18px;padding-inline-start:38px}.yzd .fs::before{content:"";position:absolute;inset-inline-start:12px;top:28px;bottom:2px;width:2px;background:#C9D6F0}.yzd .fs.fin::before{display:none}
+.yzd .fs h3{margin:0 0 8px;line-height:26px}.yzd .fs h3 i{position:absolute;inset-inline-start:0}.yzd .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.yzd .fc{background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.6;color:#344054}.yzd .fc.w{border-color:#F5D96B}.yzd .fc.e{background:#FAFAF7}.yzd .fc p{margin:6px 0 0}.yzd .fh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.yzd .fh .st{white-space:normal}.yzd .fh .b{margin:0}
+.yzd .stp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.yzd .stp button{display:flex;align-items:center;gap:8px;text-align:start;border:1px solid var(--line,#E7E7E0);background:#fff;color:#0A2A66;border-radius:12px;padding:7px 12px;font-size:14px;font-weight:600;min-height:42px}.yzd .stp b{font-size:18px}.yzd .stp .on{background:#0A2A66;color:#FFD400;border-color:#0A2A66}.yzd .stp .z:not(.on){color:#98A2B3}
+.yzd .wy{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #F0F1F3;background:#FFFDF2;padding:9px 14px;font-size:14.5px;line-height:1.5}.yzd .wy span{flex:1;min-width:200px;overflow-wrap:anywhere}.yzd .wy .b{margin:0 0 0 6px}.yzd .wy .b:first-child{background:#0A2A66;color:#FFD400;border-color:#0A2A66}
+.yzd .sy{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzd .sy>div{background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}.yzd .sy span:first-child{display:block;color:#667085;font-size:12.5px}.yzd .sy b{font-size:15px}.yzd .sy .q{color:#667085;font-weight:600}.yzd .sy small{display:block;color:#667085}.yzd .sy p{margin:6px 0 0}.yzd .ph{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.yzd .ph img{width:64px;height:78px;object-fit:cover;border-radius:8px;border:1px solid #DCE3F0;display:block}.yzd .str{display:inline!important;color:#7A5B00;font-size:15px!important;letter-spacing:1px}
+.yzd .sg{display:grid;grid-template-columns:auto auto minmax(0,1fr);font-size:14px;line-height:1.5}.yzd .sg>*{padding:7px 0;padding-inline-end:16px;border-top:1px solid #F0F1F3}.yzd .sg>b{border:0}
+.yzd .lk2{background:none;border:0;padding:4px;color:#25407A;text-decoration:underline;font-weight:600}
+.yzd .rm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px}.yzd .rm span{min-width:200px}.yzd .rm input{width:130px;font:inherit;font-size:15px;padding:8px 10px;border:1px solid #C9D3E6;border-radius:10px}.yzd .rm input.wd{flex:1;min-width:220px}.yzd [data-pic].big img{width:auto;height:auto;max-width:100%;max-height:none}
+.yzd .fl.hot{background:#FFD400;color:#0A2A66;border-color:#E0B800}.yzd .nb{border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:7px 12px;font-size:14px}.yzd .cdr{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;border:0;background:none;color:inherit;padding:12px 14px;text-align:start;font-size:14px}.yzd .cdr>b{min-width:130px;font-size:15px}.yzd .cdb{width:140px;height:8px;border-radius:9px;background:#E3E5EA;overflow:hidden}.yzd .cdb i{display:block;height:100%;background:#0A2A66}
+@media (max-width:700px){.yzd .tr2{grid-template-columns:minmax(0,1fr)}.yzd .fs{padding-inline-start:34px}}
+@media (max-width:700px){.yzd .lh,.yzd .lh.wd{grid-template-columns:minmax(0,1fr) auto}.yzd .lh>span{grid-column:1/-1}.yzd .lh .stc{grid-column:1}.yzd .lh .am{grid-column:2}}
 `;
 
 export function mount(el, ctx) {
@@ -100,8 +285,8 @@ async function load() {
   try {
     const r = await C.api('/deals-admin', { action: 'list' });
     if (!r || !r.ok) throw new Error((r && r.error) || 'שגיאה');
-    CFG = r.cfg || CFG;
-    ROWS = (r.rows || []).map((x) => ({ ...x, bizName: bizName(x.bizId, x.bizName), fanName: x.fanName || (fanOf(x.memberId) || {}).name || '' }));
+    CFG = r.cfg || CFG; if (CFG.limStore) { LIM.store = CFG.limStore; LIM.sale = CFG.limSale; }
+    ROWS = withOnline(r.rows || []); PEEK = r.peeks || {};
     loaded = true;
   } catch (e) { err = e.message || String(e); }
   busy = ''; draw();
@@ -117,9 +302,9 @@ async function loadOnline() {
     const on = [];
     for (const s of r.rows || []) {
       if (s.conn === 'store') continue;   // קוד בחנות ישן - כבר מגיע מ-/deals-admin
-      for (const x of s.list || []) {
-        on.push({ id: 'on_' + s.id + '_' + x.key, kind: 'online', status: x.buyer ? 'assigned' : 'order', at: x.at ? +new Date(x.at) : 0, bizId: s.id, bizName: bizName(s.id, s.name),
-          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '' });
+      for (const x of (s.list || []).concat(s.goneList || [])) {
+        on.push({ id: 'on_' + s.id + '_' + x.key, kind: 'online', status: x.cancelled ? 'cancelled' : x.buyer ? 'assigned' : 'order', cancelAt: x.cancelled ? +new Date(x.cancelled) : 0, at: x.at ? +new Date(x.at) : 0, bizId: s.id, bizName: bizName(s.id, s.name),
+          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '', key: x.key || '', cand: x.member && x.member.id ? x.member : null, opener: x.opener || null });
       }
     }
     ROWS = ROWS.filter((x) => x.kind !== 'online').concat(on).sort((a, b) => b.at - a.at);
@@ -133,24 +318,33 @@ async function setMode(mode, testers) {
   try {
     const r = await C.api('/deals-admin', { action: 'setCfg', mode, testers: testers || CFG.testers });
     if (!r || !r.ok) throw new Error((r && r.error) || 'שגיאה');
-    CFG = { mode, testers: testers || CFG.testers }; msg = 'נשמר ✓';
+    CFG = { ...CFG, mode, testers: testers || CFG.testers }; msg = 'נשמר ✓';
   } catch (e) { msg = 'לא נשמר: ' + (e.message || e); }
   busy = ''; draw();
 }
 
-function filtered() {
-  const b = F.biz.trim().toLowerCase(), f = F.fan.trim().toLowerCase();
-  return ROWS.filter((r) => (!F.kind || r.kind === F.kind) && (!F.st || r.status === F.st)
-    && (!b || String(r.bizName).toLowerCase().includes(b)) && (!f || String(r.fanName || r.customer || '').toLowerCase().includes(f))
-    && (!F.day || dayKey(r.at) === F.day) && (!F.flag || (F.flag === 'old' ? isOld(r) : F.flag === 'problem' ? !!r.problem : F.flag === 'wait' ? OPEN.includes(r.status) : F.flag === 'dispute' ? r.status === 'dispute' : true)));
+// חיפוש אחד על הכול: עסק, בעל העסק, אוהד, לקוח, מספר הזמנה, טלפון
+function hay(r) {
+  const f = r.memberId ? fanOf(r.memberId) || {} : {};
+  return [r.bizName, owner(r.bizId), r.fanName, r.customer, r.orderNo, biz(r.bizId).ownerPhone, f.phone, r.phone4].filter(Boolean).join(' ').toLowerCase();
 }
-
-function legendHtml() {
-  const col = (k) => `<div><h4><span class="kd">${KINDS[k]}</span></h4>${STATUS[k].map(([, l, t, c]) => `<div class="lgi"><span class="st ${c}">${esc(l)}</span><br>${esc(t)}</div>`).join('')}</div>`;
-  return `<details class="p lg"><summary>מקרא - מה אומר כל סטטוס</summary>
-    <p class="mut" style="margin-top:8px">מטבעות רק כשהעסק סימן שבוצעה עסקה (עם סכום או "סכום אחר כך"). "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים.</p>
-    <div class="lgc">${col('store')}${col('sale')}${col('online')}
-    <div><h4>סימונים נוספים</h4>${FLAGS.map(([, l, t]) => `<div class="lgi"><span class="fl">${esc(l)}</span><br>${esc(t)}</div>`).join('')}</div></div></details>`;
+// קוד שנפתח ולא הוזן בקופה = סתם פתיחה (רמי, 23.12) - לא ברשימה, אלא אם ביקשו לראות
+let showCodes = false;
+const isCheck = (r) => r.status === 'code' || r.status === 'expired';
+const stepKey = (r) => { const f = flowOf(r); return !f || f.end ? 'end' : stepAt(r) > FLOW[r.kind].steps.length ? 'fin' : String(stepAt(r)); };
+function filtered(noStep) {
+  const ws = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return ROWS.filter((r) => {
+    if (F.kind && r.kind !== F.kind) return false;
+    if (F.st && stKey(r) !== F.st) return false;
+    if (F.step && !noStep && stepKey(r) !== F.step) return false;
+    if (isCheck(r) && !showCodes && !F.st && !(F.step === '2')) return false;
+    const k = dayKey(r.at);
+    if (F.from && (!k || k < F.from)) return false;
+    if (F.to && (!k || k > F.to)) return false;
+    if (ws.length) { const h = hay(r); if (!ws.every((w) => h.includes(w))) return false; }
+    return true;
+  });
 }
 
 function cfgHtml() {
@@ -164,66 +358,300 @@ function cfgHtml() {
     ${CFG.mode === 'test' ? `<div style="margin-top:8px"><b style="font-size:14px">בודקים:</b> ${names || '<span class="mut">אין עדיין</span>'}
       <div class="flt" style="margin-top:6px"><input id="yzdTq" type="text" placeholder="הוספת בודק - שם האוהד" value="${esc(testerQ)}"></div>
       ${hits.map((f) => `<button class="b" data-test="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : ''}
-    ${msg ? `<div class="ok" style="margin-top:8px">${esc(msg)}</div>` : ''}</div>`;
+    ${msg ? `<div class="ok" style="margin-top:8px">${esc(msg)}</div>` : ''}</div>` + rulesHtml();
+}
+// כללים ותזכורות (רמי, 20.12: "חשוב לי שתתן לי אופציה לשלוט בזה תמיד לשנות ולעדכן ולהגדיר מחדש")
+function rulesHtml() {
+  if (!CFG.remind) return '';
+  const R = RD || (RD = { ...CFG.remind, store: CFG.remind.store.join(', '), sale: CFG.remind.sale.join(', '), limStore: CFG.limStore, limSale: CFG.limSale });
+  const f = (k, l, w) => `<label class="rm"><span>${l}</span><input data-rl="${k}" id="yzdR_${k}" type="${k === 'hour' ? 'time' : 'text'}" value="${esc(R[k])}"${w ? ' class="wd"' : ''}></label>`;
+  return `<div class="p"><h3>מתי עסקה הופכת לחריג</h3><p class="mut">אחרי כמה ימים בלי עדכון היא עוברת ל"לטיפול". כשמישהו מעדכן "במהלך", סופרים מחדש.</p>${f('limStore', 'חנות פיזית: ימים')}${f('limSale', 'בעל מקצוע: ימים')}</div>
+    <div class="p"><h3>תזכורות אוטומטיות</h3><div><button class="b${R.on ? '' : ' on'}" data-rlon="">כבוי</button><button class="b${R.on ? ' on' : ''}" data-rlon="1">פעיל</button></div>
+    <p class="mut" style="margin-top:8px">פוש והודעה באפליקציה לעסק (מייל לעסק שאין לו פוש), ולאוהד אם עוד לא ענה. נעצרות ברגע שמעדכנים. לא בשבת, ולכל היותר הודעה אחת ביום לכל אחד.</p>
+    ${f('store', 'חנות פיזית: אחרי כמה ימים')}${f('sale', 'בעל מקצוע: אחרי כמה ימים')}${f('hour', 'באיזו שעה')}${f('biz', 'הנוסח לעסק', 1)}${f('fan', 'הנוסח לאוהד', 1)}${f('no', 'לאוהד, כשהעסק אמר שלא', 1)}</div>
+    <div><button class="b on" data-rlsave${busy ? ' disabled' : ''}>לשמור את ההגדרות</button>${rlMsg ? ` <span class="ok">${esc(rlMsg)}</span>` : ''}</div>`;
+}
+let rlMsg = '';
+async function saveRules() {
+  const L = (s) => String(s).split(/[^\d]+/).filter(Boolean).map(Number), bad = [RD.limStore, RD.limSale].some((n) => !/^\d+$/.test(String(n).trim()) || +n < 1 || +n > 60) || L(RD.store).concat(L(RD.sale)).some((n) => n < 1 || n > 60);
+  if (bad) { rlMsg = 'ימים הם מספר בין 1 ל-60.'; draw(); return; }
+  if (RD.on && !CFG.remind.on && !confirm('להפעיל תזכורות אוטומטיות?\n\nמהפעם הבאה בשעה ' + RD.hour + ' יישלחו הודעות לעסקים ולאוהדים שיש להם עסקה בלי עדכון.')) return;
+  busy = 'cfg'; rlMsg = ''; draw();
+  try {
+    const r = await C.api('/deals-admin', { action: 'setRules', limStore: +RD.limStore, limSale: +RD.limSale, remind: { ...RD, store: L(RD.store), sale: L(RD.sale) } });
+    if (!r || !r.ok) throw new Error((r && r.error) || '');
+    CFG = r.cfg; LIM.store = CFG.limStore; LIM.sale = CFG.limSale; RD = null; rlMsg = 'נשמר ✓';
+  } catch (e) { rlMsg = 'לא נשמר - נסה שוב.'; }
+  busy = ''; draw();
 }
 
-function rowHtml(r) {
-  const s = stOf(r), fan = r.memberId ? `<a href="#" class="fan" data-fan="${esc(r.memberId)}">${esc(r.fanName || r.fan || 'אוהד')}</a>` : esc(r.customer || r.fanName || '-');
-  const sub = [r.branch, r.via === 'call' ? 'חיוג' : r.via === 'wa' ? 'וואטסאפ' : '', r.orderNo ? 'הזמנה ' + r.orderNo : '', r.decidedBy === 'staff' ? 'סומן ע"י העובד' : r.decidedBy === 'owner' || r.decidedBy === 'link' ? 'סומן ע"י בעל העסק' : ''].filter(Boolean).join(' · ');
-  const fanSaid = r.fanSaid && r.fanSaid.outcome ? `<small>האוהד: ${r.fanSaid.outcome === 'done' ? 'בוצעה' + (r.fanSaid.amount ? ' · ' + money(r.fanSaid.amount) : '') : r.fanSaid.outcome === 'no' ? 'לא בוצעה' : 'עוד לא'}</small>` : '';
-  const prob = r.problem ? `<small>בעיה: ${esc([r.problem.reason, r.problem.text].filter(Boolean).join(' - '))}</small>` : '';
-  return `<tr><td>${dt(r.at)}</td><td><span class="kd">${KINDS[r.kind] || ''}</span></td><td>${esc(r.bizName)}${sub ? `<small>${esc(sub)}</small>` : ''}</td><td>${fan}</td>
-    <td><span class="st ${s[3]}">${esc(s[1])}</span>${isOld(r) ? '<span class="fl">7+ ימים</span>' : ''}${r.problem ? '<span class="fl">בעיה</span>' : ''}${fanSaid}${prob}</td>
-    <td>${r.amount != null ? money(r.amount) : '<span class="mut" style="font-size:13px">-</span>'}</td></tr>`;
+const LOG = { auto: 'תזכורת אוטומטית', remind: 'נשלחה תזכורת', wa: 'וואטסאפ לבעל העסק', call: 'שיחה עם בעל העסק', note: 'הערה', follow: 'מעקב', decide: 'החלטה שלך', problemDone: 'הבעיה נסגרה' };
+const btn = (a, l, x = '') => `<button class="b" data-act="${a}"${x}${rowBusy ? ' disabled' : ''}>${l}</button>`;
+
+function bodyHtml(r) {
+  const b = biz(r.bizId), own = owner(r.bizId), real = !r.legacy && r.kind !== 'online', waits = OPEN.includes(r.status) || r.status === 'dispute';
+  // מה שמחכה להחלטה - ההחלטה מיד אחרי מה שכל צד אמר
+  const first = r.status === 'dispute' || r.status === 'fanSaid';
+  let dec = '';
+  if (real && !['code', 'expired'].includes(r.status)) {
+    dec = `<h4>לקבוע מה קרה</h4><p class="mut" style="margin:0 0 6px">ההחלטה שלך סופית: אחריה בעל העסק והאוהד לא יכולים לשנות אותה.</p>
+      <input data-d="amount" id="yzdAmt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="סכום" value="${esc(draft.amount)}" style="width:130px">
+      ${btn('decide', r.status === 'closed' ? 'לתקן את הסכום' : 'בוצעה, עם הסכום', ' data-o="closed"')}${r.status === 'later' || r.status === 'closed' ? '' : btn('decide', 'בוצעה, סכום אחר כך', ' data-o="later"')}${r.status === 'no' ? '' : btn('decide', 'לא בוצעה', ' data-o="no"')}`;
+  }
+  let h = trackHtml(r) + saysHtml(r) + (first ? dec : '') + `<h4>העסק והאוהד</h4><p class="lg1"><b>${esc(r.bizName)}</b>${own ? ' · ' + esc(own) : ''}${b.ownerPhone ? ` · <bdi>${esc(b.ownerPhone)}</bdi>` : ''}</p><div>${r.bizId ? btn('biz', 'כרטיס העסק') + btn('allBiz', 'כל העסקאות של העסק') : ''}${r.memberId ? btn('fan', 'כרטיס האוהד') + btn('allFan', 'כל העסקאות של האוהד') : ''}</div>`;
+  if (r.problem) h += `<h4>הבעיה שהאוהד דיווח</h4><p class="lg1">${esc([r.problem.reason, r.problem.text].filter(Boolean).join(' - '))}${r.problem.at ? ' · ' + dt(r.problem.at) : ''}${r.problem.doneAt ? ' · נסגרה ' + dt(r.problem.doneAt) : ''}</p>${isProb(r) && real ? btn('problemDone', 'הבעיה טופלה') : ''}`;
+  if (real && (waits || isProb(r) || r.followAt)) {
+    h += '<h4>לפנות לבעל העסק</h4><div>' + (waits ? btn('remind', 'תזכורת מהאפליקציה') : '') + (b.ownerPhone ? btn('wa', 'וואטסאפ') + btn('call', 'חיוג') : '') + '</div>';
+    h += '<h4>לחזור לזה</h4><div>' + [[1, 'מחר'], [3, 'בעוד 3 ימים'], [7, 'בעוד שבוע']].map(([n, l]) => btn('follow', l, ` data-n="${n}"`)).join('') + (r.followAt ? btn('follow', 'לבטל מעקב', ' data-n="0"') + `<span class="mut"> נקבע ל-${dt(r.followAt)}</span>` : '') + '</div>';
+  }
+  if (!first) h += dec;
+  if (real) h += `<h4>הערה</h4><input data-d="text" id="yzdTxt" type="text" maxlength="500" placeholder="מה סוכם? (רק אצלנו, נשמר גם עם ההחלטה)" aria-label="הערה" value="${esc(draft.text)}"><div>${btn('note', 'לשמור הערה')}</div>`;
+  if (r.kind === 'online' && r.key && r.status !== 'cancelled') {
+    const q = draft.fanQ.trim().toLowerCase(), sug = [];
+    if (!r.memberId && r.cand) sug.push([r.cand.id, r.cand.name, 'אותו שם כמו הלקוח']);
+    if (!r.memberId && r.opener) sug.push([r.opener.id, r.opener.name, 'פתח את ההטבה סמוך להזמנה' + (r.opener.others ? ` (ועוד ${r.opener.others})` : '')]);
+    const hits = q.length >= 2 ? (C.fans() || []).filter((f) => f.name && f.name.toLowerCase().includes(q)).slice(0, 8) : [];
+    h += `<h4>${r.memberId ? 'להחליף אוהד' : 'מי קנה?'}</h4>${r.customer ? `<p class="lg1">שם הלקוח בהזמנה: ${esc(r.customer)}</p>` : ''}
+      ${sug.map(([id, n, w]) => `<div>${btn('buyer', esc(n), ` data-m="${esc(id)}"`)} <span class="mut">${esc(w)}</span></div>`).join('')}
+      <input data-d="fanQ" id="yzdFq" type="text" placeholder="חיפוש אוהד לפי שם" aria-label="חיפוש אוהד" value="${esc(draft.fanQ)}" style="margin-top:6px"> ${hits.map((f) => btn('buyer', esc(f.name), ` data-m="${esc(f.id)}"`)).join('')}${r.memberId ? btn('buyer', 'לבטל את השיוך', ' data-m=""') : ''}`;
+  }
+  if (r.kind === 'online' && r.key && r.status !== 'cancelled') h += `<h4>ההזמנה בוטלה?</h4><p class="mut" style="margin:0">${r.memberId ? 'המטבעות של האוהד על ההזמנה הזאת יורדים.' : 'ההזמנה יורדת מהרשימה של "לטיפול".'}</p>${btn('cancel', 'לסמן שבוטלה')}`;
+  if (r.kind === 'online' && r.status === 'cancelled') h += `<div>${btn('uncancel', 'הביטול היה טעות, להחזיר')}</div>`;
+  if (r.legacy) h += '<p class="mut" style="margin-top:8px">מימוש מלפני הקוד החדש - לצפייה בלבד.</p>';
+  if ((r.log || []).length) h += `<h4>מה נעשה</h4>${r.log.slice().reverse().map((l) => `<p class="lg1">${dt(l.at)} · ${LOG[l.type] || ''}${l.text ? ': ' + esc(l.text) : ''}</p>`).join('')}`;
+  return `<div class="bd">${rowMsg ? `<div class="ok">${esc(rowMsg)}</div>` : ''}${h}</div>`;
+}
+
+function rowHtml(r, wd) {
+  const s = stOf(r), own = owner(r.bizId), on = openId === r.id;
+  const sub = [KINDS[r.kind], r.branch, r.via === 'call' ? 'חיוג' : r.via === 'wa' ? 'וואטסאפ' : '', r.orderNo ? 'הזמנה ' + r.orderNo : ''].filter(Boolean).join(' · ');
+  const reminds = (r.log || []).filter((l) => l.type === 'remind').length;
+  const flags = (isOld(r) ? `<span class="fl hot">חריג · ${openDays(r)} ימים בלי עדכון</span>` : OPEN.includes(r.status) && openDays(r) >= 1 ? `<span class="fl">${openDays(r) === 1 ? 'יום' : openDays(r) + ' ימים'} בלי עדכון</span>` : '') + (isProb(r) ? '<span class="fl">בעיה</span>' : '') + (r.decidedBy === 'admin' ? '<span class="fl">החלטה שלך</span>' : '');
+  return `<div class="li${on ? ' on' : ''}"><button class="lh${wd ? ' wd' : ''}" data-row="${esc(r.id)}" aria-expanded="${on}">
+    <span class="t">${r.at ? (wd ? dt(r.at) : hm(r.at)) : '-'}</span><span><b>${esc(r.bizName)}</b><small>${esc([own, sub].filter(Boolean).join(' · '))}</small></span>
+    <span><b>${esc(r.fanName || r.fan || r.customer || 'לא ידוע מי קנה')}</b>${!r.memberId && r.customer ? '<small>לקוח באתר, לא שויך</small>' : ''}${reminds ? `<small>${reminds === 1 ? 'תזכורת אחת' : reminds + ' תזכורות'}</small>` : ''}</span>
+    <span class="stc"><span class="st ${s[3]}">${esc(s[1])}</span>${flags}${miniHtml(r)}</span><span class="am">${r.amount != null ? money(r.amount) : ''}</span></button>${on ? bodyHtml(r) : view === 'todo' && todoOf(r) !== 'snooze' ? `<div class="wy"><span>${esc(why(r))}</span><div>${quick(r)}</div></div>` : ''}</div>`;
+}
+
+const sumOf = (rows) => rows.filter(isDone).reduce((a, r) => a + (Number(r.amount) || 0), 0);
+const nDeals = (n) => (n === 1 ? 'רשומה אחת' : n + ' רשומות');
+function groupsHtml(rows) {
+  const g = new Map();
+  for (const r of rows) {
+    const k = group === 'day' ? dayKey(r.at) : group === 'biz' ? r.bizId || r.bizName : r.memberId || (r.customer ? 'c:' + r.customer : '');
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push(r);
+  }
+  const list = [...g.entries()];
+  // דירוג: לפי מה שבאמת בוצע (לא קודים שפגו / פניות). מי שלא ידוע מי הוא - בסוף
+  const nDone = (rs) => rs.filter(isDone).length, nWait = (rs) => rs.filter((r) => OPEN.includes(r.status)).length;
+  const score = { n: (rs) => [nDone(rs), sumOf(rs)], sum: (rs) => [sumOf(rs), nDone(rs)], wait: (rs) => [nWait(rs), rs.filter(isOld).length] }[rank];
+  const known = (rs) => (group === 'biz' || rs[0].memberId ? 1 : 0);
+  if (group !== 'day') list.sort((a, b) => { const x = score(a[1]), y = score(b[1]); return known(b[1]) - known(a[1]) || y[0] - x[0] || y[1] - x[1] || b[1].length - a[1].length; });
+  let pos = 0;
+  let left = shown, h = '', more = false;
+  for (const [k, rs] of list) {
+    if (left <= 0) { more = true; break; }
+    const sum = sumOf(rs), meta = nDeals(rs.length) + (sum ? ' · ' + money(sum) : '');
+    if (group === 'day') {
+      h += `<div class="gh"><h3>${k ? dm(rs[0].at) : 'בלי תאריך'}</h3><span>${meta}</span></div>` + rs.slice(0, left).map((r) => rowHtml(r)).join('');
+      if (rs.length > left) more = true;
+      left -= rs.length; continue;
+    }
+    const id = group + ':' + k, on = openGroups.has(id), wait = rs.filter((r) => OPEN.includes(r.status)).length, old = rs.filter(isOld).length;
+    const name = group === 'biz' ? rs[0].bizName + (owner(rs[0].bizId) ? ' · ' + owner(rs[0].bizId) : '') : rs[0].fanName || (rs[0].customer ? rs[0].customer + ' (לקוח באתר, לא שויך)' : 'לא ידוע מי קנה');
+    const d = nDone(rs), rest = rs.filter((r) => !isDone(r) && !OPEN.includes(r.status)).length;
+    h += `<button class="gh" data-grp="${esc(id)}" aria-expanded="${on}"><b>${known(rs) ? ++pos + '. ' : ''}${esc(name)}</b><span><b>${!d ? 'עוד אין עסקאות שבוצעו' : d === 1 ? 'עסקה אחת' : d + ' עסקאות'}</b>${sum ? ' · ' + money(sum) : ''}${rest ? ` · ועוד ${rest === 1 ? 'רשומה אחת אחרת' : rest + ' רשומות אחרות'}` : ''}</span>${wait ? `<span class="w">${wait === 1 ? 'אחת מחכה' : wait + ' מחכות'} לעדכון${!old ? '' : old === wait ? ' מעל שבוע' : `, ${old === 1 ? 'אחת' : old} מעל שבוע`}</span>` : ''}<span>${on ? '▴' : '▾'}</span></button>` + (on ? `<div class="gin">${groupBody(id, rs)}</div>` : '');
+    left -= 1;
+  }
+  return h + (more ? '<button class="b more" data-more>להציג עוד</button>' : '');
+}
+
+const RANGES = [['היום', 0], ['7 ימים', 6], ['30 ימים', 29]];
+const rangeFrom = (n) => dayKey(Date.now() - n * DAY);
+function stepsHtml() {
+  if (!F.kind || view !== 'all') return '';
+  const rows = filtered(true), st = FLOW[F.kind].steps, n = (k) => (k === '2' && F.kind === 'store' ? ROWS.filter((r) => r.status === 'code').length : rows.filter((r) => stepKey(r) === k).length);
+  const L = [['', 'כל השלבים', rows.length], ...st.map((t, i) => [String(i + 1), `${i + 1}. ${t}`, n(String(i + 1))]).slice(1), ['fin', 'הושלמו', n('fin')], ['end', 'נגמרו בלי עסקה', n('end')]];
+  return `<div class="stp" role="group" aria-label="שלב בתהליך">${L.map(([k, l, c]) => `<button data-step="${k}" class="${F.step === k && !F.st ? 'on' : ''}${c ? '' : ' z'}" aria-pressed="${F.step === k}"><b>${c}</b>${l}</button>`).join('')}</div>`;
+}
+function filtersHtml() {
+  const any = F.step || F.kind || F.st || F.q || F.from || F.to, td = dayKey(Date.now());
+  const sts = (F.kind ? STATUS[F.kind] : [].concat(...Object.values(STATUS))).filter((s, i, a) => a.findIndex((x) => x[0] === s[0]) === i);
+  return `<div class="flt"><input id="yzdQ" type="search" style="flex:1;min-width:220px" placeholder="חיפוש: עסק, בעל העסק, לקוח, טלפון, מספר הזמנה" aria-label="חיפוש" value="${esc(F.q)}"></div>
+    <div class="flt"><div>${[['', 'הכול'], ...Object.entries(KINDS)].map(([k, l]) => `<button class="b${F.kind === k ? ' on' : ''}" data-kind="${k}">${l}</button>`).join('')}</div></div>${stepsHtml()}
+    <div class="flt"><div>${RANGES.map(([l, n]) => `<button class="b${F.to === td && F.from === rangeFrom(n) ? ' on' : ''}" data-range="${n}">${l}</button>`).join('')}</div>
+      <label class="mut" style="margin:0">מתאריך <input id="yzdFrom" type="date" value="${esc(F.from)}"></label><label class="mut" style="margin:0">עד <input id="yzdTo" type="date" value="${esc(F.to)}"></label>
+      ${view === 'all' && (!F.kind || F.st) ? `<select id="yzdS" aria-label="סטטוס"><option value="">כל הסטטוסים</option>${sts.map(([k, l]) => `<option value="${k}"${F.st === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
+      ${any ? '<button class="b" data-clear>ניקוי</button>' : ''}</div>`;
 }
 
 let shown = 100;
 function draw() {
   if (!root) return;
-  const ae = document.activeElement, focusId = ae && root.contains(ae) ? ae.id : '', caret = focusId && ae.selectionStart;
-  let h = `<h2>עסקאות</h2><p class="mut">כל דרכי הרכישה במקום אחד: קוד לקנייה בקופה, פנייה לבעל מקצוע, הזמנות אונליין בקוד הקופון ומימושים ישנים בקוד בחנות.</p>`;
+  const ae = document.activeElement, focusId = ae && root.contains(ae) ? ae.id : '', caret = focusId && ae.type !== 'date' ? ae.selectionStart : null;
+  let h = '<h2>עסקאות</h2>';
   if (busy === 'load' && !loaded) { root.innerHTML = h + '<p class="mut">טוען…</p>'; return; }
   if (err && !loaded) { root.innerHTML = h + `<div class="note">לא נטען: ${esc(err)} <button class="b" data-reload>לנסות שוב</button></div>`; return; }
-  const all = ROWS, cnt = (fn) => all.filter(fn).length;
-  const chips = [['wait', 'מחכות לעדכון', (r) => OPEN.includes(r.status)], ['old', 'פתוחות 7+ ימים', isOld], ['dispute', 'בבירור', (r) => r.status === 'dispute'], ['problem', 'דיווחי בעיה', (r) => !!r.problem]];
-  const done = all.filter((r) => r.status === 'closed' || r.status === 'later'), sum = done.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-  h += cfgHtml() + legendHtml();
-  h += `<div class="sum">${chips.map(([k, l, fn]) => `<button class="chip${F.flag === k ? ' on' : ''}" data-flag="${k}"><b>${cnt(fn)}</b>${l}</button>`).join('')}
-    <div class="chip" style="cursor:default"><b>${done.length}</b>עסקאות שבוצעו (קופה + פנייה)${sum ? ' · ' + money(sum) : ''}</div></div>`;
-  const sts = F.kind ? STATUS[F.kind] : [].concat(...Object.values(STATUS)).filter((s, i, a) => a.findIndex((x) => x[0] === s[0]) === i);
-  h += `<div class="flt">
-    <select id="yzdK" aria-label="דרך רכישה"><option value="">כל הדרכים</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}"${F.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
-    <select id="yzdS" aria-label="סטטוס"><option value="">כל הסטטוסים</option>${sts.map(([k, l]) => `<option value="${k}"${F.st === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
-    <input id="yzdB" type="text" placeholder="עסק" value="${esc(F.biz)}" aria-label="עסק">
-    <input id="yzdF" type="text" placeholder="אוהד" value="${esc(F.fan)}" aria-label="אוהד">
-    <input id="yzdD" type="date" value="${esc(F.day)}" aria-label="יום">
-    ${F.kind || F.st || F.biz || F.fan || F.day || F.flag ? '<button class="b" data-clear>ניקוי</button>' : ''}
+  const todoN = ROWS.filter((r) => !['', 'wait', 'snooze'].includes(todoOf(r))).length;
+  h += `<div class="tabs">${[['all', 'כל העסקאות'], ['todo', 'לטיפול'], ['done', 'הושלמו'], ['codes', 'קודים שנפתחו'], ['flow', 'התהליך'], ['cfg', 'הגדרות']].map(([k, l]) => `<button class="tab${view === k ? ' on' : ''}" data-view="${k}">${l}${k === 'todo' && todoN ? `<i>${todoN}</i>` : ''}</button>`).join('')}
     <button class="b" data-reload${busy ? ' disabled' : ''}>↻ רענון</button></div>`;
+  if (err) h += `<div class="note">הרענון נכשל, מוצג מה שנטען קודם: ${esc(err)}</div>`;
+  if (view === 'cfg') { root.innerHTML = h + cfgHtml(); refocus(focusId, caret); return; }
+  if (view === 'codes') { root.innerHTML = h + codesHtml(); refocus(focusId, caret); return; }
+  if (view === 'flow') { root.innerHTML = h + flowHtml(); refocus(focusId, caret); return; }
+  h += filtersHtml();
   if (onlineBusy) h += '<p class="mut">בודק הזמנות אונליין מול האתרים…</p>';
   if (onlineErr) h += `<div class="note">הזמנות אונליין לא נטענו: ${esc(onlineErr)}</div>`;
   const rows = filtered();
-  h += rows.length ? `<div class="p tw"><table><thead><tr><th>מתי</th><th>דרך</th><th>עסק</th><th>אוהד</th><th>סטטוס</th><th>סכום</th></tr></thead><tbody>${rows.slice(0, shown).map(rowHtml).join('')}</tbody></table>
-    ${rows.length > shown ? `<button class="b more" data-more>עוד ${Math.min(100, rows.length - shown)} (מתוך ${rows.length})</button>` : ''}</div>` : `<p class="mut">${all.length ? 'אין עסקאות שמתאימות לסינון.' : 'עוד אין עסקאות.'}</p>`;
+  if (view === 'todo') {
+    const by = {}, G = TODO.filter((x) => x[0] !== 'wait');
+    for (const r of rows) { const k = todoOf(r); if (k) (by[k] = by[k] || []).push(r); }
+    const n = (k) => (by[k] || []).length, all = G.reduce((a, x) => a + n(x[0]), 0);
+    h += `<div class="stp"><button data-todo="" class="${todoTab ? '' : 'on'}"><b>${all}</b>הכול</button>${G.map(([k, l]) => `<button data-todo="${k}" class="${todoTab === k ? 'on' : ''}${n(k) ? '' : ' z'}"><b>${n(k)}</b>${l}</button>`).join('')}</div>`;
+    if (!all) h += '<p class="mut">אין כרגע מה לטפל.</p>';
+    for (const [k, l, t] of G) {
+      if (!n(k) || (todoTab && todoTab !== k)) continue;
+      const rs = by[k].sort((a, b) => a.at - b.at), id = 'todo:' + k, m = openGroups.has(id) ? rs.length : 10;
+      h += `<div class="gh"><h3>${l} (${rs.length})</h3><span>${t}</span></div>` + rs.slice(0, m).map((r) => rowHtml(r, true)).join('') + (rs.length > m ? `<button class="b" data-grp="${id}">להציג את כל ה-${rs.length}</button>` : '');
+    }
+    if (n('snooze') && !todoTab) h += `<button class="gh" data-grp="todo:sn" aria-expanded="${openGroups.has('todo:sn')}"><b>במעקב לתאריך (${n('snooze')})</b><span>יחזרו לכאן ביום שקבעת ${openGroups.has('todo:sn') ? '▴' : '▾'}</span></button>` + (openGroups.has('todo:sn') ? by.snooze.map((r) => rowHtml(r, true)).join('') : '');
+    if (n('wait')) h += `<p class="mut" style="margin-top:14px">עוד ${n('wait')} עסקאות מחכות לעדכון ועדיין בזמן. הן לא צריכות אותך כרגע, ונמצאות ב"כל העסקאות".</p>`;
+  } else {
+    const list = view === 'done' ? rows.filter(isDone) : rows, sum = sumOf(list);
+    h += `<div class="flt"><span class="mut" style="margin:0">לפי</span><div>${[['day', 'יום'], ['biz', 'עסק'], ['fan', 'אוהד']].map(([k, l]) => `<button class="b${group === k ? ' on' : ''}" data-group="${k}">${l}</button>`).join('')}</div>
+      ${group === 'day' ? '' : `<select id="yzdRank" aria-label="סדר">${[['n', 'הכי הרבה עסקאות'], ['sum', 'הסכום הכי גבוה'], ['wait', 'הכי הרבה מחכות לעדכון']].map(([k, l]) => `<option value="${k}"${rank === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`}
+      <b style="font-size:15px">${nDeals(list.length)}${sum ? ` · ${money(sum)} בעסקאות שבוצעו` : ''}</b></div>`;
+    const ck = ROWS.filter(isCheck).length;
+    if (view === 'all' && ck && !F.st && !F.step && F.kind !== 'sale' && F.kind !== 'online') h += `<p class="mut">${ck === 1 ? 'קוד אחד נפתח ולא הוזן' : ck + ' קודים נפתחו ולא הוזנו'} בקופה, ולכן ${ck === 1 ? 'הוא לא ברשימה' : 'הם לא ברשימה'}. <button class="lk2" data-codes>${showCodes ? 'להסתיר' : 'להציג'}</button></p>`;
+    h += list.length ? groupsHtml(list) : `<p class="mut">${ROWS.length ? 'אין עסקאות שמתאימות.' : 'עוד אין עסקאות.'}</p>`;
+  }
   root.innerHTML = h;
-  if (focusId) { const e = root.querySelector('#' + focusId); if (e) { e.focus(); try { if (caret != null) e.setSelectionRange(caret, caret); } catch (x) { /* date */ } } }
+  refocus(focusId, caret);
+}
+function refocus(id, caret) {
+  const e = id && root.querySelector('#' + id); if (!e) return;
+  e.focus(); try { if (caret != null) e.setSelectionRange(caret, caret); } catch (x) { /* date / select */ }
 }
 
+// ── טיפול בעסקה ─────────────────────────────────────────────────────────────────────────────
+const ERR = { bad_amount: 'צריך סכום במספרים.', too_soon: 'כבר נשלחה תזכורת בשעה האחרונה.', no_channel: 'התזכורת לא נשלחה: אין לבעל העסק חשבון מחובר או מייל. אפשר בוואטסאפ או בטלפון.', not_allowed: 'אי אפשר לעשות את זה בסטטוס הזה.' };
+const named = (rows) => rows.map((x) => ({ ...x, bizName: bizName(x.bizId, x.bizName), fanName: x.fanName || (fanOf(x.memberId) || {}).name || '' }));
+const withOnline = (rows) => named(rows).concat(ROWS.filter((x) => x.kind === 'online')).sort((a, b) => b.at - a.at);
+async function act(body, okMsg) {
+  if (rowBusy) return;
+  rowBusy = true; rowMsg = ''; draw();
+  const mine = openId;
+  let m = '', ok = false;
+  try {
+    const r = await C.api('/deals-admin', body);
+    if (!r || !r.ok) m = ERR[r && r.error] || 'לא נשמר - נסה שוב.';
+    else { ok = true; m = okMsg; }
+  } catch (e) { m = 'לא נשמר - נסה שוב.'; }
+  if (ok) {
+    if (openId === mine) { if (body.text) draft.text = ''; if (body.action === 'decide') draft.amount = ''; }
+    try { const r = await C.api('/deals-admin', { action: 'list' }); if (!r || !r.ok) throw new Error('list'); ROWS = withOnline(r.rows || []); }
+    catch (e) { m += ' הרשימה לא התעדכנה - לחץ "רענון".'; }
+  }
+  rowBusy = false; if (openId === mine) rowMsg = m;
+  draw();
+}
+async function setBuyer(r, mid) {
+  if (rowBusy) return;
+  rowBusy = true; rowMsg = ''; draw();
+  try {
+    const x = await C.api('/admin-shops', { action: 'setBuyer', key: r.key, memberId: mid, bizId: r.bizId, bizName: r.bizName, amount: r.amount, orderAt: r.at || null });
+    if (!x || !x.ok) throw new Error((x && x.error) || '');
+    const cur = ROWS.find((y) => y.id === r.id) || r;
+    Object.assign(cur, { memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', status: x.buyer ? 'assigned' : 'order' });
+    draft.fanQ = ''; rowMsg = x.buyer ? 'שויכה ל' + x.buyer.name + ' ✓' : 'השיוך בוטל ✓';
+  } catch (e) { rowMsg = 'השיוך לא נשמר - נסה שוב.'; }
+  rowBusy = false; draw();
+}
+async function setCancel(r, on) {
+  if (rowBusy) return;
+  rowBusy = true; rowMsg = ''; draw();
+  try {
+    const x = await C.api('/admin-shops', { action: 'setCancel', key: r.key, cancelled: on });
+    if (!x || !x.ok) throw new Error((x && x.error) || '');
+    const cur = ROWS.find((y) => y.id === r.id) || r;
+    cur.cancelAt = on ? Date.now() : 0; cur.status = on ? 'cancelled' : cur.memberId ? 'assigned' : 'order';
+    rowMsg = on ? 'סומנה כבוטלה ✓' : 'הוחזרה ✓';
+  } catch (e) { rowMsg = 'לא נשמר - נסה שוב.'; }
+  rowBusy = false; draw();
+}
+function waText(r) {
+  const fan = r.fan || r.fanName, who = biz(r.bizId).ownerFirst;
+  const what = r.status === 'fanSaid' && r.kind === 'store' ? `${fan} עדכן שקנה אצלכם ב-${dt(r.at)}` : r.kind === 'store' ? `${fan} קיבל את ההטבה אצלכם ב-${dt(r.eligibleAt || r.at)}` : `${fan} פנה אליכם מהאפליקציה ב-${dt(r.at)}`;
+  return `היי${who ? ' ' + who : ''}, כאן רמי מ-Yellow Zone. ${what}. ${r.status === 'later' ? 'חסר לנו רק הסכום, אפשר' : 'מה קרה בסוף? אפשר'} לעדכן כאן בלחיצה:\n${r.link}`;
+}
+function doAct(t) {
+  const r = ROWS.find((x) => x.id === openId); if (!r) return;
+  const a = t.dataset.act, text = draft.text.trim(), tel = String(biz(r.bizId).ownerPhone || '').replace(/\D/g, '');
+  if (a === 'fan') { if (window.openFanFullCard) window.openFanFullCard(r.memberId); return; }
+  if (a === 'biz') { if (window.openBizFromFan) window.openBizFromFan(r.bizId); return; }
+  if (a === 'allBiz' || a === 'allFan') {   // קפיצה לרשימה המלאה של העסק / האוהד - בלי הסינון שהיה, ורק הוא פתוח
+    Object.keys(F).forEach((k) => { F[k] = ''; }); view = 'all'; group = a === 'allBiz' ? 'biz' : 'fan'; openId = ''; rowMsg = '';
+    const gid = group + ':' + (group === 'biz' ? r.bizId : r.memberId);
+    openGroups.clear(); openGroups.add(gid); delete groupPick[gid]; shown = Math.max(shown, ROWS.length); draw();
+    const el = [...root.querySelectorAll('[data-grp]')].find((x) => x.dataset.grp === gid); if (el) { el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }
+    return;
+  }
+  if (a === 'cancel' || a === 'uncancel') { setCancel(r, a === 'cancel'); return; }
+  if (a === 'buyer') { setBuyer(r, t.dataset.m); return; }
+  if (a === 'remind') { act({ action: 'remind', id: r.id }, 'התזכורת נשלחה ✓'); return; }
+  if (a === 'wa') { window.open(`https://wa.me/${tel.replace(/^0/, '972')}?text=${encodeURIComponent(waText(r))}`, '_blank', 'noopener'); act({ action: 'log', id: r.id, type: 'wa' }, 'הוואטסאפ נפתח ונרשם ✓'); return; }
+  if (a === 'call') { window.open('tel:' + tel, '_self'); act({ action: 'log', id: r.id, type: 'call' }, 'השיחה נרשמה ✓ אפשר להוסיף הערה מה סוכם.'); return; }
+  if (a === 'note') { if (!text) { rowMsg = 'כותבים הערה ואז שומרים.'; draw(); return; } act({ action: 'log', id: r.id, type: 'note', text }, 'ההערה נשמרה ✓'); return; }
+  if (a === 'follow') { const n = Number(t.dataset.n); act({ action: 'follow', id: r.id, days: n }, n ? 'נקבע מעקב ✓' : 'המעקב בוטל ✓'); return; }
+  if (a === 'problemDone') { act({ action: 'problemDone', id: r.id, text }, 'הבעיה נסגרה ✓'); return; }
+  if (a === 'decide') {
+    const o = t.dataset.o;
+    if (o === 'closed' && !draft.amount.replace(/\D/g, '')) { rowMsg = ERR.bad_amount; draw(); return; }
+    act({ action: 'decide', id: r.id, outcome: o, amount: draft.amount, text }, 'ההחלטה נשמרה ✓');
+  }
+}
+
+function newDraft() { const r = ROWS.find((x) => x.id === openId), a = r && r.fanSaid && ['dispute', 'fanSaid'].includes(r.status) && r.fanSaid.amount; draft = { amount: a ? String(a) : '', text: '', fanQ: '' }; }
 function bind() {
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('button,a'); if (!t) return;
-    if (t.dataset.fan) { e.preventDefault(); window.openFanFullCard && window.openFanFullCard(t.dataset.fan); return; }
-    if (t.hasAttribute('data-reload')) { loaded = false; load(); return; }
-    if (t.dataset.mode) { if (t.dataset.mode !== CFG.mode) setMode(t.dataset.mode); return; }
-    if (t.dataset.test) { testerQ = ''; setMode(CFG.mode, CFG.testers.concat(t.dataset.test)); return; }
-    if (t.dataset.untest) { setMode(CFG.mode, CFG.testers.filter((x) => x !== t.dataset.untest)); return; }
-    if (t.dataset.flag) { F.flag = F.flag === t.dataset.flag ? '' : t.dataset.flag; shown = 100; draw(); return; }
-    if (t.hasAttribute('data-clear')) { Object.keys(F).forEach((k) => { F[k] = ''; }); shown = 100; draw(); return; }
-    if (t.hasAttribute('data-more')) { shown += 100; draw(); }
+    const t = e.target.closest('button'); if (!t) return;
+    const D = t.dataset;
+    if (D.quick) { openId = D.quick; newDraft(); rowMsg = ''; if (D.act) doAct(t); else draw(); return; }
+    if ('todo' in D) { todoTab = D.todo; openId = ''; draw(); return; }
+    if (D.act) { doAct(t); return; }
+    if (D.row) { openId = openId === D.row ? '' : D.row; newDraft(); rowMsg = ''; draw(); return; }
+    if (D.view) { view = D.view; F.st = F.step = ''; todoTab = ''; openId = ''; rowMsg = ''; shown = 100; draw(); return; }
+    if (D.cd) { codeDays = Number(D.cd); draw(); return; }
+    if (D.cbiz) { openCodes = openCodes === D.cbiz ? '' : D.cbiz; draw(); return; }
+    if (D.fk) { flowKind = D.fk; draw(); return; }
+    if (D.fst) { Object.keys(F).forEach((k) => { F[k] = ''; }); F.kind = flowKind; F.st = D.fst; view = 'all'; group = 'day'; openId = ''; rowMsg = ''; shown = 100; draw(); return; }
+    if (D.group) { group = D.group; openId = ''; shown = 100; draw(); return; }
+    if ('pick' in D) { groupPick[D.gid] = D.pick; openId = ''; draw(); return; }
+    if (D.grp) { if (!openGroups.delete(D.grp)) openGroups.add(D.grp); draw(); return; }
+    if ('step' in D) { F.step = D.step; F.st = ''; openId = ''; shown = 100; draw(); return; }
+    if ('codes' in D) { showCodes = !showCodes; draw(); return; }
+    if ('kind' in D) { F.kind = D.kind; F.st = F.step = ''; shown = 100; draw(); return; }
+    if (D.range) { const from = rangeFrom(Number(D.range)), to = dayKey(Date.now()), same = F.from === from && F.to === to; F.from = same ? '' : from; F.to = same ? '' : to; shown = 100; draw(); return; }
+    if ('reload' in D) { load(); return; }
+    if ('rlon' in D) { RD.on = !!D.rlon; rlMsg = ''; draw(); return; }
+    if ('rlsave' in D) { saveRules(); return; }
+    if (D.pf) { const k = openId + ':' + D.pf; t.disabled = true; C.api('/deals-admin', { action: 'file', id: openId, n: Number(D.pf) }).then((x) => { PIC[k] = x && x.ok ? x.url : ''; }, () => { PIC[k] = ''; }).then(draw); return; }
+    if (D.mode) { if (D.mode !== CFG.mode) setMode(D.mode); return; }
+    if (D.test) { testerQ = ''; setMode(CFG.mode, CFG.testers.concat(D.test)); return; }
+    if (D.untest) { setMode(CFG.mode, CFG.testers.filter((x) => x !== D.untest)); return; }
+    if ('clear' in D) { Object.keys(F).forEach((k) => { F[k] = ''; }); shown = 100; draw(); return; }
+    if ('more' in D) { shown += 100; draw(); }
   });
+  // תמונה נטענת כ-data:, ודפדפנים לא פותחים כזאת בלשונית - מגדילים במקום
+  root.addEventListener('click', (e) => { const a = e.target.closest('[data-pic]'); if (a) { e.preventDefault(); a.classList.toggle('big'); } });
   root.addEventListener('input', (e) => {
-    const id = e.target.id, v = e.target.value;
+    if (e.target.dataset.rl) { RD[e.target.dataset.rl] = e.target.value; rlMsg = ''; return; }
+    const id = e.target.id, v = e.target.value, d = e.target.dataset.d;
+    if (d) { draft[d] = v; if (d === 'fanQ') draw(); return; }
     if (id === 'yzdTq') { testerQ = v; draw(); return; }
-    const k = { yzdK: 'kind', yzdS: 'st', yzdB: 'biz', yzdF: 'fan', yzdD: 'day' }[id]; if (!k) return;
-    F[k] = v; if (k === 'kind') F.st = ''; shown = 100; draw();
+    if (id === 'yzdRank') { rank = v; shown = 100; draw(); return; }
+    const k = { yzdS: 'st', yzdQ: 'q', yzdFrom: 'from', yzdTo: 'to' }[id]; if (!k) return;
+    F[k] = v; shown = 100; draw();
   });
 }
