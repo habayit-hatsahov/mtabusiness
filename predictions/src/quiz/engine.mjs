@@ -6,7 +6,8 @@
 
 // §976 (רמי 22.12): בחיפה 30% לא הספיקו ברמזים ו-16% בהקלדה - הקלדה ורמזים 25, תוצאה 16.
 // הזמנים נחתמים בחידון כשהוא נפתח (quizzes.times), כך שחידון פתוח לא משנה זמנים באמצע. חידון בלי חתימה = LEGACY_TIMES
-export const TIMES = Object.freeze({ mc: 13, year: 13, score: 16, typed: 25, hints: 25, image: 18, order: 25 }); // שניות
+// §1040 (רמי 26.12): "לוקח זמן לקרוא וגם לענות" - בחירה 18, תוצאה 20, תמונה 22, הקלדה רמזים וסידור 30
+export const TIMES = Object.freeze({ mc: 18, year: 18, score: 20, typed: 30, hints: 30, image: 22, order: 30 }); // שניות
 export const LEGACY_TIMES = Object.freeze({ mc: 13, year: 13, score: 13, typed: 18, hints: 18, image: 18, order: 25 }); // §884 17.12 - עד §976
 /** הזמנים של חידון מסוים: מה שנחתם בפתיחה, ובלי חתימה - הישנים */
 export const timesOf = (qz) => (qz?.times && typeof qz.times === 'object' ? { ...LEGACY_TIMES, ...qz.times } : LEGACY_TIMES);

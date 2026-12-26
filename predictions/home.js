@@ -41,7 +41,7 @@ export function warm({ db, auth, uid }) {
   useNet(db, auth);
   if (W?.uid === uid) return;
   const read = async (...p) => { const s = await F.getDoc(F.doc(db, ...p)); return s.exists() ? s.data() : null; };
-  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=1011').catch(() => null), fan: import('./fan.js?v=1011').catch(() => null) };
+  W = { uid, sp: read('settings', 'predictions').catch((e) => ({ __err: e })), quiz: read('settings', 'quiz'), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=1040').catch(() => null), fan: import('./fan.js?v=1011').catch(() => null) };
   W.quiz.catch(() => {});
 }
 
@@ -71,7 +71,7 @@ async function begin({ db, auth, uid, member, hosts, card, rest }) {
   // §874 Yellow League: חידון המכביסטים פתוחה לאוהד הזה = הכרטיס המשותף (yl.js). אחרת - הניחוש הצהוב בדיוק כמו קודם
   // §887 - טעינה במקביל: ההגדרות, רשימת הבודקים והקוד של Yellow League יוצאים יחד, ולא אחד אחרי השני (באייפון בפתיחה קרה עבר 12 שניות)
   const w = W?.uid === uid ? W : null; W = null; // §897 מה שהחימום כבר התחיל
-  const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=1011').catch(() => null) };
+  const pre = w || { sp: read('settings', 'predictions').catch((e) => ({ __err: e })), tester: read('predTesters', uid).catch(() => null), yl: import('./yl.js?v=1040').catch(() => null) };
   const qs = await quizFor(read, uid, api, member, pre);
   if (qs?.__err && window._yzPredWait?.fail()) return null; // §919: תקלה = מנסים שוב לבד, ולא הכרטיס הישן
   if (qs && !qs.__err) return beginYL({ db, auth, uid, member, hosts, card }, { api, read, off, qs, pre });
@@ -96,7 +96,7 @@ async function begin({ db, auth, uid, member, hosts, card, rest }) {
     card, F, db, uid, member, assets: ASSETS, termsUrl: ASSETS + 'terms.md?v=966',
     api, hosts,
     // §910: נפל לכרטיס הגיבוי בגלל תקלה בקריאת המבחן - ההרשמה עדיין לשני המשחקים, ישר מול השרת
-    quiz: qs?.__err ? (() => { const qa = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() }); return { joined: () => false, join: (x) => qa({ action: 'join', nickname: x.nickname, terms: 'quiz-v1', parentOk: x.parentOk === true }), joinLeague: (x) => qa({ action: 'joinLeague', nickname: x.nickname, terms: 'quiz-v1', pushOptIn: x.pushOptIn === true, parentOk: x.parentOk === true }), openJoin: () => {}, termsUrl: ASSETS + 'quiz-terms.md?v=895' }; })() : undefined,
+    quiz: qs?.__err ? (() => { const qa = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() }); return { joined: () => false, join: (x) => qa({ action: 'join', nickname: x.nickname, terms: 'quiz-v1', parentOk: x.parentOk === true }), joinLeague: (x) => qa({ action: 'joinLeague', nickname: x.nickname, terms: 'quiz-v1', pushOptIn: x.pushOptIn === true, parentOk: x.parentOk === true }), openJoin: () => {}, termsUrl: ASSETS + 'quiz-terms.md?v=1040' }; })() : undefined,
   });
   const err = await pred.ready;
   if (err && window._yzPredWait?.fail()) { pred.destroy(); views.destroy(); return null; }
@@ -135,7 +135,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     if (isTesterCode(link)) { try { await api({ action: 'testerJoin', code: link.league }); predOn = true; } catch (e) { notice(e.message); } }
   }
   const qapi = makeApi({ hosts, path: '/quiz/league', getIdToken: () => auth.currentUser?.getIdToken() });
-  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=1011')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=1011')) : null]);
+  const [{ mountYellowLeague }, fan] = await Promise.all([pre.yl.then((m) => m || import('./yl.js?v=1040')), predOn ? (pre.fan || Promise.resolve(null)).then((m) => m || import('./fan.js?v=1011')) : null]);
   let yl = null, pred = null, pReady = null;
   const views = newViews(() => yl?.mid()); // §991
   if (predOn) {
@@ -146,7 +146,7 @@ async function beginYL({ db, auth, uid, member, hosts, card }, { api, read, off,
     pReady = pred.ready; // §889: במקביל לחידון המכביסטים, לא לפניו
   }
   card.hidden = false;
-  const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=895', hosts, waitFor: pReady, onView: views.screen });
+  const mountYL = () => mountYellowLeague({ card, F, db, uid, member, pred, api: qapi, settings: qs, assets: ASSETS, termsUrl: ASSETS + 'quiz-terms.md?v=1040', hosts, waitFor: pReady, onView: views.screen });
   yl = mountYL();
   let err = await yl.ready;
   if (!err && pred && await pReady) { pred.destroy(); pred = null; pReady = null; yl.destroy(); yl = mountYL(); err = await yl.ready; } // הניחושים לא נטענו: חידון המכביסטים לבד
