@@ -1,4 +1,4 @@
-// ══ §864 — מרכז הניהול · "מתנות" (§616: נקודות ומתנות) ═══════════════════════════════════════
+// ══ §864 — מרכז הניהול · "מתנות" (§616: מטבעות ומתנות) ═══════════════════════════════════════
 // רמי מכניס ומעדכן את המתנות בעצמו. בשלב הזה הרשימה לא מוצגת לאוהדים בכלל:
 // - הנתונים: מסמך אחד, settings/gifts, items = מפה לפי מזהה המתנה. נופל תחת match /settings/{docId}
 //   הכללי ב-firestore.rules - קריאה וכתיבה למנהל בלבד. לכן אף אוהד לא יכול לקרוא אותו, עד העלייה.
@@ -9,7 +9,7 @@
 // בעלייה: מעבירים את הרשימה לאוסף ציבורי עם חוקים משלו (רק מתנות מוצגות), ובונים בקשות, אישור וקוד בקופה.
 let C = null, root = null;
 let G = {}, LOG = [], loaded = false, busy = '', err = '', loadErr = false, msg = '', ed = null, edErr = '', del = null, imgBusy = false;
-const PTS_STORE = 5;   // נקודות לקנייה בחנות - כמו בדמו (§616). כשהניקוד ייבנה, יגיע מההגדרות.
+const PTS_STORE = 5;   // מטבעות לקנייה (§616) - כמו COIN ב-worker/src/gifts.js
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (v) => (v && v.toMillis ? v.toMillis() : v ? +new Date(v) : 0);
@@ -79,14 +79,14 @@ function status(g) {
   return ['פעילה', ''];
 }
 const btn = (a, t, cls = '', extra = '') => `<button type="button" class="b ${cls}" data-a="${a}" ${extra}${busy ? ' disabled' : ''}>${t}</button>`;
-const buys = (c) => { const n = Math.ceil(c / PTS_STORE); return c > 0 ? (n === 1 ? 'שווה לקנייה אחת בחנות' : `שווה ל-${n} קניות בחנות`) + ` (לפי ${PTS_STORE} נקודות לקנייה)` : ''; };
+const buys = (c) => { const n = Math.ceil(c / PTS_STORE); return c > 0 ? (n === 1 ? 'שווה לקנייה אחת בחנות' : `שווה ל-${n} קניות בחנות`) + ` (לפי ${PTS_STORE} מטבעות לקנייה)` : ''; };
 
 function draw() {
   if (!root) return;
   const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const L = list(), on = L.filter((g) => g.on && g.stock > 0).length;
-  let h = `<div class="p"><h2>מתנות</h2><p class="mut" style="margin:0">כאן מכניסים ומעדכנים את המתנות שאוהדים יוכלו לקבל תמורת נקודות. את המתנות לוקחים בעסק עם קוד, אין משלוחים.</p></div>`;
-  h += `<div class="note"><b>עדיין לא מוצג לאוהדים.</b> הרשימה נשמרת רק במרכז הניהול, ואוהדים לא יכולים לראות אותה. היא תעלה יחד עם הנקודות, אחרי התקנון ודף המתנות.</div>`;
+  let h = `<div class="p"><h2>מתנות</h2><p class="mut" style="margin:0">כאן מכניסים ומעדכנים את המתנות שאוהדים יוכלו לקבל תמורת מטבעות. את המתנות לוקחים בעסק עם קוד, אין משלוחים.</p></div>`;
+  h += `<div class="note"><b>מי רואה את זה?</b> רק אוהדים שהמתג של העסקאות פתוח להם ("עסקאות" ← "הגדרות"): כבוי - אף אחד, בדיקה - רק הבודקים. מתנה מוסתרת לא מוצגת לאף אוהד. את הבקשות מאשרים ב"עסקאות" ← "מטבעות ומתנות".</div>`;
   if (err) h += `<div class="note" role="alert">${esc(err)} ${loadErr ? btn('reload', 'לנסות שוב') : ''}</div>`;
   if (!loaded) { root.innerHTML = h + (err ? '' : '<div class="p mut">טוען…</div>'); return; }
   if (ed) h += form();
@@ -109,7 +109,7 @@ function row(g) {
     ? `<div class="note" style="margin:8px 0 0"><b>למחוק את "${esc(g.name)}"?</b> אי אפשר לשחזר. אפשר גם רק להסתיר.<br>${x('delYes', 'כן, למחוק', 'f')}${btn('delNo', 'ביטול')}</div>`
     : `<div>${x('edit', 'עריכה', 'f')}${x('flip', g.on ? 'להסתיר' : 'להפעיל')}${x('del', 'מחיקה')}</div>`;
   return `<div class="row">${pic}<div><b>${esc(g.name)}</b><span class="st ${st[1]}">${st[0]}</span>
-    <small>${esc(g.bizName || '')} · ${g.cost} נקודות · במלאי: ${g.stock}${g.adult ? ' · מגיל 18' : ''}</small>${details ? `<small>${esc(details)}</small>` : ''}${act}</div></div>`;
+    <small>${g.kind === 'voucher' ? 'שובר' : 'מתנה'} מ${g.from === 'yz' ? '-Yellow Zone' : 'העסק'} · ${esc(g.bizName || '')} · ${g.cost} מטבעות · במלאי: ${g.stock}${g.adult ? ' · מגיל 18' : ''}</small>${details ? `<small>${esc(details)}</small>` : ''}${act}</div></div>`;
 }
 
 function form() {
@@ -119,7 +119,8 @@ function form() {
   return `<div class="p" id="yzgForm"><h3>${g.id ? 'עריכת מתנה' : 'מתנה חדשה'}</h3><div class="fm">
     ${inp('name', 'שם המתנה', 'למשל: קפה ומאפה', 'maxlength="40"')}
     <label>באיזה עסק לוקחים<select data-k="bizId"><option value="">לבחור עסק</option>${lost ? `<option value="${esc(g.bizId)}" selected>${esc(g.bizName)} (לא מאושר כרגע)</option>` : ''}${B.map((b) => `<option value="${esc(b.id)}"${b.id === g.bizId ? ' selected' : ''}>${esc(b.name)}${b.city ? ' · ' + esc(b.city) : ''}</option>`).join('')}</select></label>
-    <div class="g3">${inp('cost', 'מחיר בנקודות', '25', num)}${inp('stock', 'כמה יש', '10', num)}<label>גיל<select data-k="adult"><option value="">לכולם</option><option value="1"${g.adult ? ' selected' : ''}>מגיל 18</option></select></label></div>
+    <div class="g3" style="grid-template-columns:1fr 1fr"><label>מי נותן<select data-k="from"><option value="">לבחור</option><option value="yz"${g.from === 'yz' ? ' selected' : ''}>Yellow Zone</option><option value="biz"${g.from === 'biz' ? ' selected' : ''}>העסק</option></select></label><label>מה זה<select data-k="kind"><option value="">מתנה</option><option value="voucher"${g.kind === 'voucher' ? ' selected' : ''}>שובר</option></select></label></div>
+    <div class="g3">${inp('cost', 'מחיר במטבעות', '25', num)}${inp('stock', 'כמה יש', '10', num)}<label>גיל<select data-k="adult"><option value="">לכולם</option><option value="1"${g.adult ? ' selected' : ''}>מגיל 18</option></select></label></div>
     <div class="hint" data-hint>${buys(+g.cost)}</div>
     <label>מה מקבלים<textarea data-k="inc" maxlength="200" placeholder="למשל: קפה קטן ומאפה לבחירה">${esc(g.inc || '')}</textarea></label>
     ${inp('note', 'תנאים (לא חובה)', 'למשל: בישיבה במקום', 'maxlength="160"')}
@@ -163,11 +164,12 @@ function save() {
   if (!t('name')) miss.push('שם המתנה');
   const biz = bizList().find((b) => b.id === g.bizId) || (g.id && G[g.id] && G[g.id].bizId === g.bizId ? { id: g.bizId, name: G[g.id].bizName } : null);
   if (!biz) miss.push('באיזה עסק לוקחים');
-  if (!/^[1-9]\d{0,3}$/.test(t('cost'))) miss.push('מחיר בנקודות (מספר מ-1)');
+  if (!['yz', 'biz'].includes(g.from)) miss.push('מי נותן');
+  if (!/^[1-9]\d{0,3}$/.test(t('cost'))) miss.push('מחיר במטבעות (מספר מ-1)');
   if (!/^\d{1,4}$/.test(t('stock'))) miss.push('כמה יש (מספר, 0 ומעלה)');
   if (miss.length) { edErr = 'חסר: ' + miss.join(', ') + '.'; draw(); return; }
   const id = g.id || 'g' + Date.now().toString(36);
-  const o = { name: t('name'), bizId: biz.id, bizName: biz.name, cost: +t('cost'), stock: +t('stock'), inc: t('inc'), note: t('note'), adult: !!g.adult, img: g.img || '', on: !!g.on };
+  const o = { name: t('name'), bizId: biz.id, bizName: biz.name, cost: +t('cost'), stock: +t('stock'), inc: t('inc'), note: t('note'), adult: !!g.adult, from: g.from, kind: g.kind === 'voucher' ? 'voucher' : 'gift', img: g.img || '', on: !!g.on };
   const before = G[id], what = !before ? `נוספה "${o.name}"` : changes(before, o);
   write(id, o, what, () => { ed = null; edErr = ''; });
 }
@@ -179,6 +181,8 @@ function changes(a, b) {
   if (a.stock !== b.stock) d.push(`מלאי: ${a.stock} ← ${b.stock}`);
   if (a.on !== b.on) d.push(b.on ? 'הופעלה' : 'הוסתרה');
   if (!!a.adult !== b.adult) d.push(b.adult ? 'מגיל 18' : 'לכולם');
+  if (a.from !== b.from) d.push('נותן: ' + (b.from === 'yz' ? 'Yellow Zone' : 'העסק'));
+  if ((a.kind || 'gift') !== b.kind) d.push(b.kind === 'voucher' ? 'שובר' : 'מתנה');
   if (a.img !== b.img) d.push('תמונה');
   if (a.inc !== b.inc || a.note !== b.note) d.push('פרטים');
   return `"${b.name}" עודכנה` + (d.length ? ': ' + d.join(', ') : ' (בלי שינוי)');
@@ -230,7 +234,7 @@ function shrink(file, max, q) {
 }
 
 function copy() {
-  const t = list().map((g) => [g.name, g.bizName, g.cost + ' נקודות', g.stock + ' במלאי', g.inc, g.note ? 'תנאים: ' + g.note : '', g.adult ? 'מגיל 18' : '', g.on ? '' : 'מוסתרת'].filter(Boolean).join(' | ')).join('\n');
+  const t = list().map((g) => [g.name, g.bizName, (g.kind === 'voucher' ? 'שובר' : 'מתנה') + (g.from === 'yz' ? ' מ-Yellow Zone' : ' מהעסק'), g.cost + ' מטבעות', g.stock + ' במלאי', g.inc, g.note ? 'תנאים: ' + g.note : '', g.adult ? 'מגיל 18' : '', g.on ? '' : 'מוסתרת'].filter(Boolean).join(' | ')).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
     .then(() => { msg = 'הרשימה הועתקה.'; draw(); }, () => { msg = 'ההעתקה לא הצליחה.'; draw(); });
 }

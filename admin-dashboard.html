@@ -4654,7 +4654,7 @@ const SERVICE_MSG = {
 const DEMO_LINKS_KEY = 'demoLinks';
 // §857 - הניחוש הצהוב: משחקים, תוצאות, בודקים, הגדרות ונתונים. המסך עצמו - predictions/admin.js (נטען בכניסה הראשונה).
 const PRED_KEY = 'predictions';
-// §864 - מתנות (§616): רמי מכניס ומעדכן. המסך - admin-gifts.js. עדיין לא מוצג לאוהדים (settings/gifts, מנהל בלבד).
+// §864 - מתנות (§616): רמי מכניס ומעדכן. המסך - admin-gifts.js. האוהדים רואים אותן רק כשהמתג של העסקאות פתוח להם (§1045).
 const GIFTS_KEY = 'gifts';
 // §867 - עסקאות: קוד בקופה, פנייה לבעל מקצוע, הזמנות אונליין וישנות - רשימה אחת עם מקרא ומתג. המסך - admin-deals.js.
 const DEALS_KEY = 'deals';
@@ -25039,7 +25039,7 @@ function giftsShow(wrap) {
   if (window.YZG) { window.YZG.mount(wrap, { db, fs: { doc, getDoc, setDoc, deleteField, serverTimestamp, addDoc, collection, getDocs, query, orderBy, limit }, uploadFile, businesses: () => MOCK_BUSINESSES, uid: () => (auth.currentUser ? auth.currentUser.uid : '') }); return; }
   if (!wrap.querySelector('[data-gifts-load]')) wrap.innerHTML = '<div class="placeholder-note" data-gifts-load>טוען…</div>';
   if (giftsImport) return;
-  giftsImport = import('./admin-gifts.js?v=864').then((m) => { window.YZG = m; if (activeTab === GIFTS_KEY) giftsShow(document.getElementById('tabContent')); })
+  giftsImport = import('./admin-gifts.js?v=1045').then((m) => { window.YZG = m; if (activeTab === GIFTS_KEY) giftsShow(document.getElementById('tabContent')); })
     .catch((e) => { console.error(e); giftsImport = null; if (activeTab === GIFTS_KEY) document.getElementById('tabContent').innerHTML = '<div class="placeholder-note">טעינת המסך נכשלה - רענן ונסה שוב</div>'; });
 }
 // §867 - עסקאות. אותו דפוס כמו מתנות: אלמנט אחד שנשמר (סינון שהוקלד לא נמחק בציור מחדש).
@@ -25049,7 +25049,7 @@ function dealsShow(wrap) {
   if (window.YZD) { window.YZD.mount(wrap, { api: dealsApi, businesses: () => MOCK_BUSINESSES, fans: () => MOCK_FANS }); return; }
   if (!wrap.querySelector('[data-deals-load]')) wrap.innerHTML = '<div class="placeholder-note" data-deals-load>טוען…</div>';
   if (dealsImport) return;
-  dealsImport = import('./admin-deals.js?v=1040').then((m) => { window.YZD = m; if (activeTab === DEALS_KEY) dealsShow(document.getElementById('tabContent')); })
+  dealsImport = import('./admin-deals.js?v=1045').then((m) => { window.YZD = m; if (activeTab === DEALS_KEY) dealsShow(document.getElementById('tabContent')); })
     .catch((e) => { console.error(e); dealsImport = null; if (activeTab === DEALS_KEY) document.getElementById('tabContent').innerHTML = '<div class="placeholder-note">טעינת המסך נכשלה - רענן ונסה שוב</div>'; });
 }
 function renderMainInnerRest(wrap) {

@@ -30,6 +30,7 @@ function mkDb(nowRef, mode = 'on') {
     list: async (env, t, col) => [...docs.entries()].filter(([p]) => p.split('/').length === 2 && p.startsWith(col + '/')).map(([p, v]) => ({ id: p.split('/').pop(), fields: JSON.parse(JSON.stringify(v)) })),
     push: async (env, t, tok, payload) => { sent.push.push(payload); return { sent: 1, deadKeys: [] }; },
     mail: async (env, m) => { sent.mail.push(m); },
+    setIn: async (env, t, p, k, v) => { const x = docs.get(p); let o = x; for (const i of k.slice(0, -1)) o = o[i]; o[k.at(-1)] = v; },
     upload: async (env, t, p, b) => { sent.files.set(p, b); }, file: async (env, t, p) => sent.files.get(p) || null,
     now: () => nowRef.t, rand: () => codes.shift() ?? 9999, key: () => 'key' + String(++keys).padStart(16, 'x'),
   };
@@ -37,7 +38,7 @@ function mkDb(nowRef, mode = 'on') {
 }
 const env = {};
 let n = 0; const ok = (m) => { n++; console.log('✓', m); };
-const T0 = Date.parse('2026-12-16T10:00:00+02:00');
+const DAY = 864e5, T0 = Date.parse('2026-12-16T10:00:00+02:00');
 const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
 
 { // מתג
@@ -131,7 +132,7 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.equal(one.deal.status, 'lead'); assert.equal(one.deal.phone4, '4821');
   assert.equal((await handleDealsBiz({ d: a.id, k: key, action: 'decide', outcome: 'notyet' }, env, d)).deal.status, 'lead');
   // האוהד מעדכן שבוצעה → העסק מקבל דחיפה
-  const fs1 = await handleDealsFan({ idToken: F, action: 'fanSay', id: a.id, outcome: 'done', amount: '850' }, env, d);
+  const fs1 = await handleDealsFan({ idToken: F, action: 'fanSay', id: a.id, outcome: 'done', amount: '850', when: T0 }, env, d);
   assert.equal(fs1.deal.status, 'fanSaid'); assert.equal(sent.push.length, 2);
   assert.equal(docs.get(`deals/${a.id}`).coins, false, 'עדכון האוהד לבד לא נותן מטבעות');
   // העסק אומר שלא → בירור
@@ -171,7 +172,7 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.equal((await A({ action: 'log', id: l.id, type: 'note', text: ' ' })).error, 'invalid_request');
   assert.ok((await A({ action: 'follow', id: l.id, days: 3 })).ok);
   // מחלוקת → החלטת מנהל סופית
-  await handleDealsFan({ idToken: F, action: 'fanSay', id: l.id, outcome: 'done', amount: 300 }, env, d);
+  await handleDealsFan({ idToken: F, action: 'fanSay', id: l.id, outcome: 'done', amount: 300, when: T0 }, env, d);
   assert.equal((await handleDealsBiz({ d: l.id, k: key, action: 'decide', outcome: 'no' }, env, d)).deal.status, 'dispute');
   assert.equal((await A({ action: 'decide', id: l.id, outcome: 'closed', amount: '' })).error, 'bad_amount');
   assert.ok((await A({ action: 'decide', id: l.id, outcome: 'no', text: 'דיברתי עם שניהם' })).ok);
@@ -224,21 +225,44 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   // קוד שפג: "רק בדקתי" לא נהיה עסקה, "קניתי" מחכה לעסק ולא נועל קופה
   const c = await fan({ action: 'code', bizId: STORE }), e = await fan({ action: 'code', bizId: STORE }); now.t += CODE_TTL_MS + 1;
   assert.equal((await fan({ action: 'fanSay', id: c.id, outcome: 'just' })).deal.status, 'expired');
-  assert.equal((await fan({ action: 'fanSay', id: e.id, outcome: 'done' })).deal.status, 'fanSaid');
+  assert.equal((await fan({ action: 'fanSay', id: e.id, outcome: 'done' })).error, 'need_proof'); assert.equal((await fan({ action: 'fanSay', id: e.id, outcome: 'done', amount: 30 })).error, 'need_proof', 'סכום בלי שעה לא מספיק');
+  assert.equal((await fan({ action: 'fanSay', id: e.id, outcome: 'done', amount: 30, when: now.t + DAY })).error, 'need_proof', 'לא בעתיד');
+  const eo = await fan({ action: 'fanSay', id: e.id, outcome: 'done', amount: 30, when: now.t - 60e3 }); assert.equal(eo.deal.status, 'fanSaid'); assert.equal(eo.deal.fanSaid.when, now.t - 60e3);
   assert.equal((await staff({ action: 'info', dev: 'device-cccc' })).pending.length, 0);
   assert.equal((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'decide', id: e.id, outcome: 'closed', amount: 30 }, env, d)).deal.status, 'closed');
   // בלי קליטה: קנייה בלי קוד, פעם ביום לעסק
   const w = await fan({ action: 'bought', bizId: STORE, amount: 45, at: now.t - 3600e3 }); assert.equal(w.deal.status, 'fanSaid'); assert.ok(w.deal.noCode); assert.equal(w.deal.coins, false);
-  assert.ok((await fan({ action: 'bought', bizId: STORE })).merged); assert.equal((await fan({ action: 'bought', bizId: PRO })).error, 'no_store');
-  // קבלה: פרטית, רק תמונה, והעסק לא רואה אותה
+  assert.equal((await fan({ action: 'bought', bizId: STORE }, F2)).error, 'need_proof'); assert.ok((await fan({ action: 'bought', bizId: STORE, amount: 45, at: now.t })).merged); assert.equal((await fan({ action: 'bought', bizId: PRO })).error, 'no_store');
+  // קבלה: פרטית, רק תמונה. העסק של העסקה רואה אותה, עסק אחר לא
   assert.equal((await fan({ action: 'file', id: w.deal.id, data: btoa('not an image') })).error, 'bad_file');
   const jpg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1, 2, 3, 4, 5, 6, 7));
   assert.equal((await fan({ action: 'file', id: w.deal.id, data: jpg })).files, 1); assert.equal((await fan({ action: 'file', id: w.deal.id, data: jpg }, F2)).error, 'not_found');
   assert.ok((await handleDealsAdmin({ idToken: 'admin', action: 'file', id: w.deal.id, n: 0 }, env, d)).url.endsWith(jpg));
-  assert.ok(!JSON.stringify(await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d)).includes('dealfiles'));
+  const wl = await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d), wr = wl.rows.find((r) => r.id === w.deal.id);
+  assert.ok(!JSON.stringify(wl).includes('dealfiles'), 'בלי הנתיב'); assert.equal(wr.files, 1); assert.equal(wr.fanSaid.when, now.t - 3600e3); assert.equal(wr.fanSaid.amount, 45);
+  assert.ok((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'file', id: w.deal.id, n: 0 }, env, d)).url.endsWith(jpg));
+  assert.equal((await handleDealsBiz({ accessToken: 'tok_' + BOTH, action: 'file', id: w.deal.id, n: 0 }, env, d)).error, 'not_found');
+  assert.equal((await staff({ action: 'file', id: w.deal.id, n: 0 })).error, 'invalid_request', 'לא מהקישור של העובדים');
+  assert.equal((await handleDealsBiz({ d: w.deal.id, k: docs.get('deals/' + w.deal.id).key, action: 'file', n: 0 }, env, d)).ok, true);
   await fan({ action: 'peek', bizId: STORE }); await fan({ action: 'peek', bizId: STORE });
   assert.equal((await handleDealsAdmin({ idToken: 'admin', action: 'list' }, env, d)).peeks[STORE], 2);
   ok('חנות: רשימת עובדים, נעילה לפי מכשיר, קניתי / לא / רק בדקתי, מחלוקת, בלי קליטה, קבלה, ביקורת, מטבעות, ביטול');
+}
+
+{ // §1045 - בעל מקצוע: "תיאמנו" עם תאריך, והוכחה
+  const now = { t: Date.parse('2026-12-14T10:00:00+02:00') }, { d, docs, sent } = mkDb(now), fan = (b) => handleDealsFan({ idToken: F, ...b }, env, d);
+  docs.set('settings/deals', { mode: 'on', remind: { on: true, hour: '18:00', store: [1], sale: [1] } });
+  const l = await fan({ action: 'contact', bizId: PRO, via: 'wa' }), key = docs.get('deals/' + l.id).key, biz = (b) => handleDealsBiz({ d: l.id, k: key, action: 'decide', ...b }, env, d);
+  const p = await biz({ outcome: 'notyet', plan: '2026-12-20' }); assert.equal(p.deal.status, 'lead'); assert.equal(p.deal.since, Date.parse('2026-12-20T12:00:00+02:00'), 'סופרים מהתאריך שתואם');
+  assert.equal((await biz({ outcome: 'notyet', plan: '2020-01-01' })).deal.planAt, 0, 'תאריך שעבר לא נשמר'); await biz({ outcome: 'notyet', plan: '2026-12-20' });
+  sent.push.length = 0;
+  now.t = Date.parse('2026-12-15T18:00:00+02:00'); assert.deepEqual(await runDealsCron(env, 't', d), { biz: 0, fan: 0 }, 'לפני התאריך לא שואלים');
+  now.t = Date.parse('2026-12-21T18:00:00+02:00'); assert.deepEqual(await runDealsCron(env, 't', d), { biz: 1, fan: 1 }, 'יום אחרי');
+  assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).error, 'need_proof');
+  await fan({ action: 'file', id: l.id, data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1)) });
+  assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status, 'fanSaid', 'צילום השיחה מספיק'); assert.ok(sent.push.at(-1).body.includes('מצורפת תמונה'));
+  assert.equal((await biz({ outcome: 'closed', amount: 900 })).deal.status, 'closed');
+  ok('בעל מקצוע: תיאמנו לתאריך, שאלה רק אחריו, צילום שיחה כהוכחה');
 }
 
 { // §1040 - תזכורות

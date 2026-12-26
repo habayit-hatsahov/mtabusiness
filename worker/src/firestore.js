@@ -196,6 +196,17 @@ export async function firestorePatch(env, accessToken, path, fieldsObj) {
   return resp.json();
 }
 
+// §1045 — עדכון שדה אחד בתוך מפה (למשל items.g1.stock) בלי לגעת בשאר המפה
+export async function firestoreSetIn(env, accessToken, path, keys, value) {
+  const mask = keys.map((k) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : '`' + k + '`')).join('.');
+  const nest = keys.reduceRight((v, k) => ({ [k]: v }), value);
+  const resp = await fetch(`${BASE(env.FIREBASE_PROJECT_ID)}/${path}?updateMask.fieldPaths=${encodeURIComponent(mask)}&currentDocument.exists=true`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(nest).map(([k, v]) => [k, toFirestoreValue(v)])) }),
+  });
+  if (!resp.ok) throw new Error('firestore_patch_failed: ' + (await resp.text()));
+}
+
 // §524 — עדכון רק אם המסמך כבר קיים (currentDocument.exists=true). מחזיר false כשאינו קיים -
 // בלי ליצור מסמך-רפאים. משמש את ה-webhook: שורת נמען של הודעה מתעדכנת רק אם היא באמת קיימת.
 export async function firestorePatchIfExists(env, accessToken, path, fieldsObj) {

@@ -12,6 +12,7 @@
      קוד מהאוהד ← "זכאי" (זה לא עסקה) ← חובה לבחור: סכום / בוצעה, סכום אחר כך / לא בוצעה. בלי בחירה אי אפשר להזין קוד חדש
      §1040: מי מזין - בוחרים מרשימה (העובדים מוסיפים את עצמם, בעל העסק עורך ב"העסקאות שלי"). המכשיר זוכר את הבחירה,
      ובמכשיר משותף מחליפים בלחיצה. הנעילה היא של המכשיר שהזין, לא של כל העסק.
+     §1045: קוד של מתנה באותו שדה - רואים מה לתת, ולוחצים "נתתי את המתנה".
      (גם אחרי רענון - הוורקר מחזיר את העסקה שמחכה). מבוסס על store-redeem.html (§816). -->
 <style>
   *{box-sizing:border-box}
@@ -76,7 +77,8 @@
       <li><b>האוהד אומר לכם קוד של 4 ספרות</b> מהאפליקציה של Yellow Zone (בכרטיס שלכם, בכפתור "קוד לקנייה בקופה"). לא צריך תעודה, צילום מסך או מספר חבר.</li>
       <li><b>מזינים את הקוד כאן.</b> מופיע "✓ זכאי" עם השם - נותנים את ההטבה.</li>
       <li><b>חובה לסמן מה קרה:</b> סכום, "בוצעה עסקה, סכום אחר כך" או "לא בוצעה עסקה". האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה. עד שמסמנים - אי אפשר להזין קוד חדש.</li>
-      <li><b>אין קליטה או שהקוד לא עבר?</b> רואים אצל האוהד על המסך קוד פתוח - נותנים את ההטבה. האוהד מעדכן שקנה, ובעל העסק מאשר אחר כך.</li>
+      <li><b>אין קליטה או שהקוד לא עבר?</b> רואים אצל האוהד על המסך קוד פתוח - נותנים את ההטבה. האוהד מעדכן שקנה עם קבלה או עם סכום ושעה, ובעל העסק מאשר אחר כך.</li>
+      <li><b>אוהד שבא לקחת מתנה</b> אומר גם הוא קוד של 4 ספרות. מזינים באותו מקום, רואים מה לתת, ולוחצים "נתתי את המתנה".</li>
       <li><b>הקוד תקף 15 דקות ולקנייה אחת.</b> קוד שפג או שכבר שומש - האוהד לוחץ באפליקציה "קוד חדש".</li>
     </ol>
   </details>
@@ -90,7 +92,7 @@
   var mem = {}, get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return mem[k] || ''; } }, put = function (k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* מצב פרטי */ } };
   var DEV = get('yz_till_dev'); if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); put('yz_till_dev', DEV); }
   var who = get('yz_till_name'), adding = false, newName = '';
-  var info = null, view = 'code', err = '', cur = null, branch = '', busy = false, lastDone = '';
+  var info = null, view = 'code', err = '', cur = null, gift = null, giftCode = '', branch = '', busy = false, lastDone = '';
   var NET = 'אין חיבור כרגע. הקוד פתוח אצל האוהד על המסך? נותנים את ההטבה, והאוהד לוחץ אצלו "קניתי, הקוד לא הוזן". תוכלו לאשר אחר כך ב"העסקאות שלי".';
   var ST = { fanSaid: 'מחכה לבחירה', dispute: 'נבדק מול Yellow Zone', closed: 'הושלמה', later: 'בוצעה, מחכה לסכום', no: 'לא בוצעה', eligible: 'מחכה לבחירה' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -140,6 +142,10 @@
       h = staffHtml() + '<div class="card"><h2>קוד מהאוהד</h2><p>האוהד אומר לכם קוד של 4 ספרות מהאפליקציה של Yellow Zone. מזינים אותו כאן כדי לוודא שהוא זכאי להטבה.</p>' +
         '<input class="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="----" dir="ltr" aria-label="הקוד מהאוהד">' +
         '<button class="btn" id="check" type="button" disabled>' + (busy ? 'בודק…' : 'בדיקה') + '</button>' + (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
+    } else if (view === 'gift') {
+      h = '<div class="card"><div class="ok"><b>' + (/^(שובר|מתנה)/.test(gift.name) ? '' : gift.kind === 'voucher' ? 'שובר: ' : 'מתנה: ') + esc(gift.name) + '</b><span class="nm">' + esc(gift.fan) + '</span>' + (gift.inc ? '<small>כולל: ' + esc(gift.inc) + '</small>' : '') + (gift.note ? '<small>' + esc(gift.note) + '</small>' : '') + '</div>' +
+        '<div class="must">' + (gift.kind === 'voucher' ? 'מורידים את השובר מהחשבון, ואז לוחצים.' : 'האוהד לא משלם על המתנה. נותנים לו אותה, ואז לוחצים.') + (gift.adult ? ' המתנה מגיל 18: בודקים תעודה.' : '') + '</div>' +
+        '<button class="btn" type="button" id="giftGo"' + (busy ? ' disabled' : '') + '>' + (gift.kind === 'voucher' ? 'השובר נוצל' : 'נתתי את המתנה') + '</button><button class="btn sec" type="button" id="giftNo">חזרה, לא נתתי</button>' + (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else if (view === 'decide') {
       var late = waited(cur.eligibleAt || Date.now()), sd = cur.fanSaid && cur.fanSaid.outcome === 'done';
       h = '<div class="card"><div class="ok"><b>✓ זכאי להטבה</b><span class="nm">' + esc(cur.fan) + '</span><small>חבר Yellow Zone מאושר · ' + (late ? dhm(cur.eligibleAt) : hm(cur.eligibleAt || Date.now())) + (cur.staff ? ' · הזין: ' + esc(cur.staff) : '') + '</small></div>' +
@@ -171,7 +177,18 @@
     var nm = document.getElementById('nm'); if (nm) { nm.oninput = function () { newName = nm.value; }; nm.onkeydown = function (e) { if (e.key === 'Enter') addName(); }; document.getElementById('nmGo').onclick = addName; }
     document.querySelectorAll('#main [data-br]').forEach(function (b) { b.onclick = function () { branch = b.getAttribute('data-br'); err = ''; var a = (document.getElementById('amt') || {}).value; render(); if (a) document.getElementById('amt').value = a; }; });
     document.querySelectorAll('#main [data-do]').forEach(function (b) { b.onclick = function () { decide(cur.id, b.getAttribute('data-do'), (document.getElementById('amt') || {}).value); }; });
+    var gg = document.getElementById('giftGo'); if (gg) gg.onclick = giveGift;
+    var gn = document.getElementById('giftNo'); if (gn) gn.onclick = function () { view = 'code'; gift = null; err = ''; render(); };
     var x = document.getElementById('next'); if (x) x.onclick = function () { view = 'code'; cur = null; branch = ''; err = ''; render(); };
+  }
+  function giveGift() {
+    if (busy) return;
+    busy = true; err = ''; render();
+    api({ action: 'giftGive', code: giftCode, staff: who }).then(function (j) {
+      busy = false;
+      if (j && j.ok) { lastDone = gift.fan + ' · קיבל ' + gift.name; gift = null; view = 'done'; render(); return; }
+      err = j && j.error === 'used' ? 'המתנה הזאת כבר סומנה שניתנה.' : ERR[j && j.error] || 'לא נשמר - נסו שוב.'; render();
+    }, function () { busy = false; err = 'אין חיבור - נסו שוב.'; render(); });
   }
   function addName() {
     if (busy || !newName.trim()) return;
@@ -189,10 +206,11 @@
     busy = true; err = ''; render();
     api({ action: 'verify', code: code, staff: who }).then(function (j) {
       busy = false;
+      if (j && j.ok && j.gift) { gift = j.gift; giftCode = code; view = 'gift'; render(); return; }
       if (j && j.ok) { cur = j.deal; branch = ''; view = 'decide'; if (j.branches) info.branches = j.branches; render(); return; }
       if (j && j.error === 'who') { info.staff = j.staff || []; who = ''; err = 'בוחרים מי מזין, ואז מזינים את הקוד.'; render(); return; }
       if (j && j.error === 'pending') { cur = j.deal; branch = ''; view = 'decide'; err = 'קודם מסמנים מה קרה בעסקה הקודמת.'; render(); return; }
-      err = j && j.error === 'used' ? 'הקוד הזה כבר שומש' + (j.at ? ' ב-' + hm(j.at) : '') + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש - נסו שוב.');
+      err = j && j.error === 'used' ? 'הקוד הזה כבר שומש' + (j.at ? ' ב-' + dhm(j.at) : '') + '. לקנייה נוספת האוהד לוחץ באפליקציה "קוד חדש".' : (ERR[j && j.error] || 'משהו השתבש - נסו שוב.');
       render(); var c = document.getElementById('code'); if (c) { c.value = code; document.getElementById('check').disabled = false; }
     }, function () { busy = false; err = NET; render(); });
   }

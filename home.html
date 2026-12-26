@@ -8038,7 +8038,7 @@ if (!/^demo_/.test(localStorage.getItem('hb_memberId') || '')) {
     const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
     return (await hbApiFetch('/deals-fan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken }) })).json();
   };
-  _hbGateOpen.then(() => import('./deals-card.js?v=1040')).then((m) => m.init({ api: yzDealsApi, me: loadMemberCardData }))
+  _hbGateOpen.then(() => import('./deals-card.js?v=1045')).then((m) => m.init({ api: yzDealsApi, me: loadMemberCardData }))
     .catch((e) => console.warn('deals init failed:', e && e.message));
 }
 

@@ -7,7 +7,7 @@
 // §1040: לפני הקוד שואלים "איפה אתה עכשיו?" ("רק רוצה לראות" = הסבר, בלי קוד ובלי עסקה). אחרי שהעובד הזין / כשהקוד פג - "קנית?"
 //   באותו מסך. חזרה מוואטסאפ = "נסגרה עסקה?". שאלה שנשארה פתוחה - פס בראש דף הבית. בלי קליטה בחנות - "קניתי בלי קוד",
 //   נשמר במכשיר ונשלח כשחוזרת הקליטה.
-import { REASONS, mountDeals, needsAnswer } from './fan-deals.js?v=1040';
+import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1045';
 
 let API = null, first = '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,6 +32,7 @@ const CSS = `
 #yzCodeOv .cs-msg{font-size:14px;font-weight:700;background:#EEF3FB;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 #yzCodeOv .cs-err{font-size:14px;font-weight:700;background:#FFF4CC;border:1px solid #F2C200;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 #yzCodeOv .cs-q{font-size:20px;font-weight:900;margin:0 0 12px}#yzCodeOv .cs-ol{margin:0 0 12px;padding-inline-start:22px;font-size:15px;line-height:1.7}
+#yzCodeOv label{display:block;font-size:14px;font-weight:800;margin:0 0 10px}#yzCodeOv label input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:600;border:1.5px solid #C9D3E6;border-radius:12px;padding:10px 12px;margin-top:4px;min-height:46px;color:#0A2A66;background:#fff}
 #yzCodeOv [data-deal]{margin:0 0 4px}
 .yz-deal-out{margin:0 0 12px}
 #yzDealAsk{display:flex;align-items:center;gap:4px;max-width:640px;margin:0 auto 14px;background:#FFD400;border-radius:16px;color:#0A2A66;width:calc(100% - 32px);direction:rtl}
@@ -166,7 +167,7 @@ function draw() {
   let o = document.getElementById('yzCodeOv');
   if (!o) {
     o = document.createElement('div'); o.id = 'yzCodeOv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-    o.addEventListener('click', onClick); o.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA' && S) S.text = e.target.value; });
+    o.addEventListener('click', onClick); o.addEventListener('input', (e) => { if (!S) return; const t = e.target; if (t.closest('[data-deal]')) return; if (t.tagName === 'TEXTAREA') S.text = t.value; if ('ba' in t.dataset) S.ba = t.value; if ('bw' in t.dataset) S.bw = t.value; });
     document.body.append(o);
   }
   const b = esc(S.bizName);
@@ -174,18 +175,19 @@ function draw() {
   if (S.status === 'loading') h += '<p class="cs-sub" style="text-align:center;padding:30px 0">מביאים קוד…</p>';
   else if (S.status === 'where') h += '<p class="cs-q">איפה אתה עכשיו?</p><button class="cs-b" data-new>בחנות, ליד הקופה</button><button class="cs-b s" data-peek>רק רוצה לראות איך זה עובד</button>';
   else if (S.status === 'peek') h += '<ol class="cs-ol"><li>כשנמצאים ליד הקופה, פותחים כאן קוד של 4 ספרות.</li><li>אומרים אותו לעובד ומקבלים את ההטבה.</li><li>אחרי שהעסק מאשר את הקנייה, נכנסים לך 5 מטבעות.</li></ol><div class="cs-how">עוד לא נפתח קוד. הקוד תקף 15 דקות, ולכן פותחים אותו רק בחנות.</div><button class="cs-b" data-where>הבנתי</button>';
-  else if (S.status === 'offline') h += `<div class="cs-ok"><b>אין קליטה</b><span>${first ? esc(first) + ', חבר' : 'חבר'} Yellow Zone. אפשר להראות את המסך הזה בקופה ולבקש את ההטבה.</span></div><button class="cs-b" data-new>לנסות שוב</button><button class="cs-b s" data-bought>קניתי, לעדכן בלי קוד</button>`;
+  else if (S.status === 'offline') h += `<div class="cs-ok"><b>אין קליטה</b><span>${first ? esc(first) + ', חבר' : 'חבר'} Yellow Zone. אפשר להראות את המסך הזה בקופה ולבקש את ההטבה.</span></div><button class="cs-b" data-new>לנסות שוב</button><button class="cs-b s" data-bform>קניתי, לעדכן בלי קוד</button>`;
+  else if (S.status === 'bform') h += `<p class="cs-sub">הקוד לא הוזן, ולכן העסק צריך לזהות את הקנייה בקופה.</p><label>כמה יצא?<input data-ba type="text" inputmode="decimal" placeholder="סכום ב-₪" value="${esc(S.ba || '')}"></label><label>מתי זה היה?<input data-bw type="datetime-local" max="${dtLocal(Date.now())}" value="${esc(S.bw)}"></label>${S.err ? `<div class="cs-err" role="alert">${esc(S.err)}</div>` : ''}<div class="cs-how">כדאי לשמור את הקבלה. אפשר לצרף אותה אחר כך, באזור שלי, ב"העסקאות שלי".</div><button class="cs-b" data-bought>שמירה</button>`;
   else if (S.status === 'saved') h += '<div class="cs-ok"><b>נשמר ✓</b><span>נשלח לעסק לאישור כשתהיה קליטה. המטבעות נכנסים אחרי האישור.</span></div><button class="cs-b" data-x>סגירה</button>';
   else if (S.status === 'error') h += `<div class="cs-err">${esc(S.err)}</div><button class="cs-b" data-new>לנסות שוב</button>`;
   else if (S.status === 'code') {
     h += `<div class="cs-code" aria-label="הקוד">${esc(S.code)}</div><div class="cs-time">תקף עוד ${left()} דקות</div>
       <div class="cs-how">אומרים את הקוד בקופה. העובד מזין אותו ורואה שאתם זכאים להטבה. הקוד לקנייה אחת.<br>אחרי שהעסק מאשר את הקנייה, נכנסים 5 מטבעות.</div><button class="cs-lk" data-noentry>בחנות אין קליטה, או שלא הצליחו להזין?</button>`;
-    if (S.noentry) h += '<div class="cs-how">מראים לעובד את המסך הזה, הוא נותן את ההטבה. אחרי הקנייה לוחצים כאן, והעסק מאשר אחר כך.</div><button class="cs-b s" data-said>קניתי, הקוד לא הוזן</button>';
+    if (S.noentry) h += '<div class="cs-how">מראים לעובד את המסך הזה, הוא נותן את ההטבה. אחרי הקנייה לוחצים כאן ומצרפים קבלה, והעסק מאשר אחר כך.</div><button class="cs-b s" data-said>קניתי, הקוד לא הוזן</button>';
   } else if (S.status === 'expired') {
     h += `<div class="cs-ok"><b>הקוד פג</b><span>עברו 15 דקות. ליד הקופה אפשר לפתוח קוד חדש.</span></div>`; ask = '<button class="cs-b s" data-new>קוד חדש</button>';
-  } else if (S.status !== 'ask') { ask = '<button class="cs-b s" data-new>קוד לקנייה נוספת</button>'; }
+  } else if (!['ask', 'said'].includes(S.status)) { ask = '<button class="cs-b s" data-new>קוד לקנייה נוספת</button>'; }
   // מכאן והלאה השאלות, הקבלה, הביקורת ו"בעיה" - אותו רכיב של "העסקאות שלי", על העסקה הזאת בלבד
-  const mount = !['loading', 'where', 'peek', 'offline', 'saved', 'error', 'code'].includes(S.status);
+  const mount = !['loading', 'where', 'peek', 'offline', 'bform', 'saved', 'error', 'code'].includes(S.status);
   if (mount) h += '<div data-deal></div>' + ask;
   if (S.msg) h += `<div class="cs-msg">${esc(S.msg)}</div>`;
   if (S.id && S.status === 'code') {
@@ -197,7 +199,7 @@ function draw() {
     } else h += '<button class="cs-lk" data-prob>בעיה בקבלת ההטבה?</button>';
   }
   o.innerHTML = h + '</div>';
-  if (mount) mountDeals({ root: o.querySelector('[data-deal]'), api: API, onlyId: S.id, compact: true });
+  if (mount) mountDeals({ root: o.querySelector('[data-deal]'), api: API, onlyId: S.id, compact: true, openForm: S.status === 'said' });
 }
 async function onClick(e) {
   if (e.target.id === 'yzCodeOv') { close(); return; }
@@ -208,12 +210,17 @@ async function onClick(e) {
   if (d.where !== undefined) { S.status = 'where'; draw(); return; }
   if (d.peek !== undefined) { S.status = 'peek'; draw(); API({ action: 'peek', bizId: S.bizId }).catch(() => {}); return; }
   if (d.noentry !== undefined) { S.noentry = !S.noentry; draw(); return; }
-  if (d.bought !== undefined) { try { localStorage.setItem(BK, JSON.stringify(queue().concat({ bizId: S.bizId, at: Date.now() }))); S.status = 'saved'; } catch (x) { S.status = 'error'; S.err = 'לא נשמר במכשיר. אפשר לעדכן אותנו מהתפריט, ב"כתבו לנו".'; } draw(); flushBought(); return; }
+  if (d.bform !== undefined) { S.status = 'bform'; S.bw = S.bw || dtLocal(Date.now()); draw(); return; }
+  if (d.bought !== undefined) {
+    const amount = Number(String(S.ba || '').replace(/[,₪\s]/g, '')), at = +new Date(S.bw);
+    S.err = !(amount > 0) ? 'כותבים כמה יצא, במספרים.' : !at || at > Date.now() + 6e4 ? 'בוחרים מתי זה היה.' : ''; if (S.err) { draw(); return; }
+    try { localStorage.setItem(BK, JSON.stringify(queue().concat({ bizId: S.bizId, at, amount }))); S.status = 'saved'; } catch (x) { S.status = 'error'; S.err = 'לא נשמר במכשיר. אפשר לעדכן אותנו מהתפריט, ב"כתבו לנו".'; } draw(); flushBought(); return; }
   if (d.said !== undefined) {
-    if (S.busy) return; S.busy = true; S.msg = '';
-    try { const j = await API({ action: 'fanSay', id: S.id, outcome: 'done' }); if (!j || !j.ok) throw new Error(); if (S) { stop(); forget(); S.status = j.deal.status; } }
-    catch (x) { if (S) S.msg = 'לא נשמר, אין קליטה. לוחצים שוב כשיש, או עונים אחר כך בדף הבית.'; }
-    if (S) { S.busy = false; draw(); } return;
+    // הקוד לא הוזן: קבלה, או סכום ומתי (רמי, 26.12). בלי קליטה - הטופס שנשמר במכשיר
+    stop(); S.busy = true;
+    try { const j = await API({ action: 'status', id: S.id }); if (!j || !j.ok) throw new Error(); if (S) S.status = ['code', 'expired'].includes(j.deal.status) ? 'said' : j.deal.status; }
+    catch (x) { if (S) { S.status = 'bform'; S.bw = dtLocal(Date.now()); } }
+    if (S) { S.busy = false; forget(); draw(); } return;
   }
   if (d.new !== undefined) { stop(); forget(); Object.assign(S, { id: '', code: '', prob: false, msg: '', noentry: false }); await newCode(); return; }
   if (d.prob !== undefined) { S.prob = true; S.msg = ''; draw(); return; }

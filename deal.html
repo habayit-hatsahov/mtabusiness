@@ -33,6 +33,8 @@
   .or{text-align:center;color:#6B7A9B;font-size:13px;font-weight:700;margin:12px 0 0}
   .err{margin-top:12px;padding:12px;border-radius:12px;background:#FFF4CC;border:1.5px solid #F2C200;font-size:14px;font-weight:600}
   .done{text-align:center}.done b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+  .said img{display:block;max-width:100%;border-radius:10px;margin-top:8px}.said button{font:inherit;font-size:14px;font-weight:800;border:1.5px solid #0A2A66;background:#fff;color:#0A2A66;border-radius:12px;padding:8px 12px;margin-top:8px;min-height:44px;cursor:pointer}
+  .dt{width:100%;font:inherit;font-size:16px;border:2px solid #0A2A66;border-radius:12px;padding:9px 12px;color:#0A2A66;background:#fff;min-height:46px}
   .foot{margin:0 16px;font-size:13px;color:#6B7A9B;line-height:1.6}
 </style>
 </head>
@@ -46,7 +48,7 @@
 (function () {
   var HOSTS = location.hostname === 'localhost' && /[?&]localapi=1/.test(location.search) ? [location.origin] : ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];   // localapi - בדיקה מקומית בלבד
   var q = new URLSearchParams(location.search), DID = q.get('d') || '', KEY = q.get('k') || '';
-  var deal = null, err = '', busy = false, msg = '';
+  var deal = null, err = '', busy = false, msg = '', pics = {}, plan = null;
   var NET = 'אין חיבור כרגע - בדקו את האינטרנט ונסו שוב.';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function when(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -61,6 +63,14 @@
     }
     return next();
   }
+  function dmy(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
+  // §1045 - מה האוהד שלח כדי שאפשר יהיה לזהות את הקנייה
+  function proof(d) {
+    var f = d.fanSaid || {}, out = '';
+    if (f.amount || f.when) out += '<br>' + (d.kind === 'store' ? 'לחפש בקופה: ' : '') + [f.amount ? money(f.amount) : '', f.when ? when(f.when) : ''].filter(Boolean).join(' · ');
+    for (var i = 0; i < (d.files || 0); i++) out += pics[i] ? '<img src="' + esc(pics[i]) + '" alt="הקבלה או התמונה שהאוהד שלח">' : '<div><button type="button" data-pic="' + i + '">' + (pics[i] === '' ? 'לא נטען, לנסות שוב' : d.files > 1 ? 'לראות תמונה ' + (i + 1) : d.kind === 'store' ? 'לראות את הקבלה' : 'לראות מה האוהד צירף') + '</button></div>';
+    return out;
+  }
   function head() {
     var d = deal;
     if (d.kind === 'store') return d.fan + (d.eligibleAt ? ' קיבל את ההטבה בקופה ב-' : ' עדכן שקנה אצלכם ב-') + when(d.eligibleAt || d.at) + (d.staff ? ' · הזין: ' + d.staff : '');
@@ -70,7 +80,8 @@
     var m = document.getElementById('main'), d = deal, h;
     if (!d) return;
     var open = d.status === 'lead' || d.status === 'fanSaid' || d.status === 'eligible';
-    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + (d.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + (d.fanSaid.amount ? ' ב-' + money(d.fanSaid.amount) : '') + '.</div>' : '';
+    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + (d.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + '.' + proof(d) + '</div>' : '';
+    if (d.kind === 'sale' && d.status === 'lead' && d.planAt) said = '<div class="said">תיאמתם ל-' + dmy(d.planAt) + '. ' + (d.planAt > Date.now() ? 'נשאל אחרי התאריך, ואפשר לעדכן גם לפני.' : 'העבודה בוצעה בסוף?') + '</div>';
     if (msg) h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(msg) + '</p></div>';
     else if (open) {
       h = '<div class="card"><h2>' + esc(head()) + '</h2>' + (d.phone4 ? '<p>טלפון שמסתיים ב-<bdi>' + esc(d.phone4) + '</bdi></p>' : '') + said +
@@ -78,7 +89,7 @@
         '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" value="' + (d.fanSaid && d.fanSaid.amount ? d.fanSaid.amount : '') + '" aria-label="הסכום"><button class="btn" type="button" data-do="closed">סגירה</button></div>' +
         '<div class="or">או</div><button class="btn sec" type="button" data-do="later">בוצעה עסקה, סכום אחר כך</button>' +
         '<button class="btn sec" type="button" data-do="no">לא בוצעה עסקה</button>' +
-        (d.kind === 'sale' ? '<button class="btn sec" type="button" data-do="notyet">עוד לא, זה במהלך</button>' : '') +
+        (d.kind === 'sale' ? (plan === null ? '<button class="btn sec" type="button" data-plan>' + (d.planAt ? 'נדחה לתאריך אחר' : 'תיאמנו, עוד לא בוצע') + '</button>' : '<label class="lbl" for="pl">לאיזה תאריך תיאמתם? (לא חובה)</label><input class="dt" id="pl" type="date" value="' + esc(plan) + '"><button class="btn" type="button" data-do="notyet">שמירה</button>') : '') +
         (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else if (d.status === 'later') {
       h = '<div class="card"><h2>' + esc(head()) + '</h2><p>סימנתם שבוצעה עסקה. חסר רק הסכום.</p><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="amount">שמירה</button></div>' +
@@ -88,6 +99,9 @@
       h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + esc(t) + '</p></div>';
     }
     m.innerHTML = h;
+    var pb = m.querySelector('[data-plan]'); if (pb) pb.onclick = function () { plan = ''; render(); };
+    var pl = document.getElementById('pl'); if (pl) pl.oninput = function () { plan = pl.value; };
+    m.querySelectorAll('[data-pic]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-pic'); b.disabled = true; api({ action: 'file', n: Number(n) }).then(function (j) { pics[n] = j && j.ok ? j.url : ''; render(); }, function () { pics[n] = ''; render(); }); }; });
     m.querySelectorAll('[data-do]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-do')); }; });
   }
   function go(out) {
@@ -95,9 +109,9 @@
     var a = (document.getElementById('amt') || {}).value || '';
     if ((out === 'closed' || out === 'amount') && !a.replace(/\D/g, '')) { err = 'מקלידים סכום. אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".'; render(); return; }
     busy = true; err = '';
-    api({ action: 'decide', outcome: out, amount: a }).then(function (j) {
+    api({ action: 'decide', outcome: out, amount: a, plan: plan || '' }).then(function (j) {
       busy = false;
-      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? 'סימנתם שזה במהלך. אפשר לחזור לכאן ולעדכן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה הושלמה, ' + money(j.deal.amount) + '. תודה!'; render(); return; }
+      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? (j.deal.planAt ? 'נשאל אתכם אחרי ה-' + dmy(j.deal.planAt) + ' אם העבודה בוצעה.' : 'נשאל שוב בהמשך.') + ' אפשר לחזור לכאן ולעדכן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה הושלמה, ' + money(j.deal.amount) + '. תודה!'; render(); return; }
       err = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר סומנה.' : 'לא נשמר - נסו שוב.'; render();
     }, function () { busy = false; err = NET; render(); });
   }

@@ -1693,9 +1693,9 @@ async function saveMemberField(updates) {
         };
         const c = await api({ action: 'cfg' });
         if (!c || !c.on) return;
-        const { mountDeals } = await import('./fan-deals.js?v=1040');
+        const { mountDeals } = await import('./fan-deals.js?v=1045'), { mountGifts } = await import('./fan-gifts.js?v=1045');
         document.getElementById('tabDeals').hidden = false;
-        mountDeals({ root: document.getElementById('dealsRoot'), api, onCount: (n) => { const el = document.getElementById('dealsCount'); el.hidden = !n; el.textContent = n; } });
+        mountDeals({ root: document.getElementById('dealsRoot'), api, gifts: mountGifts, onCount: (n) => { const el = document.getElementById('dealsCount'); el.hidden = !n; el.textContent = n; } });
         if (window.__yzWantDeals) window.yzProfileTab('deals');
       } catch (e) { console.error('deals mount failed:', e); }
     })();

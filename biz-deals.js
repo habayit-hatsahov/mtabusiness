@@ -1,6 +1,7 @@
 // ══ §867 — "העסקאות שלי" לבעל העסק (דשבורד העסק) ═══════════════════════════════════════════
 // רמי (15.12): כל העסקאות במקום אחד - שלא יסתמך רק על ההודעה שקיבל. "מחכות לעדכון" למעלה, ומעדכנים בלחיצה.
 // חנות: הקישור לעובדים (העתקה / וואטסאפ / החלפה). פנייה: בוצעה (סכום / סכום אחר כך) / לא בוצעה / עוד לא.
+// §1045: עסקה שהקוד שלה לא הוזן - "לחפש בקופה" (סכום, תאריך ושעה) והקבלה של האוהד. בעל מקצוע: "תיאמנו" עם תאריך, ואחריו "בוצעה בסוף?".
 // הנתונים מהוורקר (/deals-biz, אימות בעלים כמו "השבוע אצלך"). מתג כבוי, או עסק בלי עסקאות בזמן בדיקה - בלי כרטיס בכלל.
 // סקריפט קלאסי (כמו biz-carousel.js). render(host, { api }) - api(body) מחזיר Promise של תשובת הוורקר.
 (function () {
@@ -24,6 +25,7 @@
       '.bd-t{font-size:14.5px;font-weight:800;color:#0A2A66;line-height:1.4}' +
       '.bd-s{display:block;font-size:12.5px;font-weight:600;color:var(--text-sm,#6B7A9B);margin-top:2px}' +
       '.bd-said{font-size:13px;font-weight:700;background:#EEF3FB;border-radius:10px;padding:6px 10px;margin-top:8px;color:#0A2A66}' +
+      '.bd-said img{display:block;max-width:100%;border-radius:10px;margin-top:8px}.bd-l{display:block;font-size:13.5px;font-weight:800;color:#0A2A66;margin-top:10px}.bd-l input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;border:1.5px solid #0A2A66;border-radius:12px;padding:8px 10px;margin-top:4px;min-height:44px;color:#0A2A66;background:#fff}' +
       '.bd-amt{display:flex;gap:8px;margin-top:10px}' +
       '.bd-amt input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;border:1.5px solid #0A2A66;border-radius:12px;padding:8px 10px;text-align:center;color:#0A2A66}' +
       '.bd-err{font-size:13px;font-weight:700;background:#FFF4CC;border:1px solid #F2C200;border-radius:10px;padding:8px 10px;margin-top:8px}' +
@@ -40,7 +42,15 @@
   function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   var WAIT = ['eligible', 'later', 'lead', 'fanSaid'];
   var DONE_L = { closed: ['הושלמה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'] };
-  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, newName = '', staffErr = '';
+  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, newName = '', staffErr = '', pics = {}, plan = {};
+  function dmy(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
+  // מה האוהד שלח כדי שאפשר יהיה לזהות את הקנייה
+  function proof(r) {
+    var f = r.fanSaid || {}, out = '';
+    if (f.amount || f.when) out += '<br>' + (r.kind === 'store' ? 'לחפש בקופה: ' : '') + [f.amount ? money(f.amount) : '', f.when ? when(f.when) : ''].filter(Boolean).join(' · ');
+    for (var i = 0; i < (r.files || 0); i++) { var u = pics[r.id + ':' + i]; out += u ? '<img src="' + esc(u) + '" alt="הקבלה או התמונה שהאוהד שלח">' : '<div class="bd-btns"><button class="bd-b" data-pic="' + i + '" data-id="' + esc(r.id) + '">' + (u === '' ? 'לא נטען, לנסות שוב' : r.files > 1 ? 'לראות תמונה ' + (i + 1) : r.kind === 'store' ? 'לראות את הקבלה' : 'לראות מה האוהד צירף') + '</button></div>'; }
+    return out;
+  }
 
   function head(r) {
     if (r.kind === 'store') return r.fan + (r.eligibleAt ? ' קיבל את ההטבה בקופה' : ' עדכן שקנה אצלכם') + (r.branch ? ' · ' + r.branch : '');
@@ -48,16 +58,18 @@
   }
   function waitRow(r) {
     var id = esc(r.id), dis = busy ? ' disabled' : '';
-    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מאשרים?</div>' : '';
+    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + '. מאשרים?' + proof(r) + '</div>' : '';
+    if (r.kind === 'sale' && r.status === 'lead' && r.planAt) said = '<div class="bd-said">תיאמתם ל-' + dmy(r.planAt) + '. ' + (r.planAt > Date.now() ? 'נשאל אחרי התאריך.' : 'העבודה בוצעה בסוף?') + '</div>';
     var body;
     if (r.status === 'later') {
       body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="הסכום ב-₪" data-amt="' + id + '" aria-label="הסכום"><button class="bd-b f" data-do="amount" data-id="' + id + '"' + dis + '>שמירה</button></div>';
     } else {
       body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + id + '" value="' + (r.fanSaid && r.fanSaid.amount ? esc(r.fanSaid.amount) : '') + '" aria-label="הסכום"><button class="bd-b f" data-do="closed" data-id="' + id + '"' + dis + '>סגירה</button></div>' +
         '<div class="bd-btns"><button class="bd-b" data-do="later" data-id="' + id + '"' + dis + '>בוצעה, סכום אחר כך</button><button class="bd-b" data-do="no" data-id="' + id + '"' + dis + '>לא בוצעה</button>' +
-        (r.kind === 'sale' ? '<button class="bd-b" data-do="notyet" data-id="' + id + '"' + dis + '>עוד לא</button>' : '') + '</div>';
+        (r.kind === 'sale' ? '<button class="bd-b" data-plan="' + id + '"' + dis + '>' + (r.planAt ? 'נדחה לתאריך אחר' : 'תיאמנו, עוד לא בוצע') + '</button>' : '') + '</div>' +
+        (plan[r.id] !== undefined ? '<label class="bd-l">לאיזה תאריך תיאמתם? (לא חובה)<input type="date" data-planat="' + id + '" value="' + esc(plan[r.id]) + '"></label><div class="bd-btns"><button class="bd-b f" data-do="notyet" data-id="' + id + '"' + dis + '>שמירה</button></div>' : '');
     }
-    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'סימנתם "עוד לא" ב-' + when(r.notYetAt) : '';
+    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
     return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (r.staff ? ' · הזין: ' + esc(r.staff) : '') + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }
@@ -69,8 +81,8 @@
     var h = '<p class="bd-intro">כל אוהד שקיבל אצלכם את ההטבה מופיע כאן. ' + (R.sale ? 'גם כל פנייה מהאפליקציה בוואטסאפ או בטלפון. ' : '') +
       '<b>האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה</b> - עם סכום, או "סכום אחר כך".</p>';
     var box = '';   // מה שמחכה לעדכון קודם; הקישור והעובדים אחריו
-    if (R.store) {
-      box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
+    if (R.store || R.gift) {
+      box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>' + (R.gift ? '<b>יש אצלכם מתנה לאוהדים.</b> אוהד שבא לקחת אותה אומר קוד, מזינים אותו כאן ורואים מה לתת. ' : '') + 'העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
         '<div class="bd-url">' + esc(R.link) + '</div><div class="bd-btns"><button class="bd-b f" data-copy>' + (copied ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-b" data-wa>שליחה בוואטסאפ לעובדים</button>' +
         '<button class="bd-lk" data-reset' + (busy ? ' disabled' : '') + '>החלפת הקישור</button></div></div>';
       var by = {}; rows.forEach(function (r) { if (r.staff && (r.status === 'closed' || r.status === 'later')) by[r.staff] = (by[r.staff] || 0) + 1; });
@@ -95,9 +107,9 @@
     var inp = host.querySelector('[data-amt="' + id + '"]'), amount = inp ? inp.value : '';
     if ((out === 'closed' || out === 'amount') && !String(amount).replace(/\D/g, '')) { errs[id] = 'מקלידים סכום. אין סכום עכשיו? "בוצעה, סכום אחר כך".'; draw(); return; }
     busy = id; errs[id] = ''; draw();
-    O.api({ action: 'decide', id: id, outcome: out, amount: amount }).then(function (j) {
+    O.api({ action: 'decide', id: id, outcome: out, amount: amount, plan: plan[id] || '' }).then(function (j) {
       busy = '';
-      if (j && j.ok) { R.rows = R.rows.map(function (r) { return r.id === id ? j.deal : r; }); draw(); return; }
+      if (j && j.ok) { delete plan[id]; R.rows = R.rows.map(function (r) { return r.id === id ? j.deal : r; }); draw(); return; }
       errs[id] = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר עודכנה.' : 'לא נשמר - נסו שוב.'; draw();
     }, function () { busy = ''; errs[id] = 'אין חיבור - נסו שוב.'; draw(); });
   }
@@ -106,10 +118,16 @@
     O.api({ action: 'staffSet', names: names }).then(function (j) { busy = ''; if (j && j.ok) { R.staff = j.staff; newName = ''; } else staffErr = 'לא נשמר - נסו שוב.'; draw(); }, function () { busy = ''; staffErr = 'אין חיבור - נסו שוב.'; draw(); });
   }
   function bind() {
-    host.addEventListener('input', function (e) { if (e.target.id === 'bdStaff') newName = e.target.value; });
+    host.addEventListener('input', function (e) { if (e.target.id === 'bdStaff') newName = e.target.value; var p = e.target.getAttribute('data-planat'); if (p) plan[p] = e.target.value; });
     host.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
       if (t.hasAttribute('data-do')) { act(t.getAttribute('data-id'), t.getAttribute('data-do')); return; }
+      if (t.hasAttribute('data-plan')) { var pi = t.getAttribute('data-plan'); if (plan[pi] === undefined) plan[pi] = ''; else delete plan[pi]; draw(); return; }
+      if (t.hasAttribute('data-pic')) {
+        var fi = t.getAttribute('data-id'), fn = t.getAttribute('data-pic'); t.disabled = true;
+        O.api({ action: 'file', id: fi, n: Number(fn) }).then(function (j) { pics[fi + ':' + fn] = j && j.ok ? j.url : ''; draw(); }, function () { pics[fi + ':' + fn] = ''; draw(); });
+        return;
+      }
       if (t.hasAttribute('data-staff')) { if (newName.trim()) setStaff((R.staff || []).concat(newName)); return; }
       if (t.hasAttribute('data-unstaff')) { var un = t.getAttribute('data-unstaff'); setStaff((R.staff || []).filter(function (n) { return n !== un; })); return; }
       if (t.hasAttribute('data-more')) { more = true; draw(); return; }
@@ -136,7 +154,7 @@
     injectStyle();
     host = el; O = opts; host.hidden = true;
     Promise.resolve().then(function () { return O.api({ action: 'list' }); }).then(function (j) {
-      if (!j || !j.ok || j.off || (!j.store && !j.sale && !(j.rows || []).length)) return;
+      if (!j || !j.ok || j.off || (!j.store && !j.sale && !j.gift && !(j.rows || []).length)) return;
       R = j;
       var waitN = (j.rows || []).filter(function (r) { return WAIT.indexOf(r.status) >= 0; }).length;
       host.innerHTML = '<details class="bg-card" id="bizDealsCard"' + (waitN ? ' open' : '') + '><summary><span>🧾 העסקאות שלי<small class="bd-sumline"></small></span></summary><div class="bg-body" style="padding:0 16px 14px"></div></details>';

@@ -3,7 +3,9 @@
 // ומה שהיה עד עכשיו (מימושים בקוד בחנות של §816). מקרא סטטוסים לכל דרך רכישה, סינון לפי עסק / אוהד / יום / סטטוס.
 // הנתונים: הוורקר (/deals-admin - עסקאות + ישנות + המתג; /admin-shops redemptions - הזמנות אונליין, כמו במרכז הנתונים).
 // המתג (settings/deals): כבוי / בדיקה (רק בודקים) / פעיל. כבוי = אף אוהד ובעל עסק לא רואים כלום.
-let C = null, root = null;
+// §1045: לשונית "מטבעות ומתנות" - admin-coins.js. בפרטי עסקה: מתי האוהד אומר שקנה, ותאריך שתואם עם בעל מקצוע.
+import { coinsTab } from './admin-coins.js?v=1045';
+let C = null, root = null, CT = null;
 let RD = null;   // טיוטת ההגדרות של הכללים והתזכורות, עד ששומרים
 let ROWS = [], CFG = { mode: 'off', testers: [] }, loaded = false, busy = '', err = '', onlineErr = '', onlineBusy = false, msg = '';
 // §1040 - רמי (20.12): דף תפעולי. "לטיפול" = מה שמחכה לי; "כל העסקאות" = כל ההיסטוריה לפי ימים; "הושלמו" = מה שבוצע, לפי יום / עסק / אוהד.
@@ -34,7 +36,7 @@ export const STATUS = {
     ['code', 'קוד פתוח', 'האוהד לחץ "קוד לקנייה בקופה". הקוד תקף 15 דקות ועוד לא הוזן בחנות.', 'g'],
     ['expired', 'קוד פג', 'עברו 15 דקות והקוד לא הוזן. לא נכנס לרשימת העסקאות. האוהד נשאל באפליקציה: "קנית או רק בדקת?"', 'g'],
     ['eligible', 'זכאי, עוד לא יודעים אם קנה', 'העובד הזין את הקוד וראה "זכאי", ועוד לא סימן מה קרה. מסך הקופה נעול עד שיסמן, וגם האוהד נשאל אם קנה.', 'y'],
-    ['fanSaid', 'האוהד אומר שקנה, העסק עוד לא אישר', 'האוהד עדכן שקנה (אפשר עם סכום וקבלה). העסק מקבל פוש לאשר.', 'y'],
+    ['fanSaid', 'האוהד אומר שקנה, העסק עוד לא אישר', 'האוהד עדכן שקנה. אם הקוד לא הוזן הוא חייב לצרף קבלה, או סכום ומתי בדיוק, והעסק רואה אותם ומשווה לקופה.', 'y'],
     ['dispute', 'בבירור', 'האוהד אומר שקנה והעסק סימן שלא. לא משנה מתי העסק סימן, גם אחרי שבוע. אתה רואה את הקבלה ומחליט.', 'y'],
     ['later', 'בוצעה, ממתינה לסכום', 'העסק סימן שבוצעה עסקה, הסכום יגיע אחר כך. האוהד כבר זכאי למטבעות.', 'y'],
     ['closed', 'הושלמה', 'בוצעה עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
@@ -43,7 +45,7 @@ export const STATUS = {
   ],
   sale: [
     ['lead', 'פנייה, מחכה לעדכון', 'אוהד מחובר פנה מהכרטיס בוואטסאפ או בחיוג. בעל העסק קיבל הודעה מיד ועוד לא עדכן.', 'y'],
-    ['progress', 'במהלך, עוד לא נסגרה', 'בעל העסק או האוהד עדכנו שעוד לא סגרו. העסקה נשארת פתוחה עד שיעדכנו מה קרה.', 'y'],
+    ['progress', 'במהלך, עוד לא נסגרה', 'בעל העסק או האוהד עדכנו שתיאמו ועוד לא בוצע. אם נקבע תאריך, שואלים רק אחריו. העסקה נשארת פתוחה עד שיעדכנו מה קרה.', 'y'],
     ['fanSaid', 'האוהד עדכן שבוצעה, ממתינה לבעל העסק', 'האוהד סימן שבוצעה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
     ['later', 'בוצעה, ממתינה לסכום', 'בעל העסק אישר שבוצעה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
     ['closed', 'הושלמה', 'בעל העסק אישר עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
@@ -115,7 +117,7 @@ const FLOW = {
     later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה'] },
     closed: { s: 5 } } },
   sale: { steps: ['האוהד פונה לבעל המקצוע', 'נסגרה עסקה? שניהם מעדכנים', 'בעל העסק מאשר', 'סכום העסקה'], at: {
-    lead: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'אחד מהם אומר "עוד לא" ← במהלך', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
+    lead: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'אחד מהם אומר "תיאמנו, עוד לא בוצע" ← במהלך, ושואלים אחרי התאריך', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
     progress: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
     no: { s: 2, end: 'לא נסגרה עסקה. בלי מטבעות.' },
     fanSaid: { s: 3, wait: 'בעל העסק', next: ['מאשר ← האוהד מקבל מטבעות', 'אומר שלא נסגרה ← בבירור אצלך', 'שותק {d} ימים ← חריג, עוברת אליך, עם מה שהאוהד צירף'] },
@@ -149,9 +151,9 @@ const filesN = (r) => (typeof r.files === 'number' ? r.files : ((r.fanSaid || {}
 function saysHtml(r) {
   if (['code', 'expired'].includes(r.status)) return '';
   const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner'].includes(r.decidedBy) ? (r.status === 'dispute' ? 'no' : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
-  const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: 'עוד לא', closed: 'בוצעה', later: 'בוצעה, סכום אחר כך' };
-  const fan = f.outcome ? `<b>${f.outcome === 'done' ? (r.kind === 'sale' ? 'סגרנו' : 'קניתי') : f.outcome === 'no' ? (r.kind === 'sale' ? 'לא סגרנו' : 'לא קניתי') : W[f.outcome]}${f.amount ? ', ' + money(f.amount) : ''}</b>${f.at ? `<small>${dt(f.at)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>';
-  const add = (f.text ? `<p>"${esc(f.text)}"</p>` : '') + (filesN(r) ? `<div class="ph">${Array.from({ length: filesN(r) }, (_, i) => { const u = (f.files || [])[i] || PIC[r.id + ':' + i]; return u ? `<a href="${esc(u)}" data-pic><img src="${esc(u)}" alt="קבלה או תמונה מהאוהד"></a>` : `<button class="b" data-pf="${i}">${u === '' ? 'לא נטען, לנסות שוב' : 'להציג תמונה ' + (i + 1)}</button>`; }).join('')}</div>` : f.outcome === 'done' ? '<small>לא צירף קבלה</small>' : '');
+  const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: r.planAt ? 'תיאמו ל-' + dt(r.planAt).split(',')[0] : 'עוד לא', closed: 'בוצעה', later: 'בוצעה, סכום אחר כך' };
+  const fan = f.outcome ? `<b>${f.outcome === 'done' ? (r.kind === 'sale' ? 'סגרנו' : 'קניתי') : f.outcome === 'no' ? (r.kind === 'sale' ? 'לא סגרנו' : 'לא קניתי') : W[f.outcome]}${f.amount ? ', ' + money(f.amount) : ''}</b>${f.when ? `<small>אומר שזה היה ב-${dt(f.when)}</small>` : ''}${f.at ? `<small>עדכן ב-${dt(f.at)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>';
+  const add = (f.text ? `<p>"${esc(f.text)}"</p>` : '') + (filesN(r) ? `<div class="ph">${Array.from({ length: filesN(r) }, (_, i) => { const u = (f.files || [])[i] || PIC[r.id + ':' + i]; return u ? `<a href="${esc(u)}" data-pic><img src="${esc(u)}" alt="קבלה או תמונה מהאוהד"></a>` : `<button class="b" data-pf="${i}">${u === '' ? 'לא נטען, לנסות שוב' : 'להציג תמונה ' + (i + 1)}</button>`; }).join('')}</div>` : f.outcome === 'done' ? `<small>${r.kind === 'sale' ? 'לא צירף קבלה או צילום שיחה' : 'לא צירף קבלה'}</small>` : '');
   return `<h4>מה כל צד אמר</h4><div class="sy"><div><span>האוהד</span>${fan}${add}${v ? `<p><span class="str" aria-label="${v.stars} מתוך 5">${stars(v.stars)}</span> ${esc(v.text || '')} <small>${v.coins === 0 ? 'בלי מלל, בלי מטבעות' : '2 מטבעות על הביקורת'}</small></p>` : ''}</div><div><span>העסק</span>${r.kind === 'online' ? '<b>ההזמנה הגיעה מהאתר</b><small>בעל העסק לא צריך לעדכן</small>' : bz ? `<b>${bz === 'no' ? (r.kind === 'sale' ? 'לא נסגרה' : 'לא בוצעה') : W[bz]}${bz === 'closed' && r.amount && r.decidedBy !== 'admin' ? ', ' + money(r.amount) : ''}</b>${r.decidedAt && r.decidedBy !== 'admin' ? `<small>${dt(r.decidedAt)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>'}</div></div>`;
 }
 function miniHtml(r) {
@@ -164,7 +166,7 @@ function trackHtml(r) {
   const f = flowOf(r); if (!f) return '';
   const st = FLOW[r.kind].steps, at = stepAt(r), fin = at > st.length, coin = ['closed', 'later', 'assigned'].includes(r.status);
   const live = r.status === 'code' && r.exp ? `הקוד תקף עד ${hm(r.exp)}` : '';
-  const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: עוד לא נסגרה` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? 'האוהד אומר שסגרו, בעל העסק אומר שלא' : 'האוהד אומר שקנה, העסק אומר שלא') : live;
+  const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: ${r.planAt ? 'תיאמו ל-' + dt(r.planAt).split(',')[0] + ', שואלים אחרי התאריך' : 'עוד לא נסגרה'}` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? 'האוהד אומר שסגרו, בעל העסק אומר שלא' : 'האוהד אומר שקנה, העסק אומר שלא') : live;
   return `<h4 style="margin-top:0">איפה העסקה עומדת</h4><div class="tr2"><ol class="trk">${st.map((n, i) => {
     const k = i + 1, c = k < at ? 'd' : k === at ? (f.end ? 'x' : 'c') : '', nt = k < at || (k === at && f.end) ? stepNote(r, k) : k === at ? extra : '';
     return `<li class="${c}"${c === 'c' ? ' aria-current="step"' : ''}><i>${c === 'd' ? '✓' : c === 'x' ? '–' : k}</i><div><b>${n}</b>${c === 'c' ? `<span class="fl">כאן עכשיו · מחכה ל${f.wait.replace(/^ה/, '')} כבר ${ago(waitSince(r))}</span>` : ''}${c === 'x' && r.status !== 'expired' ? '<span class="st">נגמרה כאן</span>' : ''}${nt && !(c === 'x' && r.status === 'expired') ? `<small>${esc(nt)}</small>` : ''}</div></li>`;
@@ -238,6 +240,7 @@ const CSS = `
 .yzd .li.on{border-color:#0A2A66}
 .yzd .lh{display:grid;grid-template-columns:52px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr) 84px;gap:4px 12px;align-items:center;width:100%;background:none;border:0;padding:11px 14px;text-align:start;color:inherit}
 .yzd .lh.wd{grid-template-columns:104px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr) 84px}
+.yzd .lh.cr{grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) 96px}
 .yzd .lh .t{font-size:13.5px;color:#667085}.yzd .lh b{font-size:15px;display:block;overflow-wrap:anywhere}.yzd .lh small{display:block;font-size:12.5px;color:#667085;line-height:1.45}
 .yzd .lh .st{white-space:normal}.yzd .st.b{min-height:0;margin:0;border:0;padding:1px 9px;font-size:12.5px;font-weight:700}
 .yzd .lh .am{font-weight:800;color:#0A2A66;font-size:15px;text-align:end;white-space:nowrap}
@@ -265,7 +268,7 @@ const CSS = `
 .yzd .rm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px}.yzd .rm span{min-width:200px}.yzd .rm input{width:130px;font:inherit;font-size:15px;padding:8px 10px;border:1px solid #C9D3E6;border-radius:10px}.yzd .rm input.wd{flex:1;min-width:220px}.yzd [data-pic].big img{width:auto;height:auto;max-width:100%;max-height:none}
 .yzd .fl.hot{background:#FFD400;color:#0A2A66;border-color:#E0B800}.yzd .nb{border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:7px 12px;font-size:14px}.yzd .cdr{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;border:0;background:none;color:inherit;padding:12px 14px;text-align:start;font-size:14px}.yzd .cdr>b{min-width:130px;font-size:15px}.yzd .cdb{width:140px;height:8px;border-radius:9px;background:#E3E5EA;overflow:hidden}.yzd .cdb i{display:block;height:100%;background:#0A2A66}
 @media (max-width:700px){.yzd .tr2{grid-template-columns:minmax(0,1fr)}.yzd .fs{padding-inline-start:34px}}
-@media (max-width:700px){.yzd .lh,.yzd .lh.wd{grid-template-columns:minmax(0,1fr) auto}.yzd .lh>span{grid-column:1/-1}.yzd .lh .stc{grid-column:1}.yzd .lh .am{grid-column:2}}
+@media (max-width:700px){.yzd .lh,.yzd .lh.wd,.yzd .lh.cr{grid-template-columns:minmax(0,1fr) auto}.yzd .lh>span{grid-column:1/-1}.yzd .lh .stc{grid-column:1}.yzd .lh .am{grid-column:2}}
 `;
 
 export function mount(el, ctx) {
@@ -274,7 +277,9 @@ export function mount(el, ctx) {
   if (!root) { root = document.createElement('div'); root.className = 'yzd'; root.dir = 'rtl'; bind(); }
   if (root.parentNode !== el) el.replaceChildren(root);
   draw();
+  if (!CT) CT = coinsTab({ api: (p, b) => C.api(p, b), fanOf, redraw: draw });
   if (!loaded && busy !== 'load') load();
+  if (!CT.loaded) CT.load();
 }
 
 const bizName = (id, fb) => fb || ((C.businesses() || []).find((b) => b.id === id) || {}).name || 'עסק';
@@ -494,11 +499,12 @@ function draw() {
   if (busy === 'load' && !loaded) { root.innerHTML = h + '<p class="mut">טוען…</p>'; return; }
   if (err && !loaded) { root.innerHTML = h + `<div class="note">לא נטען: ${esc(err)} <button class="b" data-reload>לנסות שוב</button></div>`; return; }
   const todoN = ROWS.filter((r) => !['', 'wait', 'snooze'].includes(todoOf(r))).length;
-  h += `<div class="tabs">${[['all', 'כל העסקאות'], ['todo', 'לטיפול'], ['done', 'הושלמו'], ['codes', 'קודים שנפתחו'], ['flow', 'התהליך'], ['cfg', 'הגדרות']].map(([k, l]) => `<button class="tab${view === k ? ' on' : ''}" data-view="${k}">${l}${k === 'todo' && todoN ? `<i>${todoN}</i>` : ''}</button>`).join('')}
+  h += `<div class="tabs">${[['all', 'כל העסקאות'], ['todo', 'לטיפול'], ['done', 'הושלמו'], ['codes', 'קודים שנפתחו'], ['coins', 'מטבעות ומתנות'], ['flow', 'התהליך'], ['cfg', 'הגדרות']].map(([k, l]) => { const n = k === 'todo' ? todoN : k === 'coins' && CT ? CT.count() : 0; return `<button class="tab${view === k ? ' on' : ''}" data-view="${k}">${l}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}
     <button class="b" data-reload${busy ? ' disabled' : ''}>↻ רענון</button></div>`;
   if (err) h += `<div class="note">הרענון נכשל, מוצג מה שנטען קודם: ${esc(err)}</div>`;
   if (view === 'cfg') { root.innerHTML = h + cfgHtml(); refocus(focusId, caret); return; }
   if (view === 'codes') { root.innerHTML = h + codesHtml(); refocus(focusId, caret); return; }
+  if (view === 'coins') { root.innerHTML = h + CT.html(); refocus(focusId, caret); return; }
   if (view === 'flow') { root.innerHTML = h + flowHtml(); refocus(focusId, caret); return; }
   h += filtersHtml();
   if (onlineBusy) h += '<p class="mut">בודק הזמנות אונליין מול האתרים…</p>';
@@ -633,7 +639,8 @@ function bind() {
     if ('codes' in D) { showCodes = !showCodes; draw(); return; }
     if ('kind' in D) { F.kind = D.kind; F.st = F.step = ''; shown = 100; draw(); return; }
     if (D.range) { const from = rangeFrom(Number(D.range)), to = dayKey(Date.now()), same = F.from === from && F.to === to; F.from = same ? '' : from; F.to = same ? '' : to; shown = 100; draw(); return; }
-    if ('reload' in D) { load(); return; }
+    if (D.c) { CT.click(t); return; }
+    if ('reload' in D) { load(); CT.load(); return; }
     if ('rlon' in D) { RD.on = !!D.rlon; rlMsg = ''; draw(); return; }
     if ('rlsave' in D) { saveRules(); return; }
     if (D.pf) { const k = openId + ':' + D.pf; t.disabled = true; C.api('/deals-admin', { action: 'file', id: openId, n: Number(D.pf) }).then((x) => { PIC[k] = x && x.ok ? x.url : ''; }, () => { PIC[k] = ''; }).then(draw); return; }
@@ -646,6 +653,7 @@ function bind() {
   // תמונה נטענת כ-data:, ודפדפנים לא פותחים כזאת בלשונית - מגדילים במקום
   root.addEventListener('click', (e) => { const a = e.target.closest('[data-pic]'); if (a) { e.preventDefault(); a.classList.toggle('big'); } });
   root.addEventListener('input', (e) => {
+    if (e.target.dataset.ci) { CT.input(e.target); return; }
     if (e.target.dataset.rl) { RD[e.target.dataset.rl] = e.target.value; rlMsg = ''; return; }
     const id = e.target.id, v = e.target.value, d = e.target.dataset.d;
     if (d) { draft[d] = v; if (d === 'fanQ') draw(); return; }
