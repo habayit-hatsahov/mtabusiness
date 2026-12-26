@@ -49,7 +49,7 @@ export const STATUS = {
     ['fanSaid', 'האוהד עדכן שסגרו, ממתינה לבעל העסק', 'האוהד סימן שנסגרה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
     ['later', 'נסגרה, ממתינה לסכום', 'בעל העסק אישר שנסגרה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
     ['closed', 'הושלמה', 'בעל העסק אישר שההזמנה נסגרה, עם סכום. האוהד זכאי למטבעות כבר מהסגירה, גם אם העבודה בעוד כמה חודשים.', 'b'],
-    ['cancelled', 'בוטלה', 'ההזמנה נסגרה ואחר כך בוטלה. המטבעות עליה ירדו, והאוהד קיבל הודעה. הוא יכול לומר שלא בוטלה, ואז זה עובר לבירור.', 'g'],
+    ['cancelled', 'בוטלה', 'ההזמנה נסגרה ואחר כך בוטלה. המטבעות עליה ירדו, והאוהד קיבל הודעה. הוא יכול לומר שלא בוטלה, עם קבלה או צילום מסך של השיחה, ואז זה עובר לבירור. גם בעל העסק רואה מה צורף.', 'g'],
     ['no', 'לא נסגרה', 'בעל העסק או האוהד אמרו שלא נסגרה עסקה. אם בעל העסק אמר - האוהד מקבל הודעה, ויכול ללחוץ "כן סגרנו" או לכתוב לנו.', 'g'],
     ['dispute', 'בבירור', 'האוהד אומר שסגרו ובעל העסק אומר שלא, או שבוטלה. צריך לברר מולם - בלי מטבעות עד שמתברר.', 'y'],
   ],
@@ -137,7 +137,7 @@ const flowOf = (r) => (r.legacy ? null : (FLOW[r.kind] || { at: {} }).at[stKey(r
 const stepAt = (r) => { const f = flowOf(r); return f ? (r.kind === 'sale' && r.status === 'no' && r.fanSaid && r.fanSaid.outcome === 'done' ? 3 : f.s) : 0; };
 const waitSince = (r) => +new Date({ eligible: r.eligibleAt, later: r.decidedAt, progress: Math.max(r.notYetAt || 0, r.fanSaid ? +new Date(r.fanSaid.at) || 0 : 0), fanSaid: r.fanSaid && r.fanSaid.at, dispute: r.decidedAt }[stKey(r)] || r.at);
 const ago = (t) => { const m = Math.max(0, Math.floor((Date.now() - t) / 60e3)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d > 1 ? d + ' ימים' : d === 1 ? 'יום' : h > 1 ? h + ' שעות' : h === 1 ? 'שעה' : m > 1 ? m + ' דקות' : 'דקה'; };
-const BY = { staff: 'העובד בקופה', link: 'בעל העסק', owner: 'בעל העסק', admin: 'אתה', fan: 'האוהד' };
+const BY = { staff: 'העובד בקופה', link: 'בעל העסק', owner: 'בעל העסק', mgr: 'המנהל', admin: 'אתה', fan: 'האוהד' };
 function stepNote(r, n) {   // מה קרה בכל שלב שכבר עבר: מתי, ומי
   const by = r.decidedBy === 'staff' && r.staff ? r.staff + ' בקופה' : BY[r.decidedBy] || 'העסק', said = r.fanSaid && r.fanSaid.outcome, S = (t, x) => [t ? dt(t) : '', x].filter(Boolean).join(' · ');
   if (n === 1) return S(r.at, r.kind === 'sale' ? (r.via === 'call' ? 'בטלפון' : 'בוואטסאפ') : r.orderNo ? 'הזמנה ' + r.orderNo : '');
@@ -153,7 +153,7 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const filesN = (r) => (typeof r.files === 'number' ? r.files : ((r.fanSaid || {}).files || []).length), PIC = {};   // קבלות פרטיות: נטענות דרך הוורקר רק בלחיצה
 function saysHtml(r) {
   if (['code', 'expired'].includes(r.status)) return '';
-  const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner'].includes(r.decidedBy) ? (r.status === 'dispute' ? (r.cancelledAt ? 'cancelled' : 'no') : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
+  const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner', 'mgr'].includes(r.decidedBy) ? (r.status === 'dispute' ? (r.cancelledAt ? 'cancelled' : 'no') : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
   const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: r.planAt ? 'עוד לא. לשאול שוב ב-' + dt(r.planAt).split(',')[0] : 'עוד לא', closed: r.kind === 'sale' ? 'נסגרה' : 'בוצעה', later: r.kind === 'sale' ? 'נסגרה, סכום אחר כך' : 'בוצעה, סכום אחר כך', cancelled: 'ההזמנה בוטלה' };
   const fan = f.outcome ? `<b>${f.outcome === 'done' ? (r.kind === 'sale' ? 'סגרנו' : 'קניתי') : f.outcome === 'no' ? (r.kind === 'sale' ? 'לא סגרנו' : 'לא קניתי') : W[f.outcome]}${f.amount ? ', ' + money(f.amount) : ''}</b>${f.when ? `<small>אומר שזה היה ב-${dt(f.when)}</small>` : ''}${f.at ? `<small>עדכן ב-${dt(f.at)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>';
   const add = (f.text ? `<p>"${esc(f.text)}"</p>` : '') + (filesN(r) ? `<div class="ph">${Array.from({ length: filesN(r) }, (_, i) => { const u = (f.files || [])[i] || PIC[r.id + ':' + i]; return u ? `<a href="${esc(u)}" data-pic><img src="${esc(u)}" alt="קבלה או תמונה מהאוהד"></a>` : `<button class="b" data-pf="${i}">${u === '' ? 'לא נטען, לנסות שוב' : 'להציג תמונה ' + (i + 1)}</button>`; }).join('')}</div>` : f.outcome === 'done' ? `<small>${r.kind === 'sale' ? 'לא צירף קבלה או צילום שיחה' : 'לא צירף קבלה'}</small>` : '');

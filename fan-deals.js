@@ -14,7 +14,8 @@ const hm = (ts) => { const d = new Date(ts); return ('0' + d.getHours()).slice(-
 // מתי זה קרה - שדה תאריך ושעה לפי שעון המכשיר
 export const dtLocal = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 // העסק לא ראה את הקנייה בעצמו, ולכן צריך הוכחה
-const mustProve = (r) => !r.eligibleAt && !['later', 'closed', 'cancelled'].includes(r.status);
+const mustProve = (r) => !['later', 'closed'].includes(r.status) && (!r.eligibleAt || (r.status === 'no' && r.decidedBy !== 'fan'));
+const onlyFile = (r) => r.status === 'cancelled';   // ערעור על ביטול: רק קבלה או צילום (רמי, 27.12)
 const money = (n) => Number(n).toLocaleString('he-IL') + ' ₪';
 export const REASONS = {
   store: ['לא הכירו את הקוד', 'הקוד לא עבד', 'לא קיבלתי את ההנחה', 'אחר'],
@@ -116,13 +117,21 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
         <div class="fd-btns"><button class="fd-b f" data-say="notyet" data-id="${id}"${dis}>שמירה</button><button class="fd-b" data-unplan="${id}">ביטול</button></div>`;
     } else if (v.still && !s.done) h += `<div class="fd-btns"><button class="fd-b" data-pick="${id}"${dis}>${v.still}</button></div>`;
     if (s.done) {
-      const must = mustProve(r), pic = r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'צילום של הקבלה';
-      const file = `<label class="fd-file"><input type="file" accept="image/*" data-file="${id}">${s.file ? 'צורפה תמונה ✓ להחליף' : r.files ? 'כבר צורפה תמונה. להוסיף עוד' : must ? 'לצרף ' + pic : `לצרף ${pic} (לא חובה)`}</label>`;
-      if (must) h += `<div class="fd-msg">${r.kind === 'sale' ? 'כדי שהעסק יאשר, מצרפים קבלה או צילום מסך של השיחה.' : 'הקוד לא הוזן בקופה, ולכן העסק צריך לזהות את הקנייה. מצרפים קבלה.'} אין? כותבים סכום ומתי בדיוק. העסק יראה את מה ששלחת.</div>${file}`;
-      h += `<label class="fd-l">${r.kind === 'sale' ? 'על כמה סגרתם?' : 'כמה יצא?'}${must && !s.file && !r.files ? '' : ' (לא חובה)'}<input class="fd-in" type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="${id}" value="${esc(s.amt || '')}"></label>
-        ${must ? `<label class="fd-l">${r.kind === 'sale' ? 'מתי סגרתם?' : 'מתי זה היה?'}<input class="fd-in" type="datetime-local" max="${dtLocal(Date.now())}" data-when="${id}" value="${esc(s.when || '')}"></label>` : file}
-        <div class="fd-btns"><button class="fd-b f" data-say="done" data-id="${id}"${dis}>${busy === r.id ? 'שולח…' : 'שליחה'}</button><button class="fd-b" data-back="${id}">ביטול</button></div>`;
-    } else if (v.add && !s.rev) h += `<button class="fd-lk" data-pick="${id}">${r.files ? `${r.files === 1 ? 'צורפה תמונה אחת' : `צורפו ${r.files} תמונות`}. להוסיף עוד` : 'להוסיף סכום או קבלה'}</button>`;
+      const must = mustProve(r), only = onlyFile(r), pic = r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'צילום של הקבלה', has = s.file || (r.files && !only);
+      const file = `<label class="fd-file"><input type="file" accept="image/*" data-file="${id}">${s.file ? 'צורפה תמונה ✓ להחליף' : r.files && !only ? 'כבר צורפה תמונה. להוסיף עוד' : 'לצרף ' + pic}</label>`;
+      const why = only ? 'מצרפים קבלה או צילום מסך של השיחה עם בעל המקצוע, שרואים בו שההזמנה עדיין בתוקף. ככה נוכל לברר איתו. אין? כותבים לנו למטה, ב"בעיה בקבלת ההטבה?".'
+        : r.status === 'no' && r.decidedBy !== 'fan' ? `העסק סימן אחרת, ולכן צריך משהו שמראה ש${r.kind === 'sale' ? 'סגרתם: קבלה או צילום מסך של השיחה' : 'קנית: קבלה, או צילום של החיוב בכרטיס'}.`
+        : r.kind === 'sale' ? 'כדי שהעסק יאשר, מצרפים קבלה או צילום מסך של השיחה.' : must ? 'הקוד לא הוזן בקופה, ולכן העסק צריך לזהות את הקנייה. מצרפים קבלה, או צילום של החיוב בכרטיס.' : 'העסק עוד לא אישר. קבלה עוזרת לו לאשר מהר.';
+      if (!['later', 'closed'].includes(r.status)) h += `<div class="fd-msg">${why} העסק יראה את מה ששלחת.</div>`;
+      h += file;
+      if (must && !only && !has && !s.nofile) h += `<button class="fd-lk" data-nofile="${id}">אין לי קבלה${r.kind === 'sale' ? ' או צילום' : ''}</button>`;
+      else if (must && !only && !has) h += '<span class="fd-s">בלי תמונה צריך סכום ומתי בדיוק, כדי שהעסק יוכל לחפש.</span>';
+      const hide = only || (must && !has && !s.nofile);
+      if (!hide) h += `<label class="fd-l">${r.kind === 'sale' ? 'על כמה סגרתם?' : 'כמה יצא?'}${must && !has ? '' : ' (לא חובה)'}<input class="fd-in" type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="${id}" value="${esc(s.amt || '')}"></label>
+        ${must && !has ? `<label class="fd-l">${r.kind === 'sale' ? 'מתי סגרתם?' : 'מתי זה היה?'}<input class="fd-in" type="datetime-local" max="${dtLocal(Date.now())}" data-when="${id}" value="${esc(s.when || '')}"></label>` : ''}`;
+      h += `<div class="fd-btns"><button class="fd-b f" data-say="done" data-id="${id}"${dis}>${busy === r.id ? 'שולח…' : 'שליחה'}</button><button class="fd-b" data-back="${id}">ביטול</button></div>`;
+    } else if (v.add && !r.files && ['fanSaid', 'dispute'].includes(r.status)) h += `<div class="fd-msg">עוד לא צירפת ${r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}. בלי זה לעסק קשה יותר לאשר.</div><div class="fd-btns"><button class="fd-b f" data-pick="${id}">${r.kind === 'sale' ? 'לצרף קבלה או צילום' : 'לצרף קבלה'}</button></div>`;
+    else if (v.add && !s.rev) h += `<button class="fd-lk" data-pick="${id}">${r.files ? `${r.files === 1 ? 'צורפה תמונה אחת' : `צורפו ${r.files} תמונות`}. להוסיף עוד` : 'להוסיף סכום או קבלה'}</button>`;
     if (v.rev && !s.done) {
       const w = r.review;
       if (w && w.coins && !s.rev) h += `<div class="fd-msg">${'★'.repeat(w.stars)}${'☆'.repeat(5 - w.stars)} ${esc(w.text)}<br>תודה על הביקורת, קיבלת עליה ${w.coins} מטבעות.</div>`;
@@ -162,24 +171,25 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
   }
   async function say(id, outcome) {
     if (busy) return;
-    const s = S(id), amt = outcome === 'done' ? s.amt || '' : '', was = rows.find((r) => r.id === id) || {}, must = outcome === 'done' && mustProve(was), when = must && s.when ? +new Date(s.when) : 0;
+    const s = S(id), amt = outcome === 'done' ? s.amt || '' : '', was = rows.find((r) => r.id === id) || {}, must = outcome === 'done' && mustProve(was), when = must && !s.file && s.when ? +new Date(s.when) : 0;
     if (amt && !(Number(amt.replace(/[,₪\s]/g, '')) > 0)) { s.err = 'סכום במספרים, או להשאיר ריק.'; draw(); return; }
-    if (must && !s.file && !was.files && !(amt && when)) { s.err = `צריך ${was.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}, או סכום ו${was.kind === 'sale' ? 'מתי סגרתם' : 'מתי זה היה'}.`; draw(); return; }
+    if (must && onlyFile(was) && !s.file) { s.err = 'מצרפים קבלה או צילום מסך של השיחה, ואז שולחים.'; draw(); return; }
+    if (must && !s.file && !was.files && !(amt && when)) { s.nofile = true; s.err = `צריך ${was.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}, או סכום ו${was.kind === 'sale' ? 'מתי סגרתם' : 'מתי זה היה'}.`; draw(); return; }
     if (when > Date.now() + 6e4) { s.err = 'התאריך עוד לא הגיע. בוחרים מתי זה היה.'; draw(); return; }
     busy = id; s.err = ''; draw();
     try {
       let bad = '', sent = 0;
-      if (must && s.file) {   // ההוכחה לפני העדכון, כי בלעדיה הוא לא מתקבל
-        const u = await api({ action: 'file', id, data: s.file });
+      if (outcome === 'done' && s.file) {   // התמונה לפני העדכון: בלעדיה הוא לא תמיד מתקבל, וככה העסק מקבל הודעה אחת
+        const u = await api({ action: 'file', id, data: s.file }).catch((e) => { if (must) throw e; return null; });
         if (u && u.ok) { sent = u.files; s.file = ''; rows = rows.map((r) => (r.id === id ? { ...r, files: sent } : r)); }
-        else if (u && u.error === 'too_many_files') s.file = ''; else throw new Error();
+        else if (u && u.error === 'too_many_files') { s.file = ''; bad = ' כבר צורפו 5 תמונות, אז האחרונה לא נוספה.'; } else if (must) throw new Error(); else { s.file = ''; bad = ' התמונה לא נשלחה, אפשר לנסות שוב מכאן.'; }
       }
       const j = await api({ action: 'fanSay', id, outcome, amount: amt, when, plan: outcome === 'notyet' ? s.planAt || '' : '' });
       if (j && j.error === 'need_proof') { s.err = 'צריך קבלה, או סכום ומתי זה היה (עד 60 יום אחורה).'; busy = ''; draw(); return; }
+      if (j && j.error === 'need_file') { s.err = 'צריך לצרף קבלה או צילום מסך של השיחה.'; busy = ''; draw(); return; }
       if (!j || !j.ok) throw new Error();
-      if (outcome === 'done' && s.file) { const u = await api({ action: 'file', id, data: s.file }).catch(() => null); if (u && u.ok) j.deal.files = u.files; else bad = u && u.error === 'too_many_files' ? ' כבר צורפו 5 תמונות, אז האחרונה לא נוספה.' : ' התמונה לא נשלחה, אפשר לנסות שוב מכאן.'; }
       rows = rows.map((r) => (r.id === id ? j.deal : r));
-      s.done = s.plan = false; s.amt = ''; s.file = '';
+      s.done = s.plan = s.nofile = false; s.amt = ''; s.file = '';
       s.msg = (outcome === 'done' ? (['later', 'closed', 'dispute', 'fanSaid'].includes(was.status) ? 'נשמר, תודה.' : ['no', 'cancelled'].includes(was.status) && j.deal.status === 'dispute' ? 'קיבלנו. נבדוק מול העסק ונחזור אליך.' : 'תודה! ביקשנו מהעסק לאשר. המטבעות נכנסים אחרי האישור.') : outcome === 'notyet' ? s.planAt ? 'נשמר. נשאל אחרי התאריך.' : 'בסדר, נשאל שוב בהמשך. אפשר לעדכן כאן בכל רגע.' : 'תודה על העדכון.') + bad;
       if (onChange) onChange(j.deal);
     } catch (e) { s.err = 'לא נשמר - נסו שוב.'; }
@@ -217,9 +227,10 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
     if (d.reload !== undefined) { loaded = false; draw(); load(); return; }
     if (d.seg) { seg = d.seg; draw(); return; }
     if (d.pick) { pick(d.pick); draw(); return; }
+    if (d.nofile) { S(d.nofile).nofile = true; draw(); return; }
     if (d.plan) { Object.assign(S(d.plan), { plan: true, msg: '', err: '' }); draw(); return; }
     if (d.unplan) { S(d.unplan).plan = false; draw(); return; }
-    if (d.back) { Object.assign(S(d.back), { done: false, file: '', err: '' }); draw(); return; }
+    if (d.back) { Object.assign(S(d.back), { done: false, nofile: false, file: '', err: '' }); draw(); return; }
     if (d.rev) { const s = S(d.rev), w = (rows.find((r) => r.id === d.rev) || {}).review; Object.assign(s, { rev: true, msg: '', stars: (w && w.stars) || 0, rtext: (w && w.text) || '' }); draw(); return; }
     if (d.star) { S(d.id).stars = Number(d.star); S(d.id).err = ''; draw(); const e2 = root.querySelector(`[data-star="${d.star}"][data-id="${d.id}"]`); if (e2) e2.focus(); return; }
     if (d.unrev) { Object.assign(S(d.unrev), { rev: false, err: '' }); draw(); return; }

@@ -86,7 +86,7 @@ function bizView(id, f, now) {
   return { id, kind: f.kind, status: st, fan: f.fanShort || '', phone4: f.phone4 || '', via: f.via || '', at: ms(f.createdAt), eligibleAt: ms(f.eligibleAt),
     amount: f.amount ?? null, branch: f.branch || '', staff: f.staff || '', noCode: !!f.noCode, since: sinceOf(f), notYetAt: ms(f.notYetAt),
     fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), at: ms(f.fanSaid.at) } : null,
-    planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), byAdmin: f.decidedBy === 'admin', files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
+    planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), byAdmin: f.decidedBy === 'admin', byMgr: f.decidedBy === 'mgr', files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
 }
 
 async function member(d, env, t, idToken) {
@@ -224,7 +224,9 @@ export async function handleDealsFan(body, env, d = D) {
     if (!type || b.length > MAX_FILE) return { error: 'bad_file' };
     const path = `dealfiles/${id}/${d.key()}`;
     await d.upload(env, t, path, b, type);
-    await d.patch(env, t, `deals/${id}`, { files: files.concat({ path, type }), updatedAt: new Date(now) });
+    await d.patch(env, t, `deals/${id}`, { files: files.concat({ path, type, at: new Date(now) }), updatedAt: new Date(now) });
+    // אסמכתא שנוספה אחרי הדיווח - העסק יודע שיש מה לראות
+    if (['fanSaid', 'dispute'].includes(f.status)) { const biz = await d.get(env, t, `businesses/${f.bizId}`); if (biz) await notifyBiz(d, env, t, biz, id, f.key, `${f.fanShort} צירף קבלה או צילום`, 'רואים אותו בעסקה, ומעדכנים מה קרה.').catch((e) => console.error('deal notify', e)); }
     return { ok: true, files: files.length + 1 };
   }
 
@@ -247,7 +249,10 @@ export async function handleDealsFan(body, env, d = D) {
     if (out !== 'done' && !['code', 'eligible', 'lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
     const when = out === 'done' ? whenOf(body.when, now) || (o.outcome === 'done' && ms(o.when)) || 0 : 0;
     // הקוד לא הוזן / בעל מקצוע: בלי הוכחה העסק לא יכול לזהות את העסקה
-    if (out === 'done' && !f.eligibleAt && !DONE.includes(f.status) && f.status !== 'cancelled' && !(f.files || []).length && !(amount && when)) return { error: 'need_proof' };
+    // גם כשהקוד הוזן והעסק אמר שלא. ערעור על ביטול: רק תמונה שצורפה אחרי הביטול (רמי, 27.12)
+    const fl = f.files || [], denied = f.status === 'no' && f.decidedBy !== 'fan';
+    if (out === 'done' && f.decidedBy !== 'admin' && f.status === 'cancelled' && fl.length < MAX_FILES && !fl.some((x) => ms(x.at) >= ms(f.cancelledAt))) return { error: 'need_file' };
+    if (out === 'done' && f.decidedBy !== 'admin' && (!f.eligibleAt || denied) && !DONE.includes(f.status) && f.status !== 'cancelled' && !fl.length && !(amount && when)) return { error: 'need_proof' };
     const said = { outcome: out, amount, when: when ? new Date(when) : null, text: String(body.text || '').trim().slice(0, 500) || (out === 'done' && o.text) || '', at: out === 'done' && o.outcome === 'done' ? new Date(o.at) : new Date(now) };   // תוספת סכום / קבלה לא מאפסת את ספירת הימים
     const upd = { fanSaid: said, updatedAt: new Date(now) };
     if (out === 'done' && ['lead', 'code', 'eligible'].includes(f.status)) upd.status = 'fanSaid';
@@ -256,13 +261,16 @@ export async function handleDealsFan(body, env, d = D) {
     if (out === 'no' && f.status !== 'code') Object.assign(upd, { status: 'no', decidedBy: 'fan', decidedAt: new Date(now), coins: false });
     if (out === 'notyet') { upd.planAt = planOf(body.plan, now); if (f.status === 'fanSaid') upd.status = 'lead'; }
     await d.patch(env, t, `deals/${id}`, upd);
-    if (upd.status === 'fanSaid') { const b = await d.get(env, t, `businesses/${f.bizId}`); if (b) await askBiz(d, env, t, b, id, { ...f, ...upd }); }
+    if (['fanSaid', 'dispute'].includes(upd.status) && f.status !== upd.status) { const b = await d.get(env, t, `businesses/${f.bizId}`); if (b) await (upd.status === 'dispute' ? tellDispute : askBiz)(d, env, t, b, id, { ...f, ...upd }); }
     return { ok: true, deal: fanView(id, { ...f, ...upd }, now) };
   }
   return { error: 'invalid_request' };
 }
 
 const askBiz = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} ${f.kind === 'store' ? 'עדכן שקנה אצלכם' : 'עדכן שסגרתם עסקה'}${f.fanSaid.amount ? ` ב-${f.fanSaid.amount.toLocaleString('he-IL')} ₪` : ''}`, [f.fanSaid.when ? ilWhen(f.fanSaid.when) : '', (f.files || []).length ? 'מצורפת תמונה' : ''].filter(Boolean).join(', ').replace(/(.+)/, '$1. ') + (f.kind === 'store' ? 'משווים לקופה ומאשרים.' : 'מאשרים בלחיצה אחת.')).catch((e) => console.error('deal notify', e));
+
+// האוהד לא מסכים עם מה שהעסק סימן: העסק רואה את האסמכתא, ויכול לאשר לבד בלי לחכות לנו
+const tellDispute = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} אומר ש${f.cancelledAt ? 'ההזמנה לא בוטלה' : f.kind === 'store' ? 'כן קנה אצלכם' : 'כן סגרתם עסקה'}`, `${(f.files || []).length ? 'מצורפת תמונה. ' : ''}נכון? מאשרים בלחיצה. לא נכון? אנחנו נבדוק ונחזור אליכם.`).catch((e) => console.error('deal notify', e));
 
 // הודעה לאוהד: באפליקציה + פוש, ופותחת ישר את "העסקאות שלי". בלי מייל ובלי וואטסאפ
 async function notifyFan(d, env, t, uid, dealId, title, text) {
@@ -309,6 +317,20 @@ async function bizLink(d, env, t, bizId, bizName, reset) {
   await d.patch(env, t, `dealLinks/${tok}`, { bizId, bizName, active: true, createdAt: new Date(d.now()) });
   return tok;
 }
+// הקישור למנהל (רמי, 27.12): לבעלים שלא נמצא בעסק. רואה את כל העסקאות ומעדכן, בלי כניסה לחשבון. אוסף נפרד מהקישור לקופה, כי ההרשאה רחבה יותר
+async function mgrOf(d, env, t, tok) {
+  if (typeof tok !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(tok)) return null;
+  const l = await d.get(env, t, `dealMgrs/${tok}`);
+  return l && l.fields.active === true && l.fields.bizId ? d.get(env, t, `businesses/${l.fields.bizId}`) : null;
+}
+const mgrTok = async (d, env, t, bizId) => ((await d.query(env, t, 'dealMgrs', 'bizId', bizId, 50)).find((l) => l.fields.active === true) || {}).id || '';
+async function mgrSet(d, env, t, bizId, on) {   // on = קישור חדש; תמיד מכבה את הקודם
+  for (const l of await d.query(env, t, 'dealMgrs', 'bizId', bizId, 50)) if (l.fields.active === true) await d.patch(env, t, `dealMgrs/${l.id}`, { active: false, offAt: new Date(d.now()) });
+  if (!on) return '';
+  const tok = d.key(); await d.patch(env, t, `dealMgrs/${tok}`, { bizId, active: true, createdAt: new Date(d.now()) });
+  return tok;
+}
+const mgrUrl = (tok) => (tok ? `${SITE}/deals-manager.html?m=${tok}` : '');
 // מה שנעול עכשיו בקופה: הוזן, והעסק עוד לא סימן - גם אם האוהד כבר עדכן. לפי המכשיר שהזין (בלי מזהה מכשיר - כולם, כמו קודם)
 const pending = (rows, dev) => rows.filter((r) => r.kind === 'store' && r.eligibleAt && ['eligible', 'fanSaid'].includes(r.status) && (!r.dev || !dev || r.dev === dev));
 const devOf = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(v) ? v : '');
@@ -347,7 +369,7 @@ async function decide(d, env, t, id, f, body, by, now) {
     if (f.kind !== 'sale' || !(DONE.includes(f.status) || (by === 'admin' && f.status === 'dispute' && f.cancelledAt))) return { error: 'not_allowed' };
     upd.status = 'cancelled'; upd.cancelledAt = new Date(now);
   } else if (out === 'uncancel') {
-    if (f.kind !== 'sale' || f.status !== 'cancelled') return { error: 'not_allowed' };
+    if (f.kind !== 'sale' || !(f.status === 'cancelled' || (f.status === 'dispute' && f.cancelledAt))) return { error: 'not_allowed' };
     upd.status = f.amount ? 'closed' : 'later'; if (by !== 'admin') upd.cancelledAt = null;   // אחרי הכרעה של רמי העסק לא מבטל שוב
   } else if (out === 'notyet') {
     if (f.kind !== 'sale' || !['lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
@@ -436,8 +458,9 @@ export async function handleDealsBiz(body, env, d = D) {
   }
 
   // בעל העסק בדשבורד העסק - אותו אימות כמו /biz-weekly-stats: טוקן העסק (accessToken), או כניסה כחבר (idToken) + bizId שהוא הבעלים שלו
-  let b = null;
-  if (body && body.accessToken) { const id = await d.bizTok(env, t, body.accessToken).catch(() => null); b = id ? await d.get(env, t, `businesses/${id}`) : null; }
+  let b = null; const mgr = !!(body && body.m);
+  if (mgr) { b = await mgrOf(d, env, t, body.m); if (!b) return { error: 'bad_link' }; }
+  else if (body && body.accessToken) { const id = await d.bizTok(env, t, body.accessToken).catch(() => null); b = id ? await d.get(env, t, `businesses/${id}`) : null; }
   else if (body && body.idToken && /^[A-Za-z0-9_-]{6,60}$/.test(String(body.bizId || ''))) {
     let uid = null; try { uid = await d.uid(env, body.idToken); } catch (e) { return { error: 'not_signed_in' }; }
     const x = await d.get(env, t, `businesses/${body.bizId}`);
@@ -447,13 +470,15 @@ export async function handleDealsBiz(body, env, d = D) {
   const bizId = b.id;
   const cfg = await cfgOf(d, env, t);
   if (cfg.mode === 'off') return { ok: true, off: true };
+  if (mgr && !['list', 'staffSet', 'decide', 'file'].includes(action)) return { error: 'not_allowed' };   // קישורים מחליף רק הבעלים
+  if (action === 'mgrLink' || action === 'mgrOff') return { ok: true, mgr: mgrUrl(await mgrSet(d, env, t, bizId, action === 'mgrLink')) };
   if (action === 'list' || action === 'resetLink') {
     const rows = await bizRows(d, env, t, bizId, now);
     const gift = await bizHasGift(d, env, t, bizId);
     if (cfg.mode === 'test' && !cfg.testers.includes(b.fields.ownerMemberId) && !rows.length) return { ok: true, off: true };   // בבדיקה - רק עסק של בודק או עסק שכבר יש לו עסקאות
     const store = modes(b.fields).includes('physical'), till = store || gift;   // עסק שנותן מתנה צריך קופה להזין בה את הקוד
     const tok = till ? await bizLink(d, env, t, bizId, String(b.fields.name || ''), action === 'resetLink') : '';
-    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows, gift, staff: till ? await staffOf(d, env, t, bizId) : [] };
+    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows, gift, bizName: String(b.fields.name || ''), mgr: mgr ? '' : mgrUrl(await mgrTok(d, env, t, bizId)), staff: till ? await staffOf(d, env, t, bizId) : [] };
   }
   if (action === 'staffSet') {
     if (!Array.isArray(body.names) || body.names.length > 40) return { error: 'invalid_request' };
@@ -462,7 +487,7 @@ export async function handleDealsBiz(body, env, d = D) {
   if (action === 'decide') {
     const id = String(body.id || ''), x = /^[A-Za-z0-9]{10,40}$/.test(id) ? await d.get(env, t, `deals/${id}`) : null;
     if (!x || x.fields.bizId !== bizId) return { error: 'not_found' };
-    return decide(d, env, t, id, x.fields, body, 'owner', now);
+    return decide(d, env, t, id, x.fields, body, mgr ? 'mgr' : 'owner', now);
   }
   if (action === 'file') {
     const x = /^[A-Za-z0-9]{10,40}$/.test(String(body.id || '')) ? await d.get(env, t, `deals/${body.id}`) : null;
