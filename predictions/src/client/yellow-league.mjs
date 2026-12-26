@@ -390,7 +390,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const sub = (l) => (l.n === 1 ? 'רק אתה בינתיים' : l.pos ? `מקום ${rankTxt(l)} מתוך ${l.n}` : `${l.n} חברים`);
     return `<div class="box"><div class="fh"><b>ליגות החברים שלי</b><button data-a="sheet:lg">פתיחה / הצטרפות</button></div>${few.map((l) => `<button class="rw" data-a="p:group:${l.id}">${av(l.name, l.photo, { cls: 'lg' })}<span class="${l.ch ? 'lch' : ''}"><bdi>${esc(l.name)}</bdi>${l.ch ? `<i class="chn">${CUP}<span>${l.ch}</span></i>` : ''}</span><em>${sub(l)}</em><u aria-hidden="true">‹</u></button>`).join('')}${list.length > few.length ? `<button class="rw more" data-a="lgall"><span>עוד ${list.length - few.length === 1 ? 'ליגה אחת' : `${list.length - few.length} ליגות`}</span></button>` : ''}${wait ? `<p class="nolg">${L.failed ? 'הליגות לא נטענו. ננסה שוב בכניסה הבאה.' : 'טוען...'}</p>` : ''}${callHtml(wait ? null : [list.length ? 'להזמין חברים לליגות' : 'לפתוח ליגה ולהזמין', 'sheet:inv'])}</div>`;
   }
-  // §965 (רמי): "מה הצהובים מנחשים" בזמן שהניחוש פתוח - predCrowd/{id} עם live, שה-cron מעדכן כל 20 דק' (אחוזים בלבד, בלי שמות).
+  // §965 (רמי): "מה הצהובים מנחשים" בזמן שהניחוש פתוח - predCrowd/{id} עם live, שה-cron מעדכן כל 20 דק' (אחוזים בלבד, בלי שמות. §1043: ובלי כמה ניחשו).
   // נקרא לכל היותר פעם בשתי דקות; פחות מ-10 מנחשים = לא מוצג
   const LV = {};
   function liveOf(id) {
@@ -408,7 +408,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     if (!id || M.m?.id !== id || ms(P.open.lockAt) <= t0()) return '';
     const c = liveOf(id); if (!c?.dir) return '';
     const ex = (c.exact || []).filter((x) => x.pct > 0 && x.pct === c.exact[0].pct).map((x) => x.v.replace('-', ':'));
-    return `<div class="box lvc"><div class="fh"><b>מה הצהובים מנחשים</b><small>${c.count} ניחושים עד עכשיו</small></div><div class="meter">${DIR3.map(([k, l]) => `<div class="mrow"><span>${l}</span><div class="tr"><i style="width:${c.dir[k] || 0}%"></i></div><b>${c.dir[k] || 0}%</b></div>`).join('')}</div>${ex.length ? `<p>${ex.length === 1 ? 'התוצאה הכי נפוצה' : 'התוצאות הכי נפוצות'}: <b dir="ltr">${ex.join(' / ')}</b></p>` : ''}</div>`;
+    return `<div class="box lvc"><div class="fh"><b>מה הצהובים מנחשים</b></div><div class="meter">${DIR3.map(([k, l]) => `<div class="mrow"><span>${l}</span><div class="tr"><i style="width:${c.dir[k] || 0}%"></i></div><b>${c.dir[k] || 0}%</b></div>`).join('')}</div>${ex.length ? `<p>${ex.length === 1 ? 'התוצאה הכי נפוצה' : 'התוצאות הכי נפוצות'}: <b dir="ltr">${ex.join(' / ')}</b></p>` : ''}</div>`;
   }
   function hubView() {
     const M = model(true), m = M.m, p = M.p, q = M.q, cd = cdTarget(M), mk2 = movedKick(M), off = member.approved === false;
@@ -926,7 +926,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   async function share(mid) {
     const r = S.res[mid], qz = S.quizzes.find((x) => x.matchId === mid);
     if (!r) return;
-    const text = `${r.points}/${MAX} בחידון המכביסטים של Yellow League${qz ? `, ${quizTitle(qz.opponent)}` : ''}. מקום ${r.roundPos}${r.roundShared ? ' (בשוויון)' : ''} במחזור מתוך ${r.roundN}.`;
+    const text = `${r.points}/${MAX} בחידון המכביסטים של Yellow League${qz ? `, ${quizTitle(qz.opponent)}` : ''}. מקום ${r.roundPos}${r.roundShared ? ' (בשוויון)' : ''} במחזור.`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('הועתק'); } } catch (e) { if (e.name !== 'AbortError') toast(text, 4000); }
   }
 
