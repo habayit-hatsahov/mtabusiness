@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <!-- §867 - עסקה אחת לבעל העסק, בלי כניסה: ?d=<id>&k=<key> (המפתח נשמר רק על העסקה ונשלח רק לבעל העסק - בהודעה, בפוש ובמייל).
-     פנייה במעמד המכירה: בוצעה (סכום / סכום אחר כך) / לא בוצעה / עוד לא. גם עסקה בחנות שבוצעה ומחכה לסכום - משלימים כאן. -->
+     פנייה במעמד המכירה: סגרנו (סכום / סכום אחר כך) / לא סגרנו / עוד לא. הזמנה שנסגרה: "ההזמנה בוטלה" (§1046). גם עסקה בחנות שבוצעה ומחכה לסכום - משלימים כאן. -->
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
@@ -76,30 +76,39 @@
     if (d.kind === 'store') return d.fan + (d.eligibleAt ? ' קיבל את ההטבה בקופה ב-' : ' עדכן שקנה אצלכם ב-') + when(d.eligibleAt || d.at) + (d.staff ? ' · הזין: ' + d.staff : '');
     return d.fan + (d.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + ' מ-Yellow Zone ב-' + when(d.at);
   }
+  // הזמנה שנסגרה ואז בוטלה (רק בעל מקצוע): שואלים פעם אחת לפני, ואפשר לתקן טעות
+  var askCancel = false;
+  function cancelH() {
+    var d = deal; if (d.kind !== 'sale') return '';
+    if (d.status === 'cancelled') return d.byAdmin ? '' : '<button class="btn sec" type="button" data-do="uncancel">הביטול היה טעות, להחזיר</button>';
+    if (d.status !== 'closed' && d.status !== 'later' || d.byAdmin && d.cancelledAt) return '';
+    return askCancel ? '<div class="must" style="margin-top:12px">לסמן שההזמנה בוטלה? המטבעות של האוהד על ההזמנה יירדו, והוא יקבל הודעה.</div><button class="btn" type="button" data-do="cancel">כן, ההזמנה בוטלה</button><button class="btn sec" type="button" data-ask="0">חזרה</button>' : '<button class="btn sec" type="button" data-ask="1">ההזמנה בוטלה</button>';
+  }
   function render() {
     var m = document.getElementById('main'), d = deal, h;
     if (!d) return;
     var open = d.status === 'lead' || d.status === 'fanSaid' || d.status === 'eligible';
-    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + (d.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + '.' + proof(d) + '</div>' : '';
-    if (d.kind === 'sale' && d.status === 'lead' && d.planAt) said = '<div class="said">תיאמתם ל-' + dmy(d.planAt) + '. ' + (d.planAt > Date.now() ? 'נשאל אחרי התאריך, ואפשר לעדכן גם לפני.' : 'העבודה בוצעה בסוף?') + '</div>';
+    var said = d.fanSaid && d.fanSaid.outcome === 'done' ? '<div class="said">' + esc(d.fan) + (d.kind === 'store' ? ' עדכן שקנה' : ' עדכן שסגרתם עסקה') + '.' + proof(d) + '</div>' : '';
+    if (d.kind === 'sale' && d.status === 'lead' && d.planAt) said = '<div class="said">' + (d.planAt > Date.now() ? 'עוד לא סגרתם. נשאל שוב אחרי ה-' + dmy(d.planAt) + ', ואפשר לעדכן גם לפני.' : 'עוד לא סגרתם כשעדכנתם. סגרתם בינתיים?') + '</div>';
     if (msg) h = '<div class="card done"><b>נשמר ✓</b><p>' + esc(msg) + '</p></div>';
     else if (open) {
       h = '<div class="card"><h2>' + esc(head()) + '</h2>' + (d.phone4 ? '<p>טלפון שמסתיים ב-<bdi>' + esc(d.phone4) + '</bdi></p>' : '') + said +
-        '<div class="must">נסגרה עסקה? האוהד מקבל מטבעות רק אחרי שתסמנו שבוצעה עסקה.</div>' +
-        '<span class="lbl">כמה יצא?</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" value="' + (d.fanSaid && d.fanSaid.amount ? d.fanSaid.amount : '') + '" aria-label="הסכום"><button class="btn" type="button" data-do="closed">סגירה</button></div>' +
-        '<div class="or">או</div><button class="btn sec" type="button" data-do="later">בוצעה עסקה, סכום אחר כך</button>' +
-        '<button class="btn sec" type="button" data-do="no">לא בוצעה עסקה</button>' +
-        (d.kind === 'sale' ? (plan === null ? '<button class="btn sec" type="button" data-plan>' + (d.planAt ? 'נדחה לתאריך אחר' : 'תיאמנו, עוד לא בוצע') + '</button>' : '<label class="lbl" for="pl">לאיזה תאריך תיאמתם? (לא חובה)</label><input class="dt" id="pl" type="date" value="' + esc(plan) + '"><button class="btn" type="button" data-do="notyet">שמירה</button>') : '') +
+        '<div class="must">' + (d.kind === 'sale' ? 'סגרתם את ההזמנה? מסמנים כבר עכשיו, גם אם העבודה בעוד כמה חודשים. רק אז האוהד מקבל מטבעות.' : 'נסגרה עסקה? האוהד מקבל מטבעות רק אחרי שתסמנו שבוצעה עסקה.') + '</div>' +
+        '<span class="lbl">' + (d.kind === 'sale' ? 'על כמה סגרתם?' : 'כמה יצא?') + '</span><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" value="' + (d.fanSaid && d.fanSaid.amount ? d.fanSaid.amount : '') + '" aria-label="הסכום"><button class="btn" type="button" data-do="closed">סגירה</button></div>' +
+        '<div class="or">או</div><button class="btn sec" type="button" data-do="later">' + (d.kind === 'sale' ? 'סגרנו, סכום אחר כך' : 'בוצעה עסקה, סכום אחר כך') + '</button>' +
+        '<button class="btn sec" type="button" data-do="no">' + (d.kind === 'sale' ? 'לא סגרנו' : 'לא בוצעה עסקה') + '</button>' +
+        (d.kind === 'sale' ? (plan === null ? '<button class="btn sec" type="button" data-plan>' + 'עוד לא, אנחנו בקשר</button>' : '<label class="lbl" for="pl">מתי לשאול שוב? (לא חובה)</label><input class="dt" id="pl" type="date" value="' + esc(plan) + '"><button class="btn" type="button" data-do="notyet">שמירה</button>') : '') +
         (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else if (d.status === 'later') {
-      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>סימנתם שבוצעה עסקה. חסר רק הסכום.</p><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="amount">שמירה</button></div>' +
+      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + (d.kind === 'sale' ? 'סימנתם שסגרתם עסקה.' : 'סימנתם שבוצעה עסקה.') + ' חסר רק הסכום.</p><div class="amtrow"><input class="amt" id="amt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="הסכום"><button class="btn" type="button" data-do="amount">שמירה</button></div>' + cancelH() +
         (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     } else {
-      var t = d.status === 'closed' ? 'העסקה הושלמה, ' + money(d.amount) + '.' : d.status === 'no' ? 'סימנתם שלא בוצעה עסקה.' : d.status === 'dispute' ? 'סימנתם שלא בוצעה עסקה, והאוהד עדכן שכן. נחזור אליכם כדי לברר.' : 'העסקה הזאת כבר טופלה.';
-      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + esc(t) + '</p></div>';
+      var t = d.status === 'closed' ? 'העסקה הושלמה, ' + money(d.amount) + '.' : d.status === 'cancelled' ? (d.byAdmin ? 'ההזמנה בוטלה.' : 'סימנתם שההזמנה בוטלה. המטבעות של האוהד ירדו.') : d.status === 'no' ? (d.kind === 'sale' ? 'סימנתם שלא סגרתם עסקה.' : 'סימנתם שלא בוצעה עסקה.') : d.status === 'dispute' ? (d.cancelledAt ? 'סימנתם שההזמנה בוטלה, והאוהד עדכן שלא.' : d.kind === 'sale' ? 'סימנתם שלא סגרתם עסקה, והאוהד עדכן שכן.' : 'סימנתם שלא בוצעה עסקה, והאוהד עדכן שכן.') + ' נחזור אליכם כדי לברר.' : 'העסקה הזאת כבר טופלה.';
+      h = '<div class="card"><h2>' + esc(head()) + '</h2><p>' + esc(t) + '</p>' + cancelH() + (err ? '<div class="err" role="alert">' + err + '</div>' : '') + '</div>';
     }
     m.innerHTML = h;
     var pb = m.querySelector('[data-plan]'); if (pb) pb.onclick = function () { plan = ''; render(); };
+    var ca = m.querySelector('[data-ask]'); if (ca) ca.onclick = function () { askCancel = ca.getAttribute('data-ask') === '1'; err = ''; render(); };
     var pl = document.getElementById('pl'); if (pl) pl.oninput = function () { plan = pl.value; };
     m.querySelectorAll('[data-pic]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-pic'); b.disabled = true; api({ action: 'file', n: Number(n) }).then(function (j) { pics[n] = j && j.ok ? j.url : ''; render(); }, function () { pics[n] = ''; render(); }); }; });
     m.querySelectorAll('[data-do]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-do')); }; });
@@ -107,11 +116,11 @@
   function go(out) {
     if (busy) return;
     var a = (document.getElementById('amt') || {}).value || '';
-    if ((out === 'closed' || out === 'amount') && !a.replace(/\D/g, '')) { err = 'מקלידים סכום. אין סכום עכשיו? "בוצעה עסקה, סכום אחר כך".'; render(); return; }
+    if ((out === 'closed' || out === 'amount') && !a.replace(/\D/g, '')) { err = 'מקלידים סכום. אין סכום עכשיו? ' + (deal.kind === 'sale' ? '"סגרנו, סכום אחר כך".' : '"בוצעה עסקה, סכום אחר כך".'); render(); return; }
     busy = true; err = '';
     api({ action: 'decide', outcome: out, amount: a, plan: plan || '' }).then(function (j) {
       busy = false;
-      if (j && j.ok) { deal = j.deal; msg = out === 'notyet' ? (j.deal.planAt ? 'נשאל אתכם אחרי ה-' + dmy(j.deal.planAt) + ' אם העבודה בוצעה.' : 'נשאל שוב בהמשך.') + ' אפשר לחזור לכאן ולעדכן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שבוצעה עסקה, אז נבדוק את זה איתכם.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? 'בוצעה עסקה. את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה הושלמה, ' + money(j.deal.amount) + '. תודה!'; render(); return; }
+      if (j && j.ok) { deal = j.deal; var sale = deal.kind === 'sale'; askCancel = false; msg = out === 'cancel' ? 'ההזמנה סומנה כבוטלה, והמטבעות של האוהד ירדו.' : out === 'uncancel' ? 'ההזמנה חזרה, וגם המטבעות של האוהד.' : out === 'notyet' ? (j.deal.planAt ? 'נשאל אתכם שוב אחרי ה-' + dmy(j.deal.planAt) + '.' : 'נשאל שוב בהמשך.') + ' אפשר לחזור לכאן ולעדכן בכל רגע.' : out === 'no' ? (j.deal.status === 'dispute' ? 'האוהד עדכן שכן, אז נבדוק את זה איתכם.' : sale ? 'סימנתם שלא סגרתם עסקה.' : 'סימנתם שלא בוצעה עסקה.') : out === 'later' ? (sale ? 'סגרתם עסקה.' : 'בוצעה עסקה.') + ' את הסכום משלימים כאן או ב"העסקאות שלי".' : 'העסקה הושלמה, ' + money(j.deal.amount) + '. תודה!'; render(); return; }
       err = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר סומנה.' : 'לא נשמר - נסו שוב.'; render();
     }, function () { busy = false; err = NET; render(); });
   }

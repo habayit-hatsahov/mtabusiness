@@ -67,7 +67,7 @@ export function mountGifts({ root, api, onCoins }) {
   function draw() {
     if (!P) { root.innerHTML = `<div class="fd-empty">${err ? `${esc(err)}<div class="fd-btns" style="justify-content:center"><button class="fd-b" data-reload>לנסות שוב</button></div>` : 'טוען…'}</div>`; return; }
     const O = { ok: 0, bad: 1, new: 2 }, open = P.reqs.filter((r) => r.status in O).sort((a, b) => O[a.status] - O[b.status]), old = P.reqs.filter((r) => !(r.status in O));
-    let h = `<div class="fd-sum"><b>${P.coins}</b><span>${P.coins === 1 ? 'מטבע אחד' : 'מטבעות'} אצלך<small>5 על כל קנייה שהעסק אישר, ועוד 2 על ביקורת עם כוכבים וכמה מילים.</small></span></div>`;
+    let h = `<div class="fd-sum"><b><bdi>${P.coins}</bdi></b><span>${P.coins === 1 ? 'מטבע אחד' : 'מטבעות'} אצלך<small>5 על כל קנייה שהעסק אישר, ועוד 2 על ביקורת עם כוכבים וכמה מילים.</small></span></div>`;
     if (P.frozenUntil) h += `<div class="fd-err">המטבעות שלך בבדיקה עד ${dm(P.frozenUntil)}. בינתיים אי אפשר לבקש מתנה.</div>`;
     if (msg) h += `<div class="fd-msg" role="status">${esc(msg)}</div>`;
     if (rowErr) h += `<div class="fd-err" role="alert">${esc(rowErr)}</div>`;

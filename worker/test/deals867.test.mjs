@@ -262,6 +262,18 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   await fan({ action: 'file', id: l.id, data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1)) });
   assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status, 'fanSaid', 'צילום השיחה מספיק'); assert.ok(sent.push.at(-1).body.includes('מצורפת תמונה'));
   assert.equal((await biz({ outcome: 'closed', amount: 900 })).deal.status, 'closed');
+  // §1046 - מטבעות מיד בסגירה, בוטלה מורידה אותם, טעות מחזירה, והאוהד יכול לערער
+  const coins = async () => (await fan({ action: 'mine' })).coins; assert.equal(await coins(), 5);
+  await fan({ action: 'review', id: l.id, stars: 5, text: 'שירות מצוין ומהיר' }); assert.equal(await coins(), 7);
+  assert.equal((await biz({ outcome: 'cancel' })).deal.status, 'cancelled'); assert.equal(await coins(), 0, 'גם על הביקורת'); assert.equal((await biz({ outcome: 'cancel' })).error, 'not_allowed');
+  assert.ok(docs.get(`members/${F}/inbox/dealfan_${l.id}`).title.includes('בוטלה'));
+  const back = await biz({ outcome: 'uncancel' }); assert.equal(back.deal.status, 'closed'); assert.equal(back.deal.amount, 900); assert.equal(await coins(), 7);
+  await biz({ outcome: 'cancel' }); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status, 'dispute', 'ערעור בלי הוכחה נוספת'); assert.equal(await coins(), 0);
+  const adm = (b) => handleDealsAdmin({ idToken: 'admin', action: 'decide', id: l.id, ...b }, env, d); assert.equal((await biz({ outcome: 'cancel' })).error, 'not_allowed'); { const keep = { ...docs.get('deals/' + l.id) }; assert.ok((await adm({ outcome: 'cancel' })).ok, 'הכרעה בערעור: אכן בוטלה'); assert.equal(docs.get('deals/' + l.id).status, 'cancelled'); docs.set('deals/' + l.id, keep); } assert.ok((await adm({ outcome: 'closed', amount: 900 })).ok); assert.equal(await coins(), 7);
+  assert.equal((await biz({ outcome: 'cancel' })).error, 'not_allowed', 'אחרי הכרעה על ביטול - סופי');
+  assert.ok((await adm({ outcome: 'cancel' })).ok); assert.equal(await coins(), 0); assert.equal((await biz({ outcome: 'uncancel' })).error, 'not_allowed'); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status, 'cancelled'); assert.ok((await adm({ outcome: 'uncancel' })).ok);
+  docs.get('deals/' + l.id).cancelledAt = null; assert.equal((await biz({ outcome: 'cancel' })).deal.status, 'cancelled', 'ביטול ראשון מותר גם אחרי החלטת מנהל');
+  docs.set('deals/storeX0000001', { memberId: F, kind: 'store', status: 'closed', bizId: STORE, key: 'kkk', coins: true }); assert.equal((await adm({ id: 'storeX0000001', outcome: 'cancel' })).error, 'not_allowed', 'רק בעל מקצוע');
   ok('בעל מקצוע: תיאמנו לתאריך, שאלה רק אחריו, צילום שיחה כהוכחה');
 }
 

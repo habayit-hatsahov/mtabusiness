@@ -1,7 +1,7 @@
 // ══ §867 — "העסקאות שלי" לבעל העסק (דשבורד העסק) ═══════════════════════════════════════════
 // רמי (15.12): כל העסקאות במקום אחד - שלא יסתמך רק על ההודעה שקיבל. "מחכות לעדכון" למעלה, ומעדכנים בלחיצה.
 // חנות: הקישור לעובדים (העתקה / וואטסאפ / החלפה). פנייה: בוצעה (סכום / סכום אחר כך) / לא בוצעה / עוד לא.
-// §1045: עסקה שהקוד שלה לא הוזן - "לחפש בקופה" (סכום, תאריך ושעה) והקבלה של האוהד. בעל מקצוע: "תיאמנו" עם תאריך, ואחריו "בוצעה בסוף?".
+// §1045: עסקה שהקוד שלה לא הוזן - "לחפש בקופה" (סכום, תאריך ושעה) והקבלה של האוהד. §1046: בעל מקצוע מסמן כשסוגרים את ההזמנה, ו"ההזמנה בוטלה" מוריד את המטבעות.
 // הנתונים מהוורקר (/deals-biz, אימות בעלים כמו "השבוע אצלך"). מתג כבוי, או עסק בלי עסקאות בזמן בדיקה - בלי כרטיס בכלל.
 // סקריפט קלאסי (כמו biz-carousel.js). render(host, { api }) - api(body) מחזיר Promise של תשובת הוורקר.
 (function () {
@@ -41,7 +41,7 @@
   function waited(ts) { var d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? '' : d === 1 ? 'יום בלי עדכון' : d + ' ימים בלי עדכון'; }
   function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   var WAIT = ['eligible', 'later', 'lead', 'fanSaid'];
-  var DONE_L = { closed: ['הושלמה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'] };
+  var DONE_L = { closed: ['הושלמה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'], cancelled: ['בוטלה', ''] };
   var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, newName = '', staffErr = '', pics = {}, plan = {};
   function dmy(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
   // מה האוהד שלח כדי שאפשר יהיה לזהות את הקנייה
@@ -56,20 +56,30 @@
     if (r.kind === 'store') return r.fan + (r.eligibleAt ? ' קיבל את ההטבה בקופה' : ' עדכן שקנה אצלכם') + (r.branch ? ' · ' + r.branch : '');
     return r.fan + (r.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + (r.phone4 ? ' · טלפון שמסתיים ב-' + r.phone4 : '');
   }
+  // הזמנה שנסגרה ואז בוטלה (רק בעל מקצוע). שואלים פעם אחת לפני, ואפשר לתקן טעות
+  var askC = '';
+  function cancelH(r) {
+    var id = esc(r.id), dis = busy ? ' disabled' : '', b = function (a, l, c) { return '<button class="' + (c || 'bd-b') + '" ' + a + dis + '>' + l + '</button>'; };
+    if (r.kind !== 'sale') return '';
+    if (r.status === 'cancelled') return r.byAdmin ? '' : b('data-do="uncancel" data-id="' + id + '"', 'הביטול היה טעות, להחזיר', 'bd-lk');
+    if ((r.status !== 'closed' && r.status !== 'later') || (r.byAdmin && r.cancelledAt)) return '';
+    if (askC !== r.id) return b('data-askc="' + id + '"', 'ההזמנה בוטלה', 'bd-lk');
+    return '<div class="bd-said">לסמן שההזמנה בוטלה? המטבעות של האוהד על ההזמנה יירדו, והוא יקבל הודעה.</div><div class="bd-btns">' + b('data-do="cancel" data-id="' + id + '"', 'כן, ההזמנה בוטלה', 'bd-b f') + b('data-askc=""', 'חזרה') + '</div>';
+  }
   function waitRow(r) {
     var id = esc(r.id), dis = busy ? ' disabled' : '';
-    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שבוצעה עסקה') + '. מאשרים?' + proof(r) + '</div>' : '';
-    if (r.kind === 'sale' && r.status === 'lead' && r.planAt) said = '<div class="bd-said">תיאמתם ל-' + dmy(r.planAt) + '. ' + (r.planAt > Date.now() ? 'נשאל אחרי התאריך.' : 'העבודה בוצעה בסוף?') + '</div>';
-    var body;
+    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שסגרתם עסקה') + '. מאשרים?' + proof(r) + '</div>' : '';
+    if (r.kind === 'sale' && r.status === 'lead' && r.planAt) said = '<div class="bd-said">' + (r.planAt > Date.now() ? 'עוד לא סגרתם. נשאל שוב אחרי ה-' + dmy(r.planAt) + '.' : 'עוד לא סגרתם כשעדכנתם. סגרתם בינתיים?') + '</div>';
+    var body, sale = r.kind === 'sale';
     if (r.status === 'later') {
-      body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="הסכום ב-₪" data-amt="' + id + '" aria-label="הסכום"><button class="bd-b f" data-do="amount" data-id="' + id + '"' + dis + '>שמירה</button></div>';
+      body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="הסכום ב-₪" data-amt="' + id + '" aria-label="הסכום"><button class="bd-b f" data-do="amount" data-id="' + id + '"' + dis + '>שמירה</button></div>' + cancelH(r);
     } else {
-      body = '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + id + '" value="' + (r.fanSaid && r.fanSaid.amount ? esc(r.fanSaid.amount) : '') + '" aria-label="הסכום"><button class="bd-b f" data-do="closed" data-id="' + id + '"' + dis + '>סגירה</button></div>' +
-        '<div class="bd-btns"><button class="bd-b" data-do="later" data-id="' + id + '"' + dis + '>בוצעה, סכום אחר כך</button><button class="bd-b" data-do="no" data-id="' + id + '"' + dis + '>לא בוצעה</button>' +
-        (r.kind === 'sale' ? '<button class="bd-b" data-plan="' + id + '"' + dis + '>' + (r.planAt ? 'נדחה לתאריך אחר' : 'תיאמנו, עוד לא בוצע') + '</button>' : '') + '</div>' +
-        (plan[r.id] !== undefined ? '<label class="bd-l">לאיזה תאריך תיאמתם? (לא חובה)<input type="date" data-planat="' + id + '" value="' + esc(plan[r.id]) + '"></label><div class="bd-btns"><button class="bd-b f" data-do="notyet" data-id="' + id + '"' + dis + '>שמירה</button></div>' : '');
+      body = (sale ? '<div class="bd-note">סגרתם את ההזמנה? מסמנים כבר עכשיו, גם אם העבודה בעוד כמה חודשים.</div>' : '') + '<div class="bd-amt"><input type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="' + id + '" value="' + (r.fanSaid && r.fanSaid.amount ? esc(r.fanSaid.amount) : '') + '" aria-label="הסכום"><button class="bd-b f" data-do="closed" data-id="' + id + '"' + dis + '>סגירה</button></div>' +
+        '<div class="bd-btns"><button class="bd-b" data-do="later" data-id="' + id + '"' + dis + '>' + (sale ? 'סגרנו, סכום אחר כך' : 'בוצעה, סכום אחר כך') + '</button><button class="bd-b" data-do="no" data-id="' + id + '"' + dis + '>' + (sale ? 'לא סגרנו' : 'לא בוצעה') + '</button>' +
+        (r.kind === 'sale' ? '<button class="bd-b" data-plan="' + id + '"' + dis + '>' + 'עוד לא, אנחנו בקשר</button>' : '') + '</div>' +
+        (plan[r.id] !== undefined ? '<label class="bd-l">מתי לשאול שוב? (לא חובה)<input type="date" data-planat="' + id + '" value="' + esc(plan[r.id]) + '"></label><div class="bd-btns"><button class="bd-b f" data-do="notyet" data-id="' + id + '"' + dis + '>שמירה</button></div>' : '');
     }
-    var sub = r.status === 'later' ? 'סימנתם שבוצעה עסקה - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
+    var sub = r.status === 'later' ? (sale ? 'סימנתם שסגרתם עסקה' : 'סימנתם שבוצעה עסקה') + ' - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
     return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (r.staff ? ' · הזין: ' + esc(r.staff) : '') + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }
@@ -79,7 +89,7 @@
     var wait = rows.filter(function (r) { return WAIT.indexOf(r.status) >= 0; }), past = rows.filter(function (r) { return WAIT.indexOf(r.status) < 0; });
     var done = past.filter(function (r) { return r.status === 'closed'; }), sum = done.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
     var h = '<p class="bd-intro">כל אוהד שקיבל אצלכם את ההטבה מופיע כאן. ' + (R.sale ? 'גם כל פנייה מהאפליקציה בוואטסאפ או בטלפון. ' : '') +
-      '<b>האוהד מקבל מטבעות רק אחרי שמסמנים שבוצעה עסקה</b> - עם סכום, או "סכום אחר כך".</p>';
+      '<b>האוהד מקבל מטבעות רק אחרי שמסמנים ' + (R.sale && !R.store ? 'שסגרתם עסקה' : 'שבוצעה עסקה') + '</b> - עם סכום, או "סכום אחר כך".' + (R.sale ? ' הזמנה שסגרתם ובוטלה? מסמנים "ההזמנה בוטלה".' : '') + '</p>';
     var box = '';   // מה שמחכה לעדכון קודם; הקישור והעובדים אחריו
     if (R.store || R.gift) {
       box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>' + (R.gift ? '<b>יש אצלכם מתנה לאוהדים.</b> אוהד שבא לקחת אותה אומר קוד, מזינים אותו כאן ורואים מה לתת. ' : '') + 'העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
@@ -95,7 +105,7 @@
     if (past.length) {
       var list = more ? past : past.slice(0, 10);
       h += '<div class="bd-h">עודכנו' + (done.length ? ' · ' + (done.length === 1 ? 'אחת הושלמה' : done.length + ' הושלמו') + (sum ? ' · ' + money(sum) : '') : '') + '</div>' +
-        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; return '<div class="bd-old"><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' + (r.staff ? ' · ' + esc(r.staff) : '') : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(l[0]) + '</span></div>'; }).join('') +
+        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; var ch = cancelH(r) + (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : ''), lab = r.kind === 'sale' && r.status === 'no' ? 'לא נסגרה' : l[0]; return '<div class="bd-old"' + (ch ? ' style="flex-wrap:wrap"' : '') + '><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' + (r.staff ? ' · ' + esc(r.staff) : '') : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(lab) + '</span>' + (ch ? '<div style="flex:1 0 100%">' + ch + '</div>' : '') + '</div>'; }).join('') +
         (past.length > 10 && !more ? '<button class="bd-lk" data-more>הצגת כל ' + past.length + '</button>' : '');
     }
     var sumEl = host.querySelector('.bd-sumline');
@@ -105,11 +115,11 @@
   }
   function act(id, out) {
     var inp = host.querySelector('[data-amt="' + id + '"]'), amount = inp ? inp.value : '';
-    if ((out === 'closed' || out === 'amount') && !String(amount).replace(/\D/g, '')) { errs[id] = 'מקלידים סכום. אין סכום עכשיו? "בוצעה, סכום אחר כך".'; draw(); return; }
+    if ((out === 'closed' || out === 'amount') && !String(amount).replace(/\D/g, '')) { var sl = (R.rows.filter(function (r) { return r.id === id; })[0] || {}).kind === 'sale'; errs[id] = 'מקלידים סכום. אין סכום עכשיו? ' + (sl ? '"סגרנו, סכום אחר כך".' : '"בוצעה, סכום אחר כך".'); draw(); return; }
     busy = id; errs[id] = ''; draw();
     O.api({ action: 'decide', id: id, outcome: out, amount: amount, plan: plan[id] || '' }).then(function (j) {
       busy = '';
-      if (j && j.ok) { delete plan[id]; R.rows = R.rows.map(function (r) { return r.id === id ? j.deal : r; }); draw(); return; }
+      if (j && j.ok) { askC = ''; delete plan[id]; R.rows = R.rows.map(function (r) { return r.id === id ? j.deal : r; }); draw(); return; }
       errs[id] = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר עודכנה.' : 'לא נשמר - נסו שוב.'; draw();
     }, function () { busy = ''; errs[id] = 'אין חיבור - נסו שוב.'; draw(); });
   }
@@ -122,6 +132,7 @@
     host.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
       if (t.hasAttribute('data-do')) { act(t.getAttribute('data-id'), t.getAttribute('data-do')); return; }
+      if (t.hasAttribute('data-askc')) { askC = t.getAttribute('data-askc'); draw(); return; }
       if (t.hasAttribute('data-plan')) { var pi = t.getAttribute('data-plan'); if (plan[pi] === undefined) plan[pi] = ''; else delete plan[pi]; draw(); return; }
       if (t.hasAttribute('data-pic')) {
         var fi = t.getAttribute('data-id'), fn = t.getAttribute('data-pic'); t.disabled = true;

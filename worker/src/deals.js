@@ -14,7 +14,8 @@
 //   • "קניתי" בלי שהקוד הוזן (או בלי קוד בכלל - אין קליטה, noCode) = fanSaid: מחכה לאישור העסק, לא עסקה עד אז.
 //   • הנעילה בקופה לפי מכשיר (dev), וכל עסקה עם שם העובד (staff) מתוך רשימה של העסק (dealStaff/{bizId}, פרטי).
 //   • §1045 (רמי, 26.12): "קניתי" בלי שהקוד הוזן, ו"סגרנו" עם בעל מקצוע - חובה הוכחה: קבלה / צילום שיחה, או סכום + מתי בדיוק. העסק רואה אותה ומשווה.
-//   • בעל מקצוע או האוהד יכולים לסמן "תיאמנו" עם תאריך (planAt): שואלים "בוצעה בסוף?" רק אחריו, וגם הימים נספרים ממנו.
+//   • §1046 (רמי, 27.12): בעל מקצוע - מטבעות כשסוגרים את ההזמנה, גם אם העבודה בעוד חצי שנה. בוטלה (cancel) = המטבעות יורדים, והאוהד יכול לערער.
+//   • עוד לא סגרו? "עוד לא" עם תאריך (planAt): שואלים שוב רק אחריו, וגם הימים נספרים ממנו.
 //   • בלי עדכון limStore / limSale ימים (5) = חריג אצל רמי. "במהלך" הוא עדכון, והספירה מתחילה ממנו מחדש.
 //   • תזכורות אוטומטיות (runDealsCron): כבויות עד שרמי מדליק. ימים, שעה ונוסחים בהגדרות.
 // מתג: settings/deals { mode: 'off' | 'test' | 'on', testers: [uid] }. בלי המסמך - כבוי. ב-test רק הבודקים רואים.
@@ -77,7 +78,7 @@ function fanView(id, f, now) {
   const st = f.status === 'code' && ms(f.exp) < now ? 'expired' : f.status;
   return { id, kind: f.kind, bizId: f.bizId, bizName: f.bizName || '', status: st, via: f.via || '', exp: ms(f.exp), at: ms(f.createdAt),
     amount: f.amount ?? null, coins: !!f.coins && !f.own, decidedBy: f.decidedBy || '', noCode: !!f.noCode, eligibleAt: ms(f.eligibleAt), since: sinceOf(f),
-    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), text: f.fanSaid.text || '', at: ms(f.fanSaid.at) } : null, files: (f.files || []).length, planAt: ms(f.planAt), own: !!f.own,
+    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), text: f.fanSaid.text || '', at: ms(f.fanSaid.at) } : null, files: (f.files || []).length, planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), own: !!f.own,
     review: f.review ? { stars: f.review.stars, text: f.review.text || '', coins: f.review.coins || 0 } : null, problem: f.problem ? { reason: f.problem.reason, at: ms(f.problem.at) } : null };
 }
 function bizView(id, f, now) {
@@ -85,7 +86,7 @@ function bizView(id, f, now) {
   return { id, kind: f.kind, status: st, fan: f.fanShort || '', phone4: f.phone4 || '', via: f.via || '', at: ms(f.createdAt), eligibleAt: ms(f.eligibleAt),
     amount: f.amount ?? null, branch: f.branch || '', staff: f.staff || '', noCode: !!f.noCode, since: sinceOf(f), notYetAt: ms(f.notYetAt),
     fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), at: ms(f.fanSaid.at) } : null,
-    planAt: ms(f.planAt), files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
+    planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), byAdmin: f.decidedBy === 'admin', files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
 }
 
 async function member(d, env, t, idToken) {
@@ -246,12 +247,12 @@ export async function handleDealsFan(body, env, d = D) {
     if (out !== 'done' && !['code', 'eligible', 'lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
     const when = out === 'done' ? whenOf(body.when, now) || (o.outcome === 'done' && ms(o.when)) || 0 : 0;
     // הקוד לא הוזן / בעל מקצוע: בלי הוכחה העסק לא יכול לזהות את העסקה
-    if (out === 'done' && !f.eligibleAt && !DONE.includes(f.status) && !(f.files || []).length && !(amount && when)) return { error: 'need_proof' };
+    if (out === 'done' && !f.eligibleAt && !DONE.includes(f.status) && f.status !== 'cancelled' && !(f.files || []).length && !(amount && when)) return { error: 'need_proof' };
     const said = { outcome: out, amount, when: when ? new Date(when) : null, text: String(body.text || '').trim().slice(0, 500) || (out === 'done' && o.text) || '', at: out === 'done' && o.outcome === 'done' ? new Date(o.at) : new Date(now) };   // תוספת סכום / קבלה לא מאפסת את ספירת הימים
     const upd = { fanSaid: said, updatedAt: new Date(now) };
     if (out === 'done' && ['lead', 'code', 'eligible'].includes(f.status)) upd.status = 'fanSaid';
     if (out === 'done' && f.status === 'no' && f.decidedBy === 'fan') Object.assign(upd, { status: 'fanSaid', decidedBy: '', decidedAt: null });   // הוא עצמו אמר שלא, והתחרט
-    else if (out === 'done' && f.status === 'no' && f.decidedBy !== 'admin') upd.status = 'dispute';   // §1040 - החלטת מנהל סופית
+    else if (out === 'done' && ['no', 'cancelled'].includes(f.status) && f.decidedBy !== 'admin') upd.status = 'dispute';   // §1040 - החלטת מנהל סופית
     if (out === 'no' && f.status !== 'code') Object.assign(upd, { status: 'no', decidedBy: 'fan', decidedAt: new Date(now), coins: false });
     if (out === 'notyet') { upd.planAt = planOf(body.plan, now); if (f.status === 'fanSaid') upd.status = 'lead'; }
     await d.patch(env, t, `deals/${id}`, upd);
@@ -261,7 +262,7 @@ export async function handleDealsFan(body, env, d = D) {
   return { error: 'invalid_request' };
 }
 
-const askBiz = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} ${f.kind === 'store' ? 'עדכן שקנה אצלכם' : 'עדכן שבוצעה עסקה'}${f.fanSaid.amount ? ` ב-${f.fanSaid.amount.toLocaleString('he-IL')} ₪` : ''}`, [f.fanSaid.when ? ilWhen(f.fanSaid.when) : '', (f.files || []).length ? 'מצורפת תמונה' : ''].filter(Boolean).join(', ').replace(/(.+)/, '$1. ') + (f.kind === 'store' ? 'משווים לקופה ומאשרים.' : 'מאשרים בלחיצה אחת.')).catch((e) => console.error('deal notify', e));
+const askBiz = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} ${f.kind === 'store' ? 'עדכן שקנה אצלכם' : 'עדכן שסגרתם עסקה'}${f.fanSaid.amount ? ` ב-${f.fanSaid.amount.toLocaleString('he-IL')} ₪` : ''}`, [f.fanSaid.when ? ilWhen(f.fanSaid.when) : '', (f.files || []).length ? 'מצורפת תמונה' : ''].filter(Boolean).join(', ').replace(/(.+)/, '$1. ') + (f.kind === 'store' ? 'משווים לקופה ומאשרים.' : 'מאשרים בלחיצה אחת.')).catch((e) => console.error('deal notify', e));
 
 // הודעה לאוהד: באפליקציה + פוש, ופותחת ישר את "העסקאות שלי". בלי מייל ובלי וואטסאפ
 async function notifyFan(d, env, t, uid, dealId, title, text) {
@@ -326,14 +327,15 @@ async function bizRows(d, env, t, bizId, now, lim = 400) {
 // החלטה על עסקה (עובד / בעל עסק / דף עסקה). outcome: closed (עם סכום) / later / no / notyet (רק פנייה) / amount (השלמת סכום ל-later)
 async function decide(d, env, t, id, f, body, by, now) {
   const out = body.outcome;
-  if (f.decidedBy === 'admin' && by !== 'admin' && out !== 'amount') return { error: 'not_allowed' };   // §1040
+  // החלטת מנהל סופית. חריג: ביטול ראשון של הזמנה - זה קורה אחרי ההחלטה
+  if (f.decidedBy === 'admin' && by !== 'admin' && out !== 'amount' && !(out === 'cancel' && !f.cancelledAt)) return { error: 'not_allowed' };
   const upd = { updatedAt: new Date(now), decidedBy: by };
   if (out === 'amount') {
     if (f.status !== 'later') return { error: 'not_allowed' };
     const a = num(body.amount); if (!a) return { error: 'bad_amount' };
     Object.assign(upd, { status: 'closed', amount: a, amountAt: new Date(now) });
   } else if (out === 'closed' || out === 'later' || out === 'no') {
-    const okFrom = f.kind === 'store' ? ['eligible', 'fanSaid', 'later', 'closed', 'no', 'dispute'] : ['lead', 'fanSaid', 'later', 'closed', 'no', 'dispute'];
+    const okFrom = f.kind === 'store' ? ['eligible', 'fanSaid', 'later', 'closed', 'no', 'dispute'] : ['lead', 'fanSaid', 'later', 'closed', 'no', 'dispute'].concat(by === 'admin' ? 'cancelled' : []);
     if (!okFrom.includes(f.status)) return { error: 'not_allowed' };
     if (out === 'closed') { const a = num(body.amount); if (!a) return { error: 'bad_amount' }; upd.amount = a; upd.amountAt = new Date(now); }
     upd.status = out;
@@ -341,6 +343,12 @@ async function decide(d, env, t, id, f, body, by, now) {
     if (out === 'no') upd.amount = null;
     // האוהד אמר שבוצעה והעסק אומר שלא - בירור אצל רמי
     if (out === 'no' && by !== 'admin' && f.fanSaid && f.fanSaid.outcome === 'done') upd.status = 'dispute';
+  } else if (out === 'cancel') {   // ההזמנה נסגרה ואז בוטלה: המטבעות יורדים. הסכום נשאר, למקרה שזו טעות
+    if (f.kind !== 'sale' || !(DONE.includes(f.status) || (by === 'admin' && f.status === 'dispute' && f.cancelledAt))) return { error: 'not_allowed' };
+    upd.status = 'cancelled'; upd.cancelledAt = new Date(now);
+  } else if (out === 'uncancel') {
+    if (f.kind !== 'sale' || f.status !== 'cancelled') return { error: 'not_allowed' };
+    upd.status = f.amount ? 'closed' : 'later'; if (by !== 'admin') upd.cancelledAt = null;   // אחרי הכרעה של רמי העסק לא מבטל שוב
   } else if (out === 'notyet') {
     if (f.kind !== 'sale' || !['lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
     upd.notYetAt = new Date(now); upd.planAt = planOf(body.plan, now); delete upd.decidedBy;
@@ -348,6 +356,8 @@ async function decide(d, env, t, id, f, body, by, now) {
   if (body.branch && typeof body.branch === 'string') upd.branch = body.branch.slice(0, 60);
   if (upd.status) upd.coins = DONE.includes(upd.status);
   await d.patch(env, t, `deals/${id}`, upd);
+  // ירדו או חזרו מטבעות - האוהד תמיד יודע (לא תזכורת, ולכן לא תלוי במתג התזכורות)
+  if (out === 'cancel' || out === 'uncancel') await notifyFan(d, env, t, f.memberId, id, out === 'cancel' ? `ההזמנה עם ${f.bizName || 'העסק'} בוטלה` : `ההזמנה עם ${f.bizName || 'העסק'} חזרה`, out === 'uncancel' ? 'הביטול היה טעות. המטבעות חזרו אליך.' : f.own ? 'סומן שההזמנה בוטלה.' : 'המטבעות עליה ירדו.' + (by === 'admin' ? '' : ' לא ביטלתם? מעדכנים כאן ונבדוק.')).catch((e) => console.error('deal fan', e));
   // העסק אמר שלא הייתה עסקה - האוהד מקבל הודעה ויכול לערער. רק כשרמי הדליק את ההודעות האוטומטיות
   if (upd.status === 'no' && f.status !== 'no' && by !== 'admin') {
     const c = await cfgOf(d, env, t);
@@ -521,10 +531,10 @@ export async function handleDealsAdmin(body, env, d = D) {
     const entry = (type, tx) => ({ log: (Array.isArray(f.log) ? f.log : []).concat({ type, text: tx || '', at: new Date(now) }).slice(-60), updatedAt: new Date(now) });
     let upd;
     if (body.action === 'decide') {
-      if (!['closed', 'later', 'no', 'amount'].includes(body.outcome)) return { error: 'invalid_request' };
+      if (!['closed', 'later', 'no', 'amount', 'cancel', 'uncancel'].includes(body.outcome)) return { error: 'invalid_request' };
       const r = await decide(d, env, t, id, f, body, 'admin', now);
       if (r.error) return r;
-      const L = { closed: 'בוצעה, ' + r.deal.amount + ' ₪', later: 'בוצעה, סכום אחר כך', no: 'לא בוצעה', amount: 'הסכום: ' + r.deal.amount + ' ₪' }[body.outcome];
+      const L = { closed: 'בוצעה, ' + r.deal.amount + ' ₪', later: 'בוצעה, סכום אחר כך', no: 'לא בוצעה', amount: 'הסכום: ' + r.deal.amount + ' ₪', cancel: 'ההזמנה בוטלה', uncancel: 'הביטול היה טעות' }[body.outcome];
       upd = { ...entry('decide', [L, text].filter(Boolean).join(' - ')), followAt: null };
     } else if (body.action === 'log') {
       if (!['wa', 'call', 'note'].includes(body.type) || (body.type === 'note' && !text)) return { error: 'invalid_request' };

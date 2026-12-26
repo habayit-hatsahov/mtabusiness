@@ -45,12 +45,13 @@ export const STATUS = {
   ],
   sale: [
     ['lead', 'פנייה, מחכה לעדכון', 'אוהד מחובר פנה מהכרטיס בוואטסאפ או בחיוג. בעל העסק קיבל הודעה מיד ועוד לא עדכן.', 'y'],
-    ['progress', 'במהלך, עוד לא נסגרה', 'בעל העסק או האוהד עדכנו שתיאמו ועוד לא בוצע. אם נקבע תאריך, שואלים רק אחריו. העסקה נשארת פתוחה עד שיעדכנו מה קרה.', 'y'],
-    ['fanSaid', 'האוהד עדכן שבוצעה, ממתינה לבעל העסק', 'האוהד סימן שבוצעה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
-    ['later', 'בוצעה, ממתינה לסכום', 'בעל העסק אישר שבוצעה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
-    ['closed', 'הושלמה', 'בעל העסק אישר עסקה עם סכום. האוהד זכאי למטבעות.', 'b'],
+    ['progress', 'במהלך, עוד לא נסגרה', 'בעל העסק או האוהד עדכנו שהם בקשר ועוד לא סגרו. אם בחרו תאריך, שואלים שוב רק אחריו.', 'y'],
+    ['fanSaid', 'האוהד עדכן שסגרו, ממתינה לבעל העסק', 'האוהד סימן שנסגרה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
+    ['later', 'נסגרה, ממתינה לסכום', 'בעל העסק אישר שנסגרה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
+    ['closed', 'הושלמה', 'בעל העסק אישר שההזמנה נסגרה, עם סכום. האוהד זכאי למטבעות כבר מהסגירה, גם אם העבודה בעוד כמה חודשים.', 'b'],
+    ['cancelled', 'בוטלה', 'ההזמנה נסגרה ואחר כך בוטלה. המטבעות עליה ירדו, והאוהד קיבל הודעה. הוא יכול לומר שלא בוטלה, ואז זה עובר לבירור.', 'g'],
     ['no', 'לא נסגרה', 'בעל העסק או האוהד אמרו שלא נסגרה עסקה. אם בעל העסק אמר - האוהד מקבל הודעה, ויכול ללחוץ "כן סגרנו" או לכתוב לנו.', 'g'],
-    ['dispute', 'בבירור', 'האוהד אומר שבוצעה ובעל העסק אומר שלא. צריך לברר מולם - בלי מטבעות עד שמתברר.', 'y'],
+    ['dispute', 'בבירור', 'האוהד אומר שסגרו ובעל העסק אומר שלא, או שבוטלה. צריך לברר מולם - בלי מטבעות עד שמתברר.', 'y'],
   ],
   online: [
     ['cancelled', 'בוטלה', 'הלקוח ביטל או החזיר את ההזמנה. אם האוהד כבר קיבל מטבעות, הם יורדים לו.', 'g'],
@@ -89,10 +90,10 @@ const TODO = [
 const why = (r) => {
   const k = todoOf(r);
   if (isProb(r) && r.status !== 'dispute') return 'האוהד דיווח: ' + [r.problem.reason, r.problem.text].filter(Boolean).join(' - ');
-  if (r.status === 'dispute') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid && r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק אומר שלא.`;
+  if (r.status === 'dispute') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid && r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק אומר ${r.cancelledAt ? 'שההזמנה בוטלה' : 'שלא'}.`;
   if (r.status === 'fanSaid') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק לא עונה כבר ${ago(waitSince(r))}.`;
   if (r.status === 'order') return r.cand ? `יש אוהד עם אותו שם: ${r.cand.name}.` : r.opener ? `${r.opener.name} פתח את ההטבה סמוך להזמנה.` : 'לא ידוע מי קנה.';
-  if (r.status === 'later') return 'בוצעה, אבל העסק לא כתב סכום.';
+  if (r.status === 'later') return (r.kind === 'sale' ? 'נסגרה' : 'בוצעה') + ', אבל העסק לא כתב סכום.';
   return k === 'due' ? 'קבעת לחזור לזה היום.' : `אף אחד לא עדכן מה קרה כבר ${ago(waitSince(r))}.`;
 };
 const quick = (r) => {
@@ -117,12 +118,13 @@ const FLOW = {
     later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה'] },
     closed: { s: 5 } } },
   sale: { steps: ['האוהד פונה לבעל המקצוע', 'נסגרה עסקה? שניהם מעדכנים', 'בעל העסק מאשר', 'סכום העסקה'], at: {
-    lead: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'אחד מהם אומר "תיאמנו, עוד לא בוצע" ← במהלך, ושואלים אחרי התאריך', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
+    lead: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'אחד מהם אומר "עוד לא, אנחנו בקשר" ← במהלך, ושואלים שוב אחרי התאריך שבחרו', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
     progress: { s: 2, wait: 'בעל העסק ולאוהד', next: ['בעל העסק אומר שנסגרה ← עם סכום: הושלמה. בלי סכום: שלב 4', 'האוהד אומר שנסגרה ← שלב 3, לאישור בעל העסק', 'האוהד אומר שלא נסגרה ← נסגרת', 'בעל העסק אומר שלא נסגרה ← נסגרת, והאוהד יכול לערער', 'אין עדכון ← פוש לשניהם. אחרי {d} ימים חריג, עוברת אליך'] },
     no: { s: 2, end: 'לא נסגרה עסקה. בלי מטבעות.' },
     fanSaid: { s: 3, wait: 'בעל העסק', next: ['מאשר ← האוהד מקבל מטבעות', 'אומר שלא נסגרה ← בבירור אצלך', 'שותק {d} ימים ← חריג, עוברת אליך, עם מה שהאוהד צירף'] },
     dispute: { s: 3, wait: 'ההחלטה שלך', next: ['אתה קובע שבוצעה ← האוהד מקבל מטבעות', 'אתה קובע שלא בוצעה ← נגמרת, בלי מטבעות'] },
-    later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה'] },
+    later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה', 'ההזמנה בוטלה ← נגמרת, והמטבעות יורדים'] },
+    cancelled: { s: 4, end: 'ההזמנה בוטלה אחרי שנסגרה. המטבעות ירדו.' },
     closed: { s: 5 } } },
   online: { steps: ['הזמנה באתר עם קוד הקופון', 'אתה מאשר מי האוהד שקנה'], at: {
     order: { s: 2, wait: 'האישור שלך', next: ['בוחרים את האוהד ← הושלמה, האוהד זכאי למטבעות', 'ההזמנה בוטלה באתר ← נגמרת, בלי מטבעות'] },
@@ -141,6 +143,7 @@ function stepNote(r, n) {   // מה קרה בכל שלב שכבר עבר: מתי
   if (n === 1) return S(r.at, r.kind === 'sale' ? (r.via === 'call' ? 'בטלפון' : 'בוואטסאפ') : r.orderNo ? 'הזמנה ' + r.orderNo : '');
   if (r.kind === 'online') return r.status === 'cancelled' ? S(r.cancelAt, 'ההזמנה בוטלה') : r.fanName ? 'אישרת: ' + r.fanName : '';
   if (r.kind === 'store') return n === 2 ? S(r.eligibleAt, r.eligibleAt ? 'זכאי להטבה' + (r.staff ? ', הזין: ' + r.staff : '') : 'הקוד לא הוזן, האוהד אמר שקנה') : n === 3 ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא בוצעה' : 'בוצעה'}`) : S(r.amountAt, r.amount != null ? money(r.amount) : '');
+  if (n === 4 && r.status === 'cancelled') return S(r.cancelledAt, `${by}: ההזמנה בוטלה`);
   if (n === 2) return said === 'done' ? S(r.fanSaid.at, 'האוהד: נסגרה' + (r.fanSaid.amount ? ', ' + money(r.fanSaid.amount) : '')) : S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`);
   if (n === 3) return said === 'done' ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`) : r.decidedBy === 'admin' ? 'נקבע על ידך' : 'בעל העסק עדכן בעצמו, לא צריך אישור נוסף';
   return S(r.amountAt, r.amount != null ? money(r.amount) : '');
@@ -150,8 +153,8 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const filesN = (r) => (typeof r.files === 'number' ? r.files : ((r.fanSaid || {}).files || []).length), PIC = {};   // קבלות פרטיות: נטענות דרך הוורקר רק בלחיצה
 function saysHtml(r) {
   if (['code', 'expired'].includes(r.status)) return '';
-  const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner'].includes(r.decidedBy) ? (r.status === 'dispute' ? 'no' : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
-  const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: r.planAt ? 'תיאמו ל-' + dt(r.planAt).split(',')[0] : 'עוד לא', closed: 'בוצעה', later: 'בוצעה, סכום אחר כך' };
+  const f = r.fanSaid || {}, bz = r.bizSaid || (['staff', 'link', 'owner'].includes(r.decidedBy) ? (r.status === 'dispute' ? (r.cancelledAt ? 'cancelled' : 'no') : r.status) : r.notYetAt ? 'notyet' : ''), v = r.review;
+  const W = { done: 'קניתי / סגרנו', no: 'לא קניתי / לא סגרנו', notyet: r.planAt ? 'עוד לא. לשאול שוב ב-' + dt(r.planAt).split(',')[0] : 'עוד לא', closed: r.kind === 'sale' ? 'נסגרה' : 'בוצעה', later: r.kind === 'sale' ? 'נסגרה, סכום אחר כך' : 'בוצעה, סכום אחר כך', cancelled: 'ההזמנה בוטלה' };
   const fan = f.outcome ? `<b>${f.outcome === 'done' ? (r.kind === 'sale' ? 'סגרנו' : 'קניתי') : f.outcome === 'no' ? (r.kind === 'sale' ? 'לא סגרנו' : 'לא קניתי') : W[f.outcome]}${f.amount ? ', ' + money(f.amount) : ''}</b>${f.when ? `<small>אומר שזה היה ב-${dt(f.when)}</small>` : ''}${f.at ? `<small>עדכן ב-${dt(f.at)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>';
   const add = (f.text ? `<p>"${esc(f.text)}"</p>` : '') + (filesN(r) ? `<div class="ph">${Array.from({ length: filesN(r) }, (_, i) => { const u = (f.files || [])[i] || PIC[r.id + ':' + i]; return u ? `<a href="${esc(u)}" data-pic><img src="${esc(u)}" alt="קבלה או תמונה מהאוהד"></a>` : `<button class="b" data-pf="${i}">${u === '' ? 'לא נטען, לנסות שוב' : 'להציג תמונה ' + (i + 1)}</button>`; }).join('')}</div>` : f.outcome === 'done' ? `<small>${r.kind === 'sale' ? 'לא צירף קבלה או צילום שיחה' : 'לא צירף קבלה'}</small>` : '');
   return `<h4>מה כל צד אמר</h4><div class="sy"><div><span>האוהד</span>${fan}${add}${v ? `<p><span class="str" aria-label="${v.stars} מתוך 5">${stars(v.stars)}</span> ${esc(v.text || '')} <small>${v.coins === 0 ? 'בלי מלל, בלי מטבעות' : '2 מטבעות על הביקורת'}</small></p>` : ''}</div><div><span>העסק</span>${r.kind === 'online' ? '<b>ההזמנה הגיעה מהאתר</b><small>בעל העסק לא צריך לעדכן</small>' : bz ? `<b>${bz === 'no' ? (r.kind === 'sale' ? 'לא נסגרה' : 'לא בוצעה') : W[bz]}${bz === 'closed' && r.amount && r.decidedBy !== 'admin' ? ', ' + money(r.amount) : ''}</b>${r.decidedAt && r.decidedBy !== 'admin' ? `<small>${dt(r.decidedAt)}</small>` : ''}` : '<b class="q">עוד לא ענה</b>'}</div></div>`;
@@ -166,7 +169,7 @@ function trackHtml(r) {
   const f = flowOf(r); if (!f) return '';
   const st = FLOW[r.kind].steps, at = stepAt(r), fin = at > st.length, coin = ['closed', 'later', 'assigned'].includes(r.status);
   const live = r.status === 'code' && r.exp ? `הקוד תקף עד ${hm(r.exp)}` : '';
-  const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: ${r.planAt ? 'תיאמו ל-' + dt(r.planAt).split(',')[0] + ', שואלים אחרי התאריך' : 'עוד לא נסגרה'}` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? 'האוהד אומר שסגרו, בעל העסק אומר שלא' : 'האוהד אומר שקנה, העסק אומר שלא') : live;
+  const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: ${r.planAt ? 'עוד לא נסגרה, שואלים שוב אחרי ' + dt(r.planAt).split(',')[0] : 'עוד לא נסגרה'}` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? (r.cancelledAt ? 'בעל העסק אומר שההזמנה בוטלה, האוהד אומר שלא' : 'האוהד אומר שסגרו, בעל העסק אומר שלא') : 'האוהד אומר שקנה, העסק אומר שלא') : live;
   return `<h4 style="margin-top:0">איפה העסקה עומדת</h4><div class="tr2"><ol class="trk">${st.map((n, i) => {
     const k = i + 1, c = k < at ? 'd' : k === at ? (f.end ? 'x' : 'c') : '', nt = k < at || (k === at && f.end) ? stepNote(r, k) : k === at ? extra : '';
     return `<li class="${c}"${c === 'c' ? ' aria-current="step"' : ''}><i>${c === 'd' ? '✓' : c === 'x' ? '–' : k}</i><div><b>${n}</b>${c === 'c' ? `<span class="fl">כאן עכשיו · מחכה ל${f.wait.replace(/^ה/, '')} כבר ${ago(waitSince(r))}</span>` : ''}${c === 'x' && r.status !== 'expired' ? '<span class="st">נגמרה כאן</span>' : ''}${nt && !(c === 'x' && r.status === 'expired') ? `<small>${esc(nt)}</small>` : ''}</div></li>`;
@@ -200,7 +203,7 @@ function flowHtml() {
     <section class="fs fin"><h3><i>✓</i>הושלמה</h3><div class="fg">${card(Object.keys(f.at).find((k) => f.at[k].s === N + 1))}</div></section>
     ${flowKind === 'store' && by('legacy') ? `<section class="fs fin"><h3><i>–</i>מלפני התהליך הזה</h3><div class="fg">${card('legacy')}</div></section>` : ''}
     ${flowKind === 'online' ? '' : `<div class="p"><h3>כשהעסק והאוהד עונים, או לא עונים</h3><div class="sg"><b>העסק</b><b>האוהד</b><b>מה קורה</b>${SAYS.map((x) => x.map((y) => `<span>${lm(y)}</span>`).join('')).join('')}</div></div>`}
-    <div class="p"><h3>בכל התהליכים</h3><p class="lg1">מטבעות רק כשהעסק (או אתה) קבע שבוצעה עסקה. "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים. באונליין - אחרי שאישרת מי האוהד.</p>${FLAGS.map(([, l, t]) => `<p class="lg1" style="margin-top:8px"><span class="fl">${esc(l)}</span> ${esc(lm(t))}</p>`).join('')}</div>`;
+    <div class="p"><h3>בכל התהליכים</h3><p class="lg1">מטבעות רק כשהעסק (או אתה) קבע שבוצעה עסקה. בעל מקצוע: כשסוגרים את ההזמנה. בוטלה? המטבעות יורדים. "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים. באונליין - אחרי שאישרת מי האוהד.</p>${FLAGS.map(([, l, t]) => `<p class="lg1" style="margin-top:8px"><span class="fl">${esc(l)}</span> ${esc(lm(t))}</p>`).join('')}</div>`;
 }
 
 const CSS = `
@@ -401,7 +404,8 @@ function bodyHtml(r) {
   if (real && !['code', 'expired'].includes(r.status)) {
     dec = `<h4>לקבוע מה קרה</h4><p class="mut" style="margin:0 0 6px">ההחלטה שלך סופית: אחריה בעל העסק והאוהד לא יכולים לשנות אותה.</p>
       <input data-d="amount" id="yzdAmt" type="text" inputmode="decimal" placeholder="סכום ב-₪" aria-label="סכום" value="${esc(draft.amount)}" style="width:130px">
-      ${btn('decide', r.status === 'closed' ? 'לתקן את הסכום' : 'בוצעה, עם הסכום', ' data-o="closed"')}${r.status === 'later' || r.status === 'closed' ? '' : btn('decide', 'בוצעה, סכום אחר כך', ' data-o="later"')}${r.status === 'no' ? '' : btn('decide', 'לא בוצעה', ' data-o="no"')}`;
+      ${btn('decide', r.status === 'closed' ? 'לתקן את הסכום' : r.kind === 'sale' ? 'נסגרה, עם הסכום' : 'בוצעה, עם הסכום', ' data-o="closed"')}${r.status === 'later' || r.status === 'closed' ? '' : btn('decide', r.kind === 'sale' ? 'נסגרה, סכום אחר כך' : 'בוצעה, סכום אחר כך', ' data-o="later"')}${r.status === 'no' ? '' : r.status === 'dispute' && r.cancelledAt ? btn('decide', 'ההזמנה אכן בוטלה', ' data-o="cancel"') : btn('decide', r.kind === 'sale' ? 'לא נסגרה' : 'לא בוצעה', ' data-o="no"')}`;
+    if (r.kind === 'sale') dec += ['closed', 'later'].includes(r.status) ? `<h4>ההזמנה בוטלה?</h4><p class="mut" style="margin:0">המטבעות של האוהד על ההזמנה יורדים, והוא מקבל הודעה.</p>${btn('decide', 'לסמן שבוטלה', ' data-o="cancel"')}` : r.status === 'cancelled' ? `<div>${btn('decide', 'הביטול היה טעות, להחזיר', ' data-o="uncancel"')}</div>` : '';
   }
   let h = trackHtml(r) + saysHtml(r) + (first ? dec : '') + `<h4>העסק והאוהד</h4><p class="lg1"><b>${esc(r.bizName)}</b>${own ? ' · ' + esc(own) : ''}${b.ownerPhone ? ` · <bdi>${esc(b.ownerPhone)}</bdi>` : ''}</p><div>${r.bizId ? btn('biz', 'כרטיס העסק') + btn('allBiz', 'כל העסקאות של העסק') : ''}${r.memberId ? btn('fan', 'כרטיס האוהד') + btn('allFan', 'כל העסקאות של האוהד') : ''}</div>`;
   if (r.problem) h += `<h4>הבעיה שהאוהד דיווח</h4><p class="lg1">${esc([r.problem.reason, r.problem.text].filter(Boolean).join(' - '))}${r.problem.at ? ' · ' + dt(r.problem.at) : ''}${r.problem.doneAt ? ' · נסגרה ' + dt(r.problem.doneAt) : ''}</p>${isProb(r) && real ? btn('problemDone', 'הבעיה טופלה') : ''}`;
