@@ -69,6 +69,7 @@ const TAG_TO_QUERY = {
   'הדפסה אישית ומוצרי פרסום': 'custom printed mugs merchandise',   // §644
   'אימון אישי, סטודיו כושר ושיקום': 'personal trainer fitness studio',   // §644
   'פיתוח, אוטומציות ובינה מלאכותית': 'software development artificial intelligence',   // §644
+  'תוכנות ואפליקציות לעסקים': 'business app dashboard laptop',   // §1053
   'ייעוץ עסקי, פיננסי ומשכנתאות': 'business consultant financial advisor',   // §644
   'רואי חשבון ויועצי מס': 'accountant tax office',   // §644
   'נדל״ן - תיווך, יזמות ושמאות': 'real estate agent apartment building',   // §644
