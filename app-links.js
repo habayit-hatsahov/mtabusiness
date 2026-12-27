@@ -133,7 +133,7 @@
       var u = new URL(target, 'https://yellowzone.co.il/');
       wk = u.searchParams.get('wk') || ''; biz = u.searchParams.get('biz') || '';
       league = u.searchParams.get('league') || ''; pred = u.searchParams.get('pred') || '';   // §857
-      go = pred === 'yl' && /^(quiz|guess)$/.test(u.searchParams.get('go') || '') ? u.searchParams.get('go') : '';   // §1047
+      go = pred === 'yl' && /^(quiz|guess)$/.test(u.searchParams.get('go') || '') ? u.searchParams.get('go') : '';   // §1049
       only = /\/home(\.html)?$/.test(u.pathname) && (u.search.indexOf('&') < 0 || (go && u.search === '?pred=yl&go=' + go)) && !!(wk || biz || league || pred);
     } catch (e) {}
     var path = location.pathname || '';

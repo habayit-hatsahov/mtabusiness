@@ -1,4 +1,4 @@
-// §1047 מסך "שליחות" (רמי 27.12: "שאבין מה נשלח עד עכשיו ולאיזה קבוצה ומה הולך להישלח, עם אופציה לבטל, לשנות תאריך שעה מלל") ומסך "מדידה".
+// §1049 מסך "שליחות" (רמי 27.12: "שאבין מה נשלח עד עכשיו ולאיזה קבוצה ומה הולך להישלח, עם אופציה לבטל, לשנות תאריך שעה מלל") ומסך "מדידה".
 import { STATUS } from '../engine/pipeline.mjs';
 import { quietReason, shabbatAt } from '../engine/quiet.mjs';
 import { GROUPS, DEFAULT_TEXT, TOKENS, LIMIT, closeRun, estimate, firstLock, groupPlan, planState, quizOf, render, runId } from './push.mjs';

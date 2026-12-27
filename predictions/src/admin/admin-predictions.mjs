@@ -12,8 +12,8 @@ import { createData, DATA_CSS } from './admin-pred-data.mjs';
 import { createQuizData } from './admin-quiz-data.mjs'; // §899
 import { createYlPeople, PEOPLE_CSS } from './admin-yl-people.mjs'; // §900
 import { createCompare, COMPARE_CSS } from './admin-yl-compare.mjs'; // §901
-import { createPushes, PUSH_CSS } from './admin-yl-push.mjs'; // §1047
-import { createMeasure } from './admin-yl-measure.mjs'; // §1047
+import { createPushes, PUSH_CSS } from './admin-yl-push.mjs'; // §1049
+import { createMeasure } from './admin-yl-measure.mjs'; // §1049
 // הניקוד נשמר ×10 (83 = 8.3) - מוצג כאן כמו אצל האוהד
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 import { TEAMS, HOME_STADIUM, COMPS } from '../server/season-data.mjs';
@@ -106,7 +106,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   const qdata = createQuizData({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §899
   const cmp = createCompare({ esc, dayOf }); // §901
   const ylp = createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §900
-  const psh = createPushes({ root, esc, fmt, vs, btn, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), toLocal, fromLocal, now }), msr = createMeasure({ esc, dayOf, qLabel: Q }); psh.setApi(api); // §1047
+  const psh = createPushes({ root, esc, fmt, vs, btn, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), toLocal, fromLocal, now }), msr = createMeasure({ esc, dayOf, qLabel: Q }); psh.setApi(api); // §1049
   // §943 הכנת החידון מתוך המשחק
   const qed = createQuizEdit({ root, quizApi, esc, fmt, btn, top: (t) => top(t), draw: () => draw(), go: (...a) => go(...a), run: (...a) => run(...a), toast, openSheet: (s) => openSheet(s), closeSheet: () => CLICK.close(), toLocal, fromLocal, where: (m) => `${fmt(m.kickoff)}, ${m.home ? HOME_STADIUM : m.stadium}`, now, share });
   const LOAD = { pushes: () => api({ action: 'pushes' }), fans: () => api({ action: 'ylPeople' }), // §901 נתונים: הניחוש הצהוב / חידון המכביסטים / השוואה. משחקים: גם מצב החידון של כל משחק (בלי לעכב את הרשימה אם נכשל)

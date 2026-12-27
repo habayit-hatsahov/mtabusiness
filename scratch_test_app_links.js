@@ -133,13 +133,13 @@ const TARGET = 'home.html?biz=' + encodeURIComponent('שחר-גייזר');
   t = await load(); t.fire('https://yellowzone.co.il/go?league=<script>');
   eq('§857 bad code ignored', t.nav, []);
 
-  // §1047 - תזכורת שפותחת אתגר מסוים
+  // §1049 - תזכורת שפותחת אתגר מסוים
   const op2 = [], s4 = {};
   t = await load({ path: '/home.html', session: s4, win: { yzOpenPred: (q) => { op2.push(q); return true; } } });
   t.win.yzOpenTarget('/home.html?pred=yl&go=quiz&mi=pred_m1_remind_123'); t.win.yzOpenTarget('/home.html?pred=yl');
-  eq('§1047 on home: challenge opened in place', [t.nav, op2, JSON.parse(s4.hb_push_open || '{}').id], [[], [{ league: '', pred: 'yl', go: 'quiz' }, { league: '', pred: 'yl' }], 'pred_m1_remind_123']);
+  eq('§1049 on home: challenge opened in place', [t.nav, op2, JSON.parse(s4.hb_push_open || '{}').id], [[], [{ league: '', pred: 'yl', go: 'quiz' }, { league: '', pred: 'yl' }], 'pred_m1_remind_123']);
   t = await load({ path: '/profile.html' }); t.win.yzOpenTarget('/home.html?pred=yl&go=guess&mi=pred_m1_remind_123'); await new Promise((r) => setTimeout(r, 5));
-  eq('§1047 from another page → home with the challenge', t.nav, ['/home.html?pred=yl&go=guess']);
+  eq('§1049 from another page → home with the challenge', t.nav, ['/home.html?pred=yl&go=guess']);
 
   console.log(fail ? `${fail} FAILED` : 'all passed');
   process.exit(fail ? 1 : 0);

@@ -10,7 +10,7 @@ import { views } from './views.mjs'; // §991
 import { quizInsights, ylPeople, ylMatches } from './quiz-insights.mjs'; // §899 §900 §901
 import { keepName, resetName, unblockName } from './names.mjs';
 import { dropPhoto } from './photos.mjs';
-import { pushes, pushPlan, pushConfig, rounds } from './admin-push.mjs'; // §1047
+import { pushes, pushPlan, pushConfig, rounds } from './admin-push.mjs'; // §1049
 import { dropRound } from './rounds.mjs';
 
 const bad = (code, msg) => { throw new PredError(code, msg); };
@@ -83,7 +83,7 @@ const A = {
     if (to === 'reopen') {
       const leagues = await store.queryAll('leagues', [['seasonId', 'EQUAL', r.m.seasonId]]);
       await store.commitAll([{ path: `predCrowd/${r.m.id}`, delete: true }, { path: `predJobs/overdue_${r.m.id}`, delete: true }, ...leagues.map((l) => ({ path: `leagues/${l.id}/snaps/${r.m.id}`, delete: true }))]);
-      await dropRound(store, r.m.id); // §1047
+      await dropRound(store, r.m.id); // §1049
     }
     if (r.rebuild) await runJob(store, await store.get(`predJobs/rebuild_${r.m.id}`), settings, now);
     return { ok: true };

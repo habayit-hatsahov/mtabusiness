@@ -90,7 +90,7 @@ export function createStore({ projectId, token, base = 'https://firestore.google
     stats.reads += docs.length || 1;
     return docs;
   }
-  // §1047 - תת-אוסף של מסמך אחד: מה שהשדה שלו (זמן) מאז from
+  // §1049 - תת-אוסף של מסמך אחד: מה שהשדה שלו (זמן) מאז from
   async function under(parent, collection, field, from, limit = 20) {
     const rows = await call(`/${parent}:runQuery`, { structuredQuery: { from: [{ collectionId: collection }], where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN_OR_EQUAL', value: enc(from, field) } }, orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit } });
     const docs = rows.filter((r) => r.document).map((r) => toDoc(r.document));

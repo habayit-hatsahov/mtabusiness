@@ -1,4 +1,4 @@
-// §1047 הקבוצות והנוסחים של התזכורת. משותף לשרת (push.mjs) ולתצוגה המקדימה במסך "שליחות".
+// §1049 הקבוצות והנוסחים של התזכורת. משותף לשרת (push.mjs) ולתצוגה המקדימה במסך "שליחות".
 import { isDerby } from './derby.mjs';
 const ms = (d) => Date.parse(d);
 const ilTime = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d));

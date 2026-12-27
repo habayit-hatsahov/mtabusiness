@@ -1,5 +1,5 @@
-// §1047 תזכורות לפי מצב האוהד, מסך השליחות, וסיכום המחזור. מחליף את quiz910 (תזכורת אחת בנוסח אחיד).
-// הרצה: node tests/all.mjs push1047
+// §1049 תזכורות לפי מצב האוהד, מסך השליחות, וסיכום המחזור. מחליף את quiz910 (תזכורת אחת בנוסח אחיד).
+// הרצה: node tests/all.mjs push1049
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
