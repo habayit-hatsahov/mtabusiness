@@ -1,14 +1,14 @@
 // הניחוש הצהוב - מה רץ לבד. נקרא מה-cron הקיים של הוורקר כל 5 דקות, אין טריגר חדש.
 // כל שלב עומד בפני עצמו: כשל באחד נרשם ולא עוצר את האחרים. הכול לפי מצב ("מה עוד לא נעשה"), לא לפי אירוע -
 // cron שהתפספס משלים בהרצה הבאה.
-import { isDerby, against, toward } from '../engine/derby.mjs';
+import { isDerby, against } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
-import { answeredCount, questionCount } from '../client/pred-client.mjs';
+import { pushWave, closeRun, WAVE } from './push.mjs'; // §1047
+import { ensureRounds } from './rounds.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd, revealRoundGuesses, backfillPlaces } from './season.mjs';
 import { GUESS_REVEAL_IDS } from '../engine/scoring.mjs';
 import { scrubName } from './names.mjs';
 
-export const WAVE = 150;                 // נמענים בהרצה אחת. עד 3 בקשות רשת לנמען, 2 גלים בהרצה - מתחת ל-1,000 בקשות
 const H = 3600000, SEND = 6;             // 6 חיבורים במקביל - התקרה של Cloudflare
 const AUTO_OPEN_AFTER = 3 * H;           // §932 (רמי): המחזור הבא נפתח כשעה אחרי סיום המשחק (משחק = כשעתיים מהשריקה)
 const FAIL_ALERT_AT = 3;
@@ -18,46 +18,14 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 const ilTime = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d));
-const ilDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(d));
 // הניקוד נשמר ×10 (83 = 8.3 נקודות) - §871
 const points = (n) => (n === 10 ? 'נקודה אחת' : `${Math.round(n) / 10} נק'`);
 
 /* ───────── טקסטים ───────── */
-// opponent = שם התצוגה של היריבה, כבר במסמך המשחק
-export function reminderText({ match, missing, last, lastOpponent, pos, now }) {
-  const days = Math.round((Date.parse(ilDay(match.lockAt)) - Date.parse(ilDay(now))) / 86400000);
-  const when = (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(match.lockAt)}`;
-  const title = missing >= questionCount(match) ? `עוד לא ניחשת ${against(match.opponent)}` : missing === 1 ? `חסרה לך שאלה אחת ${against(match.opponent)}` : `חסרות לך ${missing} שאלות ${against(match.opponent)}`;
-  const prev = last && lastOpponent ? `צברת ${points(last.total)} ${against(lastOpponent)}${pos ? ` ואתה במקום ${pos}` : ''}. ` : '';
-  return { title, body: `${prev}הניחושים ננעלים ${when}.` };
-}
-// §910 (רמי): תזכורת אחת לשני המשחקים - לפי מה שחסר לכל אוהד. qLock = מתי חידון המכביסטים נסגר
-const whenOf = (lock, now) => { const days = Math.round((Date.parse(ilDay(lock)) - Date.parse(ilDay(now))) / 86400000); return (days <= 0 ? 'היום' : days === 1 ? 'מחר' : 'בקרוב') + ` ב-${ilTime(lock)}`; };
-export function comboText({ match, pTodo, qTodo, qLock, now }) {
-  const to = toward(match.opponent), wp = whenOf(match.lockAt, now), wq = whenOf(qLock || match.lockAt, now);
-  if (pTodo && qTodo) return { title: `2 אתגרים מחכים לך ${to}`, body: wq === wp ? `הניחוש הצהוב וחידון המכביסטים נסגרים ${wp}.` : `חידון המכביסטים נסגר ${wq}, הניחוש הצהוב ${wp}.` };
-  return { title: `נשאר לך חידון המכביסטים ${to}`, body: `הניחוש שלך נשמר. 5 שאלות, שעון לכל שאלה – נסגר ${wq}.` };
-}
-// חידון המכביסטים של אותו משחק (אותו מזהה), אם פתוח עכשיו לכולם: { lockAt }, אחרת null
-export async function openQuizOf(store, match, now) {
-  try {
-    const qs = (await store.get('settings/quiz'))?.data; if (!qs || qs.enabled !== true || qs.testersOnly) return null;
-    const qz = (await store.get(`quizzes/${match.id}`))?.data;
-    return qz && ['open', 'approved'].includes(qz.status) && qz.lockAt && Date.parse(qz.lockAt) > Date.parse(now) ? { lockAt: qz.lockAt } : null;
-  } catch { return null; }
-}
-// מתי התזכורת: המוקדם מבין התזכורת של הניחוש (24/3 שעות לפני) ו-4 שעות לפני שהמבחן נסגר (חצות = 20:00 בערב שלפני)
-export const remindTime = (match, quiz) => Math.min(reminderAt(match), quiz ? Date.parse(quiz.lockAt) - 4 * H : Infinity);
 export function resultsText({ match, score, me }) {
   const c = me?.change;
   const move = !me?.pos ? '' : c > 0 ? `עלית ${c === 1 ? 'מקום אחד' : c + ' מקומות'} - אתה במקום ${me.pos}. ` : `אתה במקום ${me.pos}. `;
   return { title: `צברת ${points(score.total)} ${against(match.opponent)}`, body: `${move}מי צדק ומי לא? לסיכום המשחק.` };
-}
-
-/* ───────── מתי תזכורת (החלטות 3 + 33) ───────── */
-export function reminderAt(match) {
-  const lock = Date.parse(match.lockAt), opened = Date.parse(match.openedAt || match.createdAt);
-  return opened <= lock - 24 * H ? lock - 24 * H : lock - 3 * H;
 }
 
 /* ───────── גל של הודעות ───────── */
@@ -75,36 +43,6 @@ const hasTokens = (m) => m.nativePushTokens && Object.keys(m.nativePushTokens).l
 
 // בהרצה סגורה שום הודעה לא יוצאת למי שלא ברשימת הבודקים, גם אם הצטרף קודם. null = פתוח לכולם
 const testerSet = async (store, settings) => (settings.testersOnly ? new Set((await store.queryAll('predTesters')).map((d) => d.id)) : null);
-async function reminderWave(store, deps, match, settings, now, quiz = null) {
-  const stamp = String(Math.floor(Date.parse(match.lockAt) / 60000)); // משחק שנדחה למועד חדש = תזכורת חדשה
-  const jobPath = `predJobs/remind_${match.id}_${stamp}`, itemId = `pred_${match.id}_remind_${stamp}`;
-  const job = (await store.get(jobPath))?.data || { type: 'remind', matchId: match.id, state: 'running', cursor: null, counts: {} };
-  if (job.state === 'done') return null;
-  const page = await store.query('gameProfiles', [['pushOptIn', 'EQUAL', true]], { limit: deps.wave || WAVE, after: job.cursor });
-  const counts = { ...job.counts }, bump = (k) => (counts[k] = (counts[k] || 0) + 1);
-  const docs = await store.getMany(page.flatMap((p) => [`members/${p.id}`, `predictions/${match.id}_${p.id}`, `predMe/${match.seasonId}_${p.id}`, ...(quiz ? [`quizAttempts/${match.id}_${p.id}`] : [])]));
-  const only = await testerSet(store, settings);
-  const lastIds = [...new Set([...docs.values()].filter((d) => d.path.startsWith('predMe/') && d.data.last).map((d) => d.data.last.matchId))];
-  const lastMatches = await store.getMany(lastIds.map((id) => `predMatches/${id}`));
-  await pool(page, SEND, async (p) => {
-    const m = docs.get(`members/${p.id}`)?.data;
-    if (!m || m.status !== 'approved' || p.data.disqualified || (only && !only.has(p.id))) return bump('not_player');
-    if (!wantsFootball(m)) return bump('basketball');
-    if (!hasTokens(m)) return bump('no_token');
-    const answered = answeredCount(docs.get(`predictions/${match.id}_${p.id}`)?.data || {}, match);
-    const a = quiz ? docs.get(`quizAttempts/${match.id}_${p.id}`)?.data : null;
-    const pTodo = answered < questionCount(match), qTodo = !!quiz && !(a && (a.done || a.idx >= (a.order?.length || 5))); // §910: מי שלא במבחן - גם 'חסר' (הקישור מזמין אותו)
-    if (!pTodo && !qTodo) return bump('complete');
-    const me = docs.get(`predMe/${match.seasonId}_${p.id}`)?.data;
-    const text = qTodo ? comboText({ match, pTodo, qTodo, qLock: quiz.lockAt, now }) : reminderText({ match, missing: questionCount(match) - answered, last: me?.last, lastOpponent: lastMatches.get(`predMatches/${me?.last?.matchId}`)?.data.opponent, pos: me?.pos, now });
-    if (qTodo) bump(pTodo ? 'both' : 'quiz_only');
-    bump(await deliver(store, deps, { uid: p.id, itemId, text, link: qTodo ? '/home.html?pred=yl' : '/home.html?pred=1', push: true, tokens: m.nativePushTokens }, now));
-  });
-  const done = page.length < (deps.wave || WAVE);
-  await store.commit([{ path: jobPath, data: { ...job, matchId: match.id, state: done ? 'done' : 'running', cursor: page.length ? page[page.length - 1].id : job.cursor, counts, at: new Date(now).toISOString() } }]);
-  return { done, counts };
-}
-
 // תוצאות: פריט בתיבה לכל מי שניחש. פוש רק אם settings.resultsPush דלוק והאוהד השאיר את המתג שלו דלוק
 async function resultsWave(store, deps, jobDoc, settings, now) {
   const job = jobDoc.data, size = deps.wave || WAVE, itemId = `pred_${job.matchId}_result`;
@@ -192,12 +130,13 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   if (settings.autoOpen !== false) { await guard('open', 'next', () => autoOpen(store, matches, now)); matches = await load(); }
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('opened', m.id, () => openedWave(store, deps, m, settings, now));
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('crowd', m.id, () => liveCrowd(store, m, { now })); // §965
-  // §910: התזכורת לפי מה שנסגר קודם - הניחוש או חידון המכביסטים של אותו משחק
-  // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי
-  if (settings.autoPush === true) for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt) - 10 * 60000)) {
-    const qz = await openQuizOf(store, m, now);
-    if (Date.parse(now) >= remindTime(m, qz)) await guard('remind', m.id, () => reminderWave(store, deps, m, settings, now, qz));
-  }
+  // §1047 סיכום המחזור נבנה פעם אחת אחרי הנעילה, ואיתו תוצאות התזכורת. רץ גם כשהתזכורות כבויות
+  for (const m of matches.filter((x) => [STATUS.LOCKED, STATUS.PENDING].includes(x.status))) await guard('round', m.id, async () => {
+    const built = (await store.get(`ylRounds/${m.id}`)) ? null : (await ensureRounds(store, settings.seasonId, now)).built, r = await closeRun(store, m, now);
+    return built?.length || r ? { built: built?.length || 0, push: !!r } : null;
+  });
+  // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי. §1047: תזכורת אחת למחזור, לפי מצב האוהד
+  if (settings.autoPush === true) for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt))) await guard('remind', m.id, () => pushWave(store, deps, m, settings, now));
   for (const id of GUESS_REVEAL_IDS) await guard('reveal', id, () => revealRoundGuesses(store, id)); // §966 - אחרי הפעם הראשונה: קריאה אחת ודילוג
   await guard('places', settings.seasonId, () => backfillPlaces(store, settings.seasonId, { now, settings })); // §969 - פעם אחת לעונה, אחר כך קריאה אחת ודילוג
   for (const j of await store.query('predJobs', [['state', 'EQUAL', 'todo'], ['type', 'EQUAL', 'results']], { limit: 5 })) await guard('results', j.id, () => resultsWave(store, deps, j, settings, now));

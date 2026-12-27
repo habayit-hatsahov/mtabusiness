@@ -75,7 +75,35 @@ async function play(uid, mid, qs, answers, t) {
   return t;
 }
 
+/* §1047 תרחיש למסך "שליחות" ול"מדידה": שני מחזורים שננעלו + מחזור פתוח + טיוטה, 60 אוהדים בדויים בכל המצבים.
+   push=1 מדליק תזכורות. at=שעות עד הנעילה. sent=1 גם שולח (אם השעה מותרת) */
+async function seedPush(o) {
+  await env.clearFirestore(); _clearCache();
+  const now = Date.now(), lock = atIL(dayOf(2), 20), mk = (id, opponent, kick, status, x = {}) => ({ path: `predMatches/${id}`, data: { id, seasonId: 'S27', opponent, competition: 'ליגת העל', home: true, stadium: 'בלומפילד', cards: true, squad: SQ, status, kickoff: T(kick), lockAt: T(kick), createdAt: T(kick - 6 * 864e5), openedAt: T(kick - 6 * 864e5), ready: true, ...x } });
+  const w = [{ path: 'members/ADMIN', data: { status: 'approved', isAdmin: true } }, { path: 'settings/predictions', data: { enabled: true, testersOnly: false, seasonId: 'S27', autoOpen: false, autoPush: o.push === '1', autoPushAt: T(now - 864e5) } }, { path: 'settings/quiz', data: { enabled: true, testersOnly: false, seasonId: 'Q27' } },
+    mk('A1', 'מכבי חיפה', now - 12 * 864e5, 'published'), mk('A2', 'הפועל תל אביב', now - 5 * 864e5, 'published'), mk('A3', 'הפועל באר שבע', lock, 'open'), mk('A4', 'הפועל ירושלים', lock + 6 * 864e5, 'draft', { openedAt: null }),
+    { path: 'quizzes/A3', data: { matchId: 'A3', opponent: 'הפועל באר שבע', status: 'open', lockAt: T(lock - 4 * 36e5) } }, { path: 'quizzes/A4', data: { matchId: 'A4', opponent: 'הפועל ירושלים', status: 'draft', lockAt: T(lock + 6 * 864e5 - 4 * 36e5) } },
+    { path: 'predJobs/opened_A2', data: { type: 'opened', matchId: 'A2', state: 'done', counts: { inbox: 58 }, at: T(now - 11 * 864e5) } }, { path: 'predJobs/results_A2', data: { type: 'results', matchId: 'A2', state: 'done', counts: { inbox: 41 }, at: T(now - 5 * 864e5) } },
+    { path: 'messages/msg00001', data: { title: 'הדרבי מתקרב. כבר ניחשת?', audLabel: 'רשומים שעוד לא השלימו', status: 'sent', total: 37, sentAt: T(now - 6 * 864e5), sentByName: 'רמי', ch: { app: true, push: true }, tally: { app: 37, push: 33 }, app: { text: 'x', link: { path: '/home.html?pred=yl' } }, push: { title: 'x', body: 'הניחוש ננעל בשריקת הפתיחה.' } } },
+    ...['A1', 'A2'].map((id) => ({ path: `predEntries/${id}_0`, data: { matchId: id, seasonId: 'S27', s: '{}' } }))];
+  const ent = { A1: {}, A2: {} }, DN = { done: true, idx: 5, order: [1, 2, 3, 4, 5] }, F31 = 0b1001000111;
+  for (let i = 1; i <= 60; i++) {
+    const u = 'P' + i, r = (n) => (i * 7 + n * 13) % 10;
+    w.push({ path: `members/${u}`, data: { status: 'approved', firstName: 'אוהד ' + i, ...(i % 9 ? { nativePushTokens: { t: { token: 'x' } } } : {}) } }, { path: `gameProfiles/${u}`, data: { nickname: 'אוהד ' + i, pushOptIn: i % 11 !== 0, joinedAt: T(now - 20 * 864e5) } });
+    for (const [n, id] of [[1, 'A1'], [2, 'A2']]) { if (r(n) > 2) ent[id][u] = r(n) > 3 ? F31 : 1; if (r(n) > 4) w.push({ path: `quizAttempts/${id}_${u}`, data: { uid: u, matchId: id, startedAt: T(now - 6 * 864e5), q: { a: { lockedAt: T(now - 6 * 864e5 + (60 + i * 3) * 1000) } }, ...(r(n) === 5 ? { done: true, idx: 3, order: DN.order } : DN) } }); }
+    if (i % 3 === 0) w.push({ path: `predictions/A3_${u}`, data: { uid: u, matchId: 'A3', ...(i % 5 ? FULL : PART) } }); if (i % 4 === 0) w.push({ path: `quizAttempts/A3_${u}`, data: { uid: u, matchId: 'A3', startedAt: T(now - 36e5), q: {}, ...(i % 8 ? DN : { idx: 2, order: DN.order }) } });
+  }
+  for (const id of ['A1', 'A2']) w.push({ path: `predEntries/${id}_0`, data: { matchId: id, seasonId: 'S27', s: JSON.stringify(ent[id]) } });
+  await store.commitAll(w.filter((x, i) => !(x.path.startsWith('predEntries') && w.findLastIndex((y) => y.path === x.path) !== i)));
+  if (o.sent) { // תזכורת של הדרבי, עם תוצאות
+    const m = (await store.get('predMatches/A2')).data, id = `A2_${Math.floor(Date.parse(m.lockAt) / 6e4)}`;
+    await store.commit([{ path: `ylPushRuns/${id}`, data: { matchId: 'A2', seasonId: 'S27', opponent: m.opponent, state: 'done', startedAt: T(now - 6 * 864e5), counts: { mid: { sent: 6, failed: 0 }, needQuiz: { sent: 5, failed: 0 }, recent: { sent: 14, failed: 1 }, never: { sent: 4, failed: 0 } }, skips: { complete: 22, no_token: 3, recent_push: 2 }, texts: {}, result: { mid: { sent: 6, opened: 4, played: 4, goal: 3, direct: 2 }, needQuiz: { sent: 5, opened: 3, played: 3, goal: 3, direct: 2 }, recent: { sent: 14, opened: 6, played: 7, goal: 6, direct: 4 }, never: { sent: 4, opened: 1, played: 1, goal: 0, direct: 0 } } } }]);
+  }
+  return { ok: true, scenario: 'push', lock: T(lock) };
+}
+
 async function seed(o) {
+  if (o.s === 'push') return seedPush(o);
   await env.clearFirestore(); _clearCache();
   const now = Date.now(), birth = o.age ? `${new Date(now).getFullYear() - +o.age}-01-01` : '1990-03-25';
   const w = [

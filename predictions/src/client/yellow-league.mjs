@@ -1094,7 +1094,14 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     mid: () => model().m?.id || null, // §991 המשחק של המחזור, למדידת הצפיות
     hubShot: () => { try { return hubView().h; } catch { return ''; } }, // מסך הליגה לפתיחה הבאה (home.html)
     home: async (msg) => { await ready; await openHub(); if (msg) toast(msg, 3000); }, // §920: סוף של מסך בניחוש הצהוב
-    open: async () => { await ready; openHub(); }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
+    // §1047 go: תזכורת על אתגר מסוים פותחת אותו מעל מסך הליגה (חזרה = הליגה). כבר הושלם / נסגר / לא רשום = מסך הליגה.
+    // חידון שעוד לא התחיל נפתח במסך ההסבר - השעון מתחיל רק כשלוחצים
+    open: async (go) => {
+      await ready; await openHub(); if (!go) return; const M = model();
+      if (go === 'quiz' && S.profile && M.q.state === 'todo') openQ('ready');
+      else if (go === 'quiz' && S.profile && M.q.state === 'going') await ACT['q:resume']();
+      else if (go === 'guess' && M.p?.joined && ['none', 'partial'].includes(M.p.state)) await goPred('predict');
+    }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
     destroy() { dead = true; stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
   };

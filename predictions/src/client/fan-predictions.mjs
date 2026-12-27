@@ -47,7 +47,7 @@ const PTS = { dir: "עד 1 נק'", exact: "עד 2.5 נק'", scorers: "עד 2.5 �
 const PTS5 = { dir: "2 נק'", exact: "3 נק'", scorers: "עד 2.5 נק'", ycp: "2.5 נק'", sub1: "1.5 נק'", yc: "1 נק'", bonusQ: "עד 2 נק' בונוס" }; // §954
 const SEARCH = `<div class="srch">${ICO.search}<input id="ps" type="text" aria-label="חיפוש שחקן" placeholder="הקלידו שם של שחקן" autocomplete="off"></div><div class="plist" id="pl"></div>`;
 
-export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, onHome = null, onView = () => {}, quiz = null, hosts = [], logo = '/images/yellowzone-logo-horizontal.png' }) {
+export function mountPredictions({ card, F, db, uid, member = {}, api, now = () => Date.now(), assets = '/pred-assets/', termsUrl = '/pred-terms.md', shareBase = 'https://yellowzone.co.il/go?league=', yl = false, onChange = null, onSent = null, onHome = null, onView = () => {}, onMark = () => {}, quiz = null, hosts = [], logo = '/images/yellowzone-logo-horizontal.png' }) {
   // §901 quiz = { joined(), join({nickname, parentOk}), termsUrl } - חידון המכביסטים מ-yl.js: הצטרפות אחת לשניהם. onSent() אחרי ניחוש מלא: פונקציה = יוצאים ומראים את ההמשך (חידון שמחכה / הזמנה)
   // yl = מצב Yellow League (§874): הכרטיס במסך הבית והבית המשותף מצוירים ב-yl.js, וכאן רק מודיעים על שינוי (onChange). בלי yl - בדיוק כמו קודם
   const TT = yl ? { ...TITLES, league: 'הניחוש הצהוב', ...(quiz ? { join: 'Yellow League', signup: 'הצטרפות ל-Yellow League', code: 'הזמנה ל-Yellow League' } : {}) } : TITLES;
@@ -119,11 +119,12 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (e.matchId !== S.open?.id) return;
     clearTimeout(slow); save = e;
     if (e.state === 'saving') slow = setTimeout(() => { save = { ...e, slow: true }; showSave(); drawCard(); }, 4000); // אין אישור מהשרת = לא אומרים "נשמר"
-    if (e.state === 'saved') { if (!saver?.s.dirty) mem.set('draft', null); S.pred = toPredDoc(ans); }
+    if (e.state === 'saved') { if (!saver?.s.dirty) mem.set('draft', null); S.pred = toPredDoc(ans); if (e.answered >= (S.open.cards ? 5 : 8)) ylMark('pred_done'); }
     if (e.state === 'locked') { mem.set('draft', null); toast(e.message, 4000); load().then(() => { drawCard(); if (cur().id === 'predict') go('league', {}, true); }).catch(() => {}); }
     showSave(); drawCard();
   }
-  function change() { mem.set('draft', { id: S.open.id, at: now(), a: ans }); saver.s.change(copy()); }
+  const ylMark = (k) => { try { onMark(k, S.open.id); } catch { /* מדידה בלבד: לא עוצרת שמירה */ } }; // §1047 מתי התחיל וסיים
+  function change() { if (!S.pred) ylMark('pred_start'); mem.set('draft', { id: S.open.id, at: now(), a: ans }); saver.s.change(copy()); }
   const offline = () => navigator.onLine === false || !!save.slow;
   function showSave() {
     const el = $('#sv'); if (!el) return;

@@ -44,8 +44,7 @@ export async function matchDetail(store, by, { matchId }, now, settings) {
   const g = (p) => docs.get(p)?.data || null;
   const match = g(`predMatches/${matchId}`);
   if (!match) bad('no_match', 'המשחק לא קיים');
-  const remind = await store.get(`predJobs/remind_${matchId}_${Math.floor(Date.parse(match.lockAt) / 60000)}`);
-  const out = { now, match, result: g(`predResults/${matchId}`), crowd: g(`predCrowd/${matchId}`), predictions: await store.count('predictions', [['matchId', 'EQUAL', matchId]]), reminder: remind?.data.counts || null, results: g(`predJobs/results_${matchId}`)?.counts || null };
+  const out = { now, match, result: g(`predResults/${matchId}`), crowd: g(`predCrowd/${matchId}`), predictions: await store.count('predictions', [['matchId', 'EQUAL', matchId]]), results: g(`predJobs/results_${matchId}`)?.counts || null };
   if (match.status === STATUS.PUBLISHED) {
     const s = Object.values((await loadTotals(store, [matchId]))[matchId]).map((x) => x.total);
     out.stats = { players: s.length, avg: s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length) : 0, max: s.length ? Math.max(...s) : 0 };
@@ -119,6 +118,7 @@ export async function saveSettings(store, by, { patch = {} }, now) {
   return store.tx(async (t) => {
     const cur = (await t.get('settings/predictions')).data, p = {};
     for (const k of FLAGS) if (k in patch) { if (typeof patch[k] !== 'boolean') bad('bad_request', 'ערך לא תקין'); p[k] = patch[k]; }
+    if (p.autoPush === true && cur.autoPush !== true) p.autoPushAt = now; // §1047 מועד שעבר לפני ההדלקה לא יוצא לבד
     if (p.testersOnly === false && isTestSeason(cur.seasonId)) bad('test_season', 'זו עונת בדיקה. לפני שפותחים לכולם צריך להקים את העונה האמיתית');
     if (patch.period) {
       const { id, from, to } = patch.period, i = (cur.periods || []).findIndex((x) => x.id === id);
@@ -129,7 +129,7 @@ export async function saveSettings(store, by, { patch = {} }, now) {
     const keys = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(cur[k]));
     if (!keys.length) return { settings: cur };
     t.set('settings/predictions', { ...cur, ...p });
-    const a = auditDoc('settings', by, now, Object.fromEntries(keys.map((k) => [k, k === 'periods' ? p.periods.map((x) => `${x.from} - ${x.to}`).join(', ') : p[k]])));
+    const a = auditDoc('settings', by, now, Object.fromEntries(keys.filter((k) => k !== 'autoPushAt').map((k) => [k, k === 'periods' ? p.periods.map((x) => `${x.from} - ${x.to}`).join(', ') : p[k]])));
     t.set(a.path, a.data);
     return { settings: { ...cur, ...p } };
   });

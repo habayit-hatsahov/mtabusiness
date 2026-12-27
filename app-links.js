@@ -115,7 +115,7 @@
   //   • כל השאר → מנווטים רק אחרי שהדף הנוכחי סיים להיטען.
   var NEXT = 'yz_next_target';
   function openTarget(target) {
-    var wk = '', biz = '', league = '', pred = '', only = false;
+    var wk = '', biz = '', league = '', pred = '', go = '', only = false;
     // §913 - mi=<מזהה הודעה> (פוש ישיר): נשמר לרישום "נפתח מהפוש" ויורד מהיעד, כדי שפתיחה במקום
     // (בלי טעינה, למטה) תמשיך לעבוד. בטעינה מלאה home.html קורא את hb_push_open אחרי שער החיבור.
     var inPlace = function () { try { if (typeof window.yzFlushPushOpen === 'function') window.yzFlushPushOpen(); } catch (e) {} };
@@ -133,7 +133,8 @@
       var u = new URL(target, 'https://yellowzone.co.il/');
       wk = u.searchParams.get('wk') || ''; biz = u.searchParams.get('biz') || '';
       league = u.searchParams.get('league') || ''; pred = u.searchParams.get('pred') || '';   // §857
-      only = /\/home(\.html)?$/.test(u.pathname) && u.search.indexOf('&') < 0 && !!(wk || biz || league || pred);
+      go = pred === 'yl' && /^(quiz|guess)$/.test(u.searchParams.get('go') || '') ? u.searchParams.get('go') : '';   // §1047
+      only = /\/home(\.html)?$/.test(u.pathname) && (u.search.indexOf('&') < 0 || (go && u.search === '?pred=yl&go=' + go)) && !!(wk || biz || league || pred);
     } catch (e) {}
     var path = location.pathname || '';
     if (/\/welcome(\.html)?$/.test(path)) {
@@ -148,7 +149,7 @@
       try { if (wk && wk !== 'map' && window.WK && window.WK.deep && window.WK.deep(wk)) { inPlace(); return; } } catch (e) {}
       // §591 — כבר בדף הבית? פותחים את הכרטיס במקום, בלי טעינה שנייה של הדף (ר' yzOpenSharedBiz).
       try { if (biz && typeof window.yzOpenSharedBiz === 'function' && window.yzOpenSharedBiz(biz)) { inPlace(); return; } } catch (e) {}
-      try { if ((league || pred) && typeof window.yzOpenPred === 'function' && window.yzOpenPred({ league: league, pred: pred })) { inPlace(); return; } } catch (e) {}
+      try { if ((league || pred) && typeof window.yzOpenPred === 'function' && window.yzOpenPred(go ? { league: league, pred: pred, go: go } : { league: league, pred: pred })) { inPlace(); return; } } catch (e) {}
     }
     var went = false, nav = function () { if (went) return; went = true; location.href = target; };
     if (document.readyState === 'complete') return nav();
