@@ -3,7 +3,7 @@
 // cron שהתפספס משלים בהרצה הבאה.
 import { isDerby, against } from '../engine/derby.mjs';
 import { STATUS, transition, overdueResults, duePublish } from '../engine/pipeline.mjs';
-import { pushWave, closeRun, WAVE } from './push.mjs'; // §1047
+import { pushWave, closeRun, WAVE } from './push.mjs'; // §1049
 import { ensureRounds } from './rounds.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd, revealRoundGuesses, backfillPlaces } from './season.mjs';
 import { GUESS_REVEAL_IDS } from '../engine/scoring.mjs';
@@ -130,12 +130,12 @@ export async function runPredictions(store, deps, now = new Date().toISOString()
   if (settings.autoOpen !== false) { await guard('open', 'next', () => autoOpen(store, matches, now)); matches = await load(); }
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('opened', m.id, () => openedWave(store, deps, m, settings, now));
   for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(x.lockAt) > Date.parse(now))) await guard('crowd', m.id, () => liveCrowd(store, m, { now })); // §965
-  // §1047 סיכום המחזור נבנה פעם אחת אחרי הנעילה, ואיתו תוצאות התזכורת. רץ גם כשהתזכורות כבויות
+  // §1049 סיכום המחזור נבנה פעם אחת אחרי הנעילה, ואיתו תוצאות התזכורת. רץ גם כשהתזכורות כבויות
   for (const m of matches.filter((x) => [STATUS.LOCKED, STATUS.PENDING].includes(x.status))) await guard('round', m.id, async () => {
     const built = (await store.get(`ylRounds/${m.id}`)) ? null : (await ensureRounds(store, settings.seasonId, now)).built, r = await closeRun(store, m, now);
     return built?.length || r ? { built: built?.length || 0, push: !!r } : null;
   });
-  // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי. §1047: תזכורת אחת למחזור, לפי מצב האוהד
+  // §934 (רמי): שום פוש אוטומטי של הליגה, אלא אם settings.autoPush דלוק. חסר = כבוי. §1049: תזכורת אחת למחזור, לפי מצב האוהד
   if (settings.autoPush === true) for (const m of matches.filter((x) => x.status === STATUS.OPEN && Date.parse(now) < Date.parse(x.lockAt))) await guard('remind', m.id, () => pushWave(store, deps, m, settings, now));
   for (const id of GUESS_REVEAL_IDS) await guard('reveal', id, () => revealRoundGuesses(store, id)); // §966 - אחרי הפעם הראשונה: קריאה אחת ודילוג
   await guard('places', settings.seasonId, () => backfillPlaces(store, settings.seasonId, { now, settings })); // §969 - פעם אחת לעונה, אחר כך קריאה אחת ודילוג

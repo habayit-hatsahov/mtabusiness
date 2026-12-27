@@ -5,7 +5,7 @@ import { loadSettings, publishedMatches } from './season.mjs';
 import { loadBlocked, safeName, nameKey, reportName, forgetPlayer } from './names.mjs';
 import { setPhoto, purgePhotos, photoIn } from './photos.mjs';
 import { insideList } from './inside.mjs';
-import { forgetInPacks } from './rounds.mjs'; // §1047
+import { forgetInPacks } from './rounds.mjs'; // §1049
 import { guessOf } from '../engine/pipeline.mjs';
 import { GUESS_FRIENDS_FROM } from '../engine/scoring.mjs';
 
@@ -313,7 +313,7 @@ export async function purgePlayer(store, uid) {
   await forgetPlayer(store, uid, p); // קודם השם יורד מהטבלאות שפורסמו: אחרי שהניקוד נמחק אי אפשר לזהות את השורה
   for (const id of p?.leagueIds || []) await leaveLeague(store, uid, { leagueId: id }).catch((e) => { if (e.code !== 'not_member') throw e; });
   await purgeInvites(store, uid); // §940
-  await forgetInPacks(store, uid); // §1047 המסמכים המרוכזים של המחזורים והתזכורות
+  await forgetInPacks(store, uid); // §1049 המסמכים המרוכזים של המחזורים והתזכורות
   let n = await purgePhotos(store, uid); // §923
   for (const c of ['predictions', 'predScores', 'predMe']) {
     const rows = await store.queryAll(c, [['uid', 'EQUAL', uid]]);

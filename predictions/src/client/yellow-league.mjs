@@ -1094,7 +1094,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     mid: () => model().m?.id || null, // §991 המשחק של המחזור, למדידת הצפיות
     hubShot: () => { try { return hubView().h; } catch { return ''; } }, // מסך הליגה לפתיחה הבאה (home.html)
     home: async (msg) => { await ready; await openHub(); if (msg) toast(msg, 3000); }, // §920: סוף של מסך בניחוש הצהוב
-    // §1047 go: תזכורת על אתגר מסוים פותחת אותו מעל מסך הליגה (חזרה = הליגה). כבר הושלם / נסגר / לא רשום = מסך הליגה.
+    // §1049 go: תזכורת על אתגר מסוים פותחת אותו מעל מסך הליגה (חזרה = הליגה). כבר הושלם / נסגר / לא רשום = מסך הליגה.
     // חידון שעוד לא התחיל נפתח במסך ההסבר - השעון מתחיל רק כשלוחצים
     open: async (go) => {
       await ready; await openHub(); if (!go) return; const M = model();

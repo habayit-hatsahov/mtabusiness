@@ -123,7 +123,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (e.state === 'locked') { mem.set('draft', null); toast(e.message, 4000); load().then(() => { drawCard(); if (cur().id === 'predict') go('league', {}, true); }).catch(() => {}); }
     showSave(); drawCard();
   }
-  const ylMark = (k) => { try { onMark(k, S.open.id); } catch { /* מדידה בלבד: לא עוצרת שמירה */ } }; // §1047 מתי התחיל וסיים
+  const ylMark = (k) => { try { onMark(k, S.open.id); } catch { /* מדידה בלבד: לא עוצרת שמירה */ } }; // §1049 מתי התחיל וסיים
   function change() { if (!S.pred) ylMark('pred_start'); mem.set('draft', { id: S.open.id, at: now(), a: ans }); saver.s.change(copy()); }
   const offline = () => navigator.onLine === false || !!save.slow;
   function showSave() {

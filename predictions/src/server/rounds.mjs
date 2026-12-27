@@ -1,4 +1,4 @@
-// §1047 סיכום מחזור: מה קרה בכל מחזור של Yellow League, נשמר פעם אחת אחרי הנעילה.
+// §1049 סיכום מחזור: מה קרה בכל מחזור של Yellow League, נשמר פעם אחת אחרי הנעילה.
 //   ylRounds/{משחק}         - מספרים בלבד (מסך "מדידה").
 //   ylRoundUsers/{משחק}_{n} - מצב מקוצר לכל אוהד: { uid: [ניחוש 0-2, חידון 0-2, ליגת חברים משותפת 0/1, מנהל 1] }. מי שהצטרף אחרי הנעילה לא מופיע.
 // סגור לדפדפן: אין כלל ב-firestore.rules. מי שנפסל לא מופיע. מנהל נשמר (בשביל התזכורת שלו) ולא נספר בשום מספר. "לא הושלם" נקבע רק כאן, אחרי הנעילה.
@@ -78,7 +78,7 @@ export async function ensureRound(store, match, now, prev = null) {
   await store.commit([{ path: `ylRounds/${id}`, data: doc }]);
   return doc;
 }
-// כל המחזורים שננעלו ועוד אין להם סיכום, לפי הסדר (כולל מחזורים שהיו לפני §1047). מחזיר גם את המצב של כל אוהד
+// כל המחזורים שננעלו ועוד אין להם סיכום, לפי הסדר (כולל מחזורים שהיו לפני §1049). מחזיר גם את המצב של כל אוהד
 export async function ensureRounds(store, seasonId, now) {
   const matches = await closedMatches(store, seasonId, now), have = new Set((await store.getMany(matches.map((m) => `ylRounds/${m.id}`))).keys()), built = [];
   let users = await loadRoundUsers(store, seasonId);

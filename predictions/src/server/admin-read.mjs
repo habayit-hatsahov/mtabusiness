@@ -118,7 +118,7 @@ export async function saveSettings(store, by, { patch = {} }, now) {
   return store.tx(async (t) => {
     const cur = (await t.get('settings/predictions')).data, p = {};
     for (const k of FLAGS) if (k in patch) { if (typeof patch[k] !== 'boolean') bad('bad_request', 'ערך לא תקין'); p[k] = patch[k]; }
-    if (p.autoPush === true && cur.autoPush !== true) p.autoPushAt = now; // §1047 מועד שעבר לפני ההדלקה לא יוצא לבד
+    if (p.autoPush === true && cur.autoPush !== true) p.autoPushAt = now; // §1049 מועד שעבר לפני ההדלקה לא יוצא לבד
     if (p.testersOnly === false && isTestSeason(cur.seasonId)) bad('test_season', 'זו עונת בדיקה. לפני שפותחים לכולם צריך להקים את העונה האמיתית');
     if (patch.period) {
       const { id, from, to } = patch.period, i = (cur.periods || []).findIndex((x) => x.id === id);
