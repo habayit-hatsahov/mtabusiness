@@ -116,7 +116,7 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
     const t = now();
     const open = all.filter((m) => m.status === 'open' && ms(m.lockAt) > t).sort((a, b) => ms(a.lockAt) - ms(b.lockAt));
     if (open.length) return { match: open[0], phase: 'open' };
-    const past = all.filter((m) => ms(m.kickoff) <= t).sort((a, b) => ms(b.kickoff) - ms(a.kickoff));
+    const past = all.filter((m) => ms(m.lockAt || m.kickoff) <= t).sort((a, b) => ms(b.kickoff) - ms(a.kickoff));
     if (!past.length) return { match: null, phase: 'none' };
     const m = past[0];
     return { match: m, phase: m.status === 'published' ? 'scored' : m.status === 'void' ? 'void' : 'locked' };
@@ -133,15 +133,15 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
     let pending = null, timer = null, inflight = Promise.resolve(), lastStatus = {};
     const st = (state, extra = {}) => onState({ state, matchId: match.id, ...extra });
     async function write(answers) {
-      if (now() >= ms(match.lockAt)) { st('locked', { message: 'הניחושים ננעלו בשריקת הפתיחה' }); return 'locked'; }
+      if (now() >= ms(match.lockAt)) { st('locked', { message: 'הניחושים ננעלו' }); return 'locked'; }
       const d = toPredDoc(answers);
       st('saving');
       try {
         await F.setDoc(F.doc(db, 'predictions', `${match.id}_${uid}`), { uid, matchId: match.id, ...d, updatedAt: F.serverTimestamp() });
       } catch (e) {
         // המסמך כבר נוקה לפי החוקים, כך שדחייה לאוהד מאושר = הנעילה בשרת. שעון המכשיר לא קובע:
-        // אם הוא עוד "לפני" - המכשיר מפגר או שהכתיבה חיכתה בלי קליטה עד אחרי השריקה.
-        if (isDenied(e)) { st('locked', { message: now() < ms(match.lockAt) ? LOCKED_OFFLINE_MSG : 'הניחושים ננעלו בשריקת הפתיחה' }); return 'locked'; }
+        // אם הוא עוד "לפני" - המכשיר מפגר או שהכתיבה חיכתה בלי קליטה עד אחרי הנעילה.
+        if (isDenied(e)) { st('locked', { message: now() < ms(match.lockAt) ? LOCKED_OFFLINE_MSG : 'הניחושים ננעלו' }); return 'locked'; }
         st('error', { message: 'השמירה נכשלה - ננסה שוב בשינוי הבא' }); return 'error';
       }
       // "מי מילא" בליגות: כותבים רק כשהמצב משתנה (עד 2 כתיבות לליגה למשחק)
@@ -209,7 +209,8 @@ export function createPredClient(F, db, uid, { now = () => Date.now(), onState =
     return {
       open: live.find((m) => m.status === 'open' && ms(m.lockAt) > t) || null,
       // גם לפי מצב המשחק בשרת: אצל מי ששעון הטלפון שלו מפגר המשחק כבר ננעל
-      last: live.filter((m) => ms(m.kickoff) <= t || m.status !== 'open').slice(-1)[0] || null,
+      // §1047: לפי הנעילה ולא לפי השריקה - אחרת בדקות שבין הנעילה לבין העדכון בשרת חוזר המשחק הקודם
+      last: live.filter((m) => ms(m.lockAt || m.kickoff) <= t || m.status !== 'open').slice(-1)[0] || null,
       next: all.find((m) => m.status === 'draft' && m.ready === true && ms(m.kickoff) > t) || null,
     };
   }

@@ -60,7 +60,7 @@ const A = {
     if (![STATUS.DRAFT, STATUS.OPEN].includes(m.status) || (m.status === STATUS.OPEN && Date.parse(m.lockAt) <= Date.parse(now))) bad('locked', 'אחרי הנעילה אי אפשר לערוך את המשחק');
     const p = {};
     for (const k of ['squad', 'bonusQ', 'stadium', 'opponent', 'competition', 'home', 'ready']) if (k in patch) p[k] = patch[k];
-    if ('kickoff' in patch) { if (m.status !== STATUS.DRAFT) bad('locked', 'אחרי הפתיחה משנים מועד דרך "שינוי מועד"'); notPast(patch.kickoff, now); p.kickoff = p.lockAt = new Date(patch.kickoff).toISOString(); }
+    if ('kickoff' in patch) { if (m.status !== STATUS.DRAFT) bad('locked', 'אחרי הפתיחה משנים מועד דרך "שינוי מועד"'); notPast(patch.kickoff, now); if (Date.parse(patch.kickoff) !== Date.parse(m.kickoff)) p.kickoff = p.lockAt = new Date(patch.kickoff).toISOString(); } // §1047: הטופס שולח תמיד את המועד. לא השתנה - שעת נעילה שנקבעה ידנית נשארת
     if (m.status === STATUS.OPEN && 'bonusQ' in p && m.bonusQ) bad('locked', 'אוהדים כבר רואים את שאלת הבונוס, אי אפשר לשנות אותה');
     const next = { ...m, ...p };
     createMatch({ ...next, by, now }); // אותן בדיקות כמו ביצירה
