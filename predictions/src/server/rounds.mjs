@@ -11,6 +11,9 @@ const FIVE_KEYS = ['dir', 'exact', 'scorers', 'sub1', 'yc'];
 const CHUNK = 5000, HALF_HOUR = 30 * 60000;
 const ms = (d) => Date.parse(d);
 export const quizState = (a) => (!a ? 0 : a.idx >= (a.order?.length || 5) ? 2 : 1); // הגיע לסוף השאלה האחרונה. done לבד לא מספיק: הוא נדלק גם כשהחידון ננעל באמצע
+// §1048 המצב של אוהד במחזור, בכל הליגה: 0 לא שיחק, 1 שיחק ולא סיים הכול, 2 סיים לשחק. hasP / hasQ - אילו אתגרים היו במחזור
+export const roundState = (p, q, hasP, hasQ) => (!p && !q ? 0 : (!hasP || p === 2) && (!hasQ || q === 2) ? 2 : 1);
+export async function adminSet(store) { return new Set((await store.query('members', [['isAdmin', 'EQUAL', true]], { limit: 100 })).map((d) => d.id)); }
 export const median = (l) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
 const chunks = (o) => { const k = Object.keys(o).sort(), out = []; for (let i = 0; i === 0 || i < k.length; i += CHUNK) out.push(Object.fromEntries(k.slice(i, i + CHUNK).map((u) => [u, o[u]]))); return out; };
 
@@ -30,10 +33,11 @@ export async function ensureRound(store, match, now, prev = null) {
   if (await store.get(`ylRounds/${match.id}`)) return null;
   const lock = ms(match.lockAt), id = match.id;
   if (!(lock <= ms(now)) || match.status === STATUS.OPEN) return null; // הנעילה עצמה כותבת את predEntries
-  const [G, Q, entries, atts, leagues, admins, evs] = await Promise.all([
+  const [G, Q, entries, atts, leagues, admins, evs, qz] = await Promise.all([
     store.queryAll('gameProfiles'), store.queryAll('quizProfiles'), loadEntries(store, [id]).then((e) => e[id]), store.queryAll('quizAttempts', [['matchId', 'EQUAL', id]]),
-    store.queryAll('leagues', [['seasonId', 'EQUAL', match.seasonId]]), store.query('members', [['isAdmin', 'EQUAL', true]], { limit: 100 }), store.queryAll('events', [['type', 'EQUAL', 'league'], ['channel', 'EQUAL', id]]),
+    store.queryAll('leagues', [['seasonId', 'EQUAL', match.seasonId]]), store.query('members', [['isAdmin', 'EQUAL', true]], { limit: 100 }), store.queryAll('events', [['type', 'EQUAL', 'league'], ['channel', 'EQUAL', id]]), store.get(`quizzes/${id}`),
   ]);
+  const hasQ = atts.length > 0 || ['open', 'locked', 'published'].includes(qz?.data.status), fin = (x, q = hasQ) => x[0] === 2 && (!q || x[1] === 2); // סיים לשחק = כל האתגרים שהיו במחזור
   const adm = new Set(admins.map((d) => d.id)), bad = new Set([...G, ...Q].filter((p) => p.data.disqualified === true).map((p) => p.id));
   const joined = {}; for (const p of [...G, ...Q]) { const t = ms(p.data.joinedAt) || 0; joined[p.id] = Math.min(joined[p.id] ?? Infinity, t); }
   const att = Object.fromEntries(atts.map((d) => [d.data.uid, d.data]));
@@ -59,13 +63,13 @@ export async function ensureRound(store, match, now, prev = null) {
   for (const { data: e } of evs) { const t = ms(e.createdAt), u = e.memberId; if (!u || !users[u] || users[u][3]) continue; if (e.blockId === 'pred_start') first[u] = Math.min(first[u] ?? Infinity, t); if (e.blockId === 'pred_done') last[u] = Math.min(last[u] ?? Infinity, t); }
   const gt = Object.keys(last).map((u) => last[u] - first[u]).filter((d) => d >= 0 && d <= HALF_HOUR).map((d) => Math.round(d / 1000));
   const ret = prev && (() => {
-    const P = Object.entries(prev.users).filter(([, x]) => did(x) && !x[3]), r = (f) => { const l = P.filter(([, x]) => f(x)); return [l.filter(([u]) => users[u] && did(users[u])).length, l.length]; };
-    return { from: prev.id, all: r(() => true), both: r((x) => x[0] === 2 && x[1] === 2), part: r((x) => !(x[0] === 2 && x[1] === 2)), shared: r((x) => x[2] === 1), solo: r((x) => x[2] !== 1) };
+    const P = Object.entries(prev.users).filter(([, x]) => did(x) && !x[3]), pq = P.some(([, x]) => x[1] > 0), r = (f) => { const l = P.filter(([, x]) => f(x)); return [l.filter(([u]) => users[u] && did(users[u])).length, l.length]; };
+    return { from: prev.id, all: r(() => true), both: r((x) => fin(x, pq)), part: r((x) => !fin(x, pq)), shared: r((x) => x[2] === 1), solo: r((x) => x[2] !== 1) };
   })();
   const v = tallyViews(evs, adm), fans = (k) => v.screens[k].fans;
   const doc = {
     matchId: id, seasonId: match.seasonId, opponent: match.opponent, home: match.home !== false, lockAt: match.lockAt, builtAt: new Date(now).toISOString(),
-    n: { eligible: L.length, played: n(did), guess: n((x) => x[0] > 0), guessFull: n((x) => x[0] === 2), quiz: n((x) => x[1] > 0), quizDone: n((x) => x[1] === 2), both: n((x) => x[0] === 2 && x[1] === 2), onlyGuess: n((x) => x[0] > 0 && !x[1]), onlyQuiz: n((x) => !x[0] && x[1] > 0), shared: n((x) => x[2] === 1) },
+    n: { eligible: L.length, played: n(did), guess: n((x) => x[0] > 0), guessFull: n((x) => x[0] === 2), quiz: n((x) => x[1] > 0), quizDone: n((x) => x[1] === 2), both: n((x) => fin(x)), hasQuiz: hasQ, onlyGuess: n((x) => x[0] > 0 && !x[1]), onlyQuiz: n((x) => !x[0] && x[1] > 0), shared: n((x) => x[2] === 1) },
     blank, stop, time: { guess: median(gt), guessN: gt.length, quiz: median(took), quizN: took.length }, ret,
     views: v.fans ? { fans: v.fans, card: fans('card'), hub: fans('hub'), predict: fans('predict'), quiz: fans('quiz') } : null,
   };

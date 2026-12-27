@@ -137,7 +137,7 @@ await store.commit([...play(M.id, 'gmid', [FULL]), { path: `members/gmid/inbox/$
   ...[['card', 'never'], ['hub', 'gmid'], ['predict', 'gmid'], ['pred_start', 'gmid'], ['card', 'boss']].map(([b, u], i) => ({ path: `events/e${i}`, data: { type: 'league', channel: M.id, blockId: b, memberId: u, sessionId: 's' + i, createdAt: T('2026-12-26T19:10Z') } })), { path: 'events/e9', data: { type: 'league', channel: M.id, blockId: 'pred_done', memberId: 'gmid', sessionId: 's9', createdAt: T('2026-12-26T19:12Z') } }]);
 await many('2026-12-27T18:01Z', 4);
 const rd = await doc(`ylRounds/${M.id}`); // רשומים שנספרים: כולם חוץ מהמנהל ומי שנפסל
-eq('מספרים', rd?.n, { eligible: 15, played: 6, guess: 4, guessFull: 4, quiz: 3, quizDone: 2, both: 1, onlyGuess: 3, onlyQuiz: 2, shared: 2 });
+eq('מספרים', rd?.n, { eligible: 15, played: 6, guess: 4, guessFull: 4, quiz: 3, quizDone: 2, both: 1, hasQuiz: true, onlyGuess: 3, onlyQuiz: 2, shared: 2 });
 eq('חידון שלא הושלם: באיזו שאלה נעצר', rd.stop, { 3: 1 });
 eq('חזרה מהמחזור הקודם', [rd.ret.from, rd.ret.all[1] > 0, rd.ret.both[1]], ['P2', true, 1]);
 eq('כניסות בלי מנהלים, וזמן מילוי', [rd.views.card, rd.views.hub, rd.time.guess, rd.time.guessN], [1, 1, 120, 1]);

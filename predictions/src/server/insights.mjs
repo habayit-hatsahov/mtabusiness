@@ -6,8 +6,8 @@ import { loadEntries, isFull } from './season.mjs';
 import { memberNames } from './admin-read.mjs';
 import { PredError } from './leagues.mjs';
 
-const BASE_Q = 8, RECENT = 3;
-const pct = ([a, b]) => (b ? Math.round((a / b) * 100) : null);
+export const RECENT = 3;
+export const pct = ([a, b]) => (b ? Math.round((a / b) * 100) : null);
 
 /* קבוצה אחת בדיוק לכל משתתף. h = משחקים שננעלו מאז שהצטרף, מהישן לחדש (true = הגיש); open = כבר ניחש למשחק שפתוח עכשיו.
    מי שחזר לנחש למשחק הפתוח לא נחשב "הפסיק". */
@@ -22,7 +22,9 @@ export function segmentOf(h, open = false) {
   return x.slice(-RECENT).every(Boolean) ? 'steady' : 'mixed';
 }
 
-export async function insights(store, by, _b, now, settings) {
+// opt.skip (Set, רק מתוך השרת) - מי לא נספר: מנהלים, בלשונית "נתונים" (§1048)
+export async function insights(store, by, opt, now, settings) {
+  const skip = opt?.skip instanceof Set ? opt.skip : new Set();
   const S = [['seasonId', 'EQUAL', settings.seasonId]];
   const [mDocs, pDocs, lDocs, approved, iDocs] = await Promise.all([
     store.query('predMatches', S, { limit: 300 }), store.queryAll('gameProfiles'), store.queryAll('leagues', S), store.count('members', [['status', 'EQUAL', 'approved']]), store.queryAll('leagueInvites'),
@@ -41,7 +43,7 @@ export async function insights(store, by, _b, now, settings) {
   const closedIdx = matches.map((m, i) => (isOpen(m) ? -1 : i)).filter((i) => i >= 0), recent = new Set(closedIdx.slice(-RECENT));
   const segs = { steady: 0, mixed: 0, new: 0, risk: 0, quit: 0, never: 0 };
 
-  const players = pDocs.filter((p) => p.data.disqualified !== true).map(({ id, data: p }) => {
+  const players = pDocs.filter((p) => p.data.disqualified !== true && !skip.has(p.id)).map(({ id, data: p }) => {
     const joined = Date.parse(p.joinedAt) || 0, lg = inLeagues[id] || 0, past = []; let open = false, h = '', sub = 0;
     matches.forEach((m, i) => {
       const mask = entries[m.id][id] || 0;
@@ -58,7 +60,7 @@ export async function insights(store, by, _b, now, settings) {
   });
   return {
     now, approved, players, segs, recent: recent.size,
-    matches: matches.map((m, i) => ({ id: m.id, opponent: m.opponent, home: m.home, kickoff: m.kickoff, status: m.status, bonus: !!m.bonusQ, five: !!m.cards, ...stat[i] })),
+    matches: matches.map((m, i) => ({ id: m.id, opponent: m.opponent, home: m.home, kickoff: m.kickoff, lockAt: m.lockAt, status: m.status, bonus: !!m.bonusQ, five: !!m.cards, ...stat[i] })),
     leagues: lDocs.map(({ id, data: l }) => ({ id, name: l.name, at: l.createdAt, manager: l.managerUid, uids: l.memberUids, nicks: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.name || ''])), joined: Object.fromEntries(Object.entries(l.members || {}).map(([u, m]) => [u, m.joinedAt || null])) /* §939 מתי כל חבר הצטרף לליגה הזאת */, by: invBy[l.code] || {} })), // §906: השם של כל חבר בתוך הליגה
     compare: Object.fromEntries(Object.entries(cmp).map(([k, v]) => [k, { pct: pct(v), of: v[1] }])),
   };

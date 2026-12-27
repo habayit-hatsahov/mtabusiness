@@ -5,9 +5,10 @@ import { loadSettings, lockMatch, scoreMatch } from './season.mjs';
 import { runJob } from './cron.mjs';
 import { PredError, deleteLeague } from './leagues.mjs';
 import * as R from './admin-read.mjs';
-import { insights, names } from './insights.mjs';
+import { names } from './insights.mjs';
+import { leagueInsights, guessData, quizData, leagueTables } from './league-insights.mjs'; // §1048
 import { views } from './views.mjs'; // §991
-import { quizInsights, ylPeople, ylMatches } from './quiz-insights.mjs'; // §899 §900 §901
+import { ylPeople, ylMatches } from './quiz-insights.mjs'; // §899 §900 §901
 import { keepName, resetName, unblockName } from './names.mjs';
 import { dropPhoto } from './photos.mjs';
 import { pushes, pushPlan, pushConfig, rounds } from './admin-push.mjs'; // §1047
@@ -34,7 +35,7 @@ async function startJob(store, id, data, settings, now) {
 
 const notPast = (k, now) => { if (Date.parse(k) <= Date.parse(now)) bad('past', 'המועד כבר עבר'); };
 const A = {
-  overview: R.overview, match: R.matchDetail, table: R.table, audit: R.auditLog, people: R.people, setup: R.setup, settings: R.saveSettings, squad: R.squadEdit, tester: R.tester, testerLink: R.testerLink, insights, names, quizData: quizInsights, ylPeople, ylMatches, views, pushes, pushPlan, pushConfig, rounds,
+  overview: R.overview, match: R.matchDetail, table: leagueTables, audit: R.auditLog, people: R.people, setup: R.setup, settings: R.saveSettings, squad: R.squadEdit, tester: R.tester, testerLink: R.testerLink, league: leagueInsights, insights: guessData, names, quizData, ylPeople, ylMatches, views, pushes, pushPlan, pushConfig, rounds,
   // שחקן שחסר בסגל בזמן הזנת תוצאה: נכנס לסגל העונה ולסגל של המשחק הזה, גם אחרי הנעילה
   async addPlayer(store, by, { matchId, player }, now, settings) {
     const p = R.cleanPlayer(player);

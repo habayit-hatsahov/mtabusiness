@@ -38,13 +38,17 @@ export const ROUNDS_CSS = `
 const el = (c) => c === '0' || c === '1' || c === '2';
 const did = (c) => c === '1' || c === '2';
 const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-// §937 הקבוצה של אוהד במחזור i, רק אחת מכל שלוש: done סיים כל מה שהוא רשום אליו · part התחיל או סיים רק חלק · none לא נכנס. null = לא היה בליגה במחזור
+// §937 §1048 הקבוצה של אוהד במחזור i בכל הליגה, רק אחת מכל שלוש: done סיים לשחק (כל האתגרים שהיו במחזור) · part שיחק ולא סיים הכול · none לא שיחק. null = לא היה בליגה במחזור.
+// m = המשחק (pred / quiz = null כשהאתגר לא היה במחזור)
 // אותה הגדרה בכרטיסים, ברשימת השמות ובמספרים, כדי שהכל יתחבר לאותו סכום
-export function groupOf(u, i) {
-  const x = [u.p[i], u.q[i]].filter(el);
-  return !x.length ? null : x.every((c) => c === '2') ? 'done' : x.some(did) ? 'part' : 'none';
+export const had = (m) => ({ p: m?.pred !== null, q: m?.quiz !== null });
+export function groupOf(u, i, m = null) {
+  if (u.l) return { 2: 'done', 1: 'part', 0: 'none' }[u.l[i]] || null; // מהשרת
+  const a = u.p[i], c = u.q[i], h = had(m);
+  if (!el(a) && !el(c)) return null;
+  return !did(a) && !did(c) ? 'none' : (!h.p || a === '2') && (!h.q || c === '2') ? 'done' : 'part';
 }
-export const GROUPS = { done: 'סיימו הכל', part: 'חסר להם משהו', none: 'לא התחילו' };
+export const GROUPS = { done: 'סיימו לשחק', part: 'שיחקו ולא סיימו', none: 'לא שיחקו' };
 const TREND = 13; // ~3 חודשים של משחקים
 
 export function createYlRounds({ esc, dayOf, go, nm = null }) {
@@ -55,9 +59,9 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
     for (const u of D.users) {
       const a = u.p[i], c = u.q[i];
       for (const [k, v] of [['p', a], ['q', c]]) if (el(v)) { const x = s[k]; x.reg++; if (did(v)) x.pl++; if (v === '2') x.cp++; if (v === '1') x.st++; }
-      if (!el(a) && !el(c)) continue;
+      if (!groupOf(u, i, D.matches[i])) continue;
       s.league++;
-      if (i > 0 && !el(u.p[i - 1]) && !el(u.q[i - 1])) s.fresh++;
+      if (i > 0 && !groupOf(u, i - 1, D.matches[i - 1])) s.fresh++;
       if (a === '2' && c === '2') s.both++; else if (a === '2') s.onlyP++; else if (c === '2') s.onlyQ++; else if (did(a) || did(c)) s.none++; else s.idle++;
     }
     return s;
@@ -118,40 +122,41 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
   function groups(D, i) {
     const g = { done: 0, part: 0, none: 0, missP: 0, missQ: 0, missB: 0 };
     for (const u of D.users) {
-      const k = groupOf(u, i); if (!k) continue; g[k]++;
+      const k = groupOf(u, i, D.matches[i]); if (!k) continue; g[k]++;
       if (k !== 'part') continue;
-      const a = el(u.p[i]) && u.p[i] !== '2', c = el(u.q[i]) && u.q[i] !== '2';
+      const h = had(D.matches[i]), a = h.p && u.p[i] !== '2', c = h.q && u.q[i] !== '2';
       if (a && c) g.missB++; else if (a) g.missP++; else g.missQ++;
     }
-    return { ...g, all: g.done + g.part + g.none };
+    return { ...g, played: g.done + g.part, all: g.done + g.part + g.none };
   }
   const bar = (a, b, c) => `<div class="ylg-bar" aria-hidden="true">${[[a, 'a'], [b, 'b'], [c, 'c']].filter((x) => x[0]).map(([n, k]) => `<i class="ylg-${k}" style="flex:${n}"></i>`).join('')}</div>`;
   const ln = (k, t, n, d = '') => `<div class="ylg-l"><span><i class="ylg-dot ylg-${k}"></i>${t}</span><span>${d} <b>${n}</b></span></div>`;
   function game(k, s, ps) {
     const x = s[k], y = ps?.[k];
-    return `<div class="pz-card"><div class="pz-h">${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'} <small>${x.reg} אוהדים</small></div>${bar(x.cp, x.st, x.reg - x.pl)}
+    return `<div class="pz-card"><div class="pz-h">${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'} <small>${x.reg} אוהדים</small></div><div class="pz-note" style="margin-bottom:6px">שיחקו ${x.pl}, השלימו ${x.cp}</div>${bar(x.cp, x.st, x.reg - x.pl)}
       ${ln('a', 'השלימו', x.cp, dl(pc(x.cp, x.reg), y && pc(y.cp, y.reg), '%'))}${ln('b', 'התחילו ולא סיימו', x.st)}${ln('c', 'לא נכנסו', x.reg - x.pl)}</div>`;
   }
   function round(D, grp) {
     const n = D.matches.length, i = curI(D), m = D.matches[i], s = stat(D, i), ps = i > 0 ? stat(D, i - 1) : null, open = !ended(D, i), g = groups(D, i), pg = i > 0 ? groups(D, i - 1) : null;
     const chips = D.matches.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button data-a="yrSel" data-v="${j}" class="${j === i ? 'on' : ''}">${j === n - 1 && !ended(D, j) ? 'הקרוב · ' : ''}${esc(x.opponent)}<small>${dayOf(x.kickoff)}</small></button>`).join('');
     const miss = [[g.missQ, 'חסר רק החידון'], [g.missP, 'חסר רק הניחוש'], [g.missB, 'חסרים שניהם']].filter((x) => x[0]).map(([v, t]) => `${t}: ${v}`).join('<br>');
-    const sub = { done: `${pc(g.done, g.all)}% מהליגה${pg ? ' ' + dl(pc(g.done, g.all), pc(pg.done, pg.all), '%') : ''}`, part: miss || 'אין כאלה', none: 'לא ניחשו ולא פתחו את החידון' };
+    const sub = { done: `${pc(g.done, g.all)}% מהליגה${pg ? ' ' + dl(pc(g.done, g.all), pc(pg.done, pg.all), '%') : ''}`, part: miss || 'אין כאלה', none: `${pc(g.none, g.all)}% מהליגה` };
     const box = (k, c) => `<button data-a="yGrp" data-v="${k}" data-go="1" class="${grp === k ? 'on' : ''}"><span><i class="ylg-dot ylg-${c}"></i>${GROUPS[k]}</span><b>${g[k]}</b><small>${sub[k]}</small><em>לשמות</em></button>`;
     return `${n > 1 ? `<div class="pz-card"><div class="ylr-chips">${chips}</div></div>` : ''}
       <div class="pz-card"><div class="pz-h">${vs(m)} <small>${open ? 'עוד פתוח' : 'הסתיים'} · ${dayOf(m.kickoff)}</small></div>
-        <div class="ylg-n"><b>${g.all}</b> אוהדים בליגה${i > 0 && s.fresh ? ` · ${s.fresh} חדשים מאז המחזור הקודם` : ''}</div>
+        <div class="ylg-n"><b>${g.played}</b> שיחקו מתוך ${g.all} רשומים (${pc(g.played, g.all)}%)${pg ? ' ' + dl(pc(g.played, g.all), pc(pg.played, pg.all), '%') : ''}${i > 0 && s.fresh ? ` · ${s.fresh} חדשים מאז המחזור הקודם` : ''}</div>
         ${bar(g.done, g.part, g.none)}<div class="ylg-3">${box('done', 'a')}${box('part', 'b')}${box('none', 'c')}</div>
         ${ps ? `<div class="pz-note" style="margin-top:10px">▲▼ שינוי באחוזים מול המחזור הקודם (נגד ${esc(D.matches[i - 1].opponent)}).</div>` : ''}</div>
-      <div class="ylr-cols">${game('p', s, ps)}${game('q', s, ps)}</div>`;
+      <div class="pz-l" style="margin:4px 2px 8px">לפי אתגר</div><div class="ylr-cols">${had(m).p ? game('p', s, ps) : ''}${had(m).q ? game('q', s, ps) : '<div class="pz-card pz-note">לא היה חידון במחזור הזה.</div>'}</div>`;
   }
 
   // מי חזר ומי נעלם: מחזור i מול i-1, רק מי שהיה רשום בשניהם
   function moves(D, i, k) {
     const r = { kept: [], gone: [], back: [] };
     if (i < 1) return r;
+    const L = (u, j) => (k === 'l' ? { done: '2', part: '1', none: '0' }[groupOf(u, j, D.matches[j])] || '-' : u[k][j]);
     for (const u of D.users) {
-      const a = u[k][i - 1], b = u[k][i];
+      const a = L(u, i - 1), b = L(u, i);
       if (!el(a) || !el(b)) continue;
       if (did(a) && did(b)) r.kept.push(u.uid); else if (did(a)) r.gone.push(u.uid); else if (did(b)) r.back.push(u.uid);
     }
@@ -160,35 +165,37 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
   function trend(D) {
     const done = D.matches.map((m, i) => i).filter((i) => ended(D, i)), from = Math.max(0, D.matches.length - TREND);
     const idx = D.matches.map((_, i) => i).slice(from), S = Object.fromEntries(idx.map((i) => [i, stat(D, i)]));
-    const mx = Math.max(1, ...idx.flatMap((i) => [S[i].p.pl, S[i].q.pl]));
+    const mx = Math.max(1, ...idx.flatMap((i) => [S[i].p.pl, S[i].q.pl])), G = Object.fromEntries(D.matches.map((_, i) => [i, groups(D, i)])), gx = Math.max(1, ...idx.map((i) => G[i].played));
     const bars = (f) => `<div class="ylr-bars">${idx.map((i) => { const [a, b] = [f(S[i].p, 'p', i), f(S[i].q, 'q', i)]; return `<button data-a="yrSel" data-v="${i}" class="${i === (sel ?? D.matches.length - 1) ? 'on' : ''}"><span class="w"><span class="p">${a.t}<i style="height:${a.h * 0.82}%"></i></span><span class="q">${b.t}<i style="height:${b.h * 0.82}%"></i></span></span>${dayOf(D.matches[i].kickoff)}<small class="o">${esc(D.matches[i].opponent)}</small></button>`; }).join('')}</div>`;
     const LG = '<div class="ylr-lg"><span><i class="ylr-dot p"></i>הניחוש הצהוב</span><span><i class="ylr-dot q"></i>חידון המכביסטים</span></div>';
+    // §1048 הליגה כולה: שתי עמודות = שיחקו, סיימו לשחק
+    const lbars = (f) => `<div class="ylr-bars">${idx.map((i) => { const [a, b] = f(G[i]); return `<button data-a="yrSel" data-v="${i}" class="${i === (sel ?? D.matches.length - 1) ? 'on' : ''}"><span class="w"><span class="p">${a.t}<i style="height:${a.h * 0.82}%"></i></span><span class="q">${b.t}<i style="height:${b.h * 0.82}%"></i></span></span>${dayOf(D.matches[i].kickoff)}<small class="o">${esc(D.matches[i].opponent)}</small></button>`; }).join('')}</div>`;
+    const LL = '<div class="ylr-lg"><span><i class="ylr-dot p"></i>שיחקו</span><span><i class="ylr-dot q"></i>סיימו לשחק</span></div>', lavg = (k) => Math.round(done.reduce((x, i) => x + pc(G[i][k], G[i].all), 0) / done.length);
     const avg = (k) => (done.length ? Math.round(done.reduce((s, i) => { const x = stat(D, i)[k]; return s + pc(x.cp, x.reg); }, 0) / done.length) : null);
     // עקביות: ב-12 המחזורים האחרונים שהסתיימו, מי שהיה רשום ל-2 לפחות
-    const last = done.slice(-12), B = { p: [0, 0, 0, 0], q: [0, 0, 0, 0] }; let base = 0;
+    const last = done.slice(-12), B = [0, 0, 0, 0]; let base = 0;
     for (const u of D.users) {
-      let counted = false;
-      for (const k of ['p', 'q']) {
-        const e = last.filter((i) => el(u[k][i])), n = e.length, h = e.filter((i) => did(u[k][i])).length;
-        if (n < 2) continue; counted = true;
-        B[k][h === n ? 0 : h * 2 >= n ? 1 : h > 0 ? 2 : 3]++;
-      }
-      if (counted) base++;
+      const e = last.map((i) => groupOf(u, i, D.matches[i])).filter(Boolean), n = e.length, h = e.filter((x) => x !== 'none').length;
+      if (n < 2) continue; base++;
+      B[h === n ? 0 : h * 2 >= n ? 1 : h > 0 ? 2 : 3]++;
     }
-    const two = (a, b) => `<span class="ylr-two"><b>${a}</b> <i class="ylr-dot p"></i> <b>${b}</b> <i class="ylr-dot q"></i></span>`;
-    const cons = base ? ['שיחקו בכל המחזורים', 'שיחקו ברוב המחזורים', 'שיחקו בפחות מחצי', 'נרשמו ולא שיחקו אף פעם'].map((t, j) => `<div class="pz-r"><span>${t}</span>${two(B.p[j], B.q[j])}</div>`).join('') + `<div class="pz-note">${base} אוהדים שהיו רשומים ל-2 מחזורים לפחות, ב-${last.length} המחזורים האחרונים שהסתיימו.</div>`
+    const cons = base ? ['שיחקו בכל המחזורים', 'שיחקו ברוב המחזורים', 'שיחקו בפחות מחצי', 'נרשמו ולא שיחקו אף פעם'].map((t, j) => `<div class="pz-r"><span>${t}</span><b>${B[j]} <span class="pz-note">${pc(B[j], base)}%</span></b></div>`).join('') + `<div class="pz-note">${base} אוהדים שהיו רשומים ל-2 מחזורים לפחות, ב-${last.length} המחזורים האחרונים שהסתיימו.</div>`
       : '<div class="pz-note">יתמלא אחרי ששני מחזורים יסתיימו.</div>';
-    const i = sel ?? D.matches.length - 1, mp = moves(D, i, 'p'), mq = moves(D, i, 'q');
+    const i = sel ?? D.matches.length - 1, ml = moves(D, i, 'l');
     const mv = i > 0 ? [['kept', 'שיחקו בשני המחזורים'], ['gone', 'שיחקו בקודם ולא בזה (נעלמו)'], ['back', 'לא שיחקו בקודם ושיחקו בזה (חזרו)']]
-      .map(([k, t]) => `<div class="pz-r"><span>${t}</span><span class="ylr-two"><button class="ylr-n" data-a="yd" data-k="mv" data-v="p.${k}.${i}"><b>${mp[k].length}</b> <i class="ylr-dot p"></i></button><button class="ylr-n" data-a="yd" data-k="mv" data-v="q.${k}.${i}"><b>${mq[k].length}</b> <i class="ylr-dot q"></i></button></span></div>`).join('')
+      .map(([k, t]) => `<div class="pz-r"><span>${t}</span><button class="ylr-n" data-a="yd" data-k="mv" data-v="l.${k}.${i}"><b>${ml[k].length}</b></button></div>`).join('')
       + `<div class="pz-note">נגד ${esc(D.matches[i].opponent)} מול נגד ${esc(D.matches[i - 1].opponent)}. לוחצים על מספר כדי לראות מי.${ended(D, i) ? '' : ' המחזור עוד פתוח – חלק מ"נעלמו" עוד יכולים לשחק.'}</div>`
       : '<div class="pz-note">יתמלא מהמחזור השני.</div>';
-    return `<div class="ylr-g2"><div class="pz-card"><div class="pz-h">כמה שיחקו בכל מחזור <small>${idx.length > 1 ? `${idx.length} המחזורים האחרונים · ` : ''}לוחצים כדי לפתוח</small></div>${LG}${bars((x) => ({ t: x.pl, h: Math.round((x.pl / mx) * 100) }))}</div>
-      <div class="pz-card"><div class="pz-h">דירוג ממוצע במשוב <small>מתוך 5 כוכבים</small></div>${LG}${bars((x, g, i) => { const a = agg(D, i, g); return { t: a.avg ?? '', h: a.avg ? Math.round((a.avg / 5) * 100) : 0 }; })}</div>
-      <div class="pz-card"><div class="pz-h">כמה השלימו מתוך הרשומים <small>באחוזים, מחזור מול מחזור</small></div>${LG}${bars((x) => { const v = pc(x.cp, x.reg); return { t: v + '%', h: Math.round(v) }; })}
-        ${done.length ? `<div class="pz-note">ממוצע המחזורים שהסתיימו: הניחוש ${avg('p')}% · החידון ${avg('q')}%.</div>` : ''}</div>
+    return `<div class="ylr-g2"><div class="pz-card"><div class="pz-h">כמה שיחקו בכל מחזור <small>${idx.length > 1 ? `${idx.length} המחזורים האחרונים · ` : ''}לוחצים כדי לפתוח</small></div>${LL}${lbars((g) => [{ t: g.played, h: Math.round((g.played / gx) * 100) }, { t: g.done, h: Math.round((g.done / gx) * 100) }])}</div>
+      <div class="pz-card"><div class="pz-h">כמה מתוך הרשומים <small>באחוזים, מחזור מול מחזור</small></div>${LL}${lbars((g) => [pc(g.played, g.all), pc(g.done, g.all)].map((v) => ({ t: v + '%', h: v })))}
+        ${done.length ? `<div class="pz-note">ממוצע המחזורים שהסתיימו: שיחקו ${lavg('played')}%, סיימו לשחק ${lavg('done')}%.</div>` : ''}</div>
       </div><div class="ylr-g2"><div class="pz-card"><div class="pz-h">כמה אוהדים עקביים <small>שיחקו בכמה מהמחזורים</small></div>${cons}</div>
-      <div class="pz-card"><div class="pz-h">חזרו או נעלמו <small>${esc(D.matches[i].opponent)} מול המחזור הקודם</small></div>${mv}</div></div>`;
+      <div class="pz-card"><div class="pz-h">חזרו או נעלמו <small>${esc(D.matches[i].opponent)} מול המחזור הקודם</small></div>${mv}</div></div>
+      <div class="pz-l" style="margin:4px 2px 8px">לפי אתגר</div><div class="ylr-g2"><div class="pz-card"><div class="pz-h">כמה שיחקו בכל אתגר</div>${LG}${bars((x) => ({ t: x.pl, h: Math.round((x.pl / mx) * 100) }))}</div>
+      <div class="pz-card"><div class="pz-h">דירוג ממוצע במשוב <small>מתוך 5 כוכבים</small></div>${LG}${bars((x, g, i) => { const a = agg(D, i, g); return { t: a.avg ?? '', h: a.avg ? Math.round((a.avg / 5) * 100) : 0 }; })}</div>
+      <div class="pz-card"><div class="pz-h">כמה השלימו כל אתגר <small>באחוזים, מתוך הרשומים</small></div>${LG}${bars((x) => { const v = pc(x.cp, x.reg); return { t: v + '%', h: Math.round(v) }; })}
+        ${done.length ? `<div class="pz-note">ממוצע המחזורים שהסתיימו: הניחוש ${avg('p')}% · החידון ${avg('q')}%.</div>` : ''}</div>
+      </div>`;
   }
 
   return {
@@ -199,7 +206,7 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
       return `<div class="pz-seg" style="margin-bottom:10px"><button data-a="yrMode" data-v="round" class="${mode === 'round' ? 'on' : ''}" aria-pressed="${mode === 'round'}">המחזור</button><button data-a="yrMode" data-v="trend" class="${mode === 'trend' ? 'on' : ''}" aria-pressed="${mode === 'trend'}">לאורך זמן</button></div>${mode === 'round' ? round(D, grp) : trend(D)}`;
     },
     // רשימת "חזרו / נעלמו": v = 'p.gone.5'
-    moved(D, v) { const [k, kind, i] = v.split('.'); return { title: `${k === 'p' ? 'הניחוש הצהוב' : 'חידון המכביסטים'} – ${{ kept: 'שיחקו בשני המחזורים', gone: 'נעלמו', back: 'חזרו' }[kind]}`, uids: moves(D, +i, k)[kind] || [], m: D.matches[+i] }; },
+    moved(D, v) { const [k, kind, i] = v.split('.'); return { title: `${{ l: 'הליגה', p: 'הניחוש הצהוב', q: 'חידון המכביסטים' }[k]}: ${{ kept: 'שיחקו בשני המחזורים', gone: 'נעלמו', back: 'חזרו' }[kind]}`, uids: moves(D, +i, k)[kind] || [], m: D.matches[+i] }; },
     click: { yrSel: (x, draw) => { sel = +x.v; mode = 'round'; fbMore = 1; draw(); }, yrMode: (x, draw) => { mode = x.v; draw(); }, yrFb: (x, draw) => { fbF = x.v; fbMore = 1; draw(); }, yrFbMore: (x, draw) => { fbMore++; draw(); } },
     reset: () => { sel = null; mode = 'round'; fbF = 'all'; fbMore = 1; },
   };

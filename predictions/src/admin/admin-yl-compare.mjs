@@ -34,7 +34,7 @@ export function createCompare({ esc, dayOf }) {
     const ms = ids.map((id) => { const a = pm.find((m) => m.id === id), c = qm.find((x) => x.id === id); return { id, opponent: a?.opponent || c?.opponent || '', kickoff: a?.kickoff || c?.kickoff, p: a || null, q: c || null }; })
       .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
     const cur = ms[0] || null;
-    const pCell = (m) => (m ? cell(`${pc(m.sub, m.elig)}%`, `${m.sub} מתוך ${m.elig}${m.status === 'open' ? ' · פתוח' : ''}`) : cell('-', 'אין משחק'));
+    const pCell = (m) => (m ? cell(`${pc(m.sub, m.elig)}%`, `${m.sub} מתוך ${m.elig} · השלימו ${m.full}${m.status === 'open' ? ' · פתוח' : ''}`) : cell('-', 'אין משחק'));
     const qCell = (x) => (x ? cell(`${pc(x.started, x.elig)}%`, `${x.started} מתוך ${x.elig} · סיימו ${x.done}${x.status === 'open' ? ' · פתוח' : ''}`) : cell('-', 'אין חידון'));
 
     const head = `<div class="pzc-t"><div class="hd"></div><div class="hd"><i class="pzc-dot p"></i>הניחוש הצהוב</div><div class="hd"><i class="pzc-dot q"></i>חידון המכביסטים</div>`;
@@ -47,7 +47,7 @@ export function createCompare({ esc, dayOf }) {
     const curCard = cur ? `<div class="pz-card"><div class="pz-h">${cur.p?.status === 'open' || cur.q?.status === 'open' ? 'המשחק הנוכחי' : 'המשחק האחרון'} <small>${esc(label(cur.opponent))} · ${dayOf(cur.kickoff)}</small></div>${head}
       ${row('השתתפו מתוך מי שהצטרף', pCell(cur.p), qCell(cur.q))}</div></div>` : '';
     const mRow = (m) => `<div class="pzc-m"><div class="pzd-l"><span><b>${esc(label(m.opponent))}</b> <span class="pz-note">${dayOf(m.kickoff)}</span></span></div>
-      <div class="pzd-l"><span><i class="pzc-dot p"></i>${m.p ? `הגישו ${m.p.sub} מתוך ${m.p.elig}` : 'לא היה ניחוש'}</span><b>${m.p ? pc(m.p.sub, m.p.elig) + '%' : '-'}</b></div>
+      <div class="pzd-l"><span><i class="pzc-dot p"></i>${m.p ? `ניחשו ${m.p.sub} מתוך ${m.p.elig}` : 'לא היה ניחוש'}</span><b>${m.p ? pc(m.p.sub, m.p.elig) + '%' : '-'}</b></div>
       <div class="pzd-l"><span><i class="pzc-dot q"></i>${m.q ? `שיחקו ${m.q.started} מתוך ${m.q.elig}` : 'לא היה חידון'}</span><b>${m.q ? pc(m.q.started, m.q.elig) + '%' : '-'}</b></div>
       ${twoBars(m.p ? pc(m.p.sub, m.p.elig) : 0, m.q ? pc(m.q.started, m.q.elig) : 0)}</div>`;
     const mCard = `<div class="pz-card"><div class="pz-h">השתתפות בכל משחק <small>מתוך מי שכבר הצטרף לכל משחק</small></div>${ms.length ? ms.slice(0, 12).map(mRow).join('') : '<div class="pz-note">עוד לא נפתח משחק.</div>'}</div>`;
