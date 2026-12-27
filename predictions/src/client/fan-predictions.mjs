@@ -77,6 +77,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const hour = (t) => fmt(t, { hour: '2-digit', minute: '2-digit', hour12: false });
   const dm = (t) => fmt(t, { day: 'numeric', month: 'numeric' });
   const when = (m) => `${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}`;
+  // §1047 (רמי): הנעילה יכולה להיות לפני השריקה (למשל 19:00). תמיד השעה האמיתית מ-lockAt; אין משחק פתוח - בלי שעה
+  const until = (m) => (m?.lockAt ? `עד ${wday(m.lockAt)} ${dm(m.lockAt)} ב-${hour(m.lockAt)}` : 'עד שעת הנעילה');
   const place = (m) => (m.home ? 'בית' : m.stadium ? `חוץ, ${m.stadium}` : 'חוץ');
   const versus = (m) => (isDerby(m.opponent) ? 'הדרבי' : `מכבי <i>נגד</i> ${esc(m.opponent)}`);
 
@@ -196,7 +198,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const m = S.open, n = baseDone(), t = base().length;
     if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בניחוש הצהוב', 'לשאלות: "צור קשר" באפליקציה') + duo('', full);
     if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + duo('<button class="btn ghost" data-a="go:predict">לניחוש</button>', full);
-    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, bonusLeft() ? 'נשארה שאלת הבונוס, עוד 2 נקודות' : `אפשר לשנות עד ${wday(m.lockAt)} ${dm(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
+    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, bonusLeft() ? 'נשארה שאלת הבונוס, עוד 2 נקודות' : `אפשר לשנות ${until(m)}`, myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
     if (n) return row(ICO.pen, `מילאת ${n} מתוך ${t}`, `אפשר למלא עד ${wday(m.lockAt)} ${dm(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn" data-a="go:predict">להמשיך ›</button>', full);
     return row(ICO.pen, 'עוד לא ניחשת', `ננעל ב${wday(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn" data-a="go:predict">בוא ננחש ›</button>', full);
   }
@@ -210,8 +212,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const r = S.lastRes?.result, up = S.me?.last?.matchId === l.id && S.me.change > 0;
       return arena(versus(l), when(l), panel(`<div class="prow"><div><div style="font-size:12px;color:var(--ink3)">תוצאה סופית</div><div class="score" style="text-align:center">${r ? `${r.m}:${r.o}` : '-'}</div></div><div class="stat"><b>${P(S.score.total)}</b><span>נק'</span></div>${S.me?.pos ? `<div class="stat"><b>${rankTxt(S.me)}</b><span>מקום ${delta(S.me.change)}</span></div>` : ''}${up ? `<img class="hbull" src="${bull('celebrate')}" alt="">` : ''}</div>${duo(`<button class="btn" data-a="reveal:${l.id}">לסיכום ›</button>`)}`));
     }
-    if (o) return arena(versus(o), `${when(o)} · ${esc(place(o))}${full && o.competition ? ` · ${esc(o.competition)}` : ''}`, (full ? '<div class="cd" id="cd" style="display:none"></div><div class="cdcap" id="cdcap" style="display:none">עד שריקת הפתיחה</div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
-    if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : duo(''))));
+    if (o) return arena(versus(o), `${when(o)} · ${esc(place(o))}${full && o.competition ? ` · ${esc(o.competition)}` : ''}`, (full ? '<div class="cd" id="cd" style="display:none"></div><div class="cdcap" id="cdcap" style="display:none">עד נעילת הניחושים</div>' : '') + panel(openPanel(full) + moved(o), full ? ' style="margin-top:10px"' : ''));
+    if (p === 'locked') return arena(versus(l), when(l), panel(row(ICO.lock, 'הניחושים ננעלו', now() < ms(l.kickoff) ? 'הניקוד יופיע כאן אחרי המשחק' : now() - ms(l.kickoff) < 2 * 36e5 ? 'המשחק בעיצומו' : 'הניקוד יופיע כאן כשהתוצאה תאושר', guess(S.lastPred, l) && `<div class="stat"><span>הניחוש שלך</span><b>${esc(guess(S.lastPred, l))}</b></div>`) + (full ? `<button class="btn ghost" data-a="reveal:${l.id}">מה הצהובים חשבו ›</button>` : duo(''))));
     if (p === 'missed') return arena('פספסת את הנעילה?', n ? 'קורה לכולם. הבא כבר מחכה.' : 'קורה לכולם.', panel(then + more), true);
     if (p === 'late') return arena(versus(l), 'המשחק הזה ננעל לפני שהצטרפת', panel(then + more));
     if (n) return arena(versus(n), `${when(n)} · ${esc(place(n))}`, panel(row(ICO.cal, 'הניחושים ייפתחו בקרוב', 'חוזרים לכאן כדי לנחש לפני המשחק', myPlace()) + more));
@@ -237,7 +239,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     // §911 (רמי): הרשמה לליגה אחת, ובה 2 אתגרים - כשהמבחן פתוח, הפתיחה מציגה את הליגה ולא רק את הניחוש
     const lg = withQuiz();
     set(`<div class="join"><div class="jhero"><div><div class="tag" style="display:inline-block">Yellow<br>League</div>${lg ? '<h2>ליגה אחת,<br>2 אתגרים</h2><p>לפני כל משחק של מכבי: מנחשים את המשחק ועונים על חידון קצר. הרשמה אחת לשניהם.</p>' : '<h2>הניחוש<br>הצהוב</h2><p>מנחשים לפני כל משחק של מכבי, צוברים נקודות ומתחרים באוהדים אחרים.</p>'}</div><img src="${bull('welcome')}" alt=""></div>
-    ${lg ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה יש בליגה</div>${item(1, 'הניחוש הצהוב', `${qn()} שאלות על המשחק: תוצאה, כובשים, ${qn() === 5 ? 'כרטיסים' : 'מבשל'} ועוד. אפשר לשנות עד שריקת הפתיחה.`)}${item(2, 'חידון המכביסטים', '5 שאלות על מכבי והיריבה, שעון לכל שאלה.')}${item(3, 'טבלאות וליגת חברים', 'נקודות בכל אתגר, וליגה עם החברים שסופרת את שניהם יחד.')}${quiz?.prizes?.() ? item(4, 'פרסים שווים', esc(quiz.prizes())) : ''}</div>` : `<div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', `${qn()} שאלות קצרות: תוצאה, כובשים, ${qn() === 5 ? 'כרטיסים' : 'מבשל'} ועוד. אפשר לשנות עד שריקת הפתיחה.`)}${item(2, 'צוברים נקודות', 'עד 10 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>`}
+    ${lg ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה יש בליגה</div>${item(1, 'הניחוש הצהוב', `${qn()} שאלות על המשחק: תוצאה, כובשים, ${qn() === 5 ? 'כרטיסים' : 'מבשל'} ועוד. אפשר לשנות ${until(S.open)}.`)}${item(2, 'חידון המכביסטים', '5 שאלות על מכבי והיריבה, שעון לכל שאלה.')}${item(3, 'טבלאות וליגת חברים', 'נקודות בכל אתגר, וליגה עם החברים שסופרת את שניהם יחד.')}${quiz?.prizes?.() ? item(4, 'פרסים שווים', esc(quiz.prizes())) : ''}</div>` : `<div class="card"><div class="h2" style="margin-bottom:2px">איך זה עובד</div>${item(1, 'מנחשים', `${qn()} שאלות קצרות: תוצאה, כובשים, ${qn() === 5 ? 'כרטיסים' : 'מבשל'} ועוד. אפשר לשנות ${until(S.open)}.`)}${item(2, 'צוברים נקודות', 'עד 10 נקודות במשחק, ובונוס כשצודקים במשהו שמעטים ניחשו.')}${item(3, 'מטפסים בטבלה', 'מול כל הצהובים, וגם בליגה פרטית עם החברים.')}</div>`}
     ${prizes() ? `<div class="card"><div class="h2" style="margin-bottom:2px">מה אפשר לזכות</div>${item('★', 'אלוף העונה', 'כרטיס למשחק חוץ בחיפה או לדרבי')}${period() ? item('★', 'אלוף החודש הראשון', '100 ₪ לקנייה בחנות של מכבי') : ''}<p class="empty" style="margin-top:8px">הפרסים מגיל 18. משחקים מגיל 13.</p></div>` : ''}
     <div class="card"><div class="h2" style="margin-bottom:4px">חבר הזמין אותך?</div><p class="empty">אפשר להצטרף ישר לליגה שלו עם הקוד ששלח.</p><button class="btn ghost" data-a="go:code">יש לי קוד מחבר</button></div>
     <div class="stick">${member.approved === false ? `<button class="btn" disabled>אני רוצה להצטרף ›</button><small>${mem.get('invite') ? 'ההזמנה של החבר נשמרה. ' : ''}אפשר להצטרף מיד אחרי שהחשבון שלך יאושר</small>` : `<button class="btn" data-a="go:signup">אני רוצה להצטרף ›</button>${m ? `<small>המשחק הקרוב: ${isDerby(m.opponent) ? 'הדרבי' : `מכבי נגד ${esc(m.opponent)}`}, ${when(m)}</small>` : ''}`}</div></div>`);
@@ -270,7 +272,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (left <= 3000 && saver?.s.dirty) saver.s.flush(); // שינוי של הרגע האחרון לא מחכה לשקט
     if (left <= 0) {
       Object.assign(S, { last: o, lastPred: S.pred, lastRes: null, score: null, open: null });
-      if (cur().id === 'predict') { toast('הניחושים ננעלו בשריקת הפתיחה', 3000); go('league', {}, true); } else if (cur().id === 'league') show(true);
+      if (cur().id === 'predict') { toast('הניחושים ננעלו', 3000); go('league', {}, true); } else if (cur().id === 'league') show(true);
       drawCard(); load().then(drawCard).catch(() => {}); return;
     }
     const el = $('#cd'), cap = $('#cdcap'); if (!el) return;
@@ -340,7 +342,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     if (sum) {
       // §916 (רמי: "הכל במסך אחד"): ריבועים בשתי עמודות, כותרת משחק בשורה אחת, והכפתור צף בתחתית - בלי לגלול
       let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody sumv"><div class="mhead sm"><b>${versus(m)}</b><span>${when(m)}</span></div><div class="sumg">${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumt${f ? ' fx' : ''}"${f ? '' : ` data-a="edit:${i}" aria-label="${esc(short(k, m))}: ${esc(v || 'לא מולא')}. לשנות"`}><span class="l"><i>${f ? '·' : ++no}</i>${esc(short(k, m))}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '<small>לפי התוצאה שניחשת</small>' : `<em aria-hidden="true">${ICO.pen}</em>`}</${el}>`; }).join('')}</div>${zeroNote()}</div>
-      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר עד שריקת הפתיחה</div>${yl && S.profile?.leagueIds?.length && ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM ? '<div class="sumi">החברים בליגות שלך רואים את התוצאה והכובשים שניחשת</div>' : ''}${pubGuess(S.open) ? '<div class="sumi">אחרי המשחק, התוצאה שניחשת תופיע בטבלאות ליד השם שלך</div>' : ''}</div><div class="sv" id="sv"></div>`);
+      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר ${until(S.open)}</div>${yl && S.profile?.leagueIds?.length && ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM ? '<div class="sumi">החברים בליגות שלך רואים את התוצאה והכובשים שניחשת</div>' : ''}${pubGuess(S.open) ? '<div class="sumi">אחרי המשחק, התוצאה שניחשת תופיע בטבלאות ליד השם שלך</div>' : ''}</div><div class="sv" id="sv"></div>`);
       showSave(); return;
     }
     const k = L[qi];

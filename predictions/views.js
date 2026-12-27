@@ -46,6 +46,6 @@ export function createViews({ log, mid = () => null, store = globalThis.sessionS
   }
   const onVis = () => { arm(); watch(); };
   doc.addEventListener('visibilitychange', onVis);
-  // §1047 mark(k, m): סימון חד-פעמי שאינו מסך (pred_start / pred_done) - מתי התחיל ומתי סיים את הניחוש
+  // §1049 mark(k, m): סימון חד-פעמי שאינו מסך (pred_start / pred_done) - מתי התחיל ומתי סיים את הניחוש
   return { screen, card, mark, destroy() { clearTimeout(timer); stop(); io?.disconnect(); doc.removeEventListener('visibilitychange', onVis); } };
 }
