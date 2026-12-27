@@ -33,7 +33,7 @@ export function coinsTab({ api, fanOf, redraw }) {
   const why = (ph) => `<input id="yzcWhy" data-ci="why" type="text" maxlength="300" placeholder="${ph}" aria-label="סיבה" value="${esc(V.why)}" style="width:min(420px,100%);margin-top:8px">`;
   function reqHtml(r) {
     const on = V.open === r.id, s = RST[r.status], g = P.gifts.find((x) => x.id === r.giftId), f = fanRow(r.memberId);
-    const left = r.status === 'new' ? inDays(daysTo(r.at + 7 * DAY), 'לענות') : r.status === 'ok' ? inDays(daysTo(r.takeBy), 'לקחת') : r.status === 'taken' ? `ב-${dt(r.takenAt)}${r.staff ? ', נתן: ' + esc(r.staff) : ''}` : '';
+    const left = r.status === 'new' ? inDays(daysTo(r.at + 7 * DAY), 'לענות') : r.status === 'ok' ? inDays(daysTo(r.takeBy), 'לקחת') : r.status === 'taken' ? `ב-${dt(r.takenAt)}` : '';
     let h = '';
     if (on) {
       h = `<div class="bd">${V.msg ? `<div class="ok" role="status">${esc(V.msg)}</div>` : ''}<p class="lg1">${esc(r.name)} · ${r.kind === 'voucher' ? 'שובר' : 'מתנה'} מ${r.from === 'yz' ? '-Yellow Zone' : 'העסק'} · לוקחים ב${esc(r.bizName)} · ${r.cost} מטבעות${r.adult ? ' · מגיל 18' : ''} · ${g ? `במלאי: ${g.stock}, מתוכן שמורות לאוהדים: ${g.held}` : 'המתנה נמחקה מהרשימה'}</p>

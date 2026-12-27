@@ -43,7 +43,7 @@
   function money(n) { return Number(n).toLocaleString('he-IL') + ' ₪'; }
   var WAIT = ['eligible', 'later', 'lead', 'fanSaid'];
   var DONE_L = { closed: ['הושלמה', 'b'], later: ['בוצעה, חסר סכום', 'y'], no: ['לא בוצעה', ''], dispute: ['נבדק מול Yellow Zone', 'y'], cancelled: ['בוטלה', ''] };
-  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, newName = '', staffErr = '', pics = {}, plan = {}, mgrErr = '';
+  var host = null, O = null, R = null, open = {}, errs = {}, busy = '', more = false, copied = false, pics = {}, plan = {}, mgrErr = '';
   function dmy(ts) { var d = new Date(ts); return d.getDate() + '.' + (d.getMonth() + 1); }
   // מה האוהד שלח כדי שאפשר יהיה לזהות את הקנייה
   function proof(r) {
@@ -60,7 +60,7 @@
   // האוהד לא מסכים עם מה שסומן: רואים מה צירף, ואפשר לאשר בלי לחכות לבירור
   function dispRow(r) {
     var id = esc(r.id);
-    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + '</span><div class="bd-said">' + (r.cancelledAt ? 'סומן שההזמנה בוטלה, ו' + esc(r.fan) + ' אומר שלא.' : 'סומן ש' + (r.kind === 'sale' ? 'לא סגרתם' : 'לא בוצעה עסקה') + ', ו' + esc(r.fan) + ' אומר שכן.') + proof(r) + '</div>' +
+    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + '</span><div class="bd-said">' + (r.cancelledAt ? 'סומן שההזמנה בוטלה, ו' + esc(r.fan) + ' אומר שלא.' : 'סומן ש' + (r.kind === 'sale' ? 'לא סגרתם' : 'לא בוצעה עסקה') + ', ו' + esc(r.fan) + ' אומר שכן.') + (proof(r) || '<br>לא צורפה תמונה.') + '</div>' +
       '<div class="bd-btns"><button class="bd-b f" data-do="' + (r.cancelledAt ? 'uncancel' : 'later') + '" data-id="' + id + '"' + (busy ? ' disabled' : '') + '>' + (r.cancelledAt ? 'נכון, ההזמנה לא בוטלה' : r.kind === 'sale' ? 'נכון, סגרנו' : 'נכון, הייתה קנייה') + '</button></div><p class="bd-note">לא נכון? לא צריך לעשות כלום. אנחנו נבדוק ונחזור אליכם.</p>' +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }
@@ -88,7 +88,7 @@
         (plan[r.id] !== undefined ? '<label class="bd-l">מתי לשאול שוב? (לא חובה)<input type="date" data-planat="' + id + '" value="' + esc(plan[r.id]) + '"></label><div class="bd-btns"><button class="bd-b f" data-do="notyet" data-id="' + id + '"' + dis + '>שמירה</button></div>' : '');
     }
     var sub = r.status === 'later' ? (sale ? 'סימנתם שסגרתם עסקה' : 'סימנתם שבוצעה עסקה') + ' - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
-    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (r.staff ? ' · הזין: ' + esc(r.staff) : '') + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
+    return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }
   function draw() {
@@ -100,25 +100,19 @@
       '<b>האוהד מקבל מטבעות רק אחרי שמסמנים ' + (R.sale && !R.store ? 'שסגרתם עסקה' : 'שבוצעה עסקה') + '</b> - עם סכום, או "סכום אחר כך".' + (R.sale ? ' הזמנה שסגרתם ובוטלה? מסמנים "ההזמנה בוטלה".' : '') + '</p>';
     var box = '';   // מה שמחכה לעדכון קודם; הקישור והעובדים אחריו
     if (R.store || R.gift) {
-      box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>' + (R.gift ? '<b>יש אצלכם מתנה לאוהדים.</b> אוהד שבא לקחת אותה אומר קוד, מזינים אותו כאן ורואים מה לתת. ' : '') + 'העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, ומסמנים מה קרה. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
+      box += '<div class="bd-box"><b>הקישור לעובדים בקופה</b><p>' + (R.gift ? '<b>יש אצלכם מתנה לאוהדים.</b> אוהד שבא לקחת אותה אומר קוד, מזינים אותו כאן ורואים מה לתת. ' : '') + 'העובדים פותחים את הקישור, מזינים את הקוד בן 4 הספרות שהאוהד אומר, וכותבים כמה יצא. לא צריך התחברות. שמרו אותו בטלפון של הקופה.</p>' +
         '<div class="bd-url">' + esc(R.link) + '</div><div class="bd-btns"><button class="bd-b f" data-copy>' + (copied === true ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-b" data-wa>שליחה בוואטסאפ לעובדים</button>' +
         (O.mgr ? '' : '<button class="bd-lk" data-reset' + (busy ? ' disabled' : '') + '>החלפת הקישור</button>') + '</div></div>';
-      var by = {}; rows.forEach(function (r) { if (r.staff && (r.status === 'closed' || r.status === 'later')) by[r.staff] = (by[r.staff] || 0) + 1; });
-      var sl = R.staff || [], gone = Object.keys(by).filter(function (n) { return sl.indexOf(n) < 0; });
-      box += '<div class="bd-box"><b>העובדים שמזינים</b><p>כל עובד בוחר את השם שלו כשהוא פותח את הקישור, גם בטלפון שלו. ככה רואים מי הזין כל קוד. לא צריך טלפון.</p>' +
-        sl.concat(gone).map(function (n) { return '<div class="bd-old"><span class="m">' + esc(n) + (gone.indexOf(n) >= 0 ? ' (הוסר)' : '') + '</span><span class="d">' + (by[n] === 1 ? 'עסקה אחת' : (by[n] || 0) + ' עסקאות') + '</span>' + (gone.indexOf(n) >= 0 ? '' : '<button class="bd-lk" data-unstaff="' + esc(n) + '"' + (busy ? ' disabled' : '') + '>הסרה</button>') + '</div>'; }).join('') +
-        '<div class="bd-amt"><input id="bdStaff" type="text" maxlength="20" placeholder="שם העובד" aria-label="שם העובד" value="' + esc(newName) + '"><button class="bd-b f" data-staff' + (busy ? ' disabled' : '') + '>הוספה</button></div>' + (staffErr ? '<div class="bd-err" role="alert">' + esc(staffErr) + '</div>' : '') + '</div>';
     }
     // הקישור למנהל: רק הבעלים רואה, יוצר ומבטל
-    if (!O.mgr) box += '<div class="bd-box"><b>קישור למנהל</b><p>לא נמצאים בעסק ביום יום? המנהל פותח את הקישור, רואה את כל העסקאות כמו כאן ומעדכן מה קרה. לא צריך התחברות. אין לו גישה לכרטיס העסק או לחשבון שלכם. שולחים רק למי שסומכים עליו.</p>' +
-      (R.mgr ? '<div class="bd-url">' + esc(R.mgr) + '</div><div class="bd-btns"><button class="bd-b f" data-mcopy>' + (copied === 'm' ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-b" data-mwa>שליחה בוואטסאפ למנהל</button></div><div class="bd-btns"><button class="bd-lk" data-mgr="mgrLink"' + (busy ? ' disabled' : '') + '>החלפת הקישור</button><button class="bd-lk" data-mgr="mgrOff"' + (busy ? ' disabled' : '') + '>ביטול הקישור</button></div>'
-        : '<div class="bd-btns"><button class="bd-b f" data-mgr="mgrLink"' + (busy ? ' disabled' : '') + '>יצירת קישור למנהל</button></div>') + (mgrErr ? '<div class="bd-err" role="alert">' + esc(mgrErr) + '</div>' : '') + '</div>';
+    if (!O.mgr) box += '<div class="bd-box"><b>קישור למנהל</b><p>לא נמצאים בעסק ביום יום? המנהל מקבל קישור קבוע, רואה בו את כל העסקאות כמו כאן ומעדכן מה קרה. לא צריך התחברות, ואין לו גישה לכרטיס העסק או לחשבון שלכם. שולחים רק למי שסומכים עליו.</p>' +
+      '<div class="bd-btns"><button class="bd-b f" data-mwa>שליחת קישור למנהל</button><button class="bd-b" data-mcopy>' + (copied === 'm' ? 'הועתק ✓' : 'העתקה') + '</button><button class="bd-lk" data-mgr' + (busy ? ' disabled' : '') + '>החלפת הקישור</button></div>' + (mgrErr ? '<div class="bd-err" role="alert">' + esc(mgrErr) + '</div>' : '') + '</div>';
     if (disp.length) h += '<div class="bd-h">האוהד לא מסכים (' + disp.length + ')</div>' + disp.map(dispRow).join('');
     h += '<div class="bd-h">מחכות לעדכון' + (wait.length ? ' (' + wait.length + ')' : '') + '</div>' + (wait.length ? wait.map(waitRow).join('') : '<p class="bd-note">אין עסקאות שמחכות לעדכון ✓</p>') + box;
     if (past.length) {
       var list = more ? past : past.slice(0, 10);
       h += '<div class="bd-h">עודכנו' + (done.length ? ' · ' + (done.length === 1 ? 'אחת הושלמה' : done.length + ' הושלמו') + (sum ? ' · ' + money(sum) : '') : '') + '</div>' +
-        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; var ch = (r.byMgr ? '<span class="bd-s">' + (O.mgr ? 'עודכן מהקישור הזה' : 'עודכן מהקישור של המנהל') + '</span>' : '') + (r.files ? proof(r) : '') + cancelH(r) + (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : ''), lab = r.kind === 'sale' && r.status === 'no' ? 'לא נסגרה' : l[0]; return '<div class="bd-old"' + (ch ? ' style="flex-wrap:wrap"' : '') + '><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' + (r.staff ? ' · ' + esc(r.staff) : '') : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(lab) + '</span>' + (ch ? '<div style="flex:1 0 100%">' + ch + '</div>' : '') + '</div>'; }).join('') +
+        list.map(function (r) { var l = DONE_L[r.status] || [r.status, '']; var ch = (r.byMgr ? '<span class="bd-s">' + (O.mgr ? 'עודכן מהקישור הזה' : 'עודכן מהקישור של המנהל') + '</span>' : '') + (r.files ? proof(r) : '') + cancelH(r) + (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : ''), lab = r.kind === 'sale' && r.status === 'no' ? 'לא נסגרה' : l[0]; return '<div class="bd-old"' + (ch ? ' style="flex-wrap:wrap"' : '') + '><span class="d">' + when(r.eligibleAt || r.at) + '</span><span class="m">' + esc(r.fan) + ' · ' + (r.kind === 'store' ? 'בקופה' : 'פנייה') + '</span>' + (r.amount ? '<b>' + money(r.amount) + '</b>' : '') + '<span class="bd-pill ' + l[1] + '">' + esc(lab) + '</span>' + (ch ? '<div style="flex:1 0 100%">' + ch + '</div>' : '') + '</div>'; }).join('') +
         (past.length > 10 && !more ? '<button class="bd-lk" data-more>הצגת כל ' + past.length + '</button>' : '');
     }
     var sumEl = host.querySelector('.bd-sumline');
@@ -136,12 +130,8 @@
       errs[id] = j && j.error === 'bad_amount' ? 'צריך סכום במספרים.' : j && j.error === 'not_allowed' ? 'העסקה הזאת כבר עודכנה.' : 'לא נשמר - נסו שוב.'; draw();
     }, function () { busy = ''; errs[id] = 'אין חיבור - נסו שוב.'; draw(); });
   }
-  function setStaff(names) {
-    busy = 'staff'; staffErr = ''; draw();
-    O.api({ action: 'staffSet', names: names }).then(function (j) { busy = ''; if (j && j.ok) { R.staff = j.staff; newName = ''; } else staffErr = 'לא נשמר - נסו שוב.'; draw(); }, function () { busy = ''; staffErr = 'אין חיבור - נסו שוב.'; draw(); });
-  }
   function bind() {
-    host.addEventListener('input', function (e) { if (e.target.id === 'bdStaff') newName = e.target.value; var p = e.target.getAttribute('data-planat'); if (p) plan[p] = e.target.value; });
+    host.addEventListener('input', function (e) { var p = e.target.getAttribute('data-planat'); if (p) plan[p] = e.target.value; });
     host.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
       if (t.hasAttribute('data-do')) { act(t.getAttribute('data-id'), t.getAttribute('data-do')); return; }
@@ -153,15 +143,12 @@
         return;
       }
       if (t.hasAttribute('data-mgr')) {
-        var ma = t.getAttribute('data-mgr');
-        if (R.mgr && !confirm(ma === 'mgrOff' ? 'לבטל את הקישור של המנהל?\n\nהוא יפסיק לעבוד מיד.' : 'להחליף את הקישור של המנהל?\n\nהקישור הנוכחי יפסיק לעבוד מיד, וצריך לשלוח למנהל את החדש.')) return;
+        if (!confirm('להחליף את הקישור של המנהל?\n\nהקישור הקודם יפסיק לעבוד מיד, וצריך לשלוח למנהל את החדש. מתאים כשהמנהל התחלף.')) return;
         busy = 'mgr'; mgrErr = ''; draw();
-        O.api({ action: ma }).then(function (j) { busy = ''; if (j && j.ok) R.mgr = j.mgr; else mgrErr = 'לא נשמר - נסו שוב.'; draw(); }, function () { busy = ''; mgrErr = 'אין חיבור - נסו שוב.'; draw(); });
+        O.api({ action: 'mgrLink' }).then(function (j) { busy = ''; if (j && j.ok) R.mgr = j.mgr; else mgrErr = 'לא נשמר - נסו שוב.'; draw(); }, function () { busy = ''; mgrErr = 'אין חיבור - נסו שוב.'; draw(); });
         return;
       }
-      if (t.hasAttribute('data-mwa')) { window.open('https://wa.me/?text=' + encodeURIComponent('העסקאות של ' + (R.bizName || 'העסק') + ' ב-Yellow Zone:\n' + R.mgr + '\n\nרואים כאן את כל האוהדים שקנו או פנו, ומעדכנים מה קרה (סכום / סכום אחר כך / לא). הקישור אישי, לא להעביר הלאה.'), '_blank', 'noopener'); return; }
-      if (t.hasAttribute('data-staff')) { if (newName.trim()) setStaff((R.staff || []).concat(newName)); return; }
-      if (t.hasAttribute('data-unstaff')) { var un = t.getAttribute('data-unstaff'); setStaff((R.staff || []).filter(function (n) { return n !== un; })); return; }
+      if (t.hasAttribute('data-mwa')) { window.open('https://wa.me/?text=' + encodeURIComponent('העסקאות של ' + (R.bizName || 'העסק') + ' ב-Yellow Zone:\n' + R.mgr + '\n\nרואים כאן את כל האוהדים שקנו או פנו, ומעדכנים מה קרה (סכום / סכום אחר כך / לא). הקישור קבוע ותמיד מעודכן, כדאי לשמור אותו. הוא אישי, לא להעביר הלאה.'), '_blank', 'noopener'); return; }
       if (t.hasAttribute('data-more')) { more = true; draw(); return; }
       if (t.hasAttribute('data-copy') || t.hasAttribute('data-mcopy')) {
         var mc = t.hasAttribute('data-mcopy'), url = mc ? R.mgr : R.link, done = function () { copied = mc ? 'm' : true; draw(); setTimeout(function () { copied = false; draw(); }, 2500); };
@@ -170,7 +157,7 @@
         return;
       }
       if (t.hasAttribute('data-wa')) {
-        var txt = 'הקישור לאימות הטבות של Yellow Zone בקופה:\n' + R.link + '\n\nהאוהד אומר קוד של 4 ספרות, בוחרים בקישור את השם שלכם, מזינים את הקוד ומסמנים מה קרה (סכום / בוצעה, סכום אחר כך / לא בוצעה).';
+        var txt = 'הקישור לאימות הטבות של Yellow Zone בקופה:\n' + R.link + '\n\nהאוהד אומר קוד של 4 ספרות, מזינים את הקוד בקישור, וכשהלקוח משלם כותבים כמה יצא. לא קנה? מסמנים "לא בוצעה עסקה".';
         window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
         return;
       }

@@ -678,7 +678,8 @@
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
-const CACHE_NAME = 'yz-shell-v933';   // §1051 מרכז הניהול: פילוח של מי ששיחק שמסתכם בדיוק (predictions/admin.js?v=1051)
+const CACHE_NAME = 'yz-shell-v934';   // §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
+// CACHE_NAME = 'yz-shell-v933';   // §1051 מרכז הניהול: פילוח של מי ששיחק שמסתכם בדיוק (predictions/admin.js?v=1051)
 // CACHE_NAME = 'yz-shell-v932';   // §1048 מרכז הניהול: נתוני Yellow League על כל הליגה (predictions/admin.js?v=1050)
 // CACHE_NAME = 'yz-shell-v931';   // §1049 Yellow League: תזכורות לפי מצב האוהד, קישור ישר לאתגר, מסך "שליחות" ומדידה (predictions/*, app-links.js ?v=1049)
 // CACHE_NAME = 'yz-shell-v930';   // §1047 Yellow League: שעת הנעילה האמיתית בכל הטקסטים, גם כשהיא לפני השריקה (predictions/home.js, yl.js, fan.js, admin.js, terms.md ?v=1047)

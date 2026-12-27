@@ -7,7 +7,7 @@
 // §1040: לפני הקוד שואלים "איפה אתה עכשיו?" ("רק רוצה לראות" = הסבר, בלי קוד ובלי עסקה). אחרי שהעובד הזין / כשהקוד פג - "קנית?"
 //   באותו מסך. חזרה מוואטסאפ = "נסגרה עסקה?". שאלה שנשארה פתוחה - פס בראש דף הבית. בלי קליטה בחנות - "קניתי בלי קוד",
 //   נשמר במכשיר ונשלח כשחוזרת הקליטה.
-import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1046';
+import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1052';
 
 let API = null, first = '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

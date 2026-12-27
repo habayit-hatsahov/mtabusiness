@@ -80,8 +80,8 @@ const deal = (id, who, x) => docs.set('deals/' + id, { memberId: who, kind: 'sto
   const till = (b) => handleDealsBiz({ t: L.link.split('t=')[1], ...b }, env, d);
   const c = (await fan({ action: 'giftCode', id })).req.code; assert.match(c.code, /^\d{4}$/); assert.equal((await fan({ action: 'giftCode', id })).req.code.code, c.code, 'אותו קוד בזמן תוקפו');
   const v = await till({ action: 'verify', code: c.code }); assert.equal(v.gift.name, 'קפה'); assert.equal(v.gift.kind, 'voucher', 'הקופה יודעת שזה שובר'); assert.equal(docs.get('giftRequests/' + id).status, 'ok', 'בדיקה לא סוגרת');
-  assert.ok((await till({ action: 'giftGive', code: c.code, staff: 'דנה' })).given);
-  assert.equal(docs.get('giftRequests/' + id).status, 'taken'); assert.equal(docs.get('giftRequests/' + id).staff, 'דנה'); assert.equal(docs.get('settings/gifts').items.g1.stock, 0);
+  assert.ok((await till({ action: 'giftGive', code: c.code })).given);
+  assert.equal(docs.get('giftRequests/' + id).status, 'taken'); assert.equal(docs.get('giftRequests/' + id).staff, 'קופה'); assert.equal(docs.get('settings/gifts').items.g1.stock, 0);
   assert.equal((await till({ action: 'giftGive', code: c.code })).error, 'used'); assert.equal((await till({ action: 'verify', code: c.code })).error, 'used');
   assert.equal(await bal(), 2);
   ok('אישור, הודעה לאוהד ולעסק, קוד, מה לתת, "נתתי" פעם אחת, המלאי יורד');

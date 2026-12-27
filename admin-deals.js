@@ -4,7 +4,7 @@
 // הנתונים: הוורקר (/deals-admin - עסקאות + ישנות + המתג; /admin-shops redemptions - הזמנות אונליין, כמו במרכז הנתונים).
 // המתג (settings/deals): כבוי / בדיקה (רק בודקים) / פעיל. כבוי = אף אוהד ובעל עסק לא רואים כלום.
 // §1045: לשונית "מטבעות ומתנות" - admin-coins.js. בפרטי עסקה: מתי האוהד אומר שקנה, ותאריך שתואם עם בעל מקצוע.
-import { coinsTab } from './admin-coins.js?v=1045';
+import { coinsTab } from './admin-coins.js?v=1052';
 let C = null, root = null, CT = null;
 let RD = null;   // טיוטת ההגדרות של הכללים והתזכורות, עד ששומרים
 let ROWS = [], CFG = { mode: 'off', testers: [] }, loaded = false, busy = '', err = '', onlineErr = '', onlineBusy = false, msg = '';
@@ -49,7 +49,7 @@ export const STATUS = {
     ['fanSaid', 'האוהד עדכן שסגרו, ממתינה לבעל העסק', 'האוהד סימן שנסגרה עסקה. בעל העסק קיבל בקשה לאשר. מטבעות רק אחרי האישור שלו.', 'y'],
     ['later', 'נסגרה, ממתינה לסכום', 'בעל העסק אישר שנסגרה עסקה, הסכום יגיע אחר כך. האוהד זכאי למטבעות.', 'y'],
     ['closed', 'הושלמה', 'בעל העסק אישר שההזמנה נסגרה, עם סכום. האוהד זכאי למטבעות כבר מהסגירה, גם אם העבודה בעוד כמה חודשים.', 'b'],
-    ['cancelled', 'בוטלה', 'ההזמנה נסגרה ואחר כך בוטלה. המטבעות עליה ירדו, והאוהד קיבל הודעה. הוא יכול לומר שלא בוטלה, עם קבלה או צילום מסך של השיחה, ואז זה עובר לבירור. גם בעל העסק רואה מה צורף.', 'g'],
+    ['cancelled', 'בוטלה', 'ההזמנה נסגרה ואחר כך בוטלה. המטבעות עליה ירדו, והאוהד קיבל הודעה. הוא יכול לומר שלא בוטלה, עם קבלה או צילום מסך של השיחה (ומי שאין לו כותב לנו מה סיכמו), ואז זה עובר לבירור. גם בעל העסק רואה מה צורף.', 'g'],
     ['no', 'לא נסגרה', 'בעל העסק או האוהד אמרו שלא נסגרה עסקה. אם בעל העסק אמר - האוהד מקבל הודעה, ויכול ללחוץ "כן סגרנו" או לכתוב לנו.', 'g'],
     ['dispute', 'בבירור', 'האוהד אומר שסגרו ובעל העסק אומר שלא, או שבוטלה. צריך לברר מולם - בלי מטבעות עד שמתברר.', 'y'],
   ],
@@ -139,10 +139,10 @@ const waitSince = (r) => +new Date({ eligible: r.eligibleAt, later: r.decidedAt,
 const ago = (t) => { const m = Math.max(0, Math.floor((Date.now() - t) / 60e3)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d > 1 ? d + ' ימים' : d === 1 ? 'יום' : h > 1 ? h + ' שעות' : h === 1 ? 'שעה' : m > 1 ? m + ' דקות' : 'דקה'; };
 const BY = { staff: 'העובד בקופה', link: 'בעל העסק', owner: 'בעל העסק', mgr: 'המנהל', admin: 'אתה', fan: 'האוהד' };
 function stepNote(r, n) {   // מה קרה בכל שלב שכבר עבר: מתי, ומי
-  const by = r.decidedBy === 'staff' && r.staff ? r.staff + ' בקופה' : BY[r.decidedBy] || 'העסק', said = r.fanSaid && r.fanSaid.outcome, S = (t, x) => [t ? dt(t) : '', x].filter(Boolean).join(' · ');
+  const by = BY[r.decidedBy] || 'העסק', said = r.fanSaid && r.fanSaid.outcome, S = (t, x) => [t ? dt(t) : '', x].filter(Boolean).join(' · ');
   if (n === 1) return S(r.at, r.kind === 'sale' ? (r.via === 'call' ? 'בטלפון' : 'בוואטסאפ') : r.orderNo ? 'הזמנה ' + r.orderNo : '');
   if (r.kind === 'online') return r.status === 'cancelled' ? S(r.cancelAt, 'ההזמנה בוטלה') : r.fanName ? 'אישרת: ' + r.fanName : '';
-  if (r.kind === 'store') return n === 2 ? S(r.eligibleAt, r.eligibleAt ? 'זכאי להטבה' + (r.staff ? ', הזין: ' + r.staff : '') : 'הקוד לא הוזן, האוהד אמר שקנה') : n === 3 ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא בוצעה' : 'בוצעה'}`) : S(r.amountAt, r.amount != null ? money(r.amount) : '');
+  if (r.kind === 'store') return n === 2 ? S(r.eligibleAt, r.eligibleAt ? 'זכאי להטבה' : 'הקוד לא הוזן, האוהד אמר שקנה') : n === 3 ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא בוצעה' : 'בוצעה'}`) : S(r.amountAt, r.amount != null ? money(r.amount) : '');
   if (n === 4 && r.status === 'cancelled') return S(r.cancelledAt, `${by}: ההזמנה בוטלה`);
   if (n === 2) return said === 'done' ? S(r.fanSaid.at, 'האוהד: נסגרה' + (r.fanSaid.amount ? ', ' + money(r.fanSaid.amount) : '')) : S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`);
   if (n === 3) return said === 'done' ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`) : r.decidedBy === 'admin' ? 'נקבע על ידך' : 'בעל העסק עדכן בעצמו, לא צריך אישור נוסף';

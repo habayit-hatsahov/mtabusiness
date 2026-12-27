@@ -15,7 +15,7 @@ const hm = (ts) => { const d = new Date(ts); return ('0' + d.getHours()).slice(-
 export const dtLocal = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 // העסק לא ראה את הקנייה בעצמו, ולכן צריך הוכחה
 const mustProve = (r) => !['later', 'closed'].includes(r.status) && (!r.eligibleAt || (r.status === 'no' && r.decidedBy !== 'fan'));
-const onlyFile = (r) => r.status === 'cancelled';   // ערעור על ביטול: רק קבלה או צילום (רמי, 27.12)
+const onlyFile = (r) => r.status === 'cancelled';   // ערעור על ביטול: קבלה או צילום, ומי שאין לו כותב מה סיכמו (רמי, 27.12)
 const money = (n) => Number(n).toLocaleString('he-IL') + ' ₪';
 export const REASONS = {
   store: ['לא הכירו את הקוד', 'הקוד לא עבד', 'לא קיבלתי את ההנחה', 'אחר'],
@@ -68,7 +68,7 @@ function view(r) {
   if (r.kind === 'online') return r.status === 'cancelled' ? { t: `ההזמנה ב${b} בוטלה`, s: `${dm(r.at)} · המטבעות על ההזמנה הזאת ירדו`, pill: ['בוטלה', 'g'], noProb: true } : { t: `הזמנת ב${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], noProb: true };
   if (r.status === 'lead' && r.planAt > Date.now()) return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `עוד לא סגרתם. נשאל שוב אחרי ה-${dm(r.planAt)}, ואפשר לעדכן גם לפני.`, ask: 'sale', calm: true };
   if (r.status === 'lead') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `${said === 'notyet' ? 'סגרתם בינתיים?' : 'סגרתם?'} מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.`, ask: 'sale' };
-  if (r.status === 'cancelled') return { t: `ההזמנה עם ${b} בוטלה`, s: 'המטבעות עליה ירדו.' + (r.decidedBy === 'admin' ? '' : ' לא ביטלתם?'), pill: ['בוטלה', 'g'], still: r.decidedBy !== 'admin' && 'ההזמנה לא בוטלה' };
+  if (r.status === 'cancelled') return { t: `ההזמנה עם ${b} בוטלה`, s: 'המטבעות עליה ירדו.' + (r.decidedBy === 'admin' ? '' : ' לא ביטלתם?'), pill: ['בוטלה', 'g'], still: r.decidedBy !== 'admin' && 'ההזמנה לא בוטלה', noProb: true };
   if (r.status === 'fanSaid') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: 'עדכנת שסגרתם עסקה' + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מחכים לאישור של העסק.', pill: ['מחכה לעסק', 'y'], add: true };
   if (r.status === 'later' || r.status === 'closed') return { t: `עסקה עם ${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true, rev: true };
   if (r.status === 'no') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: r.decidedBy === 'fan' ? 'עדכנת שלא סגרתם.' : 'העסק סימן שלא נסגרה עסקה. זה לא נכון?', pill: ['לא נסגרה', 'g'], still: r.decidedBy !== 'admin' && 'בעצם כן סגרנו' };
@@ -119,11 +119,13 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
     if (s.done) {
       const must = mustProve(r), only = onlyFile(r), pic = r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'צילום של הקבלה', has = s.file || (r.files && !only);
       const file = `<label class="fd-file"><input type="file" accept="image/*" data-file="${id}">${s.file ? 'צורפה תמונה ✓ להחליף' : r.files && !only ? 'כבר צורפה תמונה. להוסיף עוד' : 'לצרף ' + pic}</label>`;
-      const why = only ? 'מצרפים קבלה או צילום מסך של השיחה עם בעל המקצוע, שרואים בו שההזמנה עדיין בתוקף. ככה נוכל לברר איתו. אין? כותבים לנו למטה, ב"בעיה בקבלת ההטבה?".'
+      const why = only ? 'מצרפים קבלה או צילום מסך של השיחה עם בעל המקצוע, שרואים בו שההזמנה עדיין בתוקף. ככה נוכל לברר איתו.'
         : r.status === 'no' && r.decidedBy !== 'fan' ? `העסק סימן אחרת, ולכן צריך משהו שמראה ש${r.kind === 'sale' ? 'סגרתם: קבלה או צילום מסך של השיחה' : 'קנית: קבלה, או צילום של החיוב בכרטיס'}.`
         : r.kind === 'sale' ? 'כדי שהעסק יאשר, מצרפים קבלה או צילום מסך של השיחה.' : must ? 'הקוד לא הוזן בקופה, ולכן העסק צריך לזהות את הקנייה. מצרפים קבלה, או צילום של החיוב בכרטיס.' : 'העסק עוד לא אישר. קבלה עוזרת לו לאשר מהר.';
       if (!['later', 'closed'].includes(r.status)) h += `<div class="fd-msg">${why} העסק יראה את מה ששלחת.</div>`;
       h += file;
+      if (only && !s.file && !s.nofile) h += `<button class="fd-lk" data-nofile="${id}">אין לי קבלה או צילום</button>`;
+      else if (only && !s.file) h += `<label class="fd-l">מה סיכמתם, ומתי דיברתם לאחרונה?<textarea class="fd-in" rows="3" maxlength="500" data-why="${id}">${esc(s.why || '')}</textarea></label><span class="fd-s">את מה שכתבת רואים רק אנחנו.</span>`;
       if (must && !only && !has && !s.nofile) h += `<button class="fd-lk" data-nofile="${id}">אין לי קבלה${r.kind === 'sale' ? ' או צילום' : ''}</button>`;
       else if (must && !only && !has) h += '<span class="fd-s">בלי תמונה צריך סכום ומתי בדיוק, כדי שהעסק יוכל לחפש.</span>';
       const hide = only || (must && !has && !s.nofile);
@@ -173,8 +175,8 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
     if (busy) return;
     const s = S(id), amt = outcome === 'done' ? s.amt || '' : '', was = rows.find((r) => r.id === id) || {}, must = outcome === 'done' && mustProve(was), when = must && !s.file && s.when ? +new Date(s.when) : 0;
     if (amt && !(Number(amt.replace(/[,₪\s]/g, '')) > 0)) { s.err = 'סכום במספרים, או להשאיר ריק.'; draw(); return; }
-    if (must && onlyFile(was) && !s.file) { s.err = 'מצרפים קבלה או צילום מסך של השיחה, ואז שולחים.'; draw(); return; }
-    if (must && !s.file && !was.files && !(amt && when)) { s.nofile = true; s.err = `צריך ${was.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}, או סכום ו${was.kind === 'sale' ? 'מתי סגרתם' : 'מתי זה היה'}.`; draw(); return; }
+    if (must && onlyFile(was) && !s.file && (s.why || '').trim().length < 10) { s.err = s.nofile ? 'כותבים כמה מילים, או מצרפים תמונה.' : 'מצרפים קבלה או צילום מסך של השיחה. אין? לוחצים "אין לי קבלה או צילום".'; draw(); return; }
+    if (must && !onlyFile(was) && !s.file && !was.files && !(amt && when)) { s.nofile = true; s.err = `צריך ${was.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}, או סכום ו${was.kind === 'sale' ? 'מתי סגרתם' : 'מתי זה היה'}.`; draw(); return; }
     if (when > Date.now() + 6e4) { s.err = 'התאריך עוד לא הגיע. בוחרים מתי זה היה.'; draw(); return; }
     busy = id; s.err = ''; draw();
     try {
@@ -184,12 +186,12 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
         if (u && u.ok) { sent = u.files; s.file = ''; rows = rows.map((r) => (r.id === id ? { ...r, files: sent } : r)); }
         else if (u && u.error === 'too_many_files') { s.file = ''; bad = ' כבר צורפו 5 תמונות, אז האחרונה לא נוספה.'; } else if (must) throw new Error(); else { s.file = ''; bad = ' התמונה לא נשלחה, אפשר לנסות שוב מכאן.'; }
       }
-      const j = await api({ action: 'fanSay', id, outcome, amount: amt, when, plan: outcome === 'notyet' ? s.planAt || '' : '' });
+      const j = await api({ action: 'fanSay', id, outcome, amount: amt, when, text: outcome === 'done' && onlyFile(was) ? s.why || '' : '', plan: outcome === 'notyet' ? s.planAt || '' : '' });
       if (j && j.error === 'need_proof') { s.err = 'צריך קבלה, או סכום ומתי זה היה (עד 60 יום אחורה).'; busy = ''; draw(); return; }
       if (j && j.error === 'need_file') { s.err = 'צריך לצרף קבלה או צילום מסך של השיחה.'; busy = ''; draw(); return; }
       if (!j || !j.ok) throw new Error();
       rows = rows.map((r) => (r.id === id ? j.deal : r));
-      s.done = s.plan = s.nofile = false; s.amt = ''; s.file = '';
+      s.done = s.plan = s.nofile = false; s.amt = s.why = ''; s.file = '';
       s.msg = (outcome === 'done' ? (['later', 'closed', 'dispute', 'fanSaid'].includes(was.status) ? 'נשמר, תודה.' : ['no', 'cancelled'].includes(was.status) && j.deal.status === 'dispute' ? 'קיבלנו. נבדוק מול העסק ונחזור אליך.' : 'תודה! ביקשנו מהעסק לאשר. המטבעות נכנסים אחרי האישור.') : outcome === 'notyet' ? s.planAt ? 'נשמר. נשאל אחרי התאריך.' : 'בסדר, נשאל שוב בהמשך. אפשר לעדכן כאן בכל רגע.' : 'תודה על העדכון.') + bad;
       if (onChange) onChange(j.deal);
     } catch (e) { s.err = 'לא נשמר - נסו שוב.'; }
@@ -244,6 +246,7 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
   root.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.amt) S(t.dataset.amt).amt = t.value;
+    if (t.dataset.why) S(t.dataset.why).why = t.value;
     if (t.dataset.when) S(t.dataset.when).when = t.value;
     if (t.dataset.planat) S(t.dataset.planat).planAt = t.value;
     if (t.dataset.text) S(t.dataset.text).text = t.value;

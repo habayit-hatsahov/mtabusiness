@@ -73,7 +73,7 @@
   }
   function head() {
     var d = deal;
-    if (d.kind === 'store') return d.fan + (d.eligibleAt ? ' קיבל את ההטבה בקופה ב-' : ' עדכן שקנה אצלכם ב-') + when(d.eligibleAt || d.at) + (d.staff ? ' · הזין: ' + d.staff : '');
+    if (d.kind === 'store') return d.fan + (d.eligibleAt ? ' קיבל את ההטבה בקופה ב-' : ' עדכן שקנה אצלכם ב-') + when(d.eligibleAt || d.at);
     return d.fan + (d.via === 'call' ? ' התקשר אליכם' : ' פנה אליכם בוואטסאפ') + ' מ-Yellow Zone ב-' + when(d.at);
   }
   // הזמנה שנסגרה ואז בוטלה (רק בעל מקצוע): שואלים פעם אחת לפני, ואפשר לתקן טעות

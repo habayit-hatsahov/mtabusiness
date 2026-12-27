@@ -12,7 +12,7 @@
 // §1040 (רמי 23-25.12):
 //   • האוהד צד בכל עסקה: "קניתי / לא קניתי / רק בדקתי", סכום, קבלה או תמונה (פרטי, dealfiles/), וביקורת. ביקורת עם כוכבים + מלל = 2 מטבעות.
 //   • "קניתי" בלי שהקוד הוזן (או בלי קוד בכלל - אין קליטה, noCode) = fanSaid: מחכה לאישור העסק, לא עסקה עד אז.
-//   • הנעילה בקופה לפי מכשיר (dev), וכל עסקה עם שם העובד (staff) מתוך רשימה של העסק (dealStaff/{bizId}, פרטי).
+//   • הנעילה בקופה לפי מכשיר (dev). בלי שמות עובדים (רמי, 27.12): מה שחשוב הוא הסכום.
 //   • §1045 (רמי, 26.12): "קניתי" בלי שהקוד הוזן, ו"סגרנו" עם בעל מקצוע - חובה הוכחה: קבלה / צילום שיחה, או סכום + מתי בדיוק. העסק רואה אותה ומשווה.
 //   • §1046 (רמי, 27.12): בעל מקצוע - מטבעות כשסוגרים את ההזמנה, גם אם העבודה בעוד חצי שנה. בוטלה (cancel) = המטבעות יורדים, והאוהד יכול לערער.
 //   • עוד לא סגרו? "עוד לא" עם תאריך (planAt): שואלים שוב רק אחריו, וגם הימים נספרים ממנו.
@@ -84,7 +84,7 @@ function fanView(id, f, now) {
 function bizView(id, f, now) {
   const st = f.status === 'code' && ms(f.exp) < now ? 'expired' : f.status;
   return { id, kind: f.kind, status: st, fan: f.fanShort || '', phone4: f.phone4 || '', via: f.via || '', at: ms(f.createdAt), eligibleAt: ms(f.eligibleAt),
-    amount: f.amount ?? null, branch: f.branch || '', staff: f.staff || '', noCode: !!f.noCode, since: sinceOf(f), notYetAt: ms(f.notYetAt),
+    amount: f.amount ?? null, branch: f.branch || '', noCode: !!f.noCode, since: sinceOf(f), notYetAt: ms(f.notYetAt),
     fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), at: ms(f.fanSaid.at) } : null,
     planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), byAdmin: f.decidedBy === 'admin', byMgr: f.decidedBy === 'mgr', files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
 }
@@ -249,9 +249,9 @@ export async function handleDealsFan(body, env, d = D) {
     if (out !== 'done' && !['code', 'eligible', 'lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
     const when = out === 'done' ? whenOf(body.when, now) || (o.outcome === 'done' && ms(o.when)) || 0 : 0;
     // הקוד לא הוזן / בעל מקצוע: בלי הוכחה העסק לא יכול לזהות את העסקה
-    // גם כשהקוד הוזן והעסק אמר שלא. ערעור על ביטול: רק תמונה שצורפה אחרי הביטול (רמי, 27.12)
+    // גם כשהקוד הוזן והעסק אמר שלא. ערעור על ביטול: תמונה שצורפה אחרי הביטול, ומי שאין לו מסביר במילים (המלל רק אצלנו)
     const fl = f.files || [], denied = f.status === 'no' && f.decidedBy !== 'fan';
-    if (out === 'done' && f.decidedBy !== 'admin' && f.status === 'cancelled' && fl.length < MAX_FILES && !fl.some((x) => ms(x.at) >= ms(f.cancelledAt))) return { error: 'need_file' };
+    if (out === 'done' && f.decidedBy !== 'admin' && f.status === 'cancelled' && fl.length < MAX_FILES && String(body.text || '').trim().length < REVIEW_MIN && !fl.some((x) => ms(x.at) >= ms(f.cancelledAt))) return { error: 'need_file' };
     if (out === 'done' && f.decidedBy !== 'admin' && (!f.eligibleAt || denied) && !DONE.includes(f.status) && f.status !== 'cancelled' && !fl.length && !(amount && when)) return { error: 'need_proof' };
     const said = { outcome: out, amount, when: when ? new Date(when) : null, text: String(body.text || '').trim().slice(0, 500) || (out === 'done' && o.text) || '', at: out === 'done' && o.outcome === 'done' ? new Date(o.at) : new Date(now) };   // תוספת סכום / קבלה לא מאפסת את ספירת הימים
     const upd = { fanSaid: said, updatedAt: new Date(now) };
@@ -324,9 +324,8 @@ async function mgrOf(d, env, t, tok) {
   return l && l.fields.active === true && l.fields.bizId ? d.get(env, t, `businesses/${l.fields.bizId}`) : null;
 }
 const mgrTok = async (d, env, t, bizId) => ((await d.query(env, t, 'dealMgrs', 'bizId', bizId, 50)).find((l) => l.fields.active === true) || {}).id || '';
-async function mgrSet(d, env, t, bizId, on) {   // on = קישור חדש; תמיד מכבה את הקודם
+async function mgrNew(d, env, t, bizId) {   // החלפה: הקודם נכבה מיד
   for (const l of await d.query(env, t, 'dealMgrs', 'bizId', bizId, 50)) if (l.fields.active === true) await d.patch(env, t, `dealMgrs/${l.id}`, { active: false, offAt: new Date(d.now()) });
-  if (!on) return '';
   const tok = d.key(); await d.patch(env, t, `dealMgrs/${tok}`, { bizId, active: true, createdAt: new Date(d.now()) });
   return tok;
 }
@@ -334,13 +333,6 @@ const mgrUrl = (tok) => (tok ? `${SITE}/deals-manager.html?m=${tok}` : '');
 // מה שנעול עכשיו בקופה: הוזן, והעסק עוד לא סימן - גם אם האוהד כבר עדכן. לפי המכשיר שהזין (בלי מזהה מכשיר - כולם, כמו קודם)
 const pending = (rows, dev) => rows.filter((r) => r.kind === 'store' && r.eligibleAt && ['eligible', 'fanSaid'].includes(r.status) && (!r.dev || !dev || r.dev === dev));
 const devOf = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(v) ? v : '');
-const nameOf = (v) => String(v || '').replace(/[<>\n\r]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
-async function staffOf(d, env, t, bizId) { const s = await d.get(env, t, `dealStaff/${bizId}`); return s && Array.isArray(s.fields.names) ? s.fields.names : []; }
-async function saveStaff(d, env, t, bizId, names) {
-  const list = [...new Set(names.map(nameOf).filter(Boolean))].slice(0, 40);
-  await d.patch(env, t, `dealStaff/${bizId}`, { names: list, updatedAt: new Date(d.now()) });
-  return list;
-}
 
 async function bizRows(d, env, t, bizId, now, lim = 400) {
   return (await d.query(env, t, 'deals', 'bizId', bizId, lim)).map((x) => bizView(x.id, x.fields, now)).sort((a, b) => b.at - a.at);
@@ -412,20 +404,14 @@ export async function handleDealsBiz(body, env, d = D) {
     const branches = (b && Array.isArray(b.fields.dealBranches)) ? b.fields.dealBranches : [];
     const dev = devOf(body.dev), load = async () => (await d.query(env, t, 'deals', 'bizId', link.bizId, 300)).map((x) => ({ ...bizView(x.id, x.fields, now), dev: x.fields.dev || '' })).sort((a, z) => z.at - a.at);
     const bare = (l) => l.map(({ dev: _, ...r }) => r);
-    let rows = await load(), staff = await staffOf(d, env, t, link.bizId);
-    const info = () => ({ ok: true, bizName: (b && b.fields.name) || link.bizName || '', branches, staff, pending: bare(pending(rows, dev)),
+    let rows = await load();
+    const info = () => ({ ok: true, bizName: (b && b.fields.name) || link.bizName || '', branches, pending: bare(pending(rows, dev)),
       later: bare(rows.filter((r) => r.kind === 'store' && r.status === 'later').slice(0, 30)), today: bare(rows.filter((r) => r.kind === 'store' && r.eligibleAt && now - r.eligibleAt < 18 * 3600e3).slice(0, 30)) });
-    if (action === 'staffAdd') {
-      const n = nameOf(body.name); if (!n) return { error: 'bad_name' };
-      if (!staff.includes(n)) staff = await saveStaff(d, env, t, link.bizId, staff.concat(n));
-      return { ...info(), name: n };
-    }
     if (action === 'info') return info();
     if (action === 'verify') {
       const code = String(body.code || '');
       if (!/^\d{4}$/.test(code)) return { error: 'bad_code' };
       const p = bare(pending(rows, dev)); if (p.length) return { error: 'pending', deal: p[0] };   // אסור לעבור לעסקה הבאה בלי לבחור
-      const who = nameOf(body.staff); if (staff.length && !staff.includes(who)) return { error: 'who', staff };
       const c = await d.get(env, t, `dealCodes/${link.bizId}_${code}`);
       if (!c) return { error: 'bad_code' };
       if (c.fields.used) { const u = await d.get(env, t, `deals/${c.fields.dealId}`); return { error: 'used', at: u ? ms(u.fields.eligibleAt) : 0 }; }
@@ -434,7 +420,7 @@ export async function handleDealsBiz(body, env, d = D) {
       const x = await d.get(env, t, `deals/${c.fields.dealId}`);
       if (!x || !(x.fields.status === 'code' || (x.fields.status === 'fanSaid' && !x.fields.eligibleAt))) return { error: 'bad_code' };
       await d.patch(env, t, `dealCodes/${link.bizId}_${code}`, { used: true, usedAt: new Date(now) });
-      const upd = { ...(x.fields.status === 'code' ? { status: 'eligible' } : {}), staff: who, dev, eligibleAt: new Date(now), updatedAt: new Date(now), link: link.tok.slice(0, 6) };
+      const upd = { ...(x.fields.status === 'code' ? { status: 'eligible' } : {}), dev, eligibleAt: new Date(now), updatedAt: new Date(now), link: link.tok.slice(0, 6) };
       await d.patch(env, t, `deals/${x.id}`, upd);
       return { ok: true, deal: bizView(x.id, { ...x.fields, ...upd }, now), branches };
     }
@@ -444,7 +430,7 @@ export async function handleDealsBiz(body, env, d = D) {
       if (c.fields.used) return { error: 'used' };
       if (ms(c.fields.exp) < now - 15 * 60e3) return { error: 'expired' };   // נבדק בזמן; הלחיצה "נתתי" יכולה להגיע קצת אחרי
       await d.patch(env, t, `dealCodes/${link.bizId}_${code}`, { used: true, usedAt: new Date(now) });
-      return giftAtTill({ d, env, t, now }, c, nameOf(body.staff) || 'קופה');
+      return giftAtTill({ d, env, t, now }, c, 'קופה');
     }
     if (action === 'decide') {
       const id = String(body.id || ''), x = /^[A-Za-z0-9]{10,40}$/.test(id) ? await d.get(env, t, `deals/${id}`) : null;
@@ -470,19 +456,15 @@ export async function handleDealsBiz(body, env, d = D) {
   const bizId = b.id;
   const cfg = await cfgOf(d, env, t);
   if (cfg.mode === 'off') return { ok: true, off: true };
-  if (mgr && !['list', 'staffSet', 'decide', 'file'].includes(action)) return { error: 'not_allowed' };   // קישורים מחליף רק הבעלים
-  if (action === 'mgrLink' || action === 'mgrOff') return { ok: true, mgr: mgrUrl(await mgrSet(d, env, t, bizId, action === 'mgrLink')) };
+  if (mgr && !['list', 'decide', 'file'].includes(action)) return { error: 'not_allowed' };   // קישורים מחליף רק הבעלים
+  if (action === 'mgrLink') return { ok: true, mgr: mgrUrl(await mgrNew(d, env, t, bizId)) };
   if (action === 'list' || action === 'resetLink') {
     const rows = await bizRows(d, env, t, bizId, now);
     const gift = await bizHasGift(d, env, t, bizId);
     if (cfg.mode === 'test' && !cfg.testers.includes(b.fields.ownerMemberId) && !rows.length) return { ok: true, off: true };   // בבדיקה - רק עסק של בודק או עסק שכבר יש לו עסקאות
     const store = modes(b.fields).includes('physical'), till = store || gift;   // עסק שנותן מתנה צריך קופה להזין בה את הקוד
     const tok = till ? await bizLink(d, env, t, bizId, String(b.fields.name || ''), action === 'resetLink') : '';
-    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows, gift, bizName: String(b.fields.name || ''), mgr: mgr ? '' : mgrUrl(await mgrTok(d, env, t, bizId)), staff: till ? await staffOf(d, env, t, bizId) : [] };
-  }
-  if (action === 'staffSet') {
-    if (!Array.isArray(body.names) || body.names.length > 40) return { error: 'invalid_request' };
-    return { ok: true, staff: await saveStaff(d, env, t, bizId, body.names) };
+    return { ok: true, store, sale: modes(b.fields).includes('sale'), link: tok ? `${SITE}/deals-staff.html?t=${tok}` : '', rows, gift, bizName: String(b.fields.name || ''), mgr: mgr ? '' : mgrUrl((await mgrTok(d, env, t, bizId)) || await mgrNew(d, env, t, bizId)) };
   }
   if (action === 'decide') {
     const id = String(body.id || ''), x = /^[A-Za-z0-9]{10,40}$/.test(id) ? await d.get(env, t, `deals/${id}`) : null;

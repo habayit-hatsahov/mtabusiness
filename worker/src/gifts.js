@@ -37,7 +37,7 @@ export const bizHasGift = async (d, env, t, bizId) => Object.values(await itemsO
   || (await d.query(env, t, 'giftRequests', 'bizId', bizId, 100)).some((r) => r.fields.status === 'ok');
 const ageOf = (birth, now) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || '')) return null; const [y, m, dd] = birth.split('-').map(Number), n = new Date(now); return n.getFullYear() - y - (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < dd) ? 1 : 0); };
 const reqView = (id, f, now) => ({ id, giftId: f.giftId, name: f.name, bizId: f.bizId, bizName: f.bizName, cost: f.cost, inc: f.inc || '', note: f.note || '', img: f.img || '', adult: !!f.adult, ...typeOf(f), status: f.status, why: f.why || '', at: ms(f.at),
-  okAt: ms(f.okAt), takenAt: ms(f.takenAt), staff: f.staff || '', takeBy: f.okAt ? ms(f.okAt) + TAKE_DAYS * DAY : 0, code: f.status === 'ok' && f.code && ms(f.codeExp) > now + 30e3 ? { code: f.code, exp: ms(f.codeExp) } : null });
+  okAt: ms(f.okAt), takenAt: ms(f.takenAt), takeBy: f.okAt ? ms(f.okAt) + TAKE_DAYS * DAY : 0, code: f.status === 'ok' && f.code && ms(f.codeExp) > now + 30e3 ? { code: f.code, exp: ms(f.codeExp) } : null });
 
 // ── האוהד. m = { uid, f } - חבר מאושר שהמתג פתוח לו ───────────────────────────────────────────
 export async function giftsFan({ d, env, t, now, m, newCode }, body) {

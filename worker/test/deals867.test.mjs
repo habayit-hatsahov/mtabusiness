@@ -194,16 +194,14 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   const fan = (b, who = F) => handleDealsFan({ idToken: who, ...b }, env, d);
   const L = await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'list' }, env, d), tok = L.link.split('t=')[1];
   const staff = (b) => handleDealsBiz({ t: tok, ...b }, env, d);
-  // רשימת עובדים: מוסיפים מהקופה, הבעלים עורך, ובלי בחירה אי אפשר להזין
-  assert.deepEqual((await staff({ action: 'staffAdd', name: ' דנה <b> ' })).staff, ['דנה b']);
-  assert.deepEqual((await handleDealsBiz({ accessToken: 'tok_' + STORE, action: 'staffSet', names: ['דנה', 'איתי', 'דנה'] }, env, d)).staff, ['דנה', 'איתי']);
+  // §1052 - בלי שמות עובדים
+  assert.equal((await staff({ action: 'staffAdd', name: 'דנה' })).error, 'invalid_request');
   const a = await fan({ action: 'code', bizId: STORE }), b = await fan({ action: 'code', bizId: STORE }, F2);
-  assert.equal((await staff({ action: 'verify', code: a.code, dev: 'device-aaaa' })).error, 'who');
-  assert.equal((await staff({ action: 'verify', code: a.code, dev: 'device-aaaa', staff: 'דנה' })).deal.staff, 'דנה');
+  const va = await staff({ action: 'verify', code: a.code, dev: 'device-aaaa' }); assert.equal(va.deal.status, 'eligible'); assert.ok(!('staff' in va.deal));
   // נעילה לפי מכשיר: אותו מכשיר נעול, מכשיר אחר עובד
-  assert.equal((await staff({ action: 'verify', code: b.code, dev: 'device-aaaa', staff: 'דנה' })).error, 'pending');
+  assert.equal((await staff({ action: 'verify', code: b.code, dev: 'device-aaaa' })).error, 'pending');
   assert.equal((await staff({ action: 'info', dev: 'device-bbbb' })).pending.length, 0);
-  const vb = await staff({ action: 'verify', code: b.code, dev: 'device-bbbb', staff: 'איתי' }); assert.equal(vb.deal.status, 'eligible'); assert.ok(!('dev' in vb.deal));
+  const vb = await staff({ action: 'verify', code: b.code, dev: 'device-bbbb' }); assert.equal(vb.deal.status, 'eligible'); assert.ok(!('dev' in vb.deal));
   // האוהד אומר שקנה - הקופה נשארת נעולה עד שהעובד מסמן, ובלי מטבעות
   assert.equal((await fan({ action: 'fanSay', id: a.id, outcome: 'done', amount: 80 })).deal.status, 'fanSaid');
   assert.equal((await staff({ action: 'info', dev: 'device-aaaa' })).pending.length, 1); assert.equal(docs.get('deals/' + a.id).coins, false);
@@ -246,7 +244,7 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.equal((await handleDealsBiz({ d: w.deal.id, k: docs.get('deals/' + w.deal.id).key, action: 'file', n: 0 }, env, d)).ok, true);
   await fan({ action: 'peek', bizId: STORE }); await fan({ action: 'peek', bizId: STORE });
   assert.equal((await handleDealsAdmin({ idToken: 'admin', action: 'list' }, env, d)).peeks[STORE], 2);
-  ok('חנות: רשימת עובדים, נעילה לפי מכשיר, קניתי / לא / רק בדקתי, מחלוקת, בלי קליטה, קבלה, ביקורת, מטבעות, ביטול');
+  ok('חנות: נעילה לפי מכשיר, קניתי / לא / רק בדקתי, מחלוקת, בלי קליטה, קבלה, ביקורת, מטבעות, ביטול');
 }
 
 { // §1045 - בעל מקצוע: "תיאמנו" עם תאריך, והוכחה
@@ -268,7 +266,7 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.equal((await biz({ outcome: 'cancel' })).deal.status, 'cancelled'); assert.equal(await coins(), 0, 'גם על הביקורת'); assert.equal((await biz({ outcome: 'cancel' })).error, 'not_allowed');
   assert.ok(docs.get(`members/${F}/inbox/dealfan_${l.id}`).title.includes('בוטלה'));
   const back = await biz({ outcome: 'uncancel' }); assert.equal(back.deal.status, 'closed'); assert.equal(back.deal.amount, 900); assert.equal(await coins(), 7);
-  now.t += 1000; await biz({ outcome: 'cancel' }); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done', amount: 900, when: now.t })).error, 'need_file', 'ערעור על ביטול: התמונה מלפני הביטול לא מספיקה'); const pic = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1)), dsp = async () => { await fan({ action: 'file', id: l.id, data: pic }); return (await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status; };
+  now.t += 1000; await biz({ outcome: 'cancel' }); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done', amount: 900, when: now.t })).error, 'need_file', 'ערעור על ביטול: התמונה מלפני הביטול לא מספיקה'); { const keep = { ...docs.get('deals/' + l.id) }; assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done', text: 'קצר' })).error, 'need_file'); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done', text: 'דיברנו אתמול, הכול כרגיל' })).deal.status, 'dispute', 'אין תמונה - הסבר במילים'); assert.ok(!('text' in (await biz({ outcome: 'uncancel' })).deal.fanSaid), 'המלל לא לעסק'); docs.set('deals/' + l.id, keep); } const pic = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 1)), dsp = async () => { await fan({ action: 'file', id: l.id, data: pic }); return (await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status; };
   sent.push.length = 0; assert.equal(await dsp(), 'dispute'); assert.equal(sent.push.length, 1, 'הודעה אחת לעסק'); assert.ok(sent.push[0].title.includes('לא בוטלה') && sent.push[0].body.includes('מצורפת תמונה'));
   assert.ok((await handleDealsBiz({ d: l.id, k: key, action: 'file', n: 1 }, env, d)).ok, 'העסק רואה את האסמכתא גם בערעור'); await fan({ action: 'file', id: l.id, data: pic }); assert.ok(sent.push.at(-1).title.includes('צירף'));
   assert.equal((await biz({ outcome: 'uncancel' })).deal.status, 'closed', 'העסק מסכים עם האוהד'); assert.equal(await coins(), 7); now.t += 1000; await biz({ outcome: 'cancel' }); assert.equal(await dsp(), 'dispute'); assert.equal(await coins(), 0);
@@ -277,11 +275,11 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.ok((await adm({ outcome: 'cancel' })).ok); assert.equal(await coins(), 0); assert.equal((await biz({ outcome: 'uncancel' })).error, 'not_allowed'); assert.equal((await fan({ action: 'fanSay', id: l.id, outcome: 'done' })).deal.status, 'cancelled'); assert.ok((await adm({ outcome: 'uncancel' })).ok);
   docs.get('deals/' + l.id).cancelledAt = null; assert.equal((await biz({ outcome: 'cancel' })).deal.status, 'cancelled', 'ביטול ראשון מותר גם אחרי החלטת מנהל');
   // הקישור למנהל: רק הבעלים יוצר; רואה, מעדכן, לא מחליף קישורים; ביטול עוצר מיד
-  const own = (b) => handleDealsBiz({ idToken: docs.get('businesses/' + PRO).ownerMemberId, bizId: PRO, ...b }, env, d); assert.equal((await own({ action: 'list' })).mgr, '');
-  const m1 = (await own({ action: 'mgrLink' })).mgr.split('m=')[1], M = (m, b) => handleDealsBiz({ m, ...b }, env, d); assert.ok(m1);
-  const ml = await M(m1, { action: 'list' }); assert.ok(ml.rows.length && ml.mgr === '' && ml.bizName); for (const a of ['mgrLink', 'mgrOff', 'resetLink']) assert.equal((await M(m1, { action: a })).error, 'not_allowed');
+  const own = (b) => handleDealsBiz({ idToken: docs.get('businesses/' + PRO).ownerMemberId, bizId: PRO, ...b }, env, d); const m1 = (await own({ action: 'list' })).mgr.split('m=')[1]; assert.equal((await own({ action: 'list' })).mgr.split('m=')[1], m1, 'קישור קבוע');
+  const M = (m, b) => handleDealsBiz({ m, ...b }, env, d); assert.ok(m1);
+  const ml = await M(m1, { action: 'list' }); assert.ok(ml.rows.length && ml.mgr === '' && ml.bizName); for (const a of ['mgrLink', 'resetLink']) assert.equal((await M(m1, { action: a })).error, 'not_allowed');
   assert.equal((await M(m1, { action: 'decide', id: l.id, outcome: 'uncancel' })).deal.byMgr, true); docs.set('deals/otherbiz00001', { memberId: F, kind: 'sale', status: 'lead', bizId: STORE, key: 'z' }); assert.equal((await M(m1, { action: 'decide', id: 'otherbiz00001', outcome: 'no' })).error, 'not_found'); assert.equal((await M(m1, { action: 'file', id: 'otherbiz00001', n: 0 })).error, 'not_found');
-  assert.equal((await handleDealsBiz({ t: m1, action: 'info' }, env, d)).error, 'bad_link'); const m2 = (await own({ action: 'mgrLink' })).mgr.split('m=')[1]; assert.equal((await M(m1, { action: 'list' })).error, 'bad_link'); assert.ok((await M(m2, { action: 'list' })).ok); assert.equal((await own({ action: 'mgrOff' })).mgr, ''); assert.equal((await M(m2, { action: 'list' })).error, 'bad_link');
+  assert.equal((await handleDealsBiz({ t: m1, action: 'info' }, env, d)).error, 'bad_link'); const m2 = (await own({ action: 'mgrLink' })).mgr.split('m=')[1]; assert.equal((await M(m1, { action: 'list' })).error, 'bad_link'); assert.ok((await M(m2, { action: 'list' })).ok); assert.equal((await own({ action: 'mgrOff' })).error, 'invalid_request');
   // חנות: הקוד הוזן והעסק אמר שלא - צריך אסמכתא
   docs.set('deals/storeN0000001', { memberId: F, kind: 'store', status: 'no', decidedBy: 'owner', bizId: STORE, key: 'q', fanShort: 'ד', eligibleAt: new Date(now.t) }); assert.equal((await fan({ action: 'fanSay', id: 'storeN0000001', outcome: 'done' })).error, 'need_proof'); assert.equal((await fan({ action: 'fanSay', id: 'storeN0000001', outcome: 'done', amount: 50, when: now.t })).deal.status, 'dispute');
   docs.set('deals/storeX0000001', { memberId: F, kind: 'store', status: 'closed', bizId: STORE, key: 'kkk', coins: true }); assert.equal((await adm({ id: 'storeX0000001', outcome: 'cancel' })).error, 'not_allowed', 'רק בעל מקצוע');
