@@ -13,6 +13,7 @@ import { createQuizData } from './admin-quiz-data.mjs'; // §899
 import { createYlPeople, PEOPLE_CSS } from './admin-yl-people.mjs'; // §900
 import { createCompare, COMPARE_CSS } from './admin-yl-compare.mjs'; // §901
 import { createPushes, PUSH_CSS } from './admin-yl-push.mjs'; // §1049
+import { splitRows, splitLine, doneLabel, BOTH_NOTE } from './admin-yl-split.mjs'; // §1051
 import { createMeasure } from './admin-yl-measure.mjs'; // §1049
 // הניקוד נשמר ×10 (83 = 8.3) - מוצג כאן כמו אצל האוהד
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
@@ -215,18 +216,18 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   const meta = (m) => `${esc(m.competition)} · ${esc(m.home ? HOME_STADIUM : m.stadium)} · ${fmt(m.kickoff)}`;
   // §1048 (רמי): קודם הליגה - כמה שיחקו וכמה סיימו לשחק. הניחוש והחידון - פילוח מתחת
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  const lgLine = (x) => (x ? `<span style="display:block;margin-top:5px;font-size:14.5px"><span style="display:block"><b style="display:inline;font-size:17px">${x.played}</b> שיחקו <span class="pz-note">(${pct(x.played, x.elig)}% מ-${x.elig} רשומים)</span></span><span style="display:block"><b style="display:inline;font-size:17px">${x.done}</b> סיימו לשחק</span></span>` : '');
-  const pzLine = (p, m) => (p ? `${p.n} התחילו, ${p.full} השלימו` : m.status === 'draft' ? 'עוד לא נפתח' : '-');
-  const qzLine = (x) => (!x ? 'אין חידון' : `${QZ[x.status]?.[0] || esc(x.status)}${['open', 'locked', 'published'].includes(x.status) ? ` · ${x.started} התחילו, ${x.done} סיימו` : ''}`);
+  const flat = (id, Y) => { const x = Y?.league?.[id]; return x && { ...x, guessFull: Y.pred?.[id]?.full || 0, quizDone: Y.quizzes?.[id]?.done || 0 }; };
+  const lgLine = (x) => (x ? `<span style="display:block;margin-top:5px;font-size:14.5px"><span style="display:block"><b style="display:inline;font-size:17px">${x.played}</b> שיחקו <span class="pz-note">(${pct(x.played, x.elig)}% מ-${x.elig} רשומים)</span></span><span style="display:block"><b style="display:inline;font-size:17px">${x.done}</b> ${doneLabel(x)}</span><span class="pz-note" style="display:block">${splitLine(x)}</span></span>` : '');
+  const qzLine = (x) => (!x ? 'אין חידון' : `${QZ[x.status]?.[0] || esc(x.status)}`);
   function twoGames(m) {
     const Y = D && !D.failed && D.quizzes ? D : null;
-    return `${lgLine(Y?.league?.[m.id])}<span class="pz-note" style="display:block;margin-top:3px">הניחוש הצהוב: ${pzLine(Y?.pred[m.id], m)}</span><span class="pz-note" style="display:block">חידון המכביסטים: ${Y ? (Y.quizOff ? 'לא הוקם' : qzLine(Y.quizzes[m.id])) : '…'}</span>`;
+    return `${lgLine(flat(m.id, Y))}${m.status === 'draft' ? '<span class="pz-note" style="display:block;margin-top:3px">הניחוש הצהוב: עוד לא נפתח</span>' : ''}<span class="pz-note" style="display:block">חידון המכביסטים: ${Y ? (Y.quizOff ? 'לא הוקם' : qzLine(Y.quizzes[m.id])) : '…'}</span>`;
   }
   function vMatches() {
     const live = O.matches.filter((m) => ['draft', 'open', 'locked', 'pending'].includes(m.status) && !toApprove(O).includes(m)).reverse(), past = O.matches.filter((m) => !live.includes(m) && !toApprove(O).includes(m));
     const row = (m) => `<div class="pz-card"><button class="pz-m" data-a="match" data-id="${esc(m.id)}"><span><b>${esc(vs(m))}</b><span class="pz-note">${meta(m)}</span>${twoGames(m)}</span>${pill(m)}</button></div>`;
     const Y = D && !D.failed ? D : null;
-    return alerts() + vApprove() + vMoved() + nextAlert(Y) + `<div class="pz-k" style="grid-template-columns:repeat(2,1fr)">${(() => { const m = O.matches.find((x) => x.status === 'open') || O.matches.find((x) => ['locked', 'pending', 'published'].includes(x.status)), x = m && Y?.league?.[m.id], w = m ? esc(gameOf(m.opponent)) : ''; return `<div><b>${Y ? Y.joined.league : O.players}</b><span>נרשמו לליגה</span></div><div><b>${x ? x.played : '-'}</b><span>שיחקו${w ? `: ${w}` : ''}</span></div><div><b>${x ? x.done : '-'}</b><span>סיימו לשחק${w ? `: ${w}` : ''}</span></div>`; })()}<div><b>${O.leagues}</b><span>ליגות חברים</span></div></div>`
+    return alerts() + vApprove() + vMoved() + nextAlert(Y) + `<div class="pz-k" style="grid-template-columns:repeat(2,1fr)">${(() => { const m = O.matches.find((x) => x.status === 'open') || O.matches.find((x) => ['locked', 'pending', 'published'].includes(x.status)), x = m && Y?.league?.[m.id], w = m ? esc(gameOf(m.opponent)) : ''; return `<div><b>${Y ? Y.joined.league : O.players}</b><span>נרשמו לליגה</span></div><div><b>${x ? x.played : '-'}</b><span>שיחקו${w ? `: ${w}` : ''}</span></div><div><b>${x ? x.done : '-'}</b><span>${x ? doneLabel(x) : 'סיימו לשחק'}${w ? `: ${w}` : ''}</span></div>`; })()}<div><b>${O.leagues}</b><span>ליגות חברים</span></div></div>`
       + (Y && !Y.quizOff && !Y.quizEnabled ? '<div class="pz-alert"><span>חידון המכביסטים כבוי.</span></div>' : Y?.quizTestersOnly ? '<div class="pz-alert"><span>חידון המכביסטים פתוח רק לבודקים.</span></div>' : '')
             + (live.length ? live.map(row).join('') : '<div class="pz-card pz-note">אין משחקים פעילים.</div>')
       + vFixtures() + btn('new', 'הוספת משחק ידנית')
@@ -272,8 +273,9 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   }
   // §1048 הליגה במשחק הזה, לפני כל אתגר בנפרד
   function leagueCard() {
-    const id = D.match.id, x = D.yl?.league?.[id], p = D.yl?.pred?.[id], q = D.yl?.quizzes?.[id]; if (!x) return '';
-    return `<div class="pz-card"><div class="pz-h">כמה שיחקו <small>בלי מנהלים</small></div><div class="pz-k"><div><b>${x.played}</b><span>שיחקו (${pct(x.played, x.elig)}% מ-${x.elig} רשומים)</span></div><div><b>${x.done}</b><span>סיימו לשחק (${pct(x.done, x.played)}% ממי ששיחק)</span></div><div><b>${x.played - x.done}</b><span>שיחקו ולא סיימו הכול</span></div></div>
+    const id = D.match.id, x = flat(id, D.yl), p = D.yl?.pred?.[id], q = D.yl?.quizzes?.[id]; if (!x) return '';
+    return `<div class="pz-card"><div class="pz-h">כמה שיחקו <small>בלי מנהלים</small></div><div class="pz-k" style="grid-template-columns:repeat(2,1fr)"><div><b>${x.played}</b><span>שיחקו (${pct(x.played, x.elig)}% מ-${x.elig} רשומים)</span></div><div><b>${x.done}</b><span>${doneLabel(x)} (${pct(x.done, x.played)}% ממי ששיחק)</span></div></div>
+      ${splitRows(x)}<div class="pz-l" style="margin-top:14px">כל אתגר בנפרד${x.hasQ ? `. <span class="pz-note">${BOTH_NOTE}</span>` : ''}</div>
       <div class="pz-r"><span>הניחוש הצהוב</span><span><b>${p.n}</b> התחילו, <b>${p.full}</b> השלימו</span></div>${x.hasQ ? `<div class="pz-r"><span>חידון המכביסטים</span><span><b>${q.started}</b> התחילו, <b>${q.done}</b> סיימו</span></div>` : '<div class="pz-note">אין חידון במחזור הזה.</div>'}</div>`;
   }
   function vMatch() {

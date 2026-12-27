@@ -1,5 +1,7 @@
 // §1049 "נתונים" > "מדידה": מחזור מול מחזור, אחרי הנעילה בלבד. הנתונים: rounds (ylRounds + תוצאות התזכורת).
 // מוצג רק מה שנמדד. אין נתון (למשל זמן מילוי לפני §1049) = כתוב "לא נמדד", לא אפס.
+import { splitRows, doneLabel, BOTH_NOTE } from './admin-yl-split.mjs';
+const X = (n) => ({ played: n.played, done: n.both, guessFull: n.guessFull, quizDone: n.quizDone, hasP: true, hasQ: n.hasQuiz !== false });
 import { gameOf } from '../engine/derby.mjs';
 import { GN } from './admin-yl-push.mjs';
 export function createMeasure({ esc, dayOf, qLabel }) {
@@ -12,8 +14,8 @@ export function createMeasure({ esc, dayOf, qLabel }) {
     const ret = r.ret, row = (t, x) => (!x[1] ? `<div class="pz-r"><span>${t}</span><span class="pz-note">לא היו כאלה</span></div>` : `<div class="pz-r"><span>${t}${few(x)}</span><b>${x[0]} מתוך ${x[1]} (${pc(x[0], x[1])}%)</b></div>`), blanks = Object.entries(r.blank || {}).sort((a, b) => b[1] - a[1]), stops = Object.entries(r.stop || {});
     const P = r.push && Object.entries(r.push), T = (k) => P.reduce((a, [, x]) => a + x[k], 0);
     return `<div class="pz-card"><div class="pz-h"><span>${esc(gameOf(r.opponent))}</span><small>${dayOf(r.lockAt)}</small></div>
-      <div class="pz-k"><div><b>${n.played}</b><span>שיחקו (${pc(n.played, n.eligible)}% מהרשומים)</span></div><div><b>${n.both}</b><span>סיימו לשחק (${pc(n.both, n.played)}% ממי ששיחק)</span></div><div><b>${ret ? `${pc(...ret.all)}%` : '-'}</b><span>${ret ? 'חזרו מהמחזור הקודם' : 'מחזור ראשון'}</span></div></div>
-      <div class="pz-l">לפי אתגר, מתוך ${n.eligible} רשומים</div>${bar('התחילו ניחוש', n.guess, n.eligible)}${bar('השלימו ניחוש', n.guessFull, n.guess, 'מתוך מי שהתחילו')}${n.hasQuiz === false ? '<div class="pz-note">לא היה חידון במחזור הזה.</div>' : bar('התחילו חידון', n.quiz, n.eligible) + bar('סיימו חידון', n.quizDone, n.quiz, 'מתוך מי שהתחילו')}
+      <div class="pz-k"><div><b>${n.played}</b><span>שיחקו (${pc(n.played, n.eligible)}% מהרשומים)</span></div><div><b>${n.both}</b><span>${doneLabel(X(n))} (${pc(n.both, n.played)}% ממי ששיחק)</span></div><div><b>${ret ? `${pc(...ret.all)}%` : '-'}</b><span>${ret ? 'חזרו מהמחזור הקודם' : 'מחזור ראשון'}</span></div></div>
+      ${splitRows(X(n))}<div class="pz-l" style="margin-top:14px">כל אתגר בנפרד, מתוך ${n.eligible} רשומים${n.hasQuiz === false ? '' : `. <span class="pz-note">${BOTH_NOTE}</span>`}</div>${bar('התחילו ניחוש', n.guess, n.eligible)}${bar('השלימו ניחוש', n.guessFull, n.guess, 'מתוך מי שהתחילו')}${n.hasQuiz === false ? '<div class="pz-note">לא היה חידון במחזור הזה.</div>' : bar('התחילו חידון', n.quiz, n.eligible) + bar('סיימו חידון', n.quizDone, n.quiz, 'מתוך מי שהתחילו')}
       <div class="pz-r"><span>לא הושלם עד הנעילה</span><b>ניחוש ${n.guess - n.guessFull}, חידון ${n.quiz - n.quizDone}</b></div>
       ${blanks.length ? `<div class="pz-r"><span>מה נשאר ריק בניחוש<br><span class="pz-note">סדר המילוי לא נמדד, רק מה נשאר ריק</span></span><span>${blanks.map(([k, v]) => `${esc(qLabel[k] || k)} ${v}`).join(', ')}</span></div>` : ''}
       ${stops.length ? `<div class="pz-r"><span>באיזו שאלה נעצרו בחידון</span><span>${stops.map(([k, v]) => `שאלה ${k}: ${v}`).join(', ')}</span></div>` : ''}

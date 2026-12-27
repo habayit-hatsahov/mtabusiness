@@ -147,7 +147,7 @@ export function createYlRounds({ esc, dayOf, go, nm = null }) {
         <div class="ylg-n"><b>${g.played}</b> שיחקו מתוך ${g.all} רשומים (${pc(g.played, g.all)}%)${pg ? ' ' + dl(pc(g.played, g.all), pc(pg.played, pg.all), '%') : ''}${i > 0 && s.fresh ? ` · ${s.fresh} חדשים מאז המחזור הקודם` : ''}</div>
         ${bar(g.done, g.part, g.none)}<div class="ylg-3">${box('done', 'a')}${box('part', 'b')}${box('none', 'c')}</div>
         ${ps ? `<div class="pz-note" style="margin-top:10px">▲▼ שינוי באחוזים מול המחזור הקודם (נגד ${esc(D.matches[i - 1].opponent)}).</div>` : ''}</div>
-      <div class="pz-l" style="margin:4px 2px 8px">לפי אתגר</div><div class="ylr-cols">${had(m).p ? game('p', s, ps) : ''}${had(m).q ? game('q', s, ps) : '<div class="pz-card pz-note">לא היה חידון במחזור הזה.</div>'}</div>`;
+      <div class="pz-l" style="margin:4px 2px 8px">כל אתגר בנפרד${had(m).p && had(m).q ? '. <span class="pz-note">מי שסיים את שניהם נספר כאן פעמיים, פעם בכל אתגר.</span>' : ''}</div><div class="ylr-cols">${had(m).p ? game('p', s, ps) : ''}${had(m).q ? game('q', s, ps) : '<div class="pz-card pz-note">לא היה חידון במחזור הזה.</div>'}</div>`;
   }
 
   // מי חזר ומי נעלם: מחזור i מול i-1, רק מי שהיה רשום בשניהם

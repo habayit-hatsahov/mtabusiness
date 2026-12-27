@@ -1,6 +1,7 @@
 // לשונית "נתונים" במסך הניהול. §1048 (רמי): קודם הליגה כמקשה אחת - כמה שיחקו וכמה סיימו לשחק (action league).
 // אותו מסך משמש גם לפילוח של הניחוש הצהוב לבד (action insights). LG() = מבט על כל הליגה.
 // כל המספרים מגיעים מהשרת בבקשה אחת . הניווט פנימה לא טוען שוב; שמות אמיתיים נטענים רק למי שמוצג.
+import { splitRows, splitLine, doneLabel, BOTH_NOTE } from './admin-yl-split.mjs';
 const DAY = 86400000, PAGE = 30;
 export const SEG = {
   steady: ['קבועים', 'שיחקו בכל 3 המשחקים האחרונים'],
@@ -76,9 +77,9 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
     return `<div class="pzd-k">
       <div><b>${n}</b><span>נרשמו לליגה</span><small>${pc(n, D.approved)}% מ-${D.approved.toLocaleString('he-IL')} החברים המאושרים</small></div>
       <div><b>${m ? m.played : '-'}</b><span>שיחקו</span><small>${m ? `${pc(m.played, m.elig)}% מהרשומים · ${when(m)}` : 'עוד לא היה משחק'}</small></div>
-      <div><b>${m ? m.done : '-'}</b><span>סיימו לשחק</span><small>${m ? `${pc(m.done, m.played)}% ממי ששיחק · ${when(m)}` : 'עוד לא היה משחק'}</small></div>
+      <div><b>${m ? m.done : '-'}</b><span>${m ? doneLabel(m) : 'סיימו לשחק'}</span><small>${m ? `${pc(m.done, m.played)}% ממי ששיחק · ${when(m)}` : 'עוד לא היה משחק'}</small></div>
       <div><b>${D.segs.quit}</b><span>הפסיקו</span><small>פספסו 3 ברצף או יותר</small></div></div>
-      <div class="pz-note" style="margin:0 2px 12px">שיחקו: התחילו לפחות אתגר אחד. סיימו לשחק: השלימו את כל האתגרים של המחזור. בלי מנהלים.</div>
+      <div class="pz-note" style="margin:0 2px 12px">שיחקו: התחילו לפחות אתגר אחד. סיימו: השלימו את כל האתגרים של המחזור. בכל משחק כל אוהד נספר פעם אחת. בלי מנהלים.</div>
       ${matchesCard('כמה שיחקו בכל משחק')}
       <div class="pz-card"><div class="pz-h">מי משחק ומי נעלם <small>לוחצים כדי לראות מי</small></div>${Object.entries(SEG).map(([k, [t, sub]]) => go('seg', k, `<span class="pzd-l"><span><b>${t}</b></span><b class="pzd-go">${D.segs[k]} · ${pc(D.segs[k], n)}%</b></span><span class="pz-note">${sub}</span>${bar(pc(D.segs[k], n))}`)).join('')}${btn('d', 'כל המשתתפים וחיפוש לפי שם', '', 'data-k="seg" data-v="all"')}</div>
       <div class="pzd-g">${weeks('נרשמו לליגה', ps.map((p) => p.at).filter(Boolean))}${weeks('ליגות חברים שנפתחו', L.map((l) => l.at))}</div>
@@ -96,10 +97,10 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
       ${qs.length ? `<div class="pz-card"><div class="pz-h">על מה עונים ועל מה מדלגים <small>ב-${lastQ.length} המשחקים האחרונים</small></div>${qs.map(([k, p]) => `<div style="padding:6px 0"><div class="pzd-l"><span>${k === 'subsc' ? 'מחליף יכבוש / למי יותר צהובים' : qLabel[k]}</span><b>${p}%</b></div>${bar(p)}</div>`).join('')}<div class="pz-note" style="margin-top:6px">מתוך מי שניחש. השאלה שהכי מדלגים עליה למעלה.</div></div>` : ''}`;
   }
   const tail = (x) => `<span class="pz-note">${dayOf(x.kickoff)}${x.status === 'open' ? ' · פתוח עכשיו' : x.status === 'void' ? ' · לא נספר' : ''}</span>`;
-  const parts = (x) => [x.hasP && `ניחוש: ${x.guess} התחילו, ${x.guessFull} השלימו`, x.hasQ ? `חידון: ${x.quiz} התחילו, ${x.quizDone} סיימו` : 'לא היה חידון'].filter(Boolean).map((t) => `<span class="pz-note" style="display:block">${t}</span>`).join('');
+  const parts = (x) => [splitLine(x), !x.hasQ && 'לא היה חידון'].filter(Boolean).map((t) => `<span class="pz-note" style="display:block">${t}</span>`).join('');
   const bar2 = (a, b, of) => `<div class="pzd-bar two"><i style="width:${pc(a, of)}%"></i><i class="d" style="width:${pc(b, of)}%"></i></div>`;
   const matchRow = (x) => go('match', x.id, LG()
-    ? `<span class="pzd-l"><span><b>${esc(vs(x))}</b> ${tail(x)}</span><b class="pzd-go"></b></span><span class="pzd-2"><span><b>${x.played}</b> שיחקו <span class="pz-note">${pc(x.played, x.elig)}% מ-${x.elig} רשומים</span></span><span><b>${x.done}</b> סיימו לשחק <span class="pz-note">${pc(x.done, x.played)}% ממי ששיחק</span></span></span>${bar2(x.played, x.done, x.elig)}${parts(x)}`
+    ? `<span class="pzd-l"><span><b>${esc(vs(x))}</b> ${tail(x)}</span><b class="pzd-go"></b></span><span class="pzd-2"><span><b>${x.played}</b> שיחקו <span class="pz-note">${pc(x.played, x.elig)}% מ-${x.elig} רשומים</span></span><span><b>${x.done}</b> ${doneLabel(x)} <span class="pz-note">${pc(x.done, x.played)}% ממי ששיחק</span></span></span>${bar2(x.played, x.done, x.elig)}${parts(x)}`
     : `<span class="pzd-l"><span><b>${esc(vs(x))}</b> ${tail(x)}</span><b class="pzd-go">${pc(x.sub, x.elig)}%</b></span><span class="pz-note">ניחשו ${x.sub} מתוך ${x.elig}${x.sub ? ` · ענו על כל השאלות: ${x.full}` : ''}</span>${bar(pc(x.sub, x.elig))}`);
   // §946 (רמי: "אחוזי פעילות של הקבוצות מבחוץ"): המשחק הפתוח עכשיו, והאחרון שנסגר
   const openIdx = () => { const i = D.matches.findIndex((m) => m.status === 'open'); return i; };
@@ -134,8 +135,8 @@ export function createData({ root, api, searchMembers, esc, dayOf, fmt, vs, btn,
     if (k === 'match') {
       const i = D.matches.findIndex((m) => m.id === v), m = D.matches[i], by = (c) => D.players.filter((p) => p.h[i] === c).sort((a, b) => b.sub - a.sub), yes = LG() ? by('2') : D.players.filter((p) => ok(p, i)).sort((a, b) => b.sub - a.sub), half = LG() ? by('1') : [], no = by('0'), op = m.status === 'open' ? 'עוד לא' : 'לא';
       const s = (id, t2) => `<button data-a="dTab" data-v="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${t2}</button>`, l = { yes, half, no }[tab] || yes;
-      const head = LG() ? `<div class="pz-h">${tail(m)}</div><div class="pz-k"><div><b>${m.played}</b><span>שיחקו (${pc(m.played, m.elig)}% מ-${m.elig} רשומים)</span></div><div><b>${m.done}</b><span>סיימו לשחק (${pc(m.done, m.played)}% ממי ששיחק)</span></div><div><b>${m.played - m.done}</b><span>שיחקו ולא סיימו הכול</span></div></div>${bar2(m.played, m.done, m.elig)}
-        <div class="pz-l" style="margin-top:14px">לפי אתגר</div>${m.hasP ? `<div class="pz-r"><span>הניחוש הצהוב</span><span><b>${m.guess}</b> התחילו, <b>${m.guessFull}</b> השלימו</span></div>` : ''}${m.hasQ ? `<div class="pz-r"><span>חידון המכביסטים</span><span><b>${m.quiz}</b> התחילו, <b>${m.quizDone}</b> סיימו</span></div>` : '<div class="pz-note">לא היה חידון במחזור הזה.</div>'}${m.hasP && m.hasQ ? `<div class="pz-r"><span>סיימו רק אתגר אחד</span><b>${m.one}</b></div>` : ''}`
+      const head = LG() ? `<div class="pz-h">${tail(m)}</div><div class="pz-k" style="grid-template-columns:repeat(2,1fr)"><div><b>${m.played}</b><span>שיחקו (${pc(m.played, m.elig)}% מ-${m.elig} רשומים)</span></div><div><b>${m.done}</b><span>${doneLabel(m)} (${pc(m.done, m.played)}% ממי ששיחק)</span></div></div>${bar2(m.played, m.done, m.elig)}${splitRows(m)}
+        <div class="pz-l" style="margin-top:14px">כל אתגר בנפרד${m.hasP && m.hasQ ? `. <span class="pz-note">${BOTH_NOTE}</span>` : ''}</div>${m.hasP ? `<div class="pz-r"><span>הניחוש הצהוב</span><span><b>${m.guess}</b> התחילו, <b>${m.guessFull}</b> השלימו</span></div>` : ''}${m.hasQ ? `<div class="pz-r"><span>חידון המכביסטים</span><span><b>${m.quiz}</b> התחילו, <b>${m.quizDone}</b> סיימו</span></div>` : '<div class="pz-note">לא היה חידון במחזור הזה.</div>'}`
         : `<div class="pz-h">ניחשו ${m.sub} מתוך ${m.elig} ${tail(m)}</div>${bar(pc(m.sub, m.elig))}<div class="pz-note" style="margin-top:8px">ענו על כל השאלות: ${m.full}. ענו על חלק: ${m.sub - m.full}.</div>`;
       return top(esc(vs(m))) + `<div class="pz-card">${head}</div>
         <div class="pz-card"><div class="pz-seg" style="margin-bottom:10px">${LG() ? s('yes', `סיימו (${yes.length})`) + s('half', `לא סיימו הכול (${half.length})`) + s('no', `${op} שיחקו (${no.length})`) : s('yes', `ניחשו (${yes.length})`) + s('no', `${op} ניחשו (${no.length})`)}</div>${LEG()}${list(l, null, LG() && tab === 'half' ? i : -1)}</div>`;

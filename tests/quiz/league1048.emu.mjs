@@ -49,6 +49,9 @@ eq('הפילוח מתאים למבט על הליגה', [g.sub, g.full, q.started
 const Y = await adm('ylMatches'), P = await adm('ylPeople'), lg = (id) => { const x = Y.league[id]; return [x.elig, x.played, x.done, x.hasQ]; };
 eq('"משחקים": אותם מספרים של הליגה', [lg('A'), lg('B'), lg('C'), Y.joined.league], [[5, 4, 1, true], [5, 2, 1, false], [6, 3, 1, true], 6]);
 eq('"משחקים": הפילוח', [Y.pred.A.n, Y.pred.A.full, Y.quizzes.A.started, Y.quizzes.A.done], [3, 3, 3, 2]);
+const { split } = await import('../../predictions/src/admin/admin-yl-split.mjs'), LG = await adm('league');
+const byHand = (i) => { const o = { two: LG.matches[i].hasP && LG.matches[i].hasQ, done: 0, p: 0, q: 0, mid: 0 }; for (const u of LG.players) { const h = u.h[i], a = u.p[i], b = u.q[i]; if (h === '2') o.done++; else if (h === '1') { if (o.two && a === '2') o.p++; else if (o.two && b === '2') o.q++; else o.mid++; } } return o; };
+LG.matches.forEach((m, i) => { const s = split(m); eq(`§1051 ${m.id}: הפילוח נספר אוהד אוהד, והסכום = שיחקו`, [s, s.done + s.p + s.q + s.mid], [byHand(i), m.played]); eq(`§1051 ${m.id}: אותו פילוח ב"משחקים"`, split({ ...Y.league[m.id], guessFull: Y.pred[m.id].full, quizDone: Y.quizzes[m.id]?.done || 0 }), s); });
 const PU = P.users.filter((u) => !u.adm), cnt = (id) => { const i = P.matches.findIndex((m) => m.id === id), g2 = PU.map((u) => groupOf(u, i, P.matches[i])).filter(Boolean); return [g2.length, g2.filter((x) => x !== 'none').length, g2.filter((x) => x === 'done').length]; };
 eq('"אוהדים": אותם מספרים של הליגה', [cnt('A'), cnt('B'), cnt('C')], [[5, 4, 1], [5, 2, 1], [6, 3, 1]]);
 const Rw = (uid, pos, total) => ({ uid, nickname: 'כינוי ' + uid, pos, shared: false, total, perfects: 0, played: 1 });
