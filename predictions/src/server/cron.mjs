@@ -23,6 +23,8 @@ const ilDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusale
 const points = (n) => (n === 10 ? 'נקודה אחת' : `${Math.round(n) / 10} נק'`);
 
 /* ───────── טקסטים ───────── */
+// §1047: "עד יום רביעי 30.12 ב-19:00" - השעה האמיתית של הנעילה, שיכולה להיות לפני השריקה
+export const lockText = (t) => { const f = (o) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', ...o }).format(new Date(t)); return `עד ${f({ weekday: 'long' })} ${f({ day: 'numeric', month: 'numeric' })} ב-${ilTime(t)}`; };
 // opponent = שם התצוגה של היריבה, כבר במסמך המשחק
 export function reminderText({ match, missing, last, lastOpponent, pos, now }) {
   const days = Math.round((Date.parse(ilDay(match.lockAt)) - Date.parse(ilDay(now))) / 86400000);
@@ -135,7 +137,7 @@ async function openedWave(store, deps, match, settings, now) {
   const counts = { ...job.counts }, only = await testerSet(store, settings);
   await pool(page, SEND, async (p) => {
     const ok = members.get(`members/${p.id}`)?.data.status === 'approved' && !p.data.disqualified && (!only || only.has(p.id));
-    const k = ok ? await deliver(store, deps, { uid: p.id, itemId: `pred_${match.id}_open`, text: { title: `הניחושים ${isDerby(match.opponent) ? 'לדרבי' : `מול ${match.opponent}`} נפתחו`, body: 'אפשר לנחש ולשנות עד שריקת הפתיחה.' }, link: '/home.html?pred=1', push: false }, now) : 'not_player';
+    const k = ok ? await deliver(store, deps, { uid: p.id, itemId: `pred_${match.id}_open`, text: { title: `הניחושים ${isDerby(match.opponent) ? 'לדרבי' : `מול ${match.opponent}`} נפתחו`, body: `אפשר לנחש ולשנות ${lockText(match.lockAt)}.` }, link: '/home.html?pred=1', push: false }, now) : 'not_player';
     counts[k] = (counts[k] || 0) + 1;
   });
   const done = page.length < size;

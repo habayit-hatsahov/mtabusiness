@@ -678,7 +678,8 @@
 // yz-shell-v912 - §1025 ספירת צפיות בסרטוני הפודקאסטים (podcasts.html, admin-podcasts.js?v=1024)
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
-const CACHE_NAME = 'yz-shell-v929';   // §1046 עסקאות: בעל מקצוע - מטבעות בסגירת ההזמנה, "ההזמנה בוטלה" (admin-deals / deals-card / fan-deals / biz-deals / fan-gifts ?v=1046). המתג כבוי
+const CACHE_NAME = 'yz-shell-v930';   // §1047 Yellow League: שעת הנעילה האמיתית בכל הטקסטים, גם כשהיא לפני השריקה (predictions/home.js, yl.js, fan.js, admin.js, terms.md ?v=1047)
+// CACHE_NAME = 'yz-shell-v929';   // §1046 עסקאות: בעל מקצוע - מטבעות בסגירת ההזמנה, "ההזמנה בוטלה" (admin-deals / deals-card / fan-deals / biz-deals / fan-gifts ?v=1046). המתג כבוי
 // CACHE_NAME = 'yz-shell-v928';   // §1045 עסקאות: הוכחת קנייה, "תיאמנו" עם תאריך, מטבעות ומתנות (fan-gifts / admin-coins חדשים; fan-deals / deals-card / biz-deals / admin-deals / admin-gifts ?v=1045). המתג כבוי
 // CACHE_NAME = 'yz-shell-v927';   // §1044 Yellow League: מתי התוצאות והאתגרים הבאים (predictions/home.js, yl.js ?v=1044)
 // CACHE_NAME = 'yz-shell-v926';   // §1043 Yellow League: בלי כמה שיחקו (predictions/home.js, yl.js ?v=1043)
