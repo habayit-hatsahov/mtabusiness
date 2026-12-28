@@ -430,3 +430,4 @@ export async function firestoreWriteMany(env, accessToken, writes) {
   });
   if (!resp.ok) throw new Error('firestore_batch_failed: ' + (await resp.text()).slice(0, 300));
 }
+export { fieldsToObject };

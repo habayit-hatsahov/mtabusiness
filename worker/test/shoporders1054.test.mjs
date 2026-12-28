@@ -12,7 +12,7 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s }), D = (k
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); if (u.includes('accounts:lookup')) return J({ users: [{ localId: 'ADMINADMIN1' }] });
   if (!u.includes('firestore.googleapis.com')) throw new Error('רשת לא צפויה: ' + u);
-  if (u.endsWith(':runQuery')) { const q = JSON.parse(o.body).structuredQuery, f = q.where.fieldFilter, w = dec(f.value); return J([...docs.keys()].filter((k) => k.startsWith(q.from[0].collectionId + '/') && docs.get(k)[f.field.fieldPath] === w).slice(0, q.limit).map((k) => ({ document: D(k) }))); }
+  if (u.endsWith(':runQuery')) { const q = JSON.parse(o.body).structuredQuery, fs = q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where]; return J([...docs.keys()].filter((k) => k.startsWith(q.from[0].collectionId + '/') && fs.every(({ fieldFilter: f }) => docs.get(k)[f.field.fieldPath] === dec(f.value))).slice(0, q.limit).map((k) => ({ document: D(k) }))); }
   const k = decodeURIComponent(new URL(u).pathname.split('/documents/')[1]), m = o.method || 'GET';
   if (m === 'PATCH') { docs.set(k, { ...docs.get(k), ...decF(JSON.parse(o.body).fields) }); return J(D(k)); }
   if (m === 'DELETE') { docs.delete(k); return J({}); }

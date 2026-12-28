@@ -94,13 +94,16 @@ const why = (r) => {
   if (r.status === 'dispute') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid && r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק אומר ${r.cancelledAt ? 'שההזמנה בוטלה' : 'שלא'}.`;
   if (r.status === 'fanSaid') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק לא עונה כבר ${ago(waitSince(r))}.`;
   if (r.status === 'order' && r.phoneHits.length) return `אותו טלפון כמו ${r.phoneHits.map((h) => h.name + (h.status === 'approved' ? '' : ' (עוד לא מאושר)')).join(', ')}.`;
-  if (r.status === 'order') return r.cand ? `יש אוהד עם אותו שם: ${r.cand.name}.` : r.opener ? `${r.opener.name} פתח את ההטבה סמוך להזמנה.` : 'לא ידוע מי קנה.';
+  if (r.status === 'order') { const o = r.openers, n = o.length + r.openersMore, s = o.find((x) => x.same); return s ? `${s.name}: אותו שם כמו בהזמנה, ו${openTxt(s)}.` : r.cand ? `יש אוהד עם אותו שם: ${r.cand.name}.${r.noOpens ? '' : ' הקוד לא נפתח אצלו לפני הקנייה.'}` : n ? (n === 1 ? `${o[0].name}: ${openTxt(o[0])}.` : `${n} אוהדים פתחו את הקוד לפני הקנייה.`) : 'לא ידוע מי קנה.'; }   // §1055
   if (r.status === 'later') return (r.kind === 'sale' ? 'נסגרה' : 'בוצעה') + ', אבל העסק לא כתב סכום.';
   return k === 'due' ? 'קבעת לחזור לזה היום.' : `אף אחד לא עדכן מה קרה כבר ${ago(waitSince(r))}.`;
 };
+// §1055 - פתיחת קוד לפני קנייה. פתיחה בלי שם זהה היא רמז בלבד, ולכן אין לה כפתור אישור מהיר
+const before = (m) => { const a = Math.abs(m), t = a < 1 ? 'רגע' : a < 60 ? (a === 1 ? 'דקה' : a + ' דקות') : a < 1440 ? (Math.round(a / 60) === 1 ? 'שעה' : Math.round(a / 60) === 2 ? 'שעתיים' : Math.round(a / 60) + ' שעות') : Math.round(a / 1440) === 1 ? 'יום' : Math.round(a / 1440) === 2 ? 'יומיים' : Math.round(a / 1440) + ' ימים'; return t + (m < 0 ? ' אחרי הקנייה' : ' לפני הקנייה'); };
+const openTxt = (o) => `${o.copied ? 'הקוד הועתק' : o.site ? 'הקוד נפתח, וגם האתר,' : 'הקוד נפתח'} ${before(o.mins)}`;
 const quick = (r) => {
   const q = (a, l, x = '') => `<button class="b${x ? '' : ''} m" data-quick="${esc(r.id)}" data-act="${a}"${x}${rowBusy ? ' disabled' : ''}>${l}</button>`, k = todoOf(r), tel = biz(r.bizId).ownerPhone;
-  if (r.status === 'order') { const c = r.phoneHits.find((h) => h.status === 'approved') || (okFan(r.cand) && r.cand) || (okFan(r.opener) && r.opener) || null; return (c ? q('buyer', 'לאשר: ' + esc(c.name), ` data-m="${esc(c.id)}"`) : '') + q('', c ? 'אוהד אחר' : 'לבחור אוהד'); }
+  if (r.status === 'order') { const c = r.phoneHits.find((h) => h.status === 'approved') || r.openers.find((o) => o.same && okFan(o)) || (okFan(r.cand) && r.cand) || null; return (c ? q('buyer', 'לאשר: ' + esc(c.name), ` data-m="${esc(c.id)}"`) : '') + q('', c ? 'אוהד אחר' : r.openers.length ? 'לראות מי פתח' : 'לבחור אוהד'); }
   if (k === 'decide') return q('', r.status === 'dispute' || r.status === 'fanSaid' ? 'לראות ולהחליט' : 'לטפל בבעיה');
   return tel ? q('wa', 'וואטסאפ לעסק') + q('call', 'חיוג') : q('', 'לפתוח');
 };
@@ -180,15 +183,31 @@ function trackHtml(r) {
 }
 // לשונית "קודים שנפתחו" (רמי, 25.12: "תציג לי את כמות הפתיחות שקורות בלי שעסקים יזינו, שנגלה אם יש בעיות")
 // קוד נוצר רק אחרי שהאוהד אמר "אני בחנות". מי שרק הסתכל - נספר ב-PEEK ולא נוצר לו קוד.
-let codeDays = 30, openCodes = '', PEEK = {};
+let codeDays = 30, openCodes = '', PEEK = {}, OPENS = null, codeKind = 'store';
+const kindTabs = () => `<div class="flt"><div>${[['store', 'חנות פיזית'], ['online', 'אונליין']].map(([k, l]) => `<button class="b${codeKind === k ? ' on' : ''}" data-ck="${k}" aria-pressed="${codeKind === k}">${l}</button>`).join('')}</div></div>`;
+const daysTabs = (A) => `<div class="flt"><div>${A.map(([n, l]) => `<button class="b${codeDays === n ? ' on' : ''}" data-cd="${n}">${l}</button>`).join('')}</div></div>`;
+const opensIn = (list, days) => list.filter((x) => x.at >= Date.now() - days * DAY);
+// §1055 - רמי (28.12): "באונליין הייתי רוצה לראות כל פתיחת קוד". אוהד שפתח כמה פעמים באותו יום = פתיחה אחת
+function codesOnline() {
+  if (codeDays > 90) codeDays = 90;
+  const top = `<p class="mut">מי פתח קוד קופון של חנות אונליין, ומי מהם קנה. קנייה נספרת אחרי ששויכה לאוהד.</p>${daysTabs([[7, '7 ימים'], [14, '14 ימים'], [30, '30 ימים'], [90, '90 ימים']])}`;
+  if (!OPENS) return top + (onlineErr ? `<div class="note">לא נטען: ${esc(onlineErr)}</div>` : '<p class="mut">טוען…</p>');
+  const list = OPENS.map((s) => ({ ...s, a: opensIn(s.list, codeDays) })).sort((x, y) => y.a.length - x.a.length), all = [].concat(...list.map((s) => s.a)), box = (n, l) => `<span class="nb"><b>${n}</b> ${l}</span>`, bad = list.filter((s) => s.err).map((s) => s.name), bought = (a) => a.filter((x) => x.order).length;
+  const nm = (x) => (fanOf(x.m) || {}).name || 'אוהד';
+  return `${top}<div class="stp">${box(all.length, 'פתיחות')}${box(new Set(all.map((x) => x.m)).size, 'אוהדים')}${box(all.filter((x) => x.copied).length, 'קודים הועתקו')}${box(bought(all), 'הסתיימו בקנייה')}</div>
+    ${bad.length ? `<div class="note" style="margin:0 0 12px">חלק מהפתיחות לא נטענו: ${esc(bad.join(', '))}</div>` : ''}
+    ${list.filter((s) => s.a.length).map((s) => `<div class="li${openCodes === s.id ? ' on' : ''}"><button class="cdr" data-cbiz="${esc(s.id)}" aria-expanded="${openCodes === s.id}"><b>${esc(s.name)}</b><span class="cdb" role="img" aria-label="${bought(s.a)} מתוך ${s.a.length} הסתיימו בקנייה"><i style="width:${Math.round(100 * bought(s.a) / s.a.length)}%"></i></span><span>${s.a.length === 1 ? 'פתיחה אחת' : s.a.length + ' פתיחות'}, ${bought(s.a) === 1 ? 'אחת הסתיימה בקנייה' : bought(s.a) ? bought(s.a) + ' הסתיימו בקנייה' : 'עוד בלי קנייה'}</span></button>${openCodes === s.id ? `<div class="bd">${s.a.map((x) => `<p class="lg1">${dt(x.at)} · <b>${esc(nm(x))}</b> · ${x.copied ? 'הקוד הועתק' : x.site ? 'הקוד נפתח, וגם האתר' : 'הקוד נפתח'}${x.car ? ' · מהקרוסלה' : ''}${x.order ? ` · <button class="lk2" data-ord="${esc('on_' + s.id + '_' + x.order)}">הסתיים בקנייה</button>` : ''}</p>`).join('')}</div>` : ''}</div>`).join('') || '<p class="mut">לא נפתחו קודים בתקופה הזאת.</p>'}
+    <p class="mut" style="margin-top:12px">רק חנויות שמחוברות אלינו. בחנות לא מחוברת אי אפשר לדעת אם קנו. בלי הפתיחות שלך ושל בעל העסק.</p>`;
+}
 function codesHtml() {
+  if (codeKind === 'online') return kindTabs() + codesOnline();
   const from = Date.now() - codeDays * DAY, rs = ROWS.filter((r) => r.kind === 'store' && !r.legacy && r.status !== 'code' && r.at >= from);
   const cnt = (a) => { const no = a.filter((r) => !r.eligibleAt), o = (k) => no.filter((r) => r.fanSaid && r.fanSaid.outcome === k).length; return { n: a.length, inn: a.length - no.length, no: no.length, bought: o('done'), just: o('just'), q: no.length - o('done') - o('just') }; };
   const T = cnt(rs), g = new Map(); rs.forEach((r) => g.set(r.bizId, (g.get(r.bizId) || []).concat(r)));
   const sus = (c) => (c.bought ? `${c.bought === 1 ? 'אוהד אחד אומר שקנה' : c.bought + ' אוהדים אומרים שקנו'}, אבל הקוד לא הוזן` : c.n - c.just >= 3 && c.inn / (c.n - c.just) < 0.5 ? 'רוב הקודים לא הוזנו' : '');
   const list = [...g].map(([id, a]) => [id, a, cnt(a)]).sort((x, y) => !!sus(y[2]) - !!sus(x[2]) || y[2].no - x[2].no);
   const pk = Object.values(PEEK).reduce((a, b) => a + b, 0), box = (n, l) => `<span class="nb"><b>${n}</b> ${l}</span>`;
-  return `<p class="mut">קוד שנפתח ולא הוזן בקופה לא נחשב עסקה. כאן רואים אם זה סתם אוהד שבדק, או עסק שלא מזין קודים.</p>
+  return `${kindTabs()}<p class="mut">קוד שנפתח ולא הוזן בקופה לא נחשב עסקה. כאן רואים אם זה סתם אוהד שבדק, או עסק שלא מזין קודים.</p>
     <div class="flt"><div>${[[7, '7 ימים'], [30, '30 ימים'], [365, 'שנה']].map(([n, l]) => `<button class="b${codeDays === n ? ' on' : ''}" data-cd="${n}">${l}</button>`).join('')}</div></div>
     <div class="stp">${box(T.n, 'קודים נפתחו')}${box(T.inn, 'הוזנו בקופה')}${box(T.no, 'לא הוזנו')}</div>
     ${T.no ? `<p class="lg1" style="margin:0 0 14px">מתוך מה שלא הוזן: ${T.bought} אמרו שקנו, ${T.just} אמרו שרק בדקו, ${T.q} עוד לא ענו.${pk ? ` חוץ מזה, ${pk} רק רצו לראות איך זה עובד, ולא נפתח להם קוד.` : ''}</p>` : ''}
@@ -270,6 +289,7 @@ const CSS = `
 .yzd .wy{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #F0F1F3;background:#FFFDF2;padding:9px 14px;font-size:14.5px;line-height:1.5}.yzd .wy span{flex:1;min-width:200px;overflow-wrap:anywhere}.yzd .wy .b{margin:0 0 0 6px}.yzd .wy .b:first-child{background:#0A2A66;color:#FFD400;border-color:#0A2A66}
 .yzd .sy{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yzd .sy>div{background:#fff;border:1px solid var(--line,#E7E7E0);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}.yzd .sy span:first-child{display:block;color:#667085;font-size:12.5px}.yzd .sy b{font-size:15px}.yzd .sy .q{color:#667085;font-weight:600}.yzd .sy small{display:block;color:#667085}.yzd .sy p{margin:6px 0 0}.yzd .ph{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.yzd .ph img{width:64px;height:78px;object-fit:cover;border-radius:8px;border:1px solid #DCE3F0;display:block}.yzd .str{display:inline!important;color:#7A5B00;font-size:15px!important;letter-spacing:1px}
 .yzd .sg{display:grid;grid-template-columns:auto auto minmax(0,1fr);font-size:14px;line-height:1.5}.yzd .sg>*{padding:7px 0;padding-inline-end:16px;border-top:1px solid #F0F1F3}.yzd .sg>b{border:0}
+.yzd .wb{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:5px 10px;margin:0 0 6px}.yzd .wb.hot{border-color:#E0B800;background:#FFFBEB}.yzd .wb .b{margin:0 0 0 6px}.yzd .wb .mut{margin:0}
 .yzd .lk2{background:none;border:0;padding:4px;color:#25407A;text-decoration:underline;font-weight:600}
 .yzd .rm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px}.yzd .rm span{min-width:200px}.yzd .rm input{width:130px;font:inherit;font-size:15px;padding:8px 10px;border:1px solid #C9D3E6;border-radius:10px}.yzd .rm input.wd{flex:1;min-width:220px}.yzd [data-pic].big img{width:auto;height:auto;max-width:100%;max-height:none}
 .yzd .fl.hot{background:#FFD400;color:#0A2A66;border-color:#E0B800}.yzd .nb{border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:7px 12px;font-size:14px}.yzd .cdr{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;border:0;background:none;color:inherit;padding:12px 14px;text-align:start;font-size:14px}.yzd .cdr>b{min-width:130px;font-size:15px}.yzd .cdb{width:140px;height:8px;border-radius:9px;background:#E3E5EA;overflow:hidden}.yzd .cdb i{display:block;height:100%;background:#0A2A66}
@@ -313,14 +333,16 @@ async function loadOnline() {
   try {
     const r = await C.api('/admin-shops', { action: 'redemptions' });
     if (!r || !r.ok) throw new Error((r && r.error) || 'שגיאה');
-    const on = [];
+    const on = [], op = [];
     for (const s of r.rows || []) {
       if (s.conn === 'store') continue;   // קוד בחנות ישן - כבר מגיע מ-/deals-admin
       for (const x of (s.list || []).concat(s.goneList || [])) {
         on.push({ id: 'on_' + s.id + '_' + x.key, kind: 'online', status: x.cancelled ? 'cancelled' : x.buyer ? 'assigned' : x.none ? 'nofan' : 'order', cancelAt: x.cancelled ? +new Date(x.cancelled) : 0, at: x.at ? +new Date(x.at) : 0, bizId: s.id, bizName: bizName(s.id, s.name),
-          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '', key: x.key || '', cand: x.member && x.member.id ? x.member : null, opener: x.opener || null, phone: x.phone || '', phoneHits: x.phoneHits || [], byPhone: !!(x.buyer && x.buyer.by === 'phone'), own: !!(x.buyer && x.buyer.own) });
+          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '', key: x.key || '', cand: x.member && x.member.id ? x.member : null, openers: x.openers || [], openersMore: x.openersMore || 0, noOpens: !!s.opensErr, phone: x.phone || '', phoneHits: x.phoneHits || [], byPhone: !!(x.buyer && x.buyer.by === 'phone'), own: !!(x.buyer && x.buyer.own) });
       }
     }
+    for (const s of r.rows || []) if (s.opens) op.push({ id: s.id, name: bizName(s.id, s.name), err: !!s.opensErr, list: s.opens });   // §1055
+    OPENS = op;
     ROWS = ROWS.filter((x) => x.kind !== 'online').concat(on).sort((a, b) => b.at - a.at);
   } catch (e) { onlineErr = e.message || String(e); }
   onlineBusy = false; draw();
@@ -425,13 +447,20 @@ function bodyHtml(r) {
     // §1054 - חיפוש גם לפי טלפון. למי שעוד לא מאושר אין כפתור שיוך
     const q = draft.fanQ.trim().toLowerCase(), qd = digits(q), sug = [];
     const one = (id, n, w) => `<div>${okFan({ id }) ? btn('buyer', esc(n), ` data-m="${esc(id)}"`) : `<b>${esc(n)}</b> <span class="fl">עוד לא חבר מאושר</span>`} <span class="mut">${esc(w)}</span></div>`;
-    if (!r.memberId) r.phoneHits.forEach((x) => sug.push([x.id, x.name, 'אותו טלפון כמו בהזמנה']));
-    if (!r.memberId && r.cand) sug.push([r.cand.id, r.cand.name, 'אותו שם כמו הלקוח']);
-    if (!r.memberId && r.opener) sug.push([r.opener.id, r.opener.name, 'פתח את ההטבה סמוך להזמנה' + (r.opener.others ? ` (ועוד ${r.opener.others})` : '')]);
+    // §1055 - שורה אחת לכל אוהד, עם כל הסיבות יחד: טלפון, שם, פתיחת קוד
+    if (!r.memberId) {
+      const by = new Map(), add = (o, w, hot) => { const x = by.get(o.id) || { id: o.id, name: o.name, w: [], hot: false }; x.w.push(w); x.hot = x.hot || hot; by.set(o.id, x); };
+      r.phoneHits.forEach((x) => add(x, 'אותו טלפון כמו בהזמנה', true));
+      r.openers.filter((o) => o.same).forEach((o) => add(o, 'אותו שם, ו' + openTxt(o), true));
+      if (r.cand && !r.openers.some((o) => o.same)) add(r.cand, r.noOpens ? 'אותו שם כמו בהזמנה' : 'אותו שם, אבל הקוד לא נפתח אצלו ב-3 הימים שלפני הקנייה', false);
+      r.openers.filter((o) => !o.same).forEach((o) => add(o, openTxt(o), false));
+      sug.push(...by.values());
+    }
     const hits = q.length >= 2 ? (C.fans() || []).filter((f) => f.name && (f.name.toLowerCase().includes(q) || (qd.length >= 4 && digits(f.phone).includes(qd)))).slice(0, 8) : [];
-    h += `<h4>${r.memberId ? 'להחליף אוהד' : 'מי קנה?'}</h4>${r.customer ? `<p class="lg1">שם הלקוח בהזמנה: ${esc(r.customer)}</p>` : ''}${r.phone ? `<p class="lg1">הטלפון בהזמנה: <bdi>${esc(r.phone)}</bdi> <span class="mut">נמחק אחרי שמחליטים, ולכל היותר אחרי 30 יום</span></p>` : ''}
-      ${sug.map((x) => one(...x)).join('')}
+    const who = `<h4>${r.memberId ? 'להחליף אוהד' : 'מי קנה?'}</h4>${r.customer ? `<p class="lg1">שם הלקוח בהזמנה: ${esc(r.customer)}</p>` : ''}${r.phone ? `<p class="lg1">הטלפון בהזמנה: <bdi>${esc(r.phone)}</bdi> <span class="mut">נמחק אחרי שמחליטים, ולכל היותר אחרי 30 יום</span></p>` : ''}
+      ${sug.map((x) => `<div class="wb${x.hot ? ' hot' : ''}">${one(x.id, x.name, x.w.join(' · '))}${x.hot ? '<span class="fl hot">התאמה חזקה</span>' : ''}</div>`).join('')}${r.openersMore ? `<p class="mut">ועוד ${r.openersMore} שפתחו מוקדם יותר.</p>` : ''}${!r.memberId && r.noOpens ? '<p class="mut">פתיחות הקוד לא נטענו, אז חסרים כאן שמות.</p>' : !r.memberId && !sug.length ? '<p class="lg1">אף אוהד לא פתח את הקוד ב-3 הימים שלפני הקנייה.</p>' : ''}
       <input data-d="fanQ" id="yzdFq" type="text" placeholder="חיפוש אוהד לפי שם או טלפון" aria-label="חיפוש אוהד" value="${esc(draft.fanQ)}" style="margin-top:6px"> ${hits.map((f) => one(f.id, f.name, f.phone || '')).join('')}${r.memberId ? btn('buyer', 'לבטל את השיוך', ' data-m=""') : r.status === 'order' ? `<div>${btn('nofan', 'לא חבר שלנו')} <span class="mut">יורדת מ"לטיפול", בלי מטבעות</span></div>` : ''}`;
+    h = r.status === 'order' ? `<div style="margin-bottom:16px">${who}</div>` + h : h + who;   // §1055 - זו ההחלטה, אז היא ראשונה
   }
   if (r.kind === 'online' && r.key && r.status !== 'cancelled') h += `<h4>ההזמנה בוטלה?</h4><p class="mut" style="margin:0">${r.memberId ? 'המטבעות של האוהד על ההזמנה הזאת יורדים.' : 'ההזמנה יורדת מהרשימה של "לטיפול".'}</p>${btn('cancel', 'לסמן שבוטלה')}`;
   if (r.kind === 'online' && r.status === 'cancelled') h += `<div>${btn('uncancel', 'הביטול היה טעות, להחזיר')}</div>`;
@@ -543,6 +572,7 @@ function draw() {
       <b style="font-size:15px">${nDeals(list.length)}${sum ? ` · ${money(sum)} בעסקאות שבוצעו` : ''}</b></div>`;
     const ck = ROWS.filter(isCheck).length;
     if (view === 'all' && ck && !F.st && !F.step && F.kind !== 'sale' && F.kind !== 'online') h += `<p class="mut">${ck === 1 ? 'קוד אחד נפתח ולא הוזן' : ck + ' קודים נפתחו ולא הוזנו'} בקופה, ולכן ${ck === 1 ? 'הוא לא ברשימה' : 'הם לא ברשימה'}. <button class="lk2" data-codes>${showCodes ? 'להסתיר' : 'להציג'}</button></p>`;
+    if (F.kind === 'online' && OPENS) { const n = OPENS.reduce((a, s) => a + opensIn(s.list, 14).length, 0); h += `<p class="mut">${n === 1 ? 'פתיחת קוד אחת' : n + ' פתיחות קוד'} ב-14 הימים האחרונים. <button class="lk2" data-onop>לראות מי פתח</button></p>`; }   // §1055
     h += list.length ? groupsHtml(list) : `<p class="mut">${ROWS.length ? 'אין עסקאות שמתאימות.' : 'עוד אין עסקאות.'}</p>`;
   }
   root.innerHTML = h;
@@ -575,6 +605,11 @@ async function act(body, okMsg) {
   rowBusy = false; if (openId === mine) rowMsg = m;
   draw();
 }
+function linkOpen(r) {   // §1055 - אותו כלל כמו בשרת: הפתיחה האחרונה שלו לפני הקנייה
+  const s = (OPENS || []).find((x) => x.id === r.bizId); if (!s) return;
+  s.list.forEach((x) => { if (x.order === r.key) x.order = ''; });
+  const hit = r.memberId && s.list.filter((x) => x.m === r.memberId && x.at <= r.at + 15 * 60e3 && x.at >= r.at - 4 * DAY).sort((a, b) => b.at - a.at)[0]; if (hit) hit.order = r.key;
+}
 async function setBuyer(r, mid) {
   if (rowBusy) return;
   rowBusy = true; rowMsg = ''; draw();
@@ -583,6 +618,7 @@ async function setBuyer(r, mid) {
     if (!x || !x.ok) throw new Error((x && x.error) || '');
     const cur = ROWS.find((y) => y.id === r.id) || r;
     Object.assign(cur, { memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', status: x.buyer ? 'assigned' : 'order', byPhone: false, own: !!(x.buyer && x.buyer.own), phone: '', phoneHits: [] });
+    linkOpen(cur);
     draft.fanQ = ''; rowMsg = x.buyer ? 'שויכה ל' + x.buyer.name + ' ✓' : 'השיוך בוטל ✓';
   } catch (e) { rowMsg = /[א-ת]/.test(e.message) ? e.message : 'השיוך לא נשמר - נסה שוב.'; }
   rowBusy = false; draw();
@@ -653,6 +689,9 @@ function bind() {
     if (D.act) { doAct(t); return; }
     if (D.row) { openId = openId === D.row ? '' : D.row; newDraft(); rowMsg = ''; draw(); return; }
     if (D.view) { view = D.view; F.st = F.step = ''; todoTab = ''; openId = ''; rowMsg = ''; shown = 100; draw(); return; }
+    if (D.ck) { codeKind = D.ck; codeDays = 30; openCodes = ''; draw(); return; }   // §1055
+    if ('onop' in D) { view = 'codes'; codeKind = 'online'; codeDays = 14; openCodes = ''; draw(); return; }
+    if (D.ord) { Object.keys(F).forEach((k) => { F[k] = ''; }); F.kind = 'online'; view = 'all'; group = 'day'; openId = D.ord; newDraft(); rowMsg = ''; shown = 1000; draw(); root.querySelector('.li.on')?.scrollIntoView({ block: 'center' }); return; }
     if (D.cd) { codeDays = Number(D.cd); draw(); return; }
     if (D.cbiz) { openCodes = openCodes === D.cbiz ? '' : D.cbiz; draw(); return; }
     if (D.fk) { flowKind = D.fk; draw(); return; }

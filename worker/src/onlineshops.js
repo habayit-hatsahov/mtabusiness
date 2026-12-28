@@ -12,6 +12,7 @@
 //    חריג: Shopify - כתובת ה-myshopify.com שבעל העסק נותן, ורק בתבנית הזאת.
 // מה נקרא מהחנויות: רק ספירות (מוצרים, מבצעים, כמה פעמים נוצל הקוד). בלי פרטי לקוחות.
 import { verifyAdminIdToken, getGoogleAccessToken } from './jwt.js';
+import { loadOpens, whoOpened, openList } from './codeopens.js';   // §1055
 import { firestoreListDocs, firestoreGetDoc, firestorePatch, firestoreDeleteDoc, firestoreRunQuery } from './firestore.js';
 import { SITES, legacyCouponTotals } from './benefitsales.js';
 import { testWix } from './wixapp.js';   // §797
@@ -665,6 +666,7 @@ export async function handleOnlineShops(body, env) {
         if (!x.customer) continue;
         const hits = idx[nz(x.customer)] || [];
         const uniq = [...new Map(hits.map(h => [h.id, h])).values()];
+        x._same = uniq.map(h => h.id);   // §1055 - גם כשיש כמה באותו שם
         x.member = uniq.length === 1 ? uniq[0] : uniq.length > 1 ? { many: uniq.length } : null;
       }
     }
@@ -678,30 +680,25 @@ export async function handleOnlineShops(body, env) {
       if (!bk.cancelledAt) { bk.cancelledAt = new Date().toISOString(); await firestorePatch(env, at, 'couponBuyers/' + id, { cancelledAt: new Date(), cancelledBy: 'site' }).catch(() => {}); }
       (r.goneList = r.goneList || []).push({ key: k, at: bk.orderAt || bk.at || '', amount: bk.amount ?? null, customer: '', buyer: { id: bk.memberId, name: bk.memberName || '' }, cancelled: bk.cancelledAt });
     }
-    // §827 - רמי: "במידה ולא הצלחת לשייך לאוהד תן לנו את האוהד שפתח את ההטבה אם אתה מצליח לקשר" (מקרה גולפיט: הזמנה על
-    // שם בן משפחה, 9 דק' אחרי שהאוהד פתח את ההטבה). רכישה בלי שיוך ובלי אוהד יחיד בשם → מי פתח את ההטבה של אותו עסק (benefitRedeem)
-    // עד 72 שעות לפני ההזמנה (ועד 15 דק' אחרי - שעון/התראה מאוחרת). הקרוב ביותר לפני ההזמנה = ההצעה; השאר = מספר. הצעה בלבד, לא שיוך.
-    const OPEN_BEFORE = 72 * 3600e3, OPEN_AFTER = 15 * 60e3;
-    const todo = rows.filter(r => (r.list || []).some(x => x.key && x.at && !x.buyer && !(x.member && x.member.id)));
-    if (todo.length) {
+    // §827 + §1055 - מי פתח את הקוד לפני ההזמנה (עד 3 ימים), כולם ולא רק הקרוב, וגם מי שפתח דרך ההטבה הבלעדית בקרוסלה.
+    // הצעה בלבד, לא שיוך. opener (אחד + מספר האחרים) נשאר למרכז הנתונים, רק כשאין אוהד יחיד באותו שם.
+    if (rows.length) {
+      const [hist, admins] = await Promise.all([firestoreListDocs(env, at, 'carouselHistory', 500).then(a => a.map(d => d.fields), () => null), firestoreRunQuery(env, at, 'members', 'isAdmin', true, 50).catch(() => [])]);
+      const { opens, failed } = await loadOpens(env, at, rows.map(r => r.id), hist || []);
       const names = {};
-      // רק benefitRedeem - "פתח את ההטבה"
-      await Promise.all(todo.map(async r => {
-        const raw = await firestoreRunQuery(env, at, 'events', 'bizId', r.id, 10000).catch(() => []);
-        r._opens = raw.filter(e => e.fields.type === 'benefitRedeem' && e.fields.memberId).map(e => ({ m: e.fields.memberId, t: Date.parse(String(e.fields.createdAt || '')) })).filter(e => Number.isFinite(e.t));
-      }));
-      for (const r of todo) for (const x of r.list || []) {
-        if (!x.key || !x.at || x.buyer || (x.member && x.member.id)) continue;
-        const ot = Date.parse(x.at); if (!Number.isFinite(ot)) continue;
-        const near = r._opens.filter(e => e.t >= ot - OPEN_BEFORE && e.t <= ot + OPEN_AFTER).sort((a, b) => Math.abs(ot - a.t) - Math.abs(ot - b.t));
-        const ids = [...new Set(near.map(e => e.m))];
-        if (!ids.length) continue;
-        const best = near[0];
-        x.opener = { id: best.m, mins: Math.round((ot - best.t) / 60e3), others: ids.length - 1 };
-        names[best.m] = '';
+      for (const r of rows) {
+        for (const x of r.list || []) {
+          if (!x.key || !x.at || x.buyer || x.none) continue;
+          const w = whoOpened(opens[r.id], x.at, x._same); if (!w.length) continue;
+          x.openers = w.slice(0, 10); x.openersMore = Math.max(0, w.length - 10); x.openers.forEach(o => { names[o.id] = ''; });
+          if (x.member && x.member.id) continue;
+          const c = w.slice().sort((a, b) => Math.abs(a.mins) - Math.abs(b.mins))[0]; x.opener = { id: c.id, mins: c.mins, others: w.length - 1 }; names[c.id] = '';
+        }
+        r.opens = openList(opens[r.id], (r.list || []).filter(x => x.buyer && x.at && !x.cancelled).map(x => ({ key: x.key, at: x.at, m: x.buyer.id })), { since: Date.now() - 90 * 86400e3, skip: admins.map(d => d.id).concat(bizF[r.id].ownerMemberId || []) });
+        if (failed.has(r.id) || !hist) r.opensErr = true;
       }
       await Promise.all(Object.keys(names).map(async id => { const md = await firestoreGetDoc(env, at, 'members/' + id).catch(() => null); names[id] = md ? ((md.fields.firstName || '') + ' ' + (md.fields.lastName || '')).trim() : ''; }));
-      for (const r of todo) { delete r._opens; for (const x of r.list || []) if (x.opener) x.opener.name = names[x.opener.id] || 'אוהד'; }
+      for (const r of rows) for (const x of r.list || []) { delete x._same; for (const o of [x.opener, ...(x.openers || [])]) if (o) o.name = names[o.id] || 'אוהד'; }
     }
     // §866 - רמי (15.12): "תוסיף את מה שהיה עד עכשיו כבר למרכז ניהול לרשימת עסקאות". מימושים בקוד בחנות (§816, storeRedemptions)
     // נכנסים לאותה רשימה. האוהד ידוע (הוא ביקש את הקוד) - אין שיוך ואין החלפה. אין סכום (§816יז).
