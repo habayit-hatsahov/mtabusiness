@@ -25049,7 +25049,7 @@ function dealsShow(wrap) {
   if (window.YZD) { window.YZD.mount(wrap, { api: dealsApi, businesses: () => MOCK_BUSINESSES, fans: () => MOCK_FANS }); return; }
   if (!wrap.querySelector('[data-deals-load]')) wrap.innerHTML = '<div class="placeholder-note" data-deals-load>טוען…</div>';
   if (dealsImport) return;
-  dealsImport = import('./admin-deals.js?v=1052').then((m) => { window.YZD = m; if (activeTab === DEALS_KEY) dealsShow(document.getElementById('tabContent')); })
+  dealsImport = import('./admin-deals.js?v=1054').then((m) => { window.YZD = m; if (activeTab === DEALS_KEY) dealsShow(document.getElementById('tabContent')); })
     .catch((e) => { console.error(e); dealsImport = null; if (activeTab === DEALS_KEY) document.getElementById('tabContent').innerHTML = '<div class="placeholder-note">טעינת המסך נכשלה - רענן ונסה שוב</div>'; });
 }
 function renderMainInnerRest(wrap) {
@@ -25082,7 +25082,7 @@ function renderMainInnerRest(wrap) {
     dcUsageEnsure();   // המעקבים והמעורבות נשענים על הנתונים של "אפליקציה ושימוש" (היום, החברים)
     if (dcHub === 'trackers' && !window.YZT && !dcTrackersImport) dcTrackersImport = import('./admin-trackers.js?v=1016').then((m) => { window.YZT = m; renderMain(); }).catch((e) => { console.error(e); dcTrackersImport = null; });
     if (dcHub === 'engage') {
-      if (!window.YZE && !dcEngageImport) dcEngageImport = import('./admin-engage.js?v=866').then((m) => { window.YZE = m; renderMain(); }).catch((e) => { console.error(e); dcEngageImport = null; });
+      if (!window.YZE && !dcEngageImport) dcEngageImport = import('./admin-engage.js?v=1054').then((m) => { window.YZE = m; renderMain(); }).catch((e) => { console.error(e); dcEngageImport = null; });
       else if (window.YZE && ready) window.YZE.load();
     }
     return;

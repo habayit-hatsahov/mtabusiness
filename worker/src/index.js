@@ -50,9 +50,10 @@ import { noteMemberToken, runStuckLogins } from './stucklogin.js';   // §769
 import { runRegAlerts } from './regalerts.js';   // §1005
 import { handleBenefitSales, handleBenefitShop, refreshBenefitShops } from './benefitsales.js';   // §775
 import { runScheduledJobs } from './schedule.js';   // §775
-import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink } from './onlineshops.js';   // §796
+import { handleOnlineShops, handleBizShop, handleBizShopList, handleShopOwner, handleBizShopLink, markPush } from './onlineshops.js';   // §796
 import { handleWixWebhook } from './wixapp.js';   // §797
 import { handleCouponEmail } from './couponmail.js';
+import { shopOrderRequest, purgeOrderPhones } from './shoporders.js';   // §1054
 import { runPodcasts, handleAdminPodcasts, handlePodLog, deleteMemberPodcasts } from './podcasts.js';   // §860
 import { handleStoreCode, handleStoreStatus, handleStoreInfo, handleStoreVerify, handleStoreBranch, handleStoreAdmin } from './storecode.js';
 import { handleDealsFan, handleDealsBiz, handleDealsAdmin, runDealsCron } from './deals.js';   // §867
@@ -279,6 +280,12 @@ export default {
       }
       // §797 — אפליקציית Yellow Zone ב-Wix: webhook התקנה (JWT חתום של Wix, לא מהדפדפן).
       if (request.method === 'POST' && url.pathname === '/wix-webhook') return handleWixWebhook(request, env);
+      // §1054 — האתר של העסק שולח הזמנה עם הקוד שלנו (שרת לשרת, סוד בכותרת)
+      if (request.method === 'POST' && url.pathname === '/shop-order') {
+        const r = await shopOrderRequest(request, env, (t, id) => markPush(env, t, id));
+        const { status, ...out } = r;
+        return new Response(JSON.stringify(out), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
+      }
       // §796 — עסקים אונליין: סריקת החנות + פרטי אינטגרציה לקופון (admin-shops.html). מאומת כמנהל.
       if (request.method === 'POST' && url.pathname === '/admin-shops') {
         return json(await handleOnlineShops(await request.json(), env), env, request);
@@ -431,6 +438,7 @@ export default {
     wrapEnvKv(env);
     if (event && event.cron === PURGE_CRON) {
       ctx.waitUntil(runDeletionLogPurge(env));
+      ctx.waitUntil(purgeOrderPhones(env).then((n) => console.log('orderPhones purged', n)).catch((e) => console.error('orderPhones purge failed', String(e))));   // §1054
       // §582 - כרטיסי-זיהוי של Apple שפגו (3 שעות) ולא נוצלו.
       ctx.waitUntil(purgeExpiredAppleTickets(env).then((n) => console.log('appleTickets purged', n)).catch((e) => console.error('appleTickets purge failed', String(e))));
       // §556 - הורדות לפי מקור מהחנויות, פעם ביום על אותו טריגר. כשל כאן לא נוגע בניקוי.

@@ -306,7 +306,9 @@ window.yzeSet = (k, v) => { if (k === 'table') S.table = !S.table; else if (k ==
 window.yzeBuyerQ = (v) => { S.pickQ = v; clearTimeout(window.__yzeBQ); window.__yzeBQ = setTimeout(() => { U.C.rerender(); const i = document.querySelector('.yze-ct input[type=text]'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 300); };
 window.yzeBuyer = async (key, memberId) => {
   try {
-    const r = await U.C.api('/admin-shops', { action: 'setBuyer', key, memberId });
+    // §1054 - עם העסק והסכום: בלעדיהם ההזמנה לא נספרה במטבעות ולא הופיעה בעסקאות של האוהד
+    const row = ((RED.data && RED.data.rows) || []).find(z => (z.list || []).some(x => x.key === key)), o = row && row.list.find(x => x.key === key);
+    const r = await U.C.api('/admin-shops', Object.assign({ action: 'setBuyer', key, memberId }, row ? { bizId: row.id, bizName: row.name, amount: o.amount ?? null, orderAt: o.at ? +new Date(o.at) : null } : {}));
     if (!r || !r.ok) { alert('השיוך נכשל: ' + ((r && r.error) || '')); return; }
     ((RED.data && RED.data.rows) || []).forEach(row => (row.list || []).forEach(x => { if (x.key === key) x.buyer = r.buyer || null; }));
     S.pick = ''; S.pickQ = null; U.C.rerender();
@@ -377,7 +379,7 @@ function benSales(b) {
 // שורה לכל חנות מחוברת: מפתח (WooCommerce/Shopify), אפליקציה (Wix), ותיק בוורקר (Glory), או מייל (couponMails).
 // "מאז ומעולם" - לא לפי התקופה. נטען פעם אחת לטעינה (↻ רענון - מחדש), כי מפתח ואפליקציה נבדקים חי מול האתר.
 const RED = { loading: false, data: null, err: '' };
-const CONN_L = { key: 'מפתח קריאה', app: 'אפליקציה', mail: 'מייל', store: 'קוד בחנות' };   // §866 store
+const CONN_L = { key: 'מפתח קריאה', app: 'אפליקציה', mail: 'מייל', push: 'תוסף באתר', store: 'קוד בחנות' };   // §866 store
 const PLAT_L = { woocommerce: 'WooCommerce', shopify: 'Shopify', wix: 'Wix', wixstore: 'Wix', magento: 'Magento' };
 function redLoad() {
   if (!U.C.api || RED.data || RED.loading || RED.err) return;

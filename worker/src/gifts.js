@@ -17,7 +17,7 @@ export function entriesOf({ deals = [], buyers = [], moves = [], reqs = [] }) {
     if (f.coins && !f.own) a.push({ at: ms(f.decidedAt) || ms(f.createdAt), n: COIN, t: `${f.kind === 'store' ? 'קנייה ב' : 'עסקה עם '}${f.bizName || 'העסק'}` });
     if (f.coins && f.review && f.review.coins && !f.own) a.push({ at: ms(f.review.at), n: f.review.coins, t: `ביקורת על ${f.bizName || 'העסק'}` });
   }
-  for (const { fields: f } of buyers) if (f.bizId && !f.cancelledAt) a.push({ at: ms(f.orderAt) || ms(f.at), n: COIN, t: `הזמנה באתר של ${f.bizName || 'העסק'}` });
+  for (const { fields: f } of buyers) if (f.bizId && !f.cancelledAt && !f.own) a.push({ at: ms(f.orderAt) || ms(f.at), n: COIN, t: `הזמנה באתר של ${f.bizName || 'העסק'}` });
   for (const { fields: f } of moves) a.push({ at: ms(f.at), n: Number(f.n) || 0, t: `עדכון של Yellow Zone: ${f.text || ''}` });
   for (const { fields: f } of reqs) if (HOLD.concat('taken').includes(f.status)) a.push({ at: ms(f.at), n: -(Number(f.cost) || 0), t: `מתנה: ${f.name}` });
   return a.sort((x, y) => y.at - x.at);

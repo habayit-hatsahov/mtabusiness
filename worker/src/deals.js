@@ -136,7 +136,7 @@ export async function handleDealsFan(body, env, d = D) {
 
   if (action === 'mine') {
     const raw = await d.query(env, t, 'deals', 'memberId', m.uid, 500), rows = raw.map((x) => fanView(x.id, x.fields, now)).sort((a, b) => b.at - a.at);
-    const online = (await d.query(env, t, 'couponBuyers', 'memberId', m.uid, 100)).filter((x) => x.fields.bizId).map(({ id, fields: f }) => ({ id: 'on_' + id, kind: 'online', bizId: f.bizId, bizName: f.bizName || '', status: f.cancelledAt ? 'cancelled' : 'assigned', at: ms(f.orderAt) || ms(f.at), amount: f.amount ?? null, coins: !f.cancelledAt }));
+    const online = (await d.query(env, t, 'couponBuyers', 'memberId', m.uid, 100)).filter((x) => x.fields.bizId).map(({ id, fields: f }) => ({ id: 'on_' + id, kind: 'online', bizId: f.bizId, bizName: f.bizName || '', status: f.cancelledAt ? 'cancelled' : 'assigned', at: ms(f.orderAt) || ms(f.at), amount: f.amount ?? null, coins: !f.cancelledAt && !f.own }));
     const all = rows.concat(online).sort((a, b) => b.at - a.at);
     return { ok: true, rows: all, coins: (await coinsOf(d, env, t, m.uid, raw)).bal };
   }

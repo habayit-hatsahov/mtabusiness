@@ -1,0 +1,115 @@
+<?php
+/**
+ * Plugin Name: Yellow Zone - הזמנות עם קוד הקופון
+ * Description: שולח ל-Yellow Zone רק הזמנות שנעשו עם קוד הקופון שלה: מספר הזמנה, תאריך, סכום, סטטוס, שם ונייד. לא נותן ל-Yellow Zone שום גישה לאתר.
+ * Version: 1.0.0
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
+ * Requires Plugins: woocommerce
+ *
+ * מה התוסף עושה:
+ *   1. כשהזמנה עוברת ל"בטיפול" או "הושלמה", הוא בודק אם נעשה בה שימוש בקוד הקופון.
+ *   2. אם לא - הוא לא שולח כלום.
+ *   3. אם כן - הוא שולח לשרת של Yellow Zone את השדות שבפונקציה yellowzone_order_data, ורק אותם.
+ *   4. אם הזמנה כזאת בוטלה או הוחזרה - הוא שולח רק את מספר ההזמנה, הקוד והסטטוס.
+ * מה הוא לא עושה: לא פותח גישה לאתר, לא מקבל פקודות, לא משנה הזמנות, ולא שולח כתובת, מייל, מוצרים או פרטי תשלום.
+ * כדי להפסיק: מכבים או מוחקים את התוסף.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const YELLOWZONE_URL    = 'https://api.yellowzone.co.il/shop-order';
+const YELLOWZONE_SHOP   = '__SHOP__';
+const YELLOWZONE_KEY    = '__KEY__';   // מאפשר רק לשלוח הזמנות ל-Yellow Zone. לא פותח שום מידע.
+const YELLOWZONE_COUPON = '__COUPON__';
+
+add_action( 'before_woocommerce_init', function () {
+	if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+	}
+} );
+
+/** האם השתמשו בהזמנה בקוד של Yellow Zone */
+function yellowzone_has_coupon( $order ) {
+	return in_array( wc_strtolower( YELLOWZONE_COUPON ), array_map( 'wc_strtolower', $order->get_coupon_codes() ), true );
+}
+
+/** כל מה שנשלח. אין שדות נוספים. */
+function yellowzone_order_data( $order ) {
+	$data = array(
+		'order'  => (string) $order->get_id(),
+		'code'   => YELLOWZONE_COUPON,
+		'status' => $order->get_status(),
+	);
+	if ( in_array( $data['status'], array( 'cancelled', 'refunded' ), true ) ) {
+		return $data;
+	}
+	$created        = $order->get_date_created();
+	$data['date']   = $created ? $created->getTimestamp() : time();
+	$data['amount'] = round( (float) $order->get_total() - (float) $order->get_total_refunded(), 2 );
+	$data['first']  = $order->get_billing_first_name();
+	$data['last']   = $order->get_billing_last_name();
+	$data['phone']  = $order->get_billing_phone();
+	return $data;
+}
+
+function yellowzone_send( $data ) {
+	$res = wp_remote_post( YELLOWZONE_URL, array(
+		'timeout'     => 15,
+		'redirection' => 0,
+		'headers'     => array(
+			'Content-Type' => 'application/json',
+			'X-YZ-Shop'    => YELLOWZONE_SHOP,
+			'X-YZ-Key'     => YELLOWZONE_KEY,
+		),
+		'body'        => wp_json_encode( $data ),
+	) );
+	return ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res );
+}
+
+// השליחה ברקע (Action Scheduler של WooCommerce), כדי שהקופה לא תחכה לה
+add_action( 'woocommerce_order_status_changed', function ( $order_id, $from, $to, $order ) {
+	if ( ! in_array( $to, array( 'processing', 'completed', 'cancelled', 'refunded' ), true ) ) {
+		return;
+	}
+	if ( $order && yellowzone_has_coupon( $order ) && function_exists( 'as_enqueue_async_action' ) ) {
+		as_enqueue_async_action( 'yellowzone_send_order', array( (int) $order_id, 1 ), 'yellowzone' );
+	}
+}, 10, 4 );
+
+add_action( 'yellowzone_send_order', function ( $order_id, $try = 1 ) {
+	$order = wc_get_order( $order_id );
+	if ( ! $order || ! yellowzone_has_coupon( $order ) || yellowzone_send( yellowzone_order_data( $order ) ) ) {
+		return;
+	}
+	if ( $try < 6 ) {   // לא הצליח: עוד ניסיונות אחרי 10 דקות, 20, 40...
+		as_schedule_single_action( time() + 600 * ( 2 ** ( $try - 1 ) ), 'yellowzone_send_order', array( (int) $order_id, $try + 1 ), 'yellowzone' );
+	}
+}, 10, 2 );
+
+// בהפעלה: בדיקת חיבור אחת, בלי שום פרט על הזמנות או על לקוחות
+register_activation_hook( __FILE__, function () {
+	set_transient( 'yellowzone_connected', yellowzone_send( array( 'ping' => true ) ) ? 'yes' : 'no', 300 );
+} );
+add_action( 'admin_notices', function () {
+	$state = get_transient( 'yellowzone_connected' );
+	if ( ! $state || ! current_user_can( 'activate_plugins' ) ) {
+		return;
+	}
+	delete_transient( 'yellowzone_connected' );
+	$ok = 'yes' === $state;
+	printf(
+		'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
+		$ok ? 'success' : 'error',
+		esc_html( $ok ? 'Yellow Zone מחובר. יישלחו רק הזמנות עם הקוד ' . YELLOWZONE_COUPON . '.' : 'החיבור ל-Yellow Zone לא הצליח. כבו את התוסף והפעילו אותו שוב, ואם זה חוזר - כתבו לנו.' )
+	);
+} );
+
+// נוסח מוצע למדיניות הפרטיות של האתר (הגדרות > פרטיות > מדריך המדיניות)
+add_action( 'admin_init', function () {
+	if ( function_exists( 'wp_add_privacy_policy_content' ) ) {
+		wp_add_privacy_policy_content( 'Yellow Zone', '<p>' . esc_html( 'בהזמנה שבוצעה עם קוד הקופון ' . YELLOWZONE_COUPON . ' אנחנו מעבירים ל-Yellow Zone את מספר ההזמנה, התאריך, הסכום, הסטטוס, השם והנייד, כדי לזהות חברים ולתת להם הטבות על הקנייה.' ) . '</p>' );
+	}
+} );

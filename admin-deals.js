@@ -55,7 +55,8 @@ export const STATUS = {
   ],
   online: [
     ['cancelled', 'בוטלה', 'הלקוח ביטל או החזיר את ההזמנה. אם האוהד כבר קיבל מטבעות, הם יורדים לו.', 'g'],
-    ['assigned', 'אושרה', 'הזמנה בקוד הקופון באתר של העסק, ואישרת מי האוהד שקנה. האוהד זכאי למטבעות.', 'b'],
+    ['assigned', 'אושרה', 'הזמנה בקוד הקופון באתר של העסק, ויודעים מי האוהד שקנה: אתה אישרת, או שהטלפון בהזמנה תואם לחבר מאושר אחד. האוהד זכאי למטבעות.', 'b'],
+    ['nofan', 'לא חבר שלנו', 'קנו בקוד הקופון, ובדקת שזה לא חבר מאושר. הקנייה נספרת לעסק, בלי מטבעות.', 'g'],
     ['order', 'מחכה לאישור האוהד', 'הזמנה בקוד הקופון באתר, אבל עוד לא אישרת מי האוהד שקנה. לוחצים על ההזמנה ובוחרים.', 'y'],
   ],
 };
@@ -73,7 +74,7 @@ const openSince = (r) => r.since || (r.kind === 'store' ? r.eligibleAt || r.at :
 const openDays = (r) => Math.floor((Date.now() - openSince(r)) / DAY);
 const isOld = (r) => OPEN.includes(r.status) && Date.now() - openSince(r) >= limOf(r.kind, stKey(r)) * DAY;
 const isProb = (r) => !!(r.problem && !r.problem.doneAt);
-const isDone = (r) => ['closed', 'later', 'assigned', 'order'].includes(r.status);
+const isDone = (r) => ['closed', 'later', 'assigned', 'order', 'nofan'].includes(r.status);
 const isSnoozed = (r) => !!(r.followAt && r.followAt > Date.now());
 const isDue = (r) => !!(r.followAt && r.followAt <= Date.now());
 const biz = (id) => (C.businesses() || []).find((b) => b.id === id) || {};
@@ -92,13 +93,14 @@ const why = (r) => {
   if (isProb(r) && r.status !== 'dispute') return 'האוהד דיווח: ' + [r.problem.reason, r.problem.text].filter(Boolean).join(' - ');
   if (r.status === 'dispute') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid && r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק אומר ${r.cancelledAt ? 'שההזמנה בוטלה' : 'שלא'}.`;
   if (r.status === 'fanSaid') return `האוהד אומר ${r.kind === 'sale' ? 'שסגרו' : 'שקנה'}${r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : ''}${filesN(r) ? ' וצירף קבלה' : ''}. העסק לא עונה כבר ${ago(waitSince(r))}.`;
+  if (r.status === 'order' && r.phoneHits.length) return `אותו טלפון כמו ${r.phoneHits.map((h) => h.name + (h.status === 'approved' ? '' : ' (עוד לא מאושר)')).join(', ')}.`;
   if (r.status === 'order') return r.cand ? `יש אוהד עם אותו שם: ${r.cand.name}.` : r.opener ? `${r.opener.name} פתח את ההטבה סמוך להזמנה.` : 'לא ידוע מי קנה.';
   if (r.status === 'later') return (r.kind === 'sale' ? 'נסגרה' : 'בוצעה') + ', אבל העסק לא כתב סכום.';
   return k === 'due' ? 'קבעת לחזור לזה היום.' : `אף אחד לא עדכן מה קרה כבר ${ago(waitSince(r))}.`;
 };
 const quick = (r) => {
   const q = (a, l, x = '') => `<button class="b${x ? '' : ''} m" data-quick="${esc(r.id)}" data-act="${a}"${x}${rowBusy ? ' disabled' : ''}>${l}</button>`, k = todoOf(r), tel = biz(r.bizId).ownerPhone;
-  if (r.status === 'order') { const c = r.cand || r.opener; return (c ? q('buyer', 'לאשר: ' + esc(c.name), ` data-m="${esc(c.id)}"`) : '') + q('', c ? 'אוהד אחר' : 'לבחור אוהד'); }
+  if (r.status === 'order') { const c = r.phoneHits.find((h) => h.status === 'approved') || (okFan(r.cand) && r.cand) || (okFan(r.opener) && r.opener) || null; return (c ? q('buyer', 'לאשר: ' + esc(c.name), ` data-m="${esc(c.id)}"`) : '') + q('', c ? 'אוהד אחר' : 'לבחור אוהד'); }
   if (k === 'decide') return q('', r.status === 'dispute' || r.status === 'fanSaid' ? 'לראות ולהחליט' : 'לטפל בבעיה');
   return tel ? q('wa', 'וואטסאפ לעסק') + q('call', 'חיוג') : q('', 'לפתוח');
 };
@@ -126,9 +128,10 @@ const FLOW = {
     later: { s: 4, wait: 'בעל העסק', next: ['מזינים סכום ← הושלמה', 'ההזמנה בוטלה ← נגמרת, והמטבעות יורדים'] },
     cancelled: { s: 4, end: 'ההזמנה בוטלה אחרי שנסגרה. המטבעות ירדו.' },
     closed: { s: 5 } } },
-  online: { steps: ['הזמנה באתר עם קוד הקופון', 'אתה מאשר מי האוהד שקנה'], at: {
+  online: { steps: ['הזמנה באתר עם קוד הקופון', 'מזהים מי האוהד שקנה'], at: {
     order: { s: 2, wait: 'האישור שלך', next: ['בוחרים את האוהד ← הושלמה, האוהד זכאי למטבעות', 'ההזמנה בוטלה באתר ← נגמרת, בלי מטבעות'] },
     cancelled: { s: 2, end: 'ההזמנה בוטלה או הוחזרה.' },
+    nofan: { s: 2, end: 'הקונה הוא לא חבר מאושר. בלי מטבעות.' },
     assigned: { s: 3 } } },
 };
 const SAYS = [['אומר שכן', 'אומר שכן', 'הושלמה, האוהד מקבל מטבעות'], ['אומר שכן', 'לא ענה', 'הושלמה. האישור של העסק מספיק'], ['לא ענה', 'אומר שכן', 'פוש לעסק לאשר. אחרי {s} ימים חריג, עוברת אליך'], ['אומר שלא', 'אומר שכן', 'בבירור. אתה מחליט, עם הקבלה של האוהד'], ['אומר שלא', 'לא ענה', 'נסגרת. האוהד מקבל הודעה ויכול לערער'], ['לא ענה', 'אומר שלא', 'נסגרת. האוהד הוא זה שמוותר על המטבעות'], ['לא ענה', 'לא ענה', 'פוש לשניהם, ואז חריג שעובר אליך: חנות אחרי {s} ימים, בעל מקצוע אחרי {p}']];
@@ -141,7 +144,7 @@ const BY = { staff: 'העובד בקופה', link: 'בעל העסק', owner: 'ב
 function stepNote(r, n) {   // מה קרה בכל שלב שכבר עבר: מתי, ומי
   const by = BY[r.decidedBy] || 'העסק', said = r.fanSaid && r.fanSaid.outcome, S = (t, x) => [t ? dt(t) : '', x].filter(Boolean).join(' · ');
   if (n === 1) return S(r.at, r.kind === 'sale' ? (r.via === 'call' ? 'בטלפון' : 'בוואטסאפ') : r.orderNo ? 'הזמנה ' + r.orderNo : '');
-  if (r.kind === 'online') return r.status === 'cancelled' ? S(r.cancelAt, 'ההזמנה בוטלה') : r.fanName ? 'אישרת: ' + r.fanName : '';
+  if (r.kind === 'online') return r.status === 'cancelled' ? S(r.cancelAt, 'ההזמנה בוטלה') : r.fanName ? (r.byPhone ? 'זוהה לפי הטלפון: ' : 'אישרת: ') + r.fanName + (r.own ? ' (בעל העסק, בלי מטבעות)' : '') : r.status === 'nofan' ? 'סימנת: לא חבר שלנו' : '';
   if (r.kind === 'store') return n === 2 ? S(r.eligibleAt, r.eligibleAt ? 'זכאי להטבה' : 'הקוד לא הוזן, האוהד אמר שקנה') : n === 3 ? S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא בוצעה' : 'בוצעה'}`) : S(r.amountAt, r.amount != null ? money(r.amount) : '');
   if (n === 4 && r.status === 'cancelled') return S(r.cancelledAt, `${by}: ההזמנה בוטלה`);
   if (n === 2) return said === 'done' ? S(r.fanSaid.at, 'האוהד: נסגרה' + (r.fanSaid.amount ? ', ' + money(r.fanSaid.amount) : '')) : S(r.decidedAt, `${by}: ${r.status === 'no' ? 'לא נסגרה' : 'נסגרה'}`);
@@ -167,13 +170,13 @@ function miniHtml(r) {
 }
 function trackHtml(r) {
   const f = flowOf(r); if (!f) return '';
-  const st = FLOW[r.kind].steps, at = stepAt(r), fin = at > st.length, coin = ['closed', 'later', 'assigned'].includes(r.status);
+  const st = FLOW[r.kind].steps, at = stepAt(r), fin = at > st.length, coin = ['closed', 'later', 'assigned'].includes(r.status) && !r.own;
   const live = r.status === 'code' && r.exp ? `הקוד תקף עד ${hm(r.exp)}` : '';
   const extra = stKey(r) === 'progress' ? `${r.notYetAt ? 'בעל העסק' : 'האוהד'}: ${r.planAt ? 'עוד לא נסגרה, שואלים שוב אחרי ' + dt(r.planAt).split(',')[0] : 'עוד לא נסגרה'}` : r.status === 'lead' && r.fanSaid && r.fanSaid.outcome === 'no' ? 'האוהד: לא נסגרה. מחכים לבעל העסק' : r.status === 'dispute' ? (r.kind === 'sale' ? (r.cancelledAt ? 'בעל העסק אומר שההזמנה בוטלה, האוהד אומר שלא' : 'האוהד אומר שסגרו, בעל העסק אומר שלא') : 'האוהד אומר שקנה, העסק אומר שלא') : live;
   return `<h4 style="margin-top:0">איפה העסקה עומדת</h4><div class="tr2"><ol class="trk">${st.map((n, i) => {
     const k = i + 1, c = k < at ? 'd' : k === at ? (f.end ? 'x' : 'c') : '', nt = k < at || (k === at && f.end) ? stepNote(r, k) : k === at ? extra : '';
     return `<li class="${c}"${c === 'c' ? ' aria-current="step"' : ''}><i>${c === 'd' ? '✓' : c === 'x' ? '–' : k}</i><div><b>${n}</b>${c === 'c' ? `<span class="fl">כאן עכשיו · מחכה ל${f.wait.replace(/^ה/, '')} כבר ${ago(waitSince(r))}</span>` : ''}${c === 'x' && r.status !== 'expired' ? '<span class="st">נגמרה כאן</span>' : ''}${nt && !(c === 'x' && r.status === 'expired') ? `<small>${esc(nt)}</small>` : ''}</div></li>`;
-  }).join('')}</ol><div class="nx">${fin ? '<b>העסקה הושלמה</b><p>אין מה לעשות.</p>' : f.end ? `<b>העסקה נגמרה</b><p>${f.end}</p>` : `<b>מה יכול לקרות עכשיו</b><ul>${f.next.map((x) => `<li>${nx(r.kind, stKey(r), x)}</li>`).join('')}</ul>`}<p>מטבעות: ${coin ? 'האוהד זכאי' : f.end ? 'אין' : 'עוד לא'}</p></div></div>`;
+  }).join('')}</ol><div class="nx">${fin ? '<b>העסקה הושלמה</b><p>אין מה לעשות.</p>' : f.end ? `<b>העסקה נגמרה</b><p>${f.end}</p>` : `<b>מה יכול לקרות עכשיו</b><ul>${f.next.map((x) => `<li>${nx(r.kind, stKey(r), x)}</li>`).join('')}</ul>`}<p>מטבעות: ${coin ? 'האוהד זכאי' : f.end || r.own ? 'אין' : 'עוד לא'}</p></div></div>`;
 }
 // לשונית "קודים שנפתחו" (רמי, 25.12: "תציג לי את כמות הפתיחות שקורות בלי שעסקים יזינו, שנגלה אם יש בעיות")
 // קוד נוצר רק אחרי שהאוהד אמר "אני בחנות". מי שרק הסתכל - נספר ב-PEEK ולא נוצר לו קוד.
@@ -203,7 +206,7 @@ function flowHtml() {
     <section class="fs fin"><h3><i>✓</i>הושלמה</h3><div class="fg">${card(Object.keys(f.at).find((k) => f.at[k].s === N + 1))}</div></section>
     ${flowKind === 'store' && by('legacy') ? `<section class="fs fin"><h3><i>–</i>מלפני התהליך הזה</h3><div class="fg">${card('legacy')}</div></section>` : ''}
     ${flowKind === 'online' ? '' : `<div class="p"><h3>כשהעסק והאוהד עונים, או לא עונים</h3><div class="sg"><b>העסק</b><b>האוהד</b><b>מה קורה</b>${SAYS.map((x) => x.map((y) => `<span>${lm(y)}</span>`).join('')).join('')}</div></div>`}
-    <div class="p"><h3>בכל התהליכים</h3><p class="lg1">מטבעות רק כשהעסק (או אתה) קבע שבוצעה עסקה. בעל מקצוע: כשסוגרים את ההזמנה. בוטלה? המטבעות יורדים. "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים. באונליין - אחרי שאישרת מי האוהד.</p>${FLAGS.map(([, l, t]) => `<p class="lg1" style="margin-top:8px"><span class="fl">${esc(l)}</span> ${esc(lm(t))}</p>`).join('')}</div>`;
+    <div class="p"><h3>בכל התהליכים</h3><p class="lg1">מטבעות רק כשהעסק (או אתה) קבע שבוצעה עסקה. בעל מקצוע: כשסוגרים את ההזמנה. בוטלה? המטבעות יורדים. "זכאי" לבד או עדכון של האוהד לבד - לא מספיקים. באונליין - כשהטלפון תואם לחבר מאושר אחד, או אחרי שאישרת מי האוהד.</p>${FLAGS.map(([, l, t]) => `<p class="lg1" style="margin-top:8px"><span class="fl">${esc(l)}</span> ${esc(lm(t))}</p>`).join('')}</div>`;
 }
 
 const CSS = `
@@ -286,6 +289,9 @@ export function mount(el, ctx) {
 }
 
 const bizName = (id, fb) => fb || ((C.businesses() || []).find((b) => b.id === id) || {}).name || 'עסק';
+// §1054 - משייכים קנייה רק לחבר מאושר (רמי, 28.12)
+const okFan = (x) => !!x && (fanOf(x.id) || {}).status === 'approved';
+const digits = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.startsWith('972') ? '0' + d.slice(3) : d; };
 const fanOf = (id) => (C.fans() || []).find((f) => f.id === id);
 
 async function load() {
@@ -311,8 +317,8 @@ async function loadOnline() {
     for (const s of r.rows || []) {
       if (s.conn === 'store') continue;   // קוד בחנות ישן - כבר מגיע מ-/deals-admin
       for (const x of (s.list || []).concat(s.goneList || [])) {
-        on.push({ id: 'on_' + s.id + '_' + x.key, kind: 'online', status: x.cancelled ? 'cancelled' : x.buyer ? 'assigned' : 'order', cancelAt: x.cancelled ? +new Date(x.cancelled) : 0, at: x.at ? +new Date(x.at) : 0, bizId: s.id, bizName: bizName(s.id, s.name),
-          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '', key: x.key || '', cand: x.member && x.member.id ? x.member : null, opener: x.opener || null });
+        on.push({ id: 'on_' + s.id + '_' + x.key, kind: 'online', status: x.cancelled ? 'cancelled' : x.buyer ? 'assigned' : x.none ? 'nofan' : 'order', cancelAt: x.cancelled ? +new Date(x.cancelled) : 0, at: x.at ? +new Date(x.at) : 0, bizId: s.id, bizName: bizName(s.id, s.name),
+          memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', customer: x.customer || '', amount: x.amount ?? null, orderNo: x.orderNo || '', key: x.key || '', cand: x.member && x.member.id ? x.member : null, opener: x.opener || null, phone: x.phone || '', phoneHits: x.phoneHits || [], byPhone: !!(x.buyer && x.buyer.by === 'phone'), own: !!(x.buyer && x.buyer.own) });
       }
     }
     ROWS = ROWS.filter((x) => x.kind !== 'online').concat(on).sort((a, b) => b.at - a.at);
@@ -334,7 +340,7 @@ async function setMode(mode, testers) {
 // חיפוש אחד על הכול: עסק, בעל העסק, אוהד, לקוח, מספר הזמנה, טלפון
 function hay(r) {
   const f = r.memberId ? fanOf(r.memberId) || {} : {};
-  return [r.bizName, owner(r.bizId), r.fanName, r.customer, r.orderNo, biz(r.bizId).ownerPhone, f.phone, r.phone4].filter(Boolean).join(' ').toLowerCase();
+  return [r.bizName, owner(r.bizId), r.fanName, r.customer, r.orderNo, r.phone, biz(r.bizId).ownerPhone, f.phone, r.phone4].filter(Boolean).join(' ').toLowerCase();
 }
 // קוד שנפתח ולא הוזן בקופה = סתם פתיחה (רמי, 23.12) - לא ברשימה, אלא אם ביקשו לראות
 let showCodes = false;
@@ -416,13 +422,16 @@ function bodyHtml(r) {
   if (!first) h += dec;
   if (real) h += `<h4>הערה</h4><input data-d="text" id="yzdTxt" type="text" maxlength="500" placeholder="מה סוכם? (רק אצלנו, נשמר גם עם ההחלטה)" aria-label="הערה" value="${esc(draft.text)}"><div>${btn('note', 'לשמור הערה')}</div>`;
   if (r.kind === 'online' && r.key && r.status !== 'cancelled') {
-    const q = draft.fanQ.trim().toLowerCase(), sug = [];
+    // §1054 - חיפוש גם לפי טלפון. למי שעוד לא מאושר אין כפתור שיוך
+    const q = draft.fanQ.trim().toLowerCase(), qd = digits(q), sug = [];
+    const one = (id, n, w) => `<div>${okFan({ id }) ? btn('buyer', esc(n), ` data-m="${esc(id)}"`) : `<b>${esc(n)}</b> <span class="fl">עוד לא חבר מאושר</span>`} <span class="mut">${esc(w)}</span></div>`;
+    if (!r.memberId) r.phoneHits.forEach((x) => sug.push([x.id, x.name, 'אותו טלפון כמו בהזמנה']));
     if (!r.memberId && r.cand) sug.push([r.cand.id, r.cand.name, 'אותו שם כמו הלקוח']);
     if (!r.memberId && r.opener) sug.push([r.opener.id, r.opener.name, 'פתח את ההטבה סמוך להזמנה' + (r.opener.others ? ` (ועוד ${r.opener.others})` : '')]);
-    const hits = q.length >= 2 ? (C.fans() || []).filter((f) => f.name && f.name.toLowerCase().includes(q)).slice(0, 8) : [];
-    h += `<h4>${r.memberId ? 'להחליף אוהד' : 'מי קנה?'}</h4>${r.customer ? `<p class="lg1">שם הלקוח בהזמנה: ${esc(r.customer)}</p>` : ''}
-      ${sug.map(([id, n, w]) => `<div>${btn('buyer', esc(n), ` data-m="${esc(id)}"`)} <span class="mut">${esc(w)}</span></div>`).join('')}
-      <input data-d="fanQ" id="yzdFq" type="text" placeholder="חיפוש אוהד לפי שם" aria-label="חיפוש אוהד" value="${esc(draft.fanQ)}" style="margin-top:6px"> ${hits.map((f) => btn('buyer', esc(f.name), ` data-m="${esc(f.id)}"`)).join('')}${r.memberId ? btn('buyer', 'לבטל את השיוך', ' data-m=""') : ''}`;
+    const hits = q.length >= 2 ? (C.fans() || []).filter((f) => f.name && (f.name.toLowerCase().includes(q) || (qd.length >= 4 && digits(f.phone).includes(qd)))).slice(0, 8) : [];
+    h += `<h4>${r.memberId ? 'להחליף אוהד' : 'מי קנה?'}</h4>${r.customer ? `<p class="lg1">שם הלקוח בהזמנה: ${esc(r.customer)}</p>` : ''}${r.phone ? `<p class="lg1">הטלפון בהזמנה: <bdi>${esc(r.phone)}</bdi> <span class="mut">נמחק אחרי שמחליטים, ולכל היותר אחרי 30 יום</span></p>` : ''}
+      ${sug.map((x) => one(...x)).join('')}
+      <input data-d="fanQ" id="yzdFq" type="text" placeholder="חיפוש אוהד לפי שם או טלפון" aria-label="חיפוש אוהד" value="${esc(draft.fanQ)}" style="margin-top:6px"> ${hits.map((f) => one(f.id, f.name, f.phone || '')).join('')}${r.memberId ? btn('buyer', 'לבטל את השיוך', ' data-m=""') : r.status === 'order' ? `<div>${btn('nofan', 'לא חבר שלנו')} <span class="mut">יורדת מ"לטיפול", בלי מטבעות</span></div>` : ''}`;
   }
   if (r.kind === 'online' && r.key && r.status !== 'cancelled') h += `<h4>ההזמנה בוטלה?</h4><p class="mut" style="margin:0">${r.memberId ? 'המטבעות של האוהד על ההזמנה הזאת יורדים.' : 'ההזמנה יורדת מהרשימה של "לטיפול".'}</p>${btn('cancel', 'לסמן שבוטלה')}`;
   if (r.kind === 'online' && r.status === 'cancelled') h += `<div>${btn('uncancel', 'הביטול היה טעות, להחזיר')}</div>`;
@@ -573,9 +582,20 @@ async function setBuyer(r, mid) {
     const x = await C.api('/admin-shops', { action: 'setBuyer', key: r.key, memberId: mid, bizId: r.bizId, bizName: r.bizName, amount: r.amount, orderAt: r.at || null });
     if (!x || !x.ok) throw new Error((x && x.error) || '');
     const cur = ROWS.find((y) => y.id === r.id) || r;
-    Object.assign(cur, { memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', status: x.buyer ? 'assigned' : 'order' });
+    Object.assign(cur, { memberId: x.buyer ? x.buyer.id : '', fanName: x.buyer ? x.buyer.name : '', status: x.buyer ? 'assigned' : 'order', byPhone: false, own: !!(x.buyer && x.buyer.own), phone: '', phoneHits: [] });
     draft.fanQ = ''; rowMsg = x.buyer ? 'שויכה ל' + x.buyer.name + ' ✓' : 'השיוך בוטל ✓';
-  } catch (e) { rowMsg = 'השיוך לא נשמר - נסה שוב.'; }
+  } catch (e) { rowMsg = /[א-ת]/.test(e.message) ? e.message : 'השיוך לא נשמר - נסה שוב.'; }
+  rowBusy = false; draw();
+}
+async function setNoFan(r) {   // §1054
+  if (rowBusy) return;
+  rowBusy = true; rowMsg = ''; draw();
+  try {
+    const x = await C.api('/admin-shops', { action: 'setNone', key: r.key });
+    if (!x || !x.ok) throw new Error('');
+    Object.assign(ROWS.find((y) => y.id === r.id) || r, { status: 'nofan', phone: '', phoneHits: [] });
+    rowMsg = 'סומנה: לא חבר שלנו ✓';
+  } catch (e) { rowMsg = 'לא נשמר - נסה שוב.'; }
   rowBusy = false; draw();
 }
 async function setCancel(r, on) {
@@ -608,6 +628,7 @@ function doAct(t) {
     return;
   }
   if (a === 'cancel' || a === 'uncancel') { setCancel(r, a === 'cancel'); return; }
+  if (a === 'nofan') { setNoFan(r); return; }
   if (a === 'buyer') { setBuyer(r, t.dataset.m); return; }
   if (a === 'remind') { act({ action: 'remind', id: r.id }, 'התזכורת נשלחה ✓'); return; }
   if (a === 'wa') { window.open(`https://wa.me/${tel.replace(/^0/, '972')}?text=${encodeURIComponent(waText(r))}`, '_blank', 'noopener'); act({ action: 'log', id: r.id, type: 'wa' }, 'הוואטסאפ נפתח ונרשם ✓'); return; }

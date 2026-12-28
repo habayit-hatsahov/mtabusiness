@@ -18,6 +18,8 @@ import { testWix } from './wixapp.js';   // §797
 import { MAIL_DOMAIN } from './couponmail.js';   // §804
 import { buildShopifyShop, shopifyCats, shopifySearch } from './shopifyshop.js';   // §797ג
 import { buildWixShop, wixCats, wixSearch } from './wixshop.js';   // §811
+import { sha256, dropPhone, phoneOk } from './shoporders.js';   // §1054
+import { normalizePhoneDigits } from './phone.js';
 
 const T = 15000;
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'he,en' };
@@ -264,6 +266,8 @@ const TABKEY_RX = /^(top|c\d{1,15})$/;
 const platOf = f => (f && (f.platformManual || f.platform)) || '';
 // §804 - חיבור במייל: חנות בלי API (למשל Wix בלי האפליקציה) מפנה את התראת ההזמנה בקוד ל-<mailKey>@in.yellowzone.co.il
 const mailOk = f => !!(f && f.connMode === 'mail' && f.mailKey);
+// §1054 - האתר שולח אלינו הזמנות עם הקוד (shoporders.js). pushAt = הקריאה הראשונה שהתקבלה
+const pushOk = f => !!(f && f.connMode === 'push' && f.pushAt);
 const linkOk = f => shopOk(f) || mailOk(f);
 const isWix = f => /^wix/.test(platOf(f));   // §811 - 'wix' / 'wixstore' (הסריקה) - קטלוג מדפים ציבוריים
 const shopOk = f => !!(f && f.base && ((platOf(f) === 'woocommerce' && f.open) || (platOf(f) === 'shopify' && (f.open || f.platformManual === 'shopify')) || (isWix(f) && f.isShop !== false)));
@@ -459,11 +463,21 @@ async function currentShop(env, at, id) {
 // §818 - רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול; הבחירה אוטומטית ותמיד יכול מהאזור האישי".
 // חיבור שעבר בדיקה = עולה לכרטיס לבד (showProducts + stage live). לא דורס: עסק ש"לא מעוניין", או שסימון "מאושר לעלות" בוטל ידנית (false מפורש).
 const autoLive = (s, f) => { if (s.showProducts === false || s.stage === 'no' || s.showProducts === true) return; if (!shopOk(Object.assign({}, s, f))) return; f.showProducts = true; f.stage = 'live'; };
+// §1054 - קריאה ראשונה מהאתר = מחובר, ועולה לכרטיס לבד כמו כל חיבור שעבר בדיקה
+export async function markPush(env, at, bizId) {
+  const sd = await firestoreGetDoc(env, at, 'onlineShops/' + bizId), s = (sd && sd.fields) || {};
+  if (pushOk(s)) return;
+  const f = { connMode: 'push', pushAt: new Date(), updatedAt: new Date(), updatedBy: 'shop-order' };
+  if (!s.stage || s.stage === 'todo' || s.stage === 'sent') f.stage = 'got';
+  autoLive(s, f);
+  await firestorePatch(env, at, 'onlineShops/' + bizId, f);
+}
 function keyState(env, s) {
   const host = u => { try { return new URL(u).hostname.replace(/^www./, ''); } catch (e) { return ''; } };
   const legacy = s.base && Object.values(SITES).some(x => env[x.key] && env[x.secret] && host(x.base) === host(s.base));
   if (legacy) return { connected: true, legacy: true };
   if (mailOk(s)) return { connected: true, mail: true };   // §804
+  if (pushOk(s)) return { connected: true, push: true };   // §1054
   if (s.key && !s.key.partial && (!s.test || s.test.ok !== false)) return { connected: true, hint: s.key.hint, found: s.test ? s.test.found : null };
   return { connected: false, err: s.test && s.test.ok === false ? s.test.err : null };
 }
@@ -590,12 +604,12 @@ export async function handleOnlineShops(body, env) {
   // §804 - מרכז הנתונים: "מימושי קוד קופון" - שורה לכל חנות מחוברת (מפתח / אפליקציה / ותיק בוורקר / מייל).
   // מפתח ואפליקציה - בדיקה חיה (testKey, כמו "בדיקה" ב-admin-shops); ותיק - benefitsales; מייל - סיכום couponMails.
   if (action === 'redemptions') {
-    const [bs, ss, mails] = await Promise.all([firestoreListDocs(env, at, 'businesses'), firestoreListDocs(env, at, 'onlineShops'), firestoreListDocs(env, at, 'couponMails').catch(() => [])]);
+    const [bs, ss, mails, pushed] = await Promise.all([firestoreListDocs(env, at, 'businesses'), firestoreListDocs(env, at, 'onlineShops'), firestoreListDocs(env, at, 'couponMails').catch(() => []), firestoreListDocs(env, at, 'shopOrders', 5000).catch(() => [])]);
     const bizF = Object.fromEntries(bs.map(d => [d.id, d.fields]));
     const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
     const rows = await Promise.all(ss.filter(d => bizF[d.id] && keyState(env, d.fields).connected).map(async d => {
       const f = d.fields, b = bizF[d.id], code = b.discountCode || '', ks = keyState(env, f);
-      const r = { id: d.id, name: b.name || '', platform: platOf(f) || '', code, conn: ks.mail ? 'mail' : ks.legacy ? 'key' : platOf(f) === 'wix' || platOf(f) === 'wixstore' ? 'app' : 'key', orders: null, revenue: null, last: null, err: '' };
+      const r = { id: d.id, name: b.name || '', platform: platOf(f) || '', code, conn: ks.mail ? 'mail' : ks.push ? 'push' : ks.legacy ? 'key' : platOf(f) === 'wix' || platOf(f) === 'wixstore' ? 'app' : 'key', orders: null, revenue: null, last: null, err: '' };
       try {
         if (ks.mail) {
           // §807 - אותה הזמנה (מספר הזמנה) שהגיעה פעמיים = מימוש אחד; תאריך = תאריך ההזמנה מההתראה, אחרת רגע ההגעה
@@ -605,6 +619,11 @@ export async function handleOnlineShops(body, env) {
           r.noAmount = m.filter(x => x.fields.amount == null).length;
           r.last = m.map(x => x.fields.at).filter(Boolean).sort().pop() || null; r.mailAddr = f.mailKey + '@' + MAIL_DOMAIN;
           r.list = m.map(x => ({ key: 'm:' + x.id, at: x.fields.at || '', amount: x.fields.amount == null ? null : Number(x.fields.amount), orderNo: x.fields.orderNo || '', customer: x.fields.customer || '' }));   // §805 / §808
+        } else if (ks.push) {   // §1054
+          const m = pushed.filter(x => x.fields.bizId === d.id), live = m.filter(x => !x.fields.gone), k = x => 'k:' + d.id + ':' + x.fields.orderNo;
+          r.orders = live.length; r.revenue = live.reduce((s2, x) => s2 + (Number(x.fields.amount) || 0), 0); r.noAmount = live.filter(x => x.fields.amount == null).length;
+          r.list = live.map(x => ({ key: k(x), at: x.fields.orderAt || x.fields.at || '', amount: x.fields.amount ?? null, orderNo: x.fields.orderNo || '', customer: x.fields.customer || '', phone: x.fields.phoneHeld && Date.parse(x.fields.phoneUntil) > Date.now() ? x.fields.phone : '' }));
+          r.gone = m.filter(x => x.fields.gone).map(k); r.last = r.list.map(x => x.at).filter(Boolean).sort().pop() || f.pushAt || null;
         } else if (ks.legacy) {
           const sid = Object.keys(SITES).find(k => host(SITES[k].base) === host(f.base));
           const t = await legacyCouponTotals(sid, code, env);
@@ -631,16 +650,18 @@ export async function handleOnlineShops(body, env) {
     rows.sort((x, y) => (y.orders || 0) - (x.orders || 0));
     // §808 - רמי: "חשוב לי לדעת מי היוזרים שלי שרוכשים". שם הלקוח (רק כשבעל העסק שולח אותו) ↔ שם פרטי + משפחה של חבר.
     // התאמה מדויקת אחרי נרמול (רווחים, גרשיים, אותיות קטנות), גם בסדר הפוך. כמה חברים באותו שם = "כמה אפשרויות", לא מנחשים.
-    if (rows.some(r => (r.list || []).some(x => x.customer))) {
+    if (rows.some(r => (r.list || []).some(x => x.customer || x.phone))) {
       const mem = await firestoreListDocs(env, at, 'members', 20000).catch(() => []);
       const nz = s => String(s || '').toLowerCase().replace(/[׳'"״`.\-]/g, '').replace(/\s+/g, ' ').trim();
-      const idx = {};
+      const idx = {}, tel = {};
       for (const m2 of mem) {
+        if (phoneOk(m2.fields.phone)) { const p = normalizePhoneDigits(m2.fields.phone); (tel[p] = tel[p] || []).push({ id: m2.id, name: ((m2.fields.firstName || '') + ' ' + (m2.fields.lastName || '')).trim(), status: m2.fields.status || '' }); }   // §1054
         const fn = nz(m2.fields.firstName), ln = nz(m2.fields.lastName);
         if (!fn || !ln) continue;
         for (const k of [fn + ' ' + ln, ln + ' ' + fn]) (idx[k] = idx[k] || []).push({ id: m2.id, name: (m2.fields.firstName || '') + ' ' + (m2.fields.lastName || ''), status: m2.fields.status || '' });
       }
       for (const r of rows) for (const x of r.list || []) {
+        if (x.phone && tel[x.phone]) x.phoneHits = tel[x.phone].slice(0, 5);   // §1054 - אותו טלפון, אבל לא חבר מאושר אחד
         if (!x.customer) continue;
         const hits = idx[nz(x.customer)] || [];
         const uniq = [...new Map(hits.map(h => [h.id, h])).values()];
@@ -650,7 +671,7 @@ export async function handleOnlineShops(body, env) {
     // §812 - שיוך שאושר ידנית (רמי: "לאחר שאנחנו מאשרים שזה הוא… אופציה להחליף… לבחור מישהו אחר"): couponBuyers/{key}
     const buyers = await firestoreListDocs(env, at, 'couponBuyers').catch(() => []);
     const bmap = Object.fromEntries(buyers.map(d => [d.id, d.fields]));
-    for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '' }; if (bk && bk.cancelledAt) x.cancelled = bk.cancelledAt; }
+    for (const r of rows) for (const x of r.list || []) { const bk = x.key && bmap[x.key.replace(/[/]/g, '_')]; if (bk && bk.memberId) x.buyer = { id: bk.memberId, name: bk.memberName || '', by: bk.by === 'phone' ? 'phone' : '', own: !!bk.own }; if (bk && bk.none && !bk.memberId) x.none = true; if (bk && bk.cancelledAt) x.cancelled = bk.cancelledAt; }
     // §1040 - הזמנה ששויכה לאוהד ובוטלה באתר: מסומנת לבד (המטבעות יורדים) ומוחזרת לרשימה כ"בוטלה"
     for (const r of rows) for (const k of r.gone || []) {
       const id = k.replace(/[/]/g, '_'), bk = bmap[id]; if (!bk || !bk.memberId) continue;
@@ -694,25 +715,45 @@ export async function handleOnlineShops(body, env) {
     return { ok: true, rows, unmatched: mails.filter(x => !x.fields.bizId).length };
   }
   // §812 - שיוך / החלפה / ביטול של הקונה לאוהד. key = 'm:<couponMail>' או 'wc:<site>:<order>'. memberId ריק = ביטול.
-  if (action === 'setBuyer' || action === 'setCancel') {
+  if (action === 'setBuyer' || action === 'setCancel' || action === 'setNone') {
     const key = String(body.key || '');
     if (!/^(m:[A-Za-z0-9]{10,40}|wc:[a-z0-9_-]{1,30}:\d{1,12}|k:[A-Za-z0-9]{10,40}:\d{1,15})$/.test(key)) return { error: 'bad_key' };
     // §1040 - הזמנה שבוטלה או הוחזרה (רמי, 25.12). המטבעות נספרים מהמסמך הזה, אז הסימון מוריד אותם
     if (action === 'setCancel') { await firestorePatch(env, at, 'couponBuyers/' + key.replace(/[/]/g, '_'), { key, cancelledAt: body.cancelled ? new Date() : null, cancelledBy: body.cancelled ? by : null }); return { ok: true }; }
     const docId = key.replace(/[/]/g, '_');
+    // §1054 - "לא חבר שלנו": יורדת מ"לטיפול", בלי מטבעות, והטלפון נמחק
+    if (action === 'setNone') { await firestorePatch(env, at, 'couponBuyers/' + docId, { key, memberId: null, memberName: null, none: true, by, at: new Date() }); await dropPhone(env, at, key); return { ok: true, none: true }; }
     const mid = String(body.memberId || '');
     if (!mid) { await firestoreDeleteDoc(env, at, 'couponBuyers/' + docId).catch(() => {}); return { ok: true, cleared: true }; }
     if (!/^[A-Za-z0-9]{10,40}$/.test(mid)) return { error: 'bad_member' };
     const md = await firestoreGetDoc(env, at, 'members/' + mid);
     if (!md) return { error: 'האוהד לא נמצא' };
+    if (md.fields.status !== 'approved') return { error: 'האוהד עוד לא חבר מאושר, ולכן אי אפשר לשייך אליו.' };   // §1054 - רמי, 28.12
+    // §1054 - שיוך ממרכז הנתונים בא בלי העסק, ואז המטבעות לא נספרו. בהזמנה עם 'k:' העסק נמצא במפתח
+    const o = orderOf(body); if (!o.bizId) { const mk = /^k:([A-Za-z0-9]{10,40}):/.exec(key); if (mk) o.bizId = mk[1]; }
+    const obd = o.bizId ? await firestoreGetDoc(env, at, 'businesses/' + o.bizId) : null;
+    if (obd && !o.bizName) o.bizName = String(obd.fields.name || '').slice(0, 80);
     const memberName = ((md.fields.firstName || '') + ' ' + (md.fields.lastName || '')).trim();
-    await firestorePatch(env, at, 'couponBuyers/' + docId, { key, memberId: mid, memberName, by, at: new Date(), ...orderOf(body) });
-    return { ok: true, buyer: { id: mid, name: memberName } };
+    await firestorePatch(env, at, 'couponBuyers/' + docId, { key, memberId: mid, memberName, by, at: new Date(), none: null, own: !!(obd && obd.fields.ownerMemberId === mid), ...o });
+    await dropPhone(env, at, key);
+    return { ok: true, buyer: { id: mid, name: memberName, own: !!(obd && obd.fields.ownerMemberId === mid) } };
   }
   if (typeof bizId !== 'string' || !/^[A-Za-z0-9_-]{4,64}$/.test(bizId)) return { error: 'bad_biz' };
   const bd = await firestoreGetDoc(env, at, 'businesses/' + bizId);
   if (!bd) return { error: 'no_biz' };
   const biz = bd.fields, path = 'onlineShops/' + bizId;
+  // §1054 - סוד חדש לתוסף שהעסק מתקין באתר. נשמר רק הגיבוב; סוד חדש מבטל את הקודם. מוצג פעם אחת, בתוך הקובץ שיורד
+  if (action === 'pushKey') {
+    if (!String(biz.discountCode || '').trim()) return { error: 'לעסק אין קוד קופון' };
+    const secret = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(33)))).replace(/[+/]/g, c => (c === '+' ? '-' : '_'));
+    await firestorePatch(env, at, 'shopPush/' + bizId, { hash: await sha256(secret), createdAt: new Date(), by });
+    return { ok: true, secret, code: String(biz.discountCode).trim() };
+  }
+  if (action === 'pushOff') {
+    await firestoreDeleteDoc(env, at, 'shopPush/' + bizId).catch(() => {});
+    await firestorePatch(env, at, path, { connMode: null, pushAt: null, updatedAt: new Date(), updatedBy: by });
+    return { ok: true };
+  }
   if (action === 'scan') {
     const s = await scanSite(biz.website);
     const rec = Object.assign({ platform: s.platform, base: s.base || null, finalUrl: s.finalUrl || null, open: !!s.open, products: s.products ?? null,
