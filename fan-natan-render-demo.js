@@ -453,7 +453,7 @@
     if (kind === 'fan') {
       var f = d.fan, cover = f.cover || (KNOWN[f.biz] || {}).cover || '';
       // §776 (רמי, 16.11: "שהראש לא ייחתך בכרטיס החיצוני") - coverPos (למשל "center top"): חיתוך רק מלמטה
-      return '<div class="wk-slide wk-s-fan' + (cover && f.coverShade === 'side' ? ' side' : '') + '"' + o + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.coverPos ? ';background-position:' + esc(f.coverPos) : '') + '"' : '') + '>' +
+      return '<div class="wk-slide wk-s-fan' + (cover && f.coverShade === 'dark' ? ' dark' : '') + '"' + o + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.coverPos ? ';background-position:' + esc(f.coverPos) : '') + '"' : '') + '>' +
         // §776 (רמי, 16.11) "2 בחודש" עבר לתמונה הפנימית; בחוץ - slideTag ליד השם ("עופר נדב - שער 13")
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span></div>' +
         (f.owner ? '<div class="who">' + esc(f.owner) + (f.slideTag ? ' - ' + esc(f.slideTag) : f.showFan && f.fanTag ? ' · ' + esc(f.fanTag) : '') + '</div>' : '') +
@@ -1107,8 +1107,8 @@
     // 2 - האוהד שמאחורי העסק
     '.wk-s-fan{background:#0A2A66 center/cover no-repeat}',
     '.wk-s-fan::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,22,56,.94) 0%,rgba(6,22,56,.45) 55%,rgba(6,22,56,.1) 100%)}',
-    // coverShade: 'side' - ההצללה רק בצד הטקסט (ימין), כשהנושא בתמונה עצמה יושב משמאל
-    '.wk-s-fan.side::before{background:linear-gradient(to left,rgba(6,22,56,.9) 0%,rgba(6,22,56,.72) 38%,rgba(6,22,56,0) 62%)}',
+    // coverShade: 'dark' - הצללה שחורה מלמטה במקום כחולה, לתמונת לילה שממלאת את כל התיבה
+    '.wk-s-fan.dark::before{background:linear-gradient(to top,rgba(10,10,12,.94) 0%,rgba(10,10,12,.72) 32%,rgba(10,10,12,.08) 66%,rgba(10,10,12,0) 100%)}',
     '.wk-s-fan > *{position:relative}',
     '.wk-fan-top{position:absolute!important;top:14px;right:16px;left:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
     '.wk-cad{font-size:11px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px;backdrop-filter:blur(4px)}',
