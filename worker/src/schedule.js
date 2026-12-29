@@ -659,6 +659,128 @@ export const HEN_FAN = {
   "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק - אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}."
 };
 
+// "האוהד שמאחורי העסק": נתן שף בשריים, 1.1-15.1. רמי אישר את הנוסח ב-29.12. מחליף את כל homeCarousel/current.fan (כמו הדמו fan-natan-preview.html).
+export const NATAN_FAN = {
+  "soon": {
+    "tag": "בקרוב",
+    "kicker": "האוהד שמאחורי העסק",
+    "title": "מהיציע - אל העסק",
+    "line": "הסיפור של האוהדים שמאחורי העסקים"
+  },
+  "start": "2027-01-01",
+  "end": "2027-01-15",
+  "biz": "נתן שף בשריים",
+  "likeName": "נתן שף בשריים",
+  "bizId": "ckyGYDCVoQfeyMsW7HDw",
+  "instagram": "https://www.instagram.com/natan_asulin",
+  "cover": "images/weekly/fan-natan-meat.jpg",
+  "coverShade": "dark",
+  "coverPos": "12% 50%",
+  "heroImg": "images/weekly/fan-natan-hero.jpg",
+  "heroPos": "center top",
+  "owner": "נתן",
+  "fanTag": "",
+  "slideTag": "שער 11 / 8 עליון",
+  "showFan": true,
+  "cadence": "2 בחודש · הבא ב-{next}",
+  "explainTitle": "2 אוהדים עם עסק בכל חודש",
+  "title": "מהיציע - אל האש",
+  "slideLine": "שף פרטי - לבית ולאירועים",
+  "text": "נתן, מכביסט מגיל 5, הוא שף בשרים פרטי ודור שלישי במשפחה של קצבים. הוא מגיע עד אליכם, בכל הארץ, ועושה מהארוחה שואו.",
+  "chips": "שף פרטי, אירועים, דור שלישי לקצבים",
+  "hasStory": true,
+  "quote": "מה מכבי בשבילי?\nמקום הבריחה שלי. אני מרגיש שלם כשאני שם.",
+  "sections": [
+    {
+      "h": "ביציע",
+      "p": "רוב הזמן אני משיג כרטיס לשער 11 או ל-8 עליון (כמובן שאם יש אופציה לעשות מנוי, אני הראשון).\nמכבי אצלי בחיים מגיל 5-6. התאהבתי דרך הקלפים של הסופרגול, ומשם היסטוריה.\nהמשחק שתפס אותי בדרמה? ה-4-3 של יונתן כהן בסמי. כמובן."
+    },
+    {
+      "hl": true,
+      "h": "לחברי Yellow Zone",
+      "big": "15% הנחה לאירוע מעל 20 אנשים",
+      "oneLine": true
+    },
+    {
+      "sep": "ומהיציע - אל השולחן",
+      "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F5877581f-3274-4452-9847-5c67ba93493b%2Fcover_58f53a6e-7a69-4324-8f25-0367cbbf5771?alt=media&token=096f2d1e-e3c9-450d-9a95-280a5a071a84",
+      "sub": "שף בשרים פרטי · אירועים פרטיים · כל הארץ",
+      "imgs": [
+        {
+          "src": "images/weekly/fan-natan-yellow.jpg",
+          "cap": "בצהוב, כמו תמיד"
+        },
+        {
+          "src": "images/weekly/fan-natan-board.jpg",
+          "cap": "על הקרש"
+        },
+        {
+          "src": "images/weekly/fan-natan-plate.jpg",
+          "cap": "מגש הבשרים"
+        },
+        {
+          "src": "images/weekly/fan-natan-starters.jpg",
+          "cap": "מנות ראשונות"
+        },
+        {
+          "src": "images/weekly/fan-natan-cut.jpg",
+          "cap": "ישר מהאש"
+        },
+        {
+          "src": "images/weekly/fan-natan-table.jpg",
+          "cap": "השולחן מוכן"
+        },
+        {
+          "src": "images/weekly/fan-natan-eggplant.jpg",
+          "cap": "חצילים"
+        },
+        {
+          "src": "images/weekly/fan-natan-rolls.jpg",
+          "cap": "עם פיסטוקים מעל"
+        },
+        {
+          "src": "images/weekly/fan-natan-sweet.jpg",
+          "cap": "בטטות"
+        },
+        {
+          "src": "images/weekly/fan-natan-event.jpg",
+          "cap": "לפני שמתיישבים"
+        },
+        {
+          "src": "images/weekly/fan-natan-fruit.jpg",
+          "cap": "פירות לסיום"
+        }
+      ]
+    },
+    {
+      "h": "דור שלישי של קצבים",
+      "p": "אני דור שלישי במשפחה של קצבים, ולקחתי את זה לכיוון של אוכל ואירועים פרטיים. האירוע הראשון שלי היה לאח של חבר שלי: 70 איש."
+    },
+    {
+      "h": "מה מחכה לכם באירוע",
+      "p": "אני מגיע לעשות שואו וחוויה. מהלקוח אני דורש להגיע רעב, עם אנרגיה, ועם צ׳ייסר לסיום.\nאצלי זו הפתעה, אני מפתיע את עצמי מחדש מאירוע לאירוע. דבר אחד בטוח: אני לא מתפשר."
+    },
+    {
+      "h": "הטיפ של נתן",
+      "p": "כולם משאירים את הבשרים הטובים לסוף, כשכבר אין מקום בבטן אחרי כל הסלטים והמנות הראשונות. פשוט תשלבו הכול ביחד, קצת מכל דבר 😉"
+    },
+    {
+      "h": "השולחן של זהבי",
+      "p": "את מי הייתי מזמין? את השחקן שגדלתי עליו, ערן זהבי. הייתי מגיש לו טורנדו פילה בקר, בליווי כבד אווז ושקדי עגל. שמעו לי ותנסו: זה פשוטו כמשמעו טורנדו בפה.\nואיזה נתח הוא מכבי? כבד אווז. לא כולם אוהבים אותו, הוא יקר ועם נוכחות, ומי שכן אוהב אותו - מבין עניין."
+    },
+    {
+      "h": "למה Yellow Zone",
+      "p": "שמעתי על Yellow Zone באינסטגרם, וברגע שהבנתי את המשמעות ידעתי שאני חייב להיות שם. אם אני יכול לפרנס את האחים שלי מהיציע, זה הדבר הראשון שאעשה.\nכבר גרמתי לחברים שלי מהיציע להצטרף ולפרסם את העסק שלהם. כדי שנגדל ביחד, וכי אין לנו מקום אחר. זה הבית שלנו 💙💛"
+    }
+  ],
+  "stand": "",
+  "how": "",
+  "why": "",
+  "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק - אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}.",
+  "fanTag2": "לא מנוי",
+  "likeText": "בואו נעמוד כל היציע מאחורי נתן ונפרגן לו"
+};
+
 const pick = (f, keys) => Object.fromEntries(keys.map(k => [k, typeof f[k] === 'string' ? f[k] : '']));
 
 export const JOBS = [
@@ -711,6 +833,14 @@ export const JOBS = [
     const c = await firestoreGetDoc(env, t, 'homeCarousel/current');
     const before = c && c.fields && c.fields.fan ? { biz: c.fields.fan.biz || '', start: c.fields.fan.start || '', end: c.fields.fan.end || '' } : {};
     await firestorePatch(env, t, 'homeCarousel/current', { fan: HEN_FAN, updatedAt: new Date(), updatedBy: 'schedule:hen-0212' });
+    return { before };
+  } },
+  { id: 'natan-0101-fan', day: '2027-01-01', until: '2027-01-05', async run(env, t) {
+    const c = await firestoreGetDoc(env, t, 'homeCarousel/current');
+    const before = c && c.fields && c.fields.fan ? { biz: c.fields.fan.biz || '', start: c.fields.fan.start || '', end: c.fields.fan.end || '' } : {};
+    // אם כבר שובץ סיפור אחר שמתחיל מ-1.1 (עריכה ידנית של רמי) - לא דורסים אותו
+    if (before.start >= NATAN_FAN.start) return { skipped: 'already_set', before };
+    await firestorePatch(env, t, 'homeCarousel/current', { fan: NATAN_FAN, updatedAt: new Date(), updatedBy: 'schedule:natan-0101' });
     return { before };
   } },
 ];
