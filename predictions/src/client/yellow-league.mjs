@@ -1080,6 +1080,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       // §932 (רמי): "הפרסים השווים" במסך ההצטרפות. ריק = אין פרסים, והסעיף לא מוצג
       prizes: () => { const c = prizeContest(), s = SP(), j = [c && `${c.prize} לאלוף ${/^(ה|תחרות)/.test(c.name) ? c.name : `תחרות ${c.name}`}`, s && `${spShort(s).replace(/<u>(.*?)<\/u>/, '$1 ')} לאלוף העונה`].filter(Boolean); return j.length ? `${j.join(', ו')}. בחידון המכביסטים.` : ''; },
       joined: () => !!S.profile || !!S.off, // §907: גם כשהמבחן עוד נטען - המתג 'להצטרף גם' מוצג (ההצטרפות בשרת בטוחה לחזרה)
+      // §1056 pending = רשום לחידון של המשחק הזה ועוד לא התחיל. asks = מגיע לו משוב על הניחוש (§915), ואז מסך ההמשך נשאר
+      pending: (id) => { const M = actM(); return M.m?.id === id && !!M.q.joined && M.q.state === 'todo'; }, asks: (id) => { const f = S.fb[id]; return !!(f && f.pOffer && !f.p); },
       duo: () => duoNow(), play: async (act, id) => { await openHub(); fromLg = id; return ACT[act]?.(); }, // §922 ממסך ליגת החברים ישר לחידון
       termsUrl, openJoin: () => (S.profile ? home() : openQ('join')), join: async (x) => { await qc.join(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); },
       // §912ג הרשמה אחת: השרת כותב את הניחוש ואת החידון יחד

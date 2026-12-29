@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v937';   // §1055 עסקאות: באונליין רואים בתוך הקנייה את כל מי שפתח את הקוד, ורשימת פתיחות (admin-deals.js?v=1055)
+const CACHE_NAME = 'yz-shell-v938';   // §1056 Yellow League: מסיכום הניחוש ישר לחידון שמחכה (predictions/home.js, fan.js, yl.js, views.js ?v=1056)
+// CACHE_NAME = 'yz-shell-v937';   // §1055 עסקאות: באונליין רואים בתוך הקנייה את כל מי שפתח את הקוד, ורשימת פתיחות (admin-deals.js?v=1055)
 // CACHE_NAME = 'yz-shell-v936';   // §1054 עסקאות: הזמנות שהאתר של העסק שולח (תוסף בלי מפתח), זיהוי לפי טלפון (admin-deals.js?v=1054, admin-engage.js?v=1054)
 // CACHE_NAME = 'yz-shell-v935';   // §1053 תגית "תוכנות ואפליקציות לעסקים" בדיגיטל (categories.js?v=1053)
 // CACHE_NAME = 'yz-shell-v933';   // §1051 מרכז הניהול: פילוח של מי ששיחק שמסתכם בדיוק (predictions/admin.js?v=1051)

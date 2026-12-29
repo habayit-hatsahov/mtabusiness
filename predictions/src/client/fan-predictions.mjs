@@ -128,8 +128,12 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const ylMark = (k) => { try { onMark(k, S.open.id); } catch { /* מדידה בלבד: לא עוצרת שמירה */ } }; // §1049 מתי התחיל וסיים
   function change() { if (!S.pred) ylMark('pred_start'); mem.set('draft', { id: S.open.id, at: now(), a: ans }); saver.s.change(copy()); }
   const offline = () => navigator.onLine === false || !!save.slow;
+  // §1056 הניחוש מלא והחידון של אותו משחק עוד לא התחיל: הסיכום מוביל ישר אליו. בכל מצב אחר - "סיימתי", כמו קודם
+  const toQuiz = () => !!yl && !!S.open && done() === steps().length && !!quiz?.pending?.(S.open.id);
   function showSave() {
+    const nx = $('#nxs'); if (nx) nx.innerHTML = save.state === 'saved' ? `${ICO.check}הניחוש נשמר. נשאר לך עוד אתגר אחד` : 'נשאר לך עוד אתגר אחד';
     const el = $('#sv'); if (!el) return;
+    if (nx && save.state === 'saved') { el.innerHTML = ''; return; } // כבר כתוב מעל הכפתור
     el.innerHTML = unsaved() && offline() ? `<div class="info" style="text-align:start">${ICO.off}<span><b>נשמר במכשיר, עוד לא נקלט.</b> יישלח לבד כשהחיבור יחזור. אם הנעילה תעבור קודם, הניחוש לא ייקלט.</span></div>`
       : save.state === 'error' ? esc(save.message) : unsaved() ? 'שומר...' : save.state === 'saved' ? 'נשמר' : 'כל שינוי נשמר לבד. אין חובה לענות על הכול.';
   }
@@ -341,8 +345,9 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const asked = L.filter((k) => !fixed(k)), bar = (head, pts, c) => `<div class="qtop"><span>${head}</span><span>${pts}</span></div><div class="prog">${asked.map((k, i) => `<i class="${i === c ? 'c' : has(k) ? 'f' : ''}"></i>`).join('')}</div>`;
     if (sum) {
       // §916 (רמי: "הכל במסך אחד"): ריבועים בשתי עמודות, כותרת משחק בשורה אחת, והכפתור צף בתחתית - בלי לגלול
+      const nx = toQuiz(); if (nx) ylMark('next_show');
       let no = 0; set(`${bar('סיכום', `${done()} מתוך ${asked.length}`, -1)}<div class="qbody sumv"><div class="mhead sm"><b>${versus(m)}</b><span>${when(m)}</span></div><div class="sumg">${L.map((k, i) => { const v = said(k, toPredDoc(ans), m), f = fixed(k), el = f ? 'div' : 'button'; return `<${el} class="sumt${f ? ' fx' : ''}"${f ? '' : ` data-a="edit:${i}" aria-label="${esc(short(k, m))}: ${esc(v || 'לא מולא')}. לשנות"`}><span class="l"><i>${f ? '·' : ++no}</i>${esc(short(k, m))}</span><b class="${v ? '' : 'e'}">${esc(v || 'לא מולא')}</b>${f ? '<small>לפי התוצאה שניחשת</small>' : `<em aria-hidden="true">${ICO.pen}</em>`}</${el}>`; }).join('')}</div>${zeroNote()}</div>
-      <div class="sumf"><button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button><div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר ${until(S.open)}</div>${yl && S.profile?.leagueIds?.length && ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM ? '<div class="sumi">החברים בליגות שלך רואים את התוצאה והכובשים שניחשת</div>' : ''}${pubGuess(S.open) ? '<div class="sumi">אחרי המשחק, התוצאה שניחשת תופיע בטבלאות ליד השם שלך</div>' : ''}</div><div class="sv" id="sv"></div>`);
+      <div class="sumf">${nx ? '<div class="sumnx" id="nxs" role="status"></div><button class="btn" data-a="send:quiz">ממשיכים לחידון ›</button><button class="sumd" data-a="send:later">סיימתי, אחר כך</button>' : `<button class="btn" data-a="send">${done() ? 'סיימתי' : 'לניחוש הצהוב'}</button>`}<div class="sumi">${ICO.lock}לוחצים על ריבוע כדי לשנות. אפשר ${until(S.open)}</div>${yl && S.profile?.leagueIds?.length && ms(S.open?.openedAt) >= GUESS_FRIENDS_FROM ? '<div class="sumi">החברים בליגות שלך רואים את התוצאה והכובשים שניחשת</div>' : ''}${pubGuess(S.open) ? '<div class="sumi">אחרי המשחק, התוצאה שניחשת תופיע בטבלאות ליד השם שלך</div>' : ''}</div><div class="sv" id="sv"></div>`);
       showSave(); return;
     }
     const k = L[qi];
@@ -635,6 +640,23 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   }
   // סוגר את כל המסכים כאן ומחכה שזה קרה (לפני מעבר לשכבה של החידון)
   const leaveStack = () => new Promise((ok) => { if (!stack.length) return ok(); const h = () => { window.removeEventListener('popstate', h); setTimeout(ok, 0); }; window.addEventListener('popstate', h); history.go(-stack.length); });
+  // סוף הניחוש. to: 'quiz' = ישר למסך "מוכנים?" של החידון, 'later' = למסך הליגה (או למשוב, אם מגיע), ריק = "סיימתי" (§901)
+  let sending = false;
+  async function send(to) {
+    if (done()) {
+      const r = await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(() => x('slow'), 4000))]); if (r === 'locked') return;
+      if (to === 'quiz' && (navigator.onLine === false || save.state === 'error')) { toast(save.state === 'error' ? save.message : unsaved() ? 'אין חיבור. הניחוש נשמר במכשיר ויישלח כשהחיבור יחזור' : 'אין חיבור. אפשר להמשיך לחידון כשהחיבור יחזור', 3500); return; } // החידון לא ייפתח בלי רשת
+      if (to) ylMark(to === 'quiz' ? 'next_go' : 'next_later');
+      const kept = () => (unsaved() ? 'נשמר במכשיר ויישלח כשהחיבור יחזור' : 'הניחוש נשמר. אפשר לשנות עד הנעילה');
+      if (to === 'quiz') { await leaveStack(); quiz.play('q:ready', null); return; }
+      if (to === 'later' && !quiz?.asks?.(S.open?.id)) { const t = kept(); await leaveStack(); onHome?.(t); return; }
+      const nx = onSent?.();
+      if (nx) { await new Promise((ok) => { const h = () => { window.removeEventListener('popstate', h); setTimeout(ok, 0); }; window.addEventListener('popstate', h); history.go(-stack.length); }); nx(); return; }
+      window.YZFeel?.ok(); // §999
+      toast(kept(), 2600);
+    }
+    if (stack.length > 1) history.back(); else go('league', {}, true);
+  }
   function go(id, p = {}, replace = false) {
     if (!joined() && !['join', 'signup', 'code'].includes(id)) id = 'join';
     if (joined() && ['join', 'signup'].includes(id)) id = 'league';
@@ -757,15 +779,8 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
       const L = qs(S.open);
       if (sum) one = { owed: new Set(L.filter((k, j) => j !== +i && has(k))) }; else one?.owed.add(L[qi]);
       sum = false; qi = +i; draw(); $('#app').scrollTop = 0; }, prevq: () => step(-1), nextq: () => step(1),
-    send: async () => {
-      if (done()) {
-        const r = await Promise.race([saver.s.flush(), new Promise((x) => setTimeout(() => x('slow'), 4000))]); if (r === 'locked') return;
-        const nx = onSent?.();
-        if (nx) { await new Promise((ok) => { const h = () => { window.removeEventListener('popstate', h); setTimeout(ok, 0); }; window.addEventListener('popstate', h); history.go(-stack.length); }); nx(); return; }
-        window.YZFeel?.ok(); // §999
-        toast(unsaved() ? 'נשמר במכשיר ויישלח כשהחיבור יחזור' : 'הניחוש נשמר. אפשר לשנות עד הנעילה', 2600);
-      }
-      if (stack.length > 1) history.back(); else go('league', {}, true);
+    send: async (to) => {
+      if (sending) return; sending = true; try { await send(to); } finally { sending = false; } // לחיצה כפולה לא חוזרת פעמיים אחורה
     },
     // §922: מליגת החברים לאתגר. הניחוש והסיכום נפתחים מעל הליגה; החידון בשכבה שלו, וממנו חוזרים לליגה
     duo: async (g, what) => { const id = cur().p?.id; if (g === 'q') { await leaveStack(); return quiz.play(`q:${what}`, id); } return what === 'reveal' ? go('reveal', { id: S.last?.id }) : go(what); },
