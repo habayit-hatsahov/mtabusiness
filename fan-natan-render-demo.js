@@ -1109,8 +1109,8 @@
     // 2 - האוהד שמאחורי העסק
     '.wk-s-fan{background:#0A2A66 center/cover no-repeat}',
     '.wk-s-fan::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,22,56,.94) 0%,rgba(6,22,56,.45) 55%,rgba(6,22,56,.1) 100%)}',
-    // coverShade: 'dark' - הצללה שחורה רק בצד הטקסט (ימין) במקום כחולה, כשהנושא בתמונה יושב משמאל
-    '.wk-s-fan.dark::before{background:linear-gradient(to left,rgba(10,10,12,.5) 0%,rgba(10,10,12,.42) 42%,rgba(10,10,12,0) 66%)}',
+    // coverShade: 'dark' - הצללה שחורה רק מאחורי הטקסט (פינה ימנית למטה) במקום כחולה על כל התיבה
+    '.wk-s-fan.dark::before{background:radial-gradient(ellipse 78% 74% at 100% 100%,rgba(10,10,12,.86) 0%,rgba(10,10,12,.74) 45%,rgba(10,10,12,0) 100%)}',
     '.wk-s-fan > *{position:relative}',
     '.wk-fan-top{position:absolute!important;top:14px;right:16px;left:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
     '.wk-cad{font-size:11px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px;backdrop-filter:blur(4px)}',
