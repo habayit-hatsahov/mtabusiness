@@ -215,6 +215,33 @@ MSG.plugin = `היי {שם}, מדבר רמי מ-Yellow Zone 💛
 
 כדאי להוסיף למדיניות הפרטיות שלכם משפט על זה. נוסח מוצע מופיע ב-WordPress, במדריך של מדיניות הפרטיות.
 הקובץ אישי לעסק שלכם, אז לא להעביר אותו הלאה.`;
+// §1057 - חנות שהיא לא WooCommerce: אותו סוד ואותה כתובת, והשליחה מוקמת אצלם (אוטומציה / Webhook). ההודעה למי שמטפל באתר
+const HOOK_PLATS = ['eshop', 'konimbo', '2all', 'other'];
+MSG.hook = `היי, אלה הפרטים לחיבור של {עסק} ל-Yellow Zone.
+המפתח של החנות נשאר אצלכם. אלינו שולחים רק הזמנות עם הקוד {קוד}, ועל הזמנות אחרות לא שולחים כלום.
+
+לאן: POST בפורמט JSON לכתובת
+https://api.yellowzone.co.il/shop-order
+
+כותרות:
+Content-Type: application/json
+X-YZ-Shop: {מזהה}
+X-YZ-Key: {סוד}
+
+בדיקת חיבור: שולחים {"ping":true}. אמורה לחזור התשובה {"ok":true,"connected":true}.
+
+כשהזמנה עם הקוד שולמה:
+{"order":"1005","code":"{קוד}","amount":250.90,"status":"paid","date":"2026-12-29T14:30:00+02:00","first":"ישראל","last":"ישראלי","phone":"0501234567"}
+ב-order רק ספרות. את date שולחים בדיוק בפורמט הזה.
+
+כשהזמנה כזאת בוטלה או הוחזרה:
+{"order":"1005","code":"{קוד}","status":"cancelled"}
+בהחזר כותבים refunded במקום cancelled.
+
+אם התשובה היא לא 200, לנסות שוב אחרי כמה דקות. אפשר לשלוח את אותה הזמנה כמה פעמים, היא נספרת פעם אחת.
+
+השם והנייד משמשים רק כדי לזהות אם הקונה הוא חבר מאושר אצלנו ולתת לו מטבעות על הקנייה. לא צריך כתובת, מייל, מוצרים או פרטי תשלום.
+ה-X-YZ-Key אישי לחנות. הוא מאפשר רק לשלוח אלינו הזמנות. נא לא להעביר אותו הלאה.`;
 // קובץ zip אחד בלי דחיסה - WordPress מתקין תוסף רק מ-zip
 function zipOne(name, text) {
   const E = new TextEncoder(), n = E.encode(name), d = E.encode(text);
@@ -341,6 +368,7 @@ function rowHtml(r, g) {
       <button data-a="note" data-id="${id}">📝 הערה${s.note ? ' •' : ''}</button>
       <button data-a="mailconn" data-id="${id}" title="חנות בלי חיבור API: ההתראה על הזמנה בקוד מגיעה לכתובת אישית שלנו (§804)">📧 ${s.connMode === 'mail' ? 'מחובר במייל · ' + esc(s.mailKey || '') : 'חיבור במייל'}</button>
       ${r.code && s.platform === 'woocommerce' ? `<button data-a="plugin" data-id="${id}" title="בלי מפתח ובלי גישה לאתר: האתר של העסק שולח אלינו רק הזמנות עם הקוד (§1054)">🔌 תוסף לאתר (בלי מפתח)</button>` : ''}
+      ${r.code && HOOK_PLATS.includes(s.platform) ? `<button data-a="hook" data-id="${id}" title="בלי מפתח ובלי גישה לאתר: מי שמטפל באתר שולח אלינו רק הזמנות עם הקוד (§1057)">🔌 שליחת הזמנות אלינו (בלי מפתח)</button>` : ''}
       <select data-a="platman" data-id="${id}" title="מערכת (כשהסריקה לא מזהה)" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;background:#fff"><option value="">מערכת: לפי הסריקה</option>${['woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].map(v => `<option value="${v}"${s.platformManual === v ? ' selected' : ''}>${esc(PLAT[v] || v)}</option>`).join('')}</select>
       <button data-a="rescan" data-id="${id}">↻ סריקה</button>
       <button data-a="notshop" data-id="${id}" title="להוציא מהרשימה">לא חנות</button>
@@ -538,6 +566,15 @@ document.addEventListener('click', async e => {
       const q = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"), php = tpl.replace('__SHOP__', () => q(id)).replace('__KEY__', () => q(res.secret)).replace('__COUPON__', () => q(res.code));
       const el = document.createElement('a'); el.href = URL.createObjectURL(zipOne('yellow-zone-orders/yellow-zone-orders.php', php)); el.download = 'yellow-zone-orders.zip'; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 5000);
       const m = msgFor(r, 'plugin'); try { await navigator.clipboard.writeText(m); toast('התוסף ירד, וההודעה לבעל העסק הועתקה'); } catch (er) { prompt('התוסף ירד. ההודעה לבעל העסק:', m); }
+    } catch (er) { toast('שגיאה: ' + (er.message || er)); }
+    return;
+  }
+  if (a === 'hook') {   // §1057
+    if (!confirm('ליצור קוד אישי חדש ל' + r.name + '?\n\nאם כבר שלחת להם קוד קודם, הוא יפסיק לעבוד וצריך לשלוח את החדש.')) return;
+    try {
+      const res = await api({ action: 'pushKey', bizId: id }); if (!res.ok) throw new Error(res.error);
+      const m = MSG.hook.split('{עסק}').join(r.name).split('{קוד}').join(res.code).split('{מזהה}').join(id).split('{סוד}').join(res.secret);
+      try { await navigator.clipboard.writeText(m); toast('ההודעה עם הקוד האישי הועתקה'); } catch (er) { prompt('ההודעה למי שמטפל באתר:', m); }
     } catch (er) { toast('שגיאה: ' + (er.message || er)); }
     return;
   }
