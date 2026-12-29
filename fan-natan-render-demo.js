@@ -293,10 +293,12 @@
   }
   // §825 - שם העסק במשפט הלב: fan.likeName (שם קצר, למשל "היידה פיטנס") או fan.biz
   function likeBizName(d) { var f = (d && d.fan) || {}; return String(f.likeName || f.biz || '').trim(); }
-  function likeNudgeInner(first, biz) {
+  function likeNudgeInner(first, biz, text) {
     var n = like.count || 0;
     // §776 (רמי, 16.11: "פרגנת לעופר ולעסק שלו")
     if (like.mine) return '<b>פירגנת ל' + esc(first) + ' ולעסק שלו 💛</b> ' + (n > 1 ? 'יחד איתך ' + n + ' אוהדים.' : 'היית הראשון!');
+    // fan.likeText - משפט משלו ליד הלב, לסיפור מסוים (רמי, 30.12, נתן)
+    if (text) return '<b>' + (n > 1 ? n + ' אוהדים כבר פירגנו.</b> ' : n ? 'אוהד אחד כבר פירגן.</b> ' : 'לחיצה על הלב</b> - ') + esc(text);
     // §825 (רמי, 1.12: "בלב - תציע קצת יותר עניין או משפט אחר")
     if (like.count == null) return '<b>אוהד מפרגן לאוהד.</b> לחיצה על הלב - ו' + esc(first) + ' יודע שהיציע מאחוריו.';
     // §825 (רמי, 1.12: "8 אוהדים כבר פירגנו להיידה פיטנס, הצטרפו גם אתם.")
@@ -312,7 +314,7 @@
     var first = firstName(d);
     [].forEach.call(document.querySelectorAll('[data-wk-like]'), function (b) { b.classList.toggle('liked', like.mine); b.setAttribute('aria-pressed', String(like.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-like-count]'), function (el) { el.innerHTML = likeHeroInner(); });
-    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d)); });
+    [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d), ((d || {}).fan || {}).likeText); });
   }
   function likeBurst(btn, mine) {
     btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
@@ -979,7 +981,7 @@
         '<div class="wk-in wk-in-fan">' +
         (f.owner ? '<div class="wk-owner"><div class="wk-avatar">' + esc(f.owner.charAt(0)) + '</div><div><div class="wk-owner-name">' + esc(f.owner) + '</div>' +
           '<div class="wk-owner-role">בעל העסק' + (f.showFan && f.fanTag ? ' <span class="wk-fan">✓ ' + esc(f.fanTag) + '</span>' : '') + (f.showFan && f.fanTag2 ? ' <span class="wk-fan">' + esc(f.fanTag2) + '</span>' : '') + '</div></div></div>' : '') +
-        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d)) + '</div></div>' : '') +
+        (hasLike ? '<div class="wk-nudge">' + likeBtn('wk-heart-mini', ctx, 'לפרגן ל' + first) + '<div data-wk-like-nudge>' + likeNudgeInner(first, likeBizName(d), ((d || {}).fan || {}).likeText) + '</div></div>' : '') +
         // §865 (רמי, 16.12: "את לכרטיס העסק נשים למעלה... יש לו 2 עסקים, שים לשניהם ושיפרגנו") - bizLinks: [{id, name}] = כפתורים למעלה במקום הכפתור שבסוף
         (links.length ? '<div class="wk-bizlinks">' + (f.bizLinksLine ? '<p>' + esc(f.bizLinksLine) + '</p>' : '') + '<div class="row">' + links.map(function (l, i) { return '<button type="button" class="' + (i ? 'alt' : '') + '"' + act(ctx, "WK.biz('" + esc(l.id) + "')") + '><small>לכרטיס העסק</small>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="wk-lead">' + (f.title ? '<b>' + esc(f.title) + '</b>' : '') + fill(f.text, 'טקסט על האוהד ועל העסק') + '</div>' +
@@ -1107,8 +1109,8 @@
     // 2 - האוהד שמאחורי העסק
     '.wk-s-fan{background:#0A2A66 center/cover no-repeat}',
     '.wk-s-fan::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,22,56,.94) 0%,rgba(6,22,56,.45) 55%,rgba(6,22,56,.1) 100%)}',
-    // coverShade: 'dark' - הצללה שחורה מלמטה במקום כחולה, לתמונת לילה שממלאת את כל התיבה
-    '.wk-s-fan.dark::before{background:linear-gradient(to top,rgba(10,10,12,.94) 0%,rgba(10,10,12,.72) 32%,rgba(10,10,12,.08) 66%,rgba(10,10,12,0) 100%)}',
+    // coverShade: 'dark' - הצללה שחורה רק בצד הטקסט (ימין) במקום כחולה, כשהנושא בתמונה יושב משמאל
+    '.wk-s-fan.dark::before{background:linear-gradient(to left,rgba(10,10,12,.5) 0%,rgba(10,10,12,.42) 42%,rgba(10,10,12,0) 66%)}',
     '.wk-s-fan > *{position:relative}',
     '.wk-fan-top{position:absolute!important;top:14px;right:16px;left:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
     '.wk-cad{font-size:11px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px;backdrop-filter:blur(4px)}',
