@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>נתן שף בשריים ב-Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:18px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+  .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:16px;text-align:center}.hd img{height:30px}.hd p{margin:8px 0 0;font-size:14px;font-weight:700}
+  #inl{margin-top:14px;border-top:1px solid #EEE}#inl .wk-close{display:none}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
+</style>
+</head>
+<body>
+<div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה "האוהד שמאחורי העסק" של נתן שף בשריים ייראה באפליקציה<br>1.1-15.1 · דמו</p></div>
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p class="sub">בדף הבית - התיבה בקרוסלה. לחיצה עליה פותחת את הסיפור המלא:</p>
+  <div class="wk-sheet wk-inline" id="inl"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="fan-natan-render-demo.js?v=1"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2027-01-01T12:00';
+  window.WK_DEMO_MEMBER = true;
+  window.openBiz = function () { toast('באפליקציה - כאן נפתח כרטיס העסק של נתן שף בשריים'); };
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+
+  var FAN = {
+  "soon": {
+    "tag": "בקרוב",
+    "kicker": "האוהד שמאחורי העסק",
+    "title": "מהיציע - אל העסק",
+    "line": "הסיפור של האוהדים שמאחורי העסקים"
+  },
+  "start": "2027-01-01",
+  "end": "2027-01-15",
+  "biz": "נתן שף בשריים",
+  "likeName": "נתן שף בשריים",
+  "bizId": "ckyGYDCVoQfeyMsW7HDw",
+  "instagram": "https://www.instagram.com/natan_asulin",
+  "cover": "images/weekly/fan-natan-cook.jpg",
+  "coverShade": "side",
+  "coverPos": "center center",
+  "heroImg": "images/weekly/fan-natan-hero.jpg",
+  "heroPos": "center top",
+  "owner": "נתן",
+  "fanTag": "שער 11 או שער 8 עליון",
+  "slideTag": "שער 11 / 8 עליון",
+  "showFan": true,
+  "cadence": "2 בחודש · הבא ב-{next}",
+  "explainTitle": "2 אוהדים עם עסק בכל חודש",
+  "title": "מהיציע - אל האש",
+  "slideLine": "שף בשרים פרטי - עד אליכם הביתה",
+  "text": "נתן, מכביסט מגיל 5, הוא שף בשרים פרטי ודור שלישי במשפחה של קצבים. הוא מגיע עד אליכם, בכל הארץ, ועושה מהארוחה שואו.",
+  "chips": "שף בשרים פרטי, דור שלישי לקצבים",
+  "hasStory": true,
+  "quote": "מה מכבי בשבילי?\nמקום הבריחה שלי. אני מרגיש שלם כשאני שם.",
+  "sections": [
+    {
+      "hl": true,
+      "h": "לחברי Yellow Zone",
+      "big": "15% הנחה לאירוע מעל 20 אנשים",
+      "oneLine": true
+    },
+    {
+      "h": "ביציע",
+      "p": "מכבי אצלי בחיים מגיל 5-6. התאהבתי דרך הקלפים של הסופרגול, ומשם היסטוריה.\nרוב הזמן אני משיג כרטיס לשער 11 או ל-8 עליון (כמובן שאם יש אופציה לעשות מנוי, אני הראשון).\nהמשחק שתפס אותי בדרמה? ה-4-3 של יונתן כהן בסמי. כמובן."
+    },
+    {
+      "sep": "ומהיציע - אל השולחן",
+      "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F5877581f-3274-4452-9847-5c67ba93493b%2Fcover_58f53a6e-7a69-4324-8f25-0367cbbf5771?alt=media&token=096f2d1e-e3c9-450d-9a95-280a5a071a84",
+      "sub": "שף בשרים פרטי · אירועים פרטיים · כל הארץ",
+      "imgs": [
+        {
+          "src": "images/weekly/fan-natan-yellow.jpg",
+          "cap": "בצהוב, כמו תמיד"
+        },
+        {
+          "src": "images/weekly/fan-natan-board.jpg",
+          "cap": "על הקרש"
+        },
+        {
+          "src": "images/weekly/fan-natan-plate.jpg",
+          "cap": "מגש הבשרים"
+        },
+        {
+          "src": "images/weekly/fan-natan-starters.jpg",
+          "cap": "מנות ראשונות"
+        },
+        {
+          "src": "images/weekly/fan-natan-cut.jpg",
+          "cap": "ישר מהאש"
+        },
+        {
+          "src": "images/weekly/fan-natan-table.jpg",
+          "cap": "השולחן מוכן"
+        },
+        {
+          "src": "images/weekly/fan-natan-eggplant.jpg",
+          "cap": "חצילים"
+        },
+        {
+          "src": "images/weekly/fan-natan-rolls.jpg",
+          "cap": "עם פיסטוקים מעל"
+        },
+        {
+          "src": "images/weekly/fan-natan-sweet.jpg",
+          "cap": "בטטות"
+        },
+        {
+          "src": "images/weekly/fan-natan-event.jpg",
+          "cap": "לפני שמתיישבים"
+        },
+        {
+          "src": "images/weekly/fan-natan-fruit.jpg",
+          "cap": "פירות לסיום"
+        }
+      ]
+    },
+    {
+      "h": "דור שלישי של קצבים",
+      "p": "אני דור שלישי במשפחה של קצבים, ולקחתי את זה לכיוון של אוכל ואירועים פרטיים. האירוע הראשון שלי היה לאח של חבר שלי: 70 איש.\nאני מגיע לעשות שואו וחוויה. מהלקוח אני דורש להגיע רעב, עם אנרגיה, ועם צ׳ייסר לסיום. מה מחכה לכם? אצלי זו הפתעה, אני מפתיע את עצמי מחדש מאירוע לאירוע. דבר אחד בטוח: אני לא מתפשר."
+    },
+    {
+      "h": "על השולחן",
+      "p": "הטיפ שלי: כולם משאירים את הבשרים הטובים לסוף, כשכבר אין מקום בבטן אחרי כל הסלטים והמנות הראשונות. פשוט תשלבו הכול ביחד, קצת מכל דבר 😉\nאת מי הייתי מזמין? את השחקן שגדלתי עליו, ערן זהבי. הייתי מגיש לו טורנדו פילה בקר, בליווי כבד אווז ושקדי עגל. שמעו לי ותנסו: זה פשוטו כמשמעו טורנדו בפה.\nואיזה נתח הוא מכבי? כבד אווז. לא כולם אוהבים אותו, הוא יקר ועם נוכחות, ומי שכן אוהב אותו - מבין עניין."
+    },
+    {
+      "h": "למה Yellow Zone",
+      "p": "שמעתי על Yellow Zone באינסטגרם, וברגע שהבנתי את המשמעות ידעתי שאני חייב להיות שם. אם אני יכול לפרנס את האחים שלי מהיציע, זה הדבר הראשון שאעשה.\nכבר גרמתי לחברים שלי מהיציע להצטרף ולפרסם את העסק שלהם. כדי שנגדל ביחד, וכי אין לנו מקום אחר. זה הבית שלנו 💙💛"
+    }
+  ],
+  "stand": "",
+  "how": "",
+  "why": "",
+  "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק - אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}."
+};
+  function render() { var d = WK.merge({ fan: FAN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('fan', d, WK.ctxFor(d));
+    var fx = document.getElementById('wkSheet-fan'); if (fx) fx.remove(); }
+  var open0 = WK.open; WK.open = function (k) { if (k === 'fan') document.getElementById('inl').scrollIntoView({ behavior: 'smooth' }); else open0(k); };
+  render();
+  WK.setLike(WK.likeKey(), 0, false);
+})();
+</script>
+</body>
+</html>
