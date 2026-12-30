@@ -1,0 +1,15 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>§1062 גובה הכרטיס ב-4 רוחבים</title><body style="margin:0"><script type="module">
+// ?q=<פרמטרים ל-/dev/seed>. מקים תרחיש, פותח את harness ב-4 רוחבים ומחזיר מידות ב-window.out
+const sp = new URLSearchParams(location.search), wait = (t) => new Promise((r) => setTimeout(r, t)), uid = sp.get('uid') || 'U1';
+if (sp.get('q')) await (await fetch('/dev/seed?' + sp.get('q'))).json();
+if (sp.get('p') || sp.get('t')) { const r = await fetch('/pred/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: 'ADMIN', action: 'update', matchId: 'M1', patch: { tease: { p: sp.get('p') || '', q: sp.get('t') || '' } } }) }); if (!r.ok) document.title = window.err = 'המסר נדחה: ' + (await r.text()); }
+for (const k of Object.keys(localStorage)) if (/^yz_/.test(k)) localStorage.removeItem(k);
+const out = {};
+await Promise.all([320, 360, 390, 430].map(async (w) => {
+  const f = document.createElement('iframe'); f.style.cssText = `width:${w}px;height:640px;border:0;display:inline-block;vertical-align:top`; f.scrolling = 'no'; f.src = 'harness.html?uid=' + uid; document.body.append(f);
+  let r = null; for (let i = 0; i < 60 && !r; i++) { await wait(250); try { r = [...f.contentDocument.getElementById('predCard').children].map((e) => e.shadowRoot).find((x) => x?.querySelector('.hmc')); } catch {} }
+  if (!r) { out[w] = 'לא נטען'; return; } await wait(900); const h = (s) => r.querySelector(s)?.offsetHeight || 0;
+  out[w] = { card: h('.hmc'), head: h('.hmh'), tiles: h('.duo2'), font: f.contentDocument.fonts.check('800 16px Rubik'), tz: [...r.querySelectorAll('.tz')].map((e) => [parseFloat(getComputedStyle(e).fontSize), Math.round(e.getClientRects()[0].height)].join('/')), sum: [...r.querySelectorAll('.sum1 .pt i')].map((e) => Math.round(e.getBoundingClientRect().top)), sumOver: r.querySelector('.sum1') ? r.querySelector('.sum1').scrollWidth > r.querySelector('.sum1').clientWidth : null };
+}));
+window.out = out; document.title = 'מוכן';
+</script></body></html>

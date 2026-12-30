@@ -6,6 +6,7 @@
 //   api       POST /quiz/league (makeApi). settings = settings/quiz שכבר נקרא
 // שום זמן או ניקוד לא מחושב כאן: השעון מציג את הדדליין של השרת, והניקוד מגיע מוכן אחרי הפרסום.
 import { isDerby, label, against, toward, gameOf, quizTitle } from '../engine/derby.mjs';
+import { teaseOf } from '../engine/tease.mjs'; // §1062
 import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { UI_CSS, CUP, TROPHY, TICKET, inviteBlock, nextBar, vsFan } from './ui.mjs';
@@ -35,7 +36,7 @@ const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "ח
 const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', round: 'סיכום המחזור', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, onView = () => {} }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, onView = () => {}, onMark = () => {} }) {
   const qc = createQuizClient(F, db, uid, { api, now });
   const ms = qc.ms, sid = settings.seasonId;
   // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
@@ -245,7 +246,8 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   // §932 (רמי): גם בדף הבית המחזור הבא תמיד למעלה, שני האתגרים זה ליד זה, והתוצאות מתחתיהם. אותם ריבועים, מצבים ופעולות כמו במסך הליגה
   function cardHtml() {
     const M = model(true), m = M.m, p = M.p, q = M.q, mk2 = movedKick(M);
-    const frame = (t, sub, body) => `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${t}</b><small>${sub}</small></span><i class="tag">Yellow<br>League</i></button>${body}</div>`;
+    const inL = p?.joined || q.joined, tag = '<i class="tag">Yellow<br>League</i>';
+    const frame = (t, sub, body) => `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${t}</b><small>${sub}</small></span>${inL ? `<span class="hml">${tag}<u>לליגה ולדירוגים</u></span>` : tag}</button>${body}</div>`;
     if (!p?.joined && !q.joined) {
       const t = (cls, ico, n, d) => `<button class="tl ${cls}" data-a="hub"><span class="hd2"><span class="ic">${ico}</span><strong>${n}</strong></span><span class="d">${d}</span></button>`;
       return frame('Yellow League', `${p ? 'ליגה אחת, 2 אתגרים לפני כל משחק' : 'כמה אתם מכירים את מכבי?'}${m ? `<br><b>המשחק הבא:</b> ${isDerby(m.opponent) ? 'הדרבי' : `נגד ${esc(m.opponent)}`}<br>${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}` : ''}`,
@@ -256,12 +258,21 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
     const shut = (x) => shutTxt(M, x);
     const s = lastSum(M, true);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1) : '')}${shut(tileQ(M, 1))}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
+    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${shut(p ? tileP(M, 1, 1) : '')}${shut(tileQ(M, 1, 1))}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
   }
+  // §1062 (רמי: "לשמור על גובה הכרטיס"): המסר בשורה אחת, 16 או 15. לא נכנס - שתי שורות, והריווח בריבוע מצטמצם באותה מידה (tz2)
+  function fitTz() {
+    C.r.querySelectorAll('.tz').forEach((e) => {
+      const tl = e.closest('.tl'), over = () => e.scrollWidth > e.clientWidth; tl.classList.remove('tz2'); e.style.cssText = 'white-space:nowrap'; if (!e.clientWidth) return;
+      if (over()) e.style.fontSize = '15px';
+      if (over()) { tl.classList.add('tz2'); e.style.cssText = ''; if (e.scrollHeight > 36) e.style.fontSize = '14px'; }
+    });
+  }
+  document.fonts?.ready?.then?.(() => { if (!dead) fitTz(); });
   function drawCard() {
     if (dead || !S.ready) return;
     const el = C.$('#card'), h = cardHtml();
-    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; fitTz(); }
     if (top()?.l === 'hub' && shown(HUB)) drawHub(true);
   }
 
@@ -348,7 +359,10 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const pFin = (M) => { const p = M.p; return !!p?.joined && p.state === 'full' && !p.P.bonusLeft && !p.P.unsaved && !p.P.profile?.disqualified; };
   // הושלם = שורה אחת כמו בחידון: בלי "אפשר לשנות עד..." (רמי: "הרבה מלל וצד שני ריק"). המועד כתוב בכותרת המשחק ובסיכום הניחוש
   const xP = (M) => { const x = dataP(M); return pFin(M) ? [x[0], '', ...x.slice(2)] : x; };
-  const tileP = (M, lg) => tile(M.p.state === 'soon' && M.p.joined ? 'wait' : dueOf(M) === 'p' ? 'due' : '', ICO.ball, 'הניחוש<br>הצהוב', lg && M.p.joined && M.p.state === 'locked' ? xP(M).map((x, i) => (i === 1 ? 'התוצאות בערך שעה אחרי המשחק' : x)) : xP(M), M.p.state === 'full' ? '' : meterP(M.p), !lg && M.p.joined ? [M.p.me, P10(M.p.me?.total)] : null, pFin(M));
+  // §1062 (רמי): בכרטיס של דף הבית, מי שעוד לא התחיל רואה מסר במקום "עוד לא ניחשת / ענית", ואת מספר השאלות במקום מד 0/5. מי שהתחיל - כמו קודם
+  const fresh = (x, was, t, act) => (x[0] === was && x[3] === act ? [`<span class="tz">${esc(t)}</span>`, ...x.slice(1)] : null), cntHtml = (n, w) => `<div class="tzn">${n} ${w}</div>`;
+  const homeP = (M) => (M.p.joined && M.p.state === 'none' ? fresh(dataP(M), 'עוד לא ניחשת', teaseOf(M.m).p, 'p:predict') : null), homeQ = (M) => (M.q.joined && M.q.state === 'todo' ? fresh(dataQ(M), 'עוד לא ענית', teaseOf(M.m).q, 'q:ready') : null);
+  const tileP = (M, lg, hm) => tile(M.p.state === 'soon' && M.p.joined ? 'wait' : dueOf(M) === 'p' ? 'due' : '', ICO.ball, 'הניחוש<br>הצהוב', (hm && homeP(M)) || (lg && M.p.joined && M.p.state === 'locked' ? xP(M).map((x, i) => (i === 1 ? 'התוצאות בערך שעה אחרי המשחק' : x)) : xP(M)), M.p.state === 'full' ? '' : hm && homeP(M) ? cntHtml(M.p.total || nP(), 'ניחושים') : meterP(M.p), !lg && M.p.joined ? [M.p.me, P10(M.p.me?.total)] : null, pFin(M));
   const qAway = (M) => M.q.state === 'done' && !!M.m && memGet('qn_' + M.m.id) != null, qFin = (M) => M.q.state === 'done' && !qAway(M);
   function dataQ(M) {
     const q = M.q, L = q.lockAt, away = qAway(M);
@@ -358,7 +372,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
         missed: ['החידון נסגר', 'נתראה בחידון הבא'], none: ['אין חידון הפעם', 'נתראה בחידון הבא'], cancelled: ['המשחק בוטל', 'אין חידון במחזור הזה'], soon: ['ייפתח בקרוב', M.m ? esc(label(M.m.opponent)) : ''], pause: ['אין חידון בקרוב', 'חוזרים יחד עם מכבי'] }[q.state] || ['', ''];
     return x;
   }
-  const tileQ = (M, lg) => tile(M.q.state === 'soon' && M.q.joined ? 'q wait' : dueOf(M) === 'q' ? 'q due' : 'q', ICO.wreath, 'חידון<br>המכביסטים', dataQ(M), qFin(M) ? '' : meterQ(M), !lg && M.q.joined ? [M.q.me, M.q.me?.total] : null, qFin(M));
+  const tileQ = (M, lg, hm) => tile(M.q.state === 'soon' && M.q.joined ? 'q wait' : dueOf(M) === 'q' ? 'q due' : 'q', ICO.wreath, 'חידון<br>המכביסטים', (hm && homeQ(M)) || dataQ(M), qFin(M) ? '' : hm && homeQ(M) ? cntHtml(5, 'שאלות') : meterQ(M), !lg && M.q.joined ? [M.q.me, M.q.me?.total] : null, qFin(M));
   // §922: מה שמסך ליגת החברים צריך - אותם שני אתגרים, אותם מצבים ואותן פעולות כמו בריבועים
   // §932 (רמי): "מי עוד לא השלים?" לא מופיע ב-48 השעות שאחרי המשחק הקודם. משחקים צמודים (עד 3.5 ימים ביניהם, למשל שני וחמישי) - מופיע מיד
   const REST = 48 * 36e5, TIGHT = 84 * 36e5;
@@ -1042,6 +1056,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     b.dataset.busy = '1'; const dim = setTimeout(() => { b.style.opacity = '.5'; }, 150);
     try { await r; } catch (err) { console.error('yl action', k, err); toast('משהו השתבש. אפשר לנסות שוב', 3000); } finally { clearTimeout(dim); delete b.dataset.busy; b.style.opacity = ''; }
   }
+  // §1062 לאן נכנסו מהכרטיס של דף הבית: הליגה, הניחוש או החידון. כל אחד נספר לבד (views.js). "להצטרף" של מי שלא רשום - בנפרד
+  const cardMark = (a) => { const k = a === 'hub' ? 'card_hub' : a === 'p:predict' ? 'card_guess' : /^q:(ready|resume)$/.test(a) ? 'card_quiz' : /^[pq]:join$/.test(a) ? 'card_join' : ''; if (k) try { onMark(k); } catch { /* מדידה בלבד */ } };
+  C.r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.dataset.busy && !b.disabled) cardMark(b.dataset.a); });
   C.r.addEventListener('click', onClick);
   HUB.r.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.hd[data-a]')) { e.preventDefault(); e.target.click(); } });
   function onInput(e) {
@@ -1088,7 +1105,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       joinLeague: async (x) => { await qc.joinLeague(x); S.profile = await qc.profile().catch(() => S.profile) || { nickname: x.nickname }; load().then(drawCard).catch(() => {}); } },
     // §918: לחיצה על הכרטיס מהזיכרון, לפני שהחי היה מוכן - אותה פעולה. הכפתור כבר לא קיים (המצב השתנה) = המסך של הליגה
     act: async (path, y = 0) => {
-      await ready; const hub = path[0] === 'hub', rest = hub ? path.slice(1) : path;
+      await ready; cardMark(path[0]); const hub = path[0] === 'hub', rest = hub ? path.slice(1) : path;
       if (hub) { HUB.$('#scr').style.animation = 'none'; openHub(); HUB.$('.app').scrollTop = y; } // בלי הופעה הדרגתית: אותו מסך כבר מוצג
       if (!rest[0]) return;
       const b = [...(hub ? HUB : C).r.querySelectorAll('[data-a]')].find((x) => x.dataset.a === rest[0]); if (b) b.click(); else if (!hub) openHub();

@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v945';   // §1061 Yellow League: בסיכום המחזור הניחוש והחידון זה ליד זה (predictions/home.js, fan.js, yl.js, views.js ?v=1061)
+const CACHE_NAME = 'yz-shell-v946';   // §1062 כרטיס Yellow League בדף הבית: מסר לכל אתגר, מספר שאלות, קישור לליגה, מדידת לחיצות (predictions/home.js, fan.js, yl.js, views.js, admin.js ?v=1062)
+// CACHE_NAME = 'yz-shell-v945';   // §1061 Yellow League: בסיכום המחזור הניחוש והחידון זה ליד זה (predictions/home.js, fan.js, yl.js, views.js ?v=1061)
 // CACHE_NAME = 'yz-shell-v944';   // §1060 סרטון בסיפור של "האוהד שמאחורי העסק" (weekly-render.js?v=1060); סרטונים לא עוברים במטמון
 // CACHE_NAME = 'yz-shell-v943';   // §1059 חידון המכביסטים: בשאלת תמונה התשובות 2 ליד 2 (predictions/home.js, yl.js, fan.js, views.js ?v=1059)
 // CACHE_NAME = 'yz-shell-v942';   // §1058ג מקף קצר בטקסט השיתוף (weekly-render.js?v=1058c)

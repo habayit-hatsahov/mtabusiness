@@ -4,6 +4,7 @@
 import { isDerby, gameOf } from '../engine/derby.mjs';
 import { load365 } from './scores365.mjs';
 import { loadFixtures, stadiumOf, compare } from './fixtures365.mjs'; // §943
+import { TEASE_MAX, teaseDefault } from '../engine/tease.mjs'; // §1062
 import { createQuizEdit, QUIZ_EDIT_CSS } from './admin-quiz-edit.mjs'; // §943
 import { approveBy, quizLockAt } from '../quiz/engine.mjs';
 import { validateResult, isBonusNum, QUESTION_ORDER, DEFAULT_CONFIG, pointsOf, POINTS5, fiveOf } from '../engine/scoring.mjs';
@@ -269,6 +270,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
     const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0), rows = Object.entries(LV_N).filter(([k]) => v.screens[k]?.fans);
     return hd('בלי מנהלים') + `<div class="pz-k"><div><b>${v.fans}</b><span>אוהדים ראו</span></div><div><b>${v.inside}</b><span>נכנסו לליגה (${pc(v.inside, v.fans)}%)</span></div><div><b>${v.seenPlayed}</b><span>ראו ושיחקו (${pc(v.seenPlayed, v.fans)}%)</span></div></div>`
       + rows.map(([k, n]) => `<div class="pz-r"><span>${n}<br><span class="pz-note">${v.screens[k].views === 1 ? 'צפייה אחת' : `${v.screens[k].views} צפיות`}, ${(v.screens[k].views / v.screens[k].fans).toFixed(1)} לאוהד</span></span><b>${v.screens[k].fans === 1 ? 'אוהד אחד' : `${v.screens[k].fans} אוהדים`}</b></div>`).join('')
+      + (v.clicks?.any ? `<div class="pz-l" style="margin-top:14px">לחיצות מהכרטיס בדף הבית</div>${[['hub', 'כניסה לליגה'], ['guess', 'כניסה לניחוש'], ['quiz', 'כניסה לחידון'], ...(v.clicks.join?.fans ? [['join', 'להצטרף (מי שלא רשום)']] : [])].map(([k, n]) => `<div class="pz-r"><span>${n}<br><span class="pz-note">${pc(v.clicks[k].fans, v.clicks.seen)}% ממי שראו את הכרטיס</span></span><b>${v.clicks[k].fans === 1 ? 'אוהד אחד' : `${v.clicks[k].fans} אוהדים`}</b></div>`).join('')}<div class="pz-note" style="margin-top:8px">${v.clicks.any} מתוך ${v.clicks.seen} שראו את הכרטיס לחצו עליו. אוהד שנכנס גם לניחוש וגם לחידון נספר בשניהם.</div>` : '')
       + `<div class="pz-note" style="margin-top:8px">סך הכול ${v.views} צפיות. צפייה נספרת אחרי שנייה על המסך, פעם אחת למסך ביום בכל ביקור. אוהד שראה כמה מסכים נספר פעם אחת ב"אוהדים ראו".${v.played > v.seenPlayed ? ` ${v.played - v.seenPlayed} שיחקו בלי שנרשמה צפייה (למשל לפני שהמדידה עלתה, או באפליקציה שלא התרעננה).` : ''}</div>`;
   }
   // §1048 הליגה במשחק הזה, לפני כל אתגר בנפרד
@@ -278,12 +280,20 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
       ${splitRows(x)}<div class="pz-l" style="margin-top:14px">כל אתגר בנפרד${x.hasQ ? `. <span class="pz-note">${BOTH_NOTE}</span>` : ''}</div>
       <div class="pz-r"><span>הניחוש הצהוב</span><span><b>${p.n}</b> התחילו, <b>${p.full}</b> השלימו</span></div>${x.hasQ ? `<div class="pz-r"><span>חידון המכביסטים</span><span><b>${q.started}</b> התחילו, <b>${q.done}</b> סיימו</span></div>` : '<div class="pz-note">אין חידון במחזור הזה.</div>'}</div>`;
   }
+  // §1062 המסר בדף הבית: אחד לכל אתגר, לכל מחזור. ריק = המסר הקבוע (מוצג באפור)
+  let TZ = null; // מה שנכתב ועוד לא נשמר
+  function teaseCard(m) {
+    const d = teaseDefault(m.opponent), v = TZ?.id === m.id ? TZ : { p: m.tease?.p || '', q: m.tease?.q || '' };
+    const f = (k, l) => `<div class="pz-f"><label for="pzTz${k}">${l}</label><input id="pzTz${k}" type="text" data-tz="${k}" maxlength="${TEASE_MAX}" placeholder="${esc(d[k])}" value="${esc(v[k])}"></div>`;
+    return `<div class="pz-card" data-sec="tease"><div class="pz-h">המסר בדף הבית</div><div class="pz-note" style="margin-bottom:10px">מוצג למי שרשום ועוד לא התחיל. עד ${TEASE_MAX} תווים. שדה ריק = המסר הקבוע, שמופיע באפור.</div>${f('p', 'הניחוש הצהוב')}${f('q', 'חידון המכביסטים')}${btn('teaseSave', 'שמירת המסרים', 'navy')}</div>`;
+  }
   function vMatch() {
     const m = D.match, st = status(m);
     let h = top(esc(vs(m))) + `<div class="pz-card"><div class="pz-h"><span>${esc(m.competition)}</span>${pill(m)}</div><div class="pz-note">${Date.parse(m.lockAt || m.kickoff) === Date.parse(m.kickoff) ? `שריקה ונעילה: <b>${fmt(m.kickoff)}</b>` : `שריקה: <b>${fmt(m.kickoff)}</b><br>נעילת הניחושים: <b>${fmt(m.lockAt)}</b>`}<br>${m.home ? 'בית, ' + HOME_STADIUM : 'חוץ, ' + esc(m.stadium)} · ${m.squad.length} שחקנים לבחירה${m.bonusQ ? `<br>שאלת בונוס: ${esc(m.bonusQ.text)} (${isMin(m) ? 'כותבים דקה' : isAdd(m) ? 'בוחרים מספר, 1 עד 30' : m.bonusQ.options.map(esc).join(' / ')})` : ''}${m.voided?.length ? '<br>שאלות שבוטלו: ' + m.voided.map((q) => Q[q]).join(', ') : ''}${D.reminder ? `<br>תזכורת בפוש: נשלחה ל-${D.reminder.push || 0}` : ''}</div></div>`;
     h += leagueCard();
     if (st === 'draft') h += `<div class="pz-card"><div class="pz-r" style="border:0;padding-top:0"><span><b>לפתוח לבד</b><br><span class="pz-note">נפתח לאוהדים כשעה אחרי שהמשחק הקודם נגמר, יחד עם החידון</span></span>${sw('ready', m.ready === true, 'לפתוח לבד')}</div>${btn('act', 'פתיחת המחזור עכשיו', 'main', 'data-to="open"')}<div class="pz-two">${btn('edit', 'עריכה')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
     if (st === 'open') h += `<div class="pz-card"><div class="pz-h">פתוח לשחק</div><div class="pz-note">הניחוש ננעל לבד: ${fmt(m.lockAt)}. אחרי הסיום ממלאים מכאן את התוצאה:</div>${fillBtn(m)}${m.bonusQ ? '' : btn('addQ', 'הוספת שאלת בונוס')}<div class="pz-two">${btn('ask', 'שינוי מועד', '', 'data-to="reschedule"')}${btn('ask', 'ביטול משחק', '', 'data-to="cancel"')}</div></div>`;
+    if (['draft', 'open'].includes(st)) h += teaseCard(m);
     if (st === 'locked') h += `<div class="pz-card">${fillBtn(m)}${btn('result', 'למלא ידנית')}<div class="pz-two">${btn('ask', 'נדחה - לפתוח מחדש', '', 'data-to="reopen"')}${btn('ask', 'לא נספר', '', 'data-to="void"')}</div></div>` + crowdCard();
     if (st === 'pending') h += `<div class="pz-card"><div class="pz-h">ממתין לפרסום <small>${Date.parse(m.publishAt) > now() ? 'יפורסם בסביבות ' + hhmm(m.publishAt) : 'מתפרסם בדקות הקרובות'}</small></div>${summary(D.result)}<div class="pz-note" style="margin-top:8px">עד הפרסום אפשר לתקן בשקט. אחר כך זה כבר תיקון רשמי.${mode() === 'off' ? ' <b>הניחוש הצהוב כבוי, ולכן הפרסום לא יקרה לבד.</b>' : ''}</div><div class="pz-two">${btn('result', 'תיקון התוצאה')}${btn('publish', 'פרסום עכשיו', 'navy')}</div>${btn('ask', 'לא נספר', '', 'data-to="void"')}</div>` + crowdCard();
     if (st === 'published') {
@@ -597,6 +607,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
     squadDel: (d) => openSheet({ title: `להסיר את ${esc(d.n)}?`, text: 'לא יופיע לבחירה במשחקים חדשים. משחקים קיימים לא משתנים.', ok: 'הסרה', done: () => run({ action: 'squad', remove: d.n }, 'הוסר מהסגל') }),
     mode: (d) => { if (d.v === mode()) return; const T = { off: ['לכבות את הניחוש הצהוב?', 'אף אחד לא יוכל לנחש, ונעילה, פרסום והודעות נעצרים. הנתונים נשמרים.', 'כיבוי'], test: ['לעבור להרצה סגורה?', 'רק הבודקים שברשימה ישחקו.', 'אישור'], on: ['לפתוח לכולם?', 'כל חבר מאושר יוכל להצטרף, והודעות יתחילו לצאת לאוהדים.', 'פתיחה לכולם'] }[d.v];
       openSheet({ title: T[0], text: T[1], ok: T[2], done: () => run({ action: 'settings', patch: d.v === 'off' ? { enabled: false } : { enabled: true, testersOnly: d.v === 'test' } }, 'נשמר') }); },
+    teaseSave: () => { const id = D.match.id, tease = { p: $('#pzTzp').value, q: $('#pzTzq').value }; TZ = { id, ...tease }; return run({ action: 'update', matchId: id, patch: { tease } }, 'המסרים נשמרו', () => { TZ = null; return go('match', id, true); }); },
     sw: (d, el) => { const on = el.getAttribute('aria-checked') !== 'true'; if (d.k === 'ready') return run({ action: 'update', matchId: D.match.id, patch: { ready: on } }, on ? 'ייפתח לבד' : 'לא ייפתח לבד'); return run({ action: 'settings', patch: { [d.k]: on } }, `${SET_LBL[d.k]}: ${on ? 'דלוק' : 'כבוי'}`); },
     period$: () => { const from = fromLocal($('#pzFrom').value + 'T00:00'), last = $('#pzTo').value; const next = last && new Date(Date.parse(last + 'T12:00Z') + 24 * H).toISOString().slice(0, 10); run({ action: 'settings', patch: { period: { id: O.settings.periods[0].id, from, to: fromLocal(next + 'T00:00') } } }, 'התאריכים נשמרו. הטבלה תתעדכן בפרסום הבא'); },
     linkOn: () => run({ action: 'testerLink' }, 'הקישור מוכן'),
@@ -622,6 +633,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
     const d = e.target.dataset;
     data.input(e); qdata.input(e); ylp.input(e); psh.input(e); if (view === 'quizq') qed.input(e);
     if (d.s) sheet[d.s] = e.target.value;
+    if (d.tz) TZ = { id: D.match.id, p: $('#pzTzp').value, q: $('#pzTzq').value };
     if (d.q) { F.q[d.q] = e.target.value; $(`[data-pk="${d.q}"]`).innerHTML = pickBody(d.q); }
     if (d.f && d.f !== 'team') { F[d.f] = e.target.value; if (d.f === 'bonusQ') root.querySelector('[data-n="NONE"]')?.classList.remove('on'); if (view === 'result') refreshIssues(); }
     if ('find' in d) { const v = e.target.value.trim(); clearTimeout(findT); findT = setTimeout(async () => { hits = v.length < 2 ? null : (await searchMembers(v)).slice(0, 8); const h = $('[data-hits]'); if (h) h.innerHTML = vHits(); }, 250); }

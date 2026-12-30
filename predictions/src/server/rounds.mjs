@@ -5,7 +5,7 @@
 import { STATUS } from '../engine/pipeline.mjs';
 import { QUESTION_ORDER } from '../engine/scoring.mjs';
 import { loadEntries, isFull } from './season.mjs';
-import { tallyViews } from './views.mjs';
+import { tallyViews, tallyClicks } from './views.mjs';
 
 const FIVE_KEYS = ['dir', 'exact', 'scorers', 'sub1', 'yc'];
 const CHUNK = 5000, HALF_HOUR = 30 * 60000;
@@ -72,6 +72,7 @@ export async function ensureRound(store, match, now, prev = null) {
     n: { eligible: L.length, played: n(did), guess: n((x) => x[0] > 0), guessFull: n((x) => x[0] === 2), quiz: n((x) => x[1] > 0), quizDone: n((x) => x[1] === 2), both: n((x) => fin(x)), hasQuiz: hasQ, onlyGuess: n((x) => x[0] > 0 && !x[1]), onlyQuiz: n((x) => !x[0] && x[1] > 0), shared: n((x) => x[2] === 1) },
     blank, stop, time: { guess: median(gt), guessN: gt.length, quiz: median(took), quizN: took.length }, ret,
     views: v.fans ? { fans: v.fans, card: fans('card'), hub: fans('hub'), predict: fans('predict'), quiz: fans('quiz') } : null,
+    clicks: (({ seen, any, hub, guess, quiz, join }) => (any ? { seen, any, hub: hub.fans, guess: guess.fans, quiz: quiz.fans, join: join.fans } : null))(tallyClicks(evs, adm)), // §1062
   };
   // הפירוט קודם, הסיכום אחרון: נפילה באמצע = נבנה מחדש בהרצה הבאה
   await store.commitAll(chunks(users).map((s, i) => ({ path: `ylRoundUsers/${id}_${i}`, data: { matchId: id, seasonId: match.seasonId, s: JSON.stringify(s) } })));

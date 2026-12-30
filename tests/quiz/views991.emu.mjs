@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
 import { handlePredictions } from '../../predictions/src/server/index.mjs';
+import { teaseOf, teaseDefault } from '../../predictions/src/engine/tease.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const require = createRequire(existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG);
@@ -38,5 +39,19 @@ eq('מחזור בלי מדידה', (await call({ matchId: 'M9' })).body.fans, 0)
 eq('מזהה לא תקין נדחה', (await call({ matchId: 'a/b' })).status, 400);
 eq('אוהד לא יכול לקרוא את הסיכום', (await call({ matchId: 'M1', idToken: 'A' })).status, 401);
 ok('אין מזהי אוהדים בתשובה', !/"(A|B|C|Z)"/.test(JSON.stringify(r)), r);
+// §1062 לחיצות מהכרטיס בדף הבית, כל כניסה לבד
+for (const x of [['A', 'card_hub'], ['A', 'card_quiz'], ['J', 'card_join'], ['B', 'card_guess'], ['E', 'card_guess'], ['ADM', 'card_quiz'], ['D', 'card_quiz', 'M2']]) await put(...x);
+const r2 = (await call({ matchId: 'M1' })).body;
+eq('לחיצות: ליגה 1, ניחוש 2, חידון 1, הצטרפות 1. בלי מנהל ובלי מחזור אחר', [r2.clicks.hub.fans, r2.clicks.guess.fans, r2.clicks.quiz.fans, r2.clicks.join.fans, r2.clicks.any], [1, 2, 1, 1, 4]);
+eq('מי שלחץ נספר גם כמי שראה (A, B, E, J)', r2.clicks.seen, 4);
+eq('הלחיצות לא משנות את ספירת הצפיות', [r2.fans, r2.views, r2.inside], [r.fans, r.views, r.inside]);
+// §1062 המסר לכל אתגר נשמר במשחק
+const T0 = '2026-12-30T10:00:00.000Z', K = '2027-01-04T18:30:00.000Z', adm = (b) => handlePredictions('/pred/admin', { idToken: 'ADMIN', ...b }, D, T0), tz = async () => (await store.get('predMatches/T')).data.tease;
+await store.commitAll([{ path: 'predMatches/T', data: { id: 'T', seasonId: 'S', opponent: 'הפועל תל אביב', competition: 'ליגת העל', home: true, stadium: 'בלומפילד', kickoff: K, lockAt: '2027-01-04T17:00:00.000Z', status: 'open', squad: Array.from({ length: 12 }, (_, i) => 'שחקן ' + i), createdAt: T0 } }]);
+eq('שמירה במחזור פתוח', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: '  מי   כובש ראשון? ', q: '' } } })).status, await tz()], [200, { p: 'מי כובש ראשון?', q: '' }]);
+eq('ארוך מדי נדחה', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: 'א'.repeat(25), q: '' } } })).status, (await tz()).p], [400, 'מי כובש ראשון?']);
+eq('שעת הנעילה לא זזה', (await store.get('predMatches/T')).data.lockAt, '2027-01-04T17:00:00.000Z');
+eq('האוהד רואה: מה שנכתב, והמסר הקבוע בשדה הריק', teaseOf((await store.get('predMatches/T')).data), { p: 'מי כובש ראשון?', q: teaseDefault('').q });
+eq('ניקוי חוזר למסר הקבוע', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: '', q: ' ' } } })).status, await tz(), teaseOf((await store.get('predMatches/T')).data).p], [200, null, 'איך ייגמר הדרבי?']);
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 await env.cleanup(); setTimeout(() => process.exit(fail ? 1 : 0), 500); // השהיה: יציאה מיידית קורסת ב-Windows

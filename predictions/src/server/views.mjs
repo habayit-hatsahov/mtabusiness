@@ -4,6 +4,19 @@ import { PredError } from './leagues.mjs';
 
 export const VIEW_SCREENS = ['card', 'hub', 'predict', 'quiz', 'table', 'results', 'friends', 'join'];
 
+// §1062 לחיצות מהכרטיס בדף הבית: כמה אוהדים נכנסו ממנו לליגה, לניחוש ולחידון
+export const CARD_CLICKS = { hub: 'card_hub', guess: 'card_guess', quiz: 'card_quiz', join: 'card_join' };
+export function tallyClicks(evs, adm) {
+  const by = Object.fromEntries(Object.keys(CARD_CLICKS).map((k) => [k, { n: 0, who: new Set() }])), seen = new Set(), any = new Set();
+  for (const { data: e } of evs) {
+    const u = e.memberId || (e.sessionId && `s:${e.sessionId}`); if (!u || adm.has(e.memberId)) continue;
+    if (e.blockId === 'card') { seen.add(u); continue; }
+    const k = Object.keys(CARD_CLICKS).find((x) => CARD_CLICKS[x] === e.blockId); if (!k) continue;
+    by[k].n++; by[k].who.add(u); any.add(u); seen.add(u); // מי שלחץ ראה, גם אם לחץ לפני שעברה שנייה
+  }
+  return { seen: seen.size, any: any.size, ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, { fans: v.who.size, clicks: v.n }])) };
+}
+
 // הספירה עצמה, גם לסיכום המחזור (rounds.mjs). blockId שלא ברשימה (pred_start / pred_done) הוא לא מסך
 export function tallyViews(evs, adm) {
   const by1 = Object.fromEntries(VIEW_SCREENS.map((s) => [s, { views: 0, who: new Set() }])), all = new Set(), inside = new Set(); let views = 0;
@@ -24,5 +37,5 @@ export async function views(store, by, { matchId }) {
   const adm = new Set(admins.map((d) => d.id)), { screens, all, inside, views: total } = tallyViews(evs, adm);
   const played = new Set([...preds, ...atts].map((d) => d.data.uid).filter((u) => u && !adm.has(u)));
   return { matchId, fans: all.size, views: total, inside: inside.size, played: played.size, seenPlayed: [...played].filter((u) => all.has(u)).length,
-    screens };
+    screens, clicks: tallyClicks(evs, adm) };
 }
