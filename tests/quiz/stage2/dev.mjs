@@ -187,6 +187,7 @@ http.createServer(async (req, res) => {
   try {
     // §899 מסך הניהול בבדיקה מקומית (admin.html): המנהל המדומה ADMIN
     if (req.method === 'POST' && u.pathname === '/pred/admin') { const b = await body(req), r = await handlePredictions('/pred/admin', { ...b, idToken: 'ADMIN' }, D); return send(res, r.status, r.body); }
+    if (req.method === 'POST' && u.pathname === '/quiz/admin') { const b = await body(req), r = await handleQuiz('/quiz/admin', { ...b, idToken: 'ADMIN' }, D); return send(res, r.status, r.body); } // §1063
     if (req.method === 'POST' && (u.pathname === '/pred/league' || u.pathname === '/quiz/league')) {
       if (netDown) { req.socket.destroy(); return; }
       const b = await body(req), r = await (u.pathname === '/pred/league' ? handlePredictions : handleQuiz)(u.pathname, b, D);

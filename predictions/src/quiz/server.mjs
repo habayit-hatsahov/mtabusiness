@@ -351,6 +351,18 @@ async function adminGet(store, by, { matchId }) {
   const [q, s] = [await store.get(`quizzes/${mid}`), await store.get(`quizSecrets/${mid}`)];
   return { quiz: q?.data || null, questions: s ? JSON.parse(s.data.questions) : null, extras: s?.data.extras ? JSON.parse(s.data.extras) : [] };
 }
+/** §1063 שעת הסגירה של חידון שכבר פתוח (השאלות קפואות, השעה לא). אחרי עכשיו ולפני השריקה. מי שבאמצע שאלה - השעון שלו נחתך בשעה החדשה */
+async function lock(store, by, { matchId, lockAt }, now) {
+  const mid = okId(matchId), at = parseLockAt(lockAt) || bad('bad_request', 'מועד סגירה לא תקין');
+  return store.tx(async (tx) => {
+    const cur = (await tx.get(`quizzes/${mid}`))?.data, m = (await tx.get(`predMatches/${mid}`))?.data, t = Date.parse(now);
+    if (!cur || cur.status !== QSTATUS.OPEN || t >= Date.parse(cur.lockAt)) bad('bad_state', 'אפשר לשנות את שעת הסגירה רק כשהחידון פתוח');
+    if (!(Date.parse(at) > t && Date.parse(at) < Date.parse(m?.kickoff || cur.kickoff))) bad('bad_request', 'שעת הסגירה צריכה להיות אחרי עכשיו ולפני שריקת הפתיחה');
+    tx.set(`quizzes/${mid}`, { lockAt: at, lockCustom: true, updatedAt: now }, { merge: true });
+    const w = audit(mid, 'lock', by, now, { from: cur.lockAt, to: at }); tx.set(w.path, w.data);
+    return { matchId: mid, lockAt: at };
+  });
+}
 /** §948 שאלות נוספות לבחירה: עד 12, כל אחת נבדקת כמו שאלה בחידון. לא נכנסות לחידון ולא נראות לאוהדים */
 async function extras(store, by, { matchId, extras: list }, now) {
   const mid = okId(matchId);
@@ -387,7 +399,7 @@ async function fixtures(store, by, { list }, now) {
   await store.commit([{ path: 'settings/quiz', data: { fixtures: next }, merge: true }, audit('fixtures', 'sync', by, now, { n: next.length })]);
   return { changed: true, n: next.length };
 }
-export const ADMIN_ACTIONS = { get: adminGet, upsert, extras, approve, void: voidQuestion, publish: publishNow, contest, image, fixtures };
+export const ADMIN_ACTIONS = { get: adminGet, upsert, extras, approve, lock, void: voidQuestion, publish: publishNow, contest, image, fixtures };
 export async function quizAdminAction(store, by, body, now) {
   const fn = Object.hasOwn(ADMIN_ACTIONS, body.action) ? ADMIN_ACTIONS[body.action] : bad('bad_request', 'פעולה לא מוכרת');
   return fn(store, by, body, now);

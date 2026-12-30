@@ -96,6 +96,17 @@ await admin({ action: 'upsert', matchId: 'X', questions: Q5, lockAt: '2026-12-27
 ok('אישור פחות מ-24 שעות לפני הנעילה הידנית - נדחה', (await admin({ action: 'approve', matchId: 'X' }, '2026-12-26T15:00Z')).body.error === 'too_late');
 for (const u of FANS) await user(u, { action: 'join', nickname: 'אוהד ' + u, terms: 'quiz-v1' }, '2026-12-20T14:00Z');
 
+section('ג2. §1063 שינוי שעת הסגירה של חידון פתוח');
+{ const L = (lockAt, now, id = 'H', tok = 'ADMIN') => handleQuiz('/quiz/admin', { idToken: tok, action: 'lock', matchId: id, lockAt }, D, T(now)), before = await doc('quizSecrets/H'), N = '2026-12-20T14:10Z';
+  ok('אוהד לא יכול לשנות', (await L('2026-12-21T18:00', N, 'H', 'U1')).status !== 200 && (await doc('quizzes/H')).lockAt === '2026-12-21T14:00:00.000Z');
+  ok('אחרי השריקה / בשריקה / בעבר / לא תקין - נדחה', (await Promise.all(['2026-12-21T21:30', '2026-12-21T21:00', '2026-12-20T10:00', 'x', undefined].map((v) => L(v, N)))).every((x) => x.body.error === 'bad_request'));
+  ok('טיוטה - נדחה', (await L('2026-12-27T18:00', N, 'X')).body.error === 'bad_state');
+  let z = await L('2026-12-21T18:00', N); ok('18:00 נשמר, החידון נשאר פתוח', z.body.lockAt === '2026-12-21T16:00:00.000Z' && (await doc('quizzes/H')).status === 'open' && (await doc('quizzes/H')).lockCustom === true, z.body);
+  ok('האוהד רואה את השעה החדשה', JSON.stringify((await user('U1', { action: 'state' }, N)).body).includes('2026-12-21T16:00:00.000Z'));
+  ok('השאלות לא השתנו', JSON.stringify(await doc('quizSecrets/H')) === JSON.stringify(before));
+  z = await L('2026-12-21T14:00:00.000Z', N); ok('חזרה ל-16:00 (ISO, כמו שהמסך שולח)', (await doc('quizzes/H')).lockAt === '2026-12-21T14:00:00.000Z', z.body);
+  ok('אחרי הסגירה - נדחה', (await L('2026-12-21T18:00', '2026-12-21T14:00:01Z')).body.error === 'bad_state'); }
+
 section('ד. ביום המשחק: פתוח אחרי 00:00 ועד 16:00 (ולא נסגר בחצות)');
 r = await user('U1', { action: 'state' }, '2026-12-21T08:00Z');
 ok('10:00 ביום המשחק: עדיין פתוח לאוהד', r.status === 200 && JSON.stringify(r.body).includes('2026-12-21T14:00:00.000Z'), r.body);
