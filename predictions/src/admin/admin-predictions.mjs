@@ -4,7 +4,7 @@
 import { isDerby, gameOf } from '../engine/derby.mjs';
 import { load365 } from './scores365.mjs';
 import { loadFixtures, stadiumOf, compare } from './fixtures365.mjs'; // §943
-import { TEASE_MAX, teaseDefault } from '../engine/tease.mjs'; // §1062
+import { TEASE_MAX, TEASE_DEFAULT } from '../engine/tease.mjs'; // §1062
 import { createQuizEdit, QUIZ_EDIT_CSS } from './admin-quiz-edit.mjs'; // §943
 import { approveBy, quizLockAt } from '../quiz/engine.mjs';
 import { validateResult, isBonusNum, QUESTION_ORDER, DEFAULT_CONFIG, pointsOf, POINTS5, fiveOf } from '../engine/scoring.mjs';
@@ -283,7 +283,7 @@ export function mount(root, { api, searchMembers, quizApi = null }) {
   // §1062 המסר בדף הבית: אחד לכל אתגר, לכל מחזור. ריק = המסר הקבוע (מוצג באפור)
   let TZ = null; // מה שנכתב ועוד לא נשמר
   function teaseCard(m) {
-    const d = teaseDefault(m.opponent), v = TZ?.id === m.id ? TZ : { p: m.tease?.p || '', q: m.tease?.q || '' };
+    const d = TEASE_DEFAULT, v = TZ?.id === m.id ? TZ : { p: m.tease?.p || '', q: m.tease?.q || '' };
     const f = (k, l) => `<div class="pz-f"><label for="pzTz${k}">${l}</label><input id="pzTz${k}" type="text" data-tz="${k}" maxlength="${TEASE_MAX}" placeholder="${esc(d[k])}" value="${esc(v[k])}"></div>`;
     return `<div class="pz-card" data-sec="tease"><div class="pz-h">המסר בדף הבית</div><div class="pz-note" style="margin-bottom:10px">מוצג למי שרשום ועוד לא התחיל. עד ${TEASE_MAX} תווים. שדה ריק = המסר הקבוע, שמופיע באפור.</div>${f('p', 'הניחוש הצהוב')}${f('q', 'חידון המכביסטים')}${btn('teaseSave', 'שמירת המסרים', 'navy')}</div>`;
   }

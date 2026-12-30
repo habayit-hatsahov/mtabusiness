@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
 import { handlePredictions } from '../../predictions/src/server/index.mjs';
-import { teaseOf, teaseDefault } from '../../predictions/src/engine/tease.mjs';
+import { teaseOf, TEASE_DEFAULT } from '../../predictions/src/engine/tease.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const require = createRequire(existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG);
@@ -51,7 +51,7 @@ await store.commitAll([{ path: 'predMatches/T', data: { id: 'T', seasonId: 'S', 
 eq('שמירה במחזור פתוח', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: '  מי   כובש ראשון? ', q: '' } } })).status, await tz()], [200, { p: 'מי כובש ראשון?', q: '' }]);
 eq('ארוך מדי נדחה', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: 'א'.repeat(25), q: '' } } })).status, (await tz()).p], [400, 'מי כובש ראשון?']);
 eq('שעת הנעילה לא זזה', (await store.get('predMatches/T')).data.lockAt, '2027-01-04T17:00:00.000Z');
-eq('האוהד רואה: מה שנכתב, והמסר הקבוע בשדה הריק', teaseOf((await store.get('predMatches/T')).data), { p: 'מי כובש ראשון?', q: teaseDefault('').q });
-eq('ניקוי חוזר למסר הקבוע', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: '', q: ' ' } } })).status, await tz(), teaseOf((await store.get('predMatches/T')).data).p], [200, null, 'איך ייגמר הדרבי?']);
+eq('האוהד רואה: מה שנכתב, והמסר הקבוע בשדה הריק', teaseOf((await store.get('predMatches/T')).data), { p: 'מי כובש ראשון?', q: TEASE_DEFAULT.q });
+eq('ניקוי חוזר למסר הקבוע', [(await adm({ action: 'update', matchId: 'T', patch: { tease: { p: '', q: ' ' } } })).status, await tz(), teaseOf((await store.get('predMatches/T')).data).p], [200, null, TEASE_DEFAULT.p]);
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 await env.cleanup(); setTimeout(() => process.exit(fail ? 1 : 0), 500); // השהיה: יציאה מיידית קורסת ב-Windows

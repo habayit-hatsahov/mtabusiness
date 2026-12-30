@@ -262,11 +262,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   }
   // §1062 (רמי: "לשמור על גובה הכרטיס"): המסר בשורה אחת, 16 או 15. לא נכנס - שתי שורות, והריווח בריבוע מצטמצם באותה מידה (tz2)
   function fitTz() {
-    C.r.querySelectorAll('.tz').forEach((e) => {
-      const tl = e.closest('.tl'), over = () => e.scrollWidth > e.clientWidth; tl.classList.remove('tz2'); e.style.cssText = 'white-space:nowrap'; if (!e.clientWidth) return;
-      if (over()) e.style.fontSize = '15px';
-      if (over()) { tl.classList.add('tz2'); e.style.cssText = ''; if (e.scrollHeight > 36) e.style.fontSize = '14px'; }
-    });
+    const es = [...C.r.querySelectorAll('.tz')], tl = (e) => e.closest('.tl'), over = (e) => e.scrollWidth > e.clientWidth; let two = false;
+    es.forEach((e) => { tl(e).classList.remove('tz2'); e.style.cssText = 'white-space:nowrap'; if (!e.clientWidth) return; if (over(e)) e.style.fontSize = '15px'; if (over(e)) two = true; });
+    if (two) es.forEach((e) => { tl(e).classList.add('tz2'); e.style.cssText = ''; if (e.scrollHeight > 36) e.style.fontSize = '14px'; }); // שני הריבועים יחד, כדי שהשורות יישארו באותו גובה
   }
   document.fonts?.ready?.then?.(() => { if (!dead) fitTz(); });
   function drawCard() {
