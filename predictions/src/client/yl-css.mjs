@@ -276,7 +276,9 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .qimg img{display:block;width:100%;height:auto}
 /* §916 (רמי: "הכל במסך אחד תמיד במשחק"): התמונה מוגבלת בגובה כך שהתשובות והכפתור נשארים במסך. בטלפון נמוך - הכול קצת יותר צפוף */
 .qimg{width:fit-content;max-width:min(100%,280px)}.qimg img{width:auto;max-width:100%;max-height:min(30vh,260px);margin:0 auto;object-fit:contain}
-@media (max-height:760px){.qtext{font-size:20px;margin:8px 0 12px}.big4{gap:8px}.big4 .opt{min-height:48px;font-size:16.5px}.qimg{margin-bottom:10px}.qimg img{max-height:min(22vh,200px)}.qimg+.big4{grid-template-columns:1fr 1fr}.qimg+.big4 .opt{min-height:58px;font-size:15px;line-height:1.2;padding:6px 10px;border-radius:18px;margin:0}.qend img{width:110px}.qend h2{font-size:24px}}
+/* §1059 (רמי 30.12): בשאלת תמונה התשובות תמיד 2 ליד 2, בכל גובה מסך - התשובה הרביעית הוסתרה מאחורי הכפתור */
+.qimg+.big4{grid-template-columns:1fr 1fr}.qimg+.big4 .opt{min-height:62px;font-size:17px;line-height:1.2;padding:8px 10px;border-radius:18px;margin:0}
+@media (max-height:760px){.qtext{font-size:20px;margin:8px 0 12px}.big4{gap:8px}.big4 .opt{min-height:48px;font-size:16.5px}.qimg{margin-bottom:10px}.qimg img{max-height:min(22vh,200px)}.qimg+.big4 .opt{min-height:58px;font-size:15px;padding:6px 10px}.qend img{width:110px}.qend h2{font-size:24px}}
 .zoomimg{width:min(92vw,420px);background:#fff;border-radius:18px;overflow:hidden}
 .zoomimg img{display:block;width:100%;height:auto}
 .qhint{font-size:13px;color:var(--ink3);text-align:center;margin-top:6px}
