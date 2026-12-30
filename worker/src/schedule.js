@@ -659,7 +659,7 @@ export const HEN_FAN = {
   "cadenceNote": "כל חודש אנחנו מכירים לכם 2 אוהדים שיש להם עסק - אחד ב-1 ואחד ב-16. הכירו את הסיפור, תנו להם לייק, והבא מגיע ב-{next}."
 };
 
-// "האוהד שמאחורי העסק": נתן שף בשריים, 1.1-15.1. רמי אישר את הנוסח ב-29.12. מחליף את כל homeCarousel/current.fan (כמו הדמו fan-natan-preview.html).
+// "האוהד שמאחורי העסק": נתן שף בשרים, 1.1-15.1. רמי אישר את הנוסח ב-29.12. מחליף את כל homeCarousel/current.fan (כמו הדמו fan-natan-preview.html).
 export const NATAN_FAN = {
   "soon": {
     "tag": "בקרוב",
@@ -669,8 +669,8 @@ export const NATAN_FAN = {
   },
   "start": "2027-01-01",
   "end": "2027-01-15",
-  "biz": "נתן שף בשריים",
-  "likeName": "נתן שף בשריים",
+  "biz": "נתן שף בשרים",
+  "likeName": "נתן שף בשרים",
   "bizId": "ckyGYDCVoQfeyMsW7HDw",
   "instagram": "https://www.instagram.com/natan_asulin",
   "cover": "images/weekly/fan-natan-duo.jpg",
