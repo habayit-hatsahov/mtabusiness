@@ -3,7 +3,7 @@
 import { isDerby } from './derby.mjs';
 
 export const TEASE_MAX = 24; // עד שתי שורות בריבוע, גם במסך צר. הכרטיס נשאר באותו גובה (fitTz ב-yellow-league.mjs)
-export const teaseDefault = (opponent) => ({ p: isDerby(opponent) ? 'איך ייגמר הדרבי?' : 'מה תהיה התוצאה?', q: 'תצליחו 5 מתוך 5?' });
+export const teaseDefault = (opponent) => ({ p: isDerby(opponent) ? 'איך ייגמר הדרבי?' : 'מה תהיה התוצאה?', q: 'תדעו את הכול?' });
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
 /** מה שהאוהד רואה */
