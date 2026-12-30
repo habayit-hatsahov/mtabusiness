@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v943';   // §1059 חידון המכביסטים: בשאלת תמונה התשובות 2 ליד 2 (predictions/home.js, yl.js, fan.js, views.js ?v=1059)
+const CACHE_NAME = 'yz-shell-v944';   // §1060 סרטון בסיפור של "האוהד שמאחורי העסק" (weekly-render.js?v=1060); סרטונים לא עוברים במטמון
+// CACHE_NAME = 'yz-shell-v943';   // §1059 חידון המכביסטים: בשאלת תמונה התשובות 2 ליד 2 (predictions/home.js, yl.js, fan.js, views.js ?v=1059)
 // CACHE_NAME = 'yz-shell-v942';   // §1058ג מקף קצר בטקסט השיתוף (weekly-render.js?v=1058c)
 // CACHE_NAME = 'yz-shell-v941';   // §1058ב התיבה של נתן: צילום מלא בלי צד שחור (weekly-render.js?v=1058b)
 // CACHE_NAME = 'yz-shell-v940';   // §1058 האוהד שמאחורי העסק - נתן שף בשריים, 1.1-15.1 (weekly-render.js?v=1058: likeText, coverShade, oneLine)
@@ -816,6 +817,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.headers.has('range') || /\.mp4$/i.test(new URL(req.url).pathname)) return;   // §1060 - סרטון: הדפדפן מבקש חלקים (206), ישר מהרשת ובלי מטמון
 
   if (req.mode === 'navigate') {
     event.respondWith(

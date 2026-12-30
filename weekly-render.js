@@ -584,6 +584,19 @@
         : '<div class="wk-row-main"><div class="wk-row-name">אינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div>' + GO) + '</a>';
   }
   // §825 (רמי, 1.12: "פס תמונות לגלול, אבל שיהיה ניתן להיכנס אליהם בלחיצה") - לחיצה על תמונה בפס פותחת אותה במסך מלא, עם החלקה בין כל תמונות הפס
+  // §1060 (רמי, 30.12) סרטון קצר בסיפור: x.video = {src, poster, cap}. יורד ומנגן רק בלחיצה, עם קול; סגירת הסיפור עוצרת אותו
+  function vidHtml(v, ctx) {
+    if (!v || !v.src) return '';
+    return '<figure class="wk-vid"><div><video src="' + esc(v.src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : '') + ' preload="none" playsinline webkit-playsinline controlslist="nodownload"></video>' +
+      '<button type="button"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.playVid(this)"') + ' aria-label="לנגן את הסרטון"><i></i></button></div>' + (v.cap ? '<figcaption>' + esc(v.cap) + '</figcaption>' : '') + '</figure>';
+  }
+  function playVid(btn) {
+    var v = btn.parentNode.querySelector('video'); if (!v) return;
+    btn.style.display = 'none'; v.controls = true;
+    v.onended = function () { v.controls = false; btn.style.display = ''; v.load(); };   // load = חזרה לתמונת הפתיחה
+    var p = v.play(); if (p && p.catch) p.catch(function () { if (v.paused) { v.controls = false; btn.style.display = ''; } });
+    track('fan', 'video');
+  }
   function zoom(fig) {
     var figs = [].slice.call(fig.parentNode.children), i = figs.indexOf(fig);
     var ov = document.createElement('div');
@@ -988,7 +1001,7 @@
         (story && f.sections && f.sections.length ? (f.quote ? '<div class="wk-quote">"' + esc(f.quote) + '"</div>' : '') +
           f.sections.filter(function (x) { return x.h || x.p || x.big || x.sep; }).map(function (x) {
             // §776 (רמי, 16.11: "תייצר הפרדה… ככה זה פשוט מלא טקסט") - sep: קו מפריד עם כותרת + שורת תמונות נגללת
-            if (x.sep) return '<div class="wk-sep">' + (x.logo ? '<img class="wk-sep-logo" src="' + esc(x.logo) + '" alt="">' : '') + '<div class="wk-sep-h"><i></i><span>' + esc(x.sep) + '</span><i></i></div>' + (x.sub ? '<p class="wk-sep-sub">' + esc(x.sub) + '</p>' : '') +
+            if (x.sep) return '<div class="wk-sep">' + (x.logo ? '<img class="wk-sep-logo" src="' + esc(x.logo) + '" alt="">' : '') + '<div class="wk-sep-h"><i></i><span>' + esc(x.sep) + '</span><i></i></div>' + (x.sub ? '<p class="wk-sep-sub">' + esc(x.sub) + '</p>' : '') + vidHtml(x.video, ctx) +
               ((x.imgs || []).length ? '<div class="wk-sep-imgs">' + x.imgs.map(function (m) { return '<figure' + (ctx.preview ? '' : ' onclick="WK.zoom(this)"') + '><img src="' + esc(m.src || m) + '" alt="" loading="lazy">' + (m.cap ? '<figcaption>' + esc(m.cap) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' : '') + '</div>';
             // §776 (רמי, 15.11: "את ההטבה תדגיש… שיהיה יותר שווה") - hl: קופסה צהובה עם big/sub ותמונה
             if (x.hl) return '<div class="wk-sec wk-hl">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '') + '<div class="wk-hl-in">' + (x.h ? '<span class="wk-hl-tag">' + esc(x.h) + '</span>' : '') +
@@ -1345,6 +1358,9 @@
     '.wk-sep-h{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;color:#FFD400;white-space:nowrap}',
     '.wk-sep-h i{flex:1;height:2px;background:rgba(255,212,0,.45);border-radius:2px}',
     '.wk-sep-sub{margin:6px 0 0;text-align:center;font-size:13px;opacity:.85}',
+    '.wk-vid{margin:14px auto 0;width:min(250px,72%)}.wk-vid>div{position:relative;aspect-ratio:480/848;border-radius:14px;overflow:hidden;background:#051028;box-shadow:0 6px 20px rgba(0,0,0,.3)}.wk-vid video{display:block;width:100%;height:100%;object-fit:cover}',
+    '.wk-vid button{position:absolute;inset:0;border:0;padding:0;background:rgba(5,16,40,.12);cursor:pointer;display:block}.wk-vid button i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#FFD400 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27%230A2A66%27%3E%3Cpath d=%27M8 5v14l11-7z%27/%3E%3C/svg%3E") center/34px no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.35)}',
+    '.wk-vid figcaption{margin-top:8px;text-align:center;font-size:13px;font-weight:700}',
     '.wk-sep-imgs{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '.wk-sep-imgs::-webkit-scrollbar{display:none}',
     '.wk-sep-imgs figure{margin:0;flex:0 0 176px;position:relative}',
@@ -1658,6 +1674,7 @@
   function close(k) {
     var el = document.getElementById('wkSheet-' + k); if (!el) return;
     el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); state.open = null;
+    [].forEach.call(el.querySelectorAll('video'), function (v) { v.pause(); });   // §1060
     document.documentElement.style.overflow = '';
     ['bizOverlay', 'shareOverlay'].forEach(function (oid) { var o = document.getElementById(oid); if (o) o.style.zIndex = ''; });
     if (state.pending) { var p = state.pending; state.pending = null; apply(p); }
@@ -1718,6 +1735,7 @@
     coupon: couponReveal, codesReady: hintPaint, couponCopy: couponCopy, couponReset: couponReset, shopTab: shopTab, siteGo: siteGo,
     storeCode: storeCode, storePaint: storePaint,   // §816
     zoom: zoom,   // §825
+    playVid: playVid,   // §1060
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };

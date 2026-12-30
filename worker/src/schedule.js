@@ -705,6 +705,11 @@ export const NATAN_FAN = {
       "sep": "ומהיציע - אל השולחן",
       "logo": "https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/bizUploads%2F5877581f-3274-4452-9847-5c67ba93493b%2Fcover_58f53a6e-7a69-4324-8f25-0367cbbf5771?alt=media&token=096f2d1e-e3c9-450d-9a95-280a5a071a84",
       "sub": "שף בשרים פרטי · אירועים פרטיים · כל הארץ",
+      "video": {
+        "src": "images/weekly/fan-natan-video.mp4",
+        "poster": "images/weekly/fan-natan-video.jpg",
+        "cap": "נתן על האש - 26 שניות"
+      },
       "imgs": [
         {
           "src": "images/weekly/fan-natan-yellow.jpg",
