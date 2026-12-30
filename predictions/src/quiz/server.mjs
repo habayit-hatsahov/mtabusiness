@@ -12,9 +12,10 @@
 //                              נכתבים רק בפרסום; החוקים מראים אותם רק כש-quizzes/{matchId} במצב published
 //   quizJobs/*                 חכירה, כשלים, עבודות חישוב מחדש. סגור
 //   settings/quiz              מתג הכיבוי: { enabled, testersOnly, seasonId }. הבודקים = predTesters (אותה קבוצה)
-import { TIMES, timesOf, sourceProblems, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
+import { timesOf, sourceProblems, GRACE_MS, AWAY_MS, QSTATUS, QuizError, quizLockAt, parseLockAt, fallbackAt, monthOf, ageProblem, validateContest, inContest, approveBy, orderFor, questionsHash,
   validateQuestions, checkQuestion, cleanValue, publicQuestion, scoreAttempt, rankRows, sumTotals, crowdOf } from './engine.mjs';
-import { putQuizImage, imageRefsOf } from './images.mjs';
+import { putQuizImage } from './images.mjs';
+import { requireImages, openFields } from './open.mjs'; // §1061
 import { createFeedback } from './feedback.mjs';
 import { nicknameProblem } from '../client/pred-client.mjs';
 import { loadBlocked, safeName } from '../server/names.mjs';
@@ -302,10 +303,6 @@ async function upsert(store, by, { matchId, questions, opensAt, lockAt: lockIn }
     return { matchId: mid, status: QSTATUS.DRAFT, lockAt };
   });
 }
-/** §874: כל תמונה שהשאלות מפנות אליה כבר ב-quizImages (נבדק גם בפתיחה) */
-async function requireImages(store, qs, get = (p) => store.get(p)) {
-  for (const id of imageRefsOf(qs)) if (!(await get(`quizImages/${id}`))) bad('bad_quiz', `חסרה תמונה qimg:${id} - להעלות קודם`);
-}
 async function approve(store, by, { matchId }, now) {
   const mid = okId(matchId);
   return store.tx(async (tx) => {
@@ -580,17 +577,14 @@ export async function runQuiz(store, deps = {}, now = new Date().toISOString()) 
   }));
   quizzes = await load();
   // 4. פתיחה: מאושר, הגיע מועד הפתיחה, ואין חידון פתוח שננעל לפניו (שני משחקים צמודים - החלטה 4)
-  // §932 (רמי): הניחוש והחידון תמיד עולים יחד. כל עוד הניחוש של אותו משחק לא נפתח - החידון המאושר מחכה לו (הניחושים רצים לפניו באותו cron)
+  // §932 (רמי): הניחוש והחידון תמיד עולים יחד. כל עוד הניחוש של אותו משחק לא נפתח - החידון המאושר מחכה לו. §1061: בדרך כלל כבר נפתח יחד עם הניחוש (open.mjs), וכאן הגיבוי: אושר אחרי הניחוש, או שהפתיחה המשותפת נכשלה
   const predOn = (await store.get('settings/predictions'))?.data?.enabled === true, waits = (q) => predOn && pm(q)?.status === 'draft';
   for (const q of quizzes.filter((x) => x.status === QSTATUS.APPROVED && !waits(x) && t >= Date.parse(x.opensAt || x.approvedAt) && t < Date.parse(x.lockAt)).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))) {
     if (quizzes.some((o) => o.status === QSTATUS.OPEN && o.matchId !== q.matchId)) break;
     const r = await guard('open', q.matchId, () => store.tx(async (tx) => {
       const cur = (await tx.get(`quizzes/${q.matchId}`))?.data;
       if (cur?.status !== QSTATUS.APPROVED) return { skipped: true };
-      const qs = JSON.parse((await tx.get(`quizSecrets/${q.matchId}`)).data.questions);
-      validateQuestions(qs);
-      await requireImages(store, qs, (p) => tx.get(p));
-      tx.set(`quizzes/${q.matchId}`, { status: QSTATUS.OPEN, openedAt: now, frozenHash: questionsHash(qs), times: { ...TIMES } }, { merge: true }); // §976 הזמנים נחתמים בפתיחה
+      tx.set(`quizzes/${q.matchId}`, await openFields(store, tx, q.matchId, now), { merge: true });
       return { opened: true };
     }));
     if (r?.opened) { quizzes = await load(); break; }

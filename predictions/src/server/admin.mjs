@@ -13,6 +13,7 @@ import { keepName, resetName, unblockName } from './names.mjs';
 import { dropPhoto } from './photos.mjs';
 import { pushes, pushPlan, pushConfig, rounds } from './admin-push.mjs'; // §1049
 import { dropRound } from './rounds.mjs';
+import { quizMayOpen, quizOpenWrite } from '../quiz/open.mjs'; // §1061
 
 const bad = (code, msg) => { throw new PredError(code, msg); };
 const okId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v) ? v : bad('bad_request', 'מזהה לא תקין'));
@@ -70,12 +71,15 @@ const A = {
     return { ok: true };
   }),
   transition: async (store, by, { matchId, to, kickoff, reason }, now, settings) => {
+    const withQuiz = to === 'open' && await quizMayOpen(store, okId(matchId), now); // §1061: גם בפתיחה ידנית החידון המאושר עולה באותו רגע
     const r = await withMatch(store, matchId, async (t, m) => {
       if (to === 'open') notPast(m.lockAt, now);
       const out = transition(m, to, { by, now, kickoff, reason });
       const data = { ...out.match };
       if (to === 'open' || to === 'reopen') data.openedAt = now;
       put(t, out.writes.map((w) => (w.path.startsWith('predMatches/') ? { ...w, data } : w)));
+      const qz = withQuiz && await quizOpenWrite(store, t, m.id, now);
+      if (qz) put(t, [qz]);
       // נשמרת באותה כתיבה: ביטול משחק שכבר פורסם בלי חישוב עונה משאיר טבלה שגויה
       if (out.needsSeasonRecompute) t.set(`predJobs/rebuild_${m.id}`, { type: 'rebuild', state: 'todo', matchId: m.id, seasonId: m.seasonId, by, reason, at: now });
       return { m, rebuild: out.needsSeasonRecompute };

@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import { createStore } from '../../predictions/src/server/store.mjs';
 import { runPredictions } from '../../predictions/src/server/cron.mjs';
+import { handlePredictions } from '../../predictions/src/server/index.mjs';
 import { runQuiz } from '../../predictions/src/quiz/index.mjs';
 import { _clearCache } from '../../predictions/src/quiz/server.mjs';
 const { initializeTestEnvironment } = createRequire(process.env.QUIZ_TESTS_PKG)('@firebase/rules-unit-testing');
@@ -32,4 +33,14 @@ await setup({ quiz: 'draft' }); eq('החידון לא אושר - הניחוש ל
 await store.commit([{ path: 'quizzes/B', data: { status: 'approved' }, merge: true }]); eq('אושר אחר כך - נפתח בהרצה הבאה', await tick('2026-12-21T22:00:00.000Z'), ['open', 'open']);
 await setup({ ready: false }); eq('לא סומן "לפתוח לבד" - שניהם מחכים', await tick('2026-12-21T21:30:00.000Z'), ['draft', 'approved']);
 await setup({ predOn: false }); eq('הניחוש כבוי - החידון נפתח לבד', (await tick('2026-12-21T21:30:00.000Z'))[1], 'open');
+// §1061 (רמי: "תמיד זה הכלל"): השניים נפתחים באותה כתיבה, בלי לחכות ל-runQuiz
+const both = async () => [(await store.get('predMatches/B')).data.status, (await store.get('quizzes/B')).data];
+await setup(); await runPredictions(store, D, '2026-12-21T21:30:00.000Z');
+{ const [p, q] = await both(); eq('§1061 פתיחה אוטומטית: החידון פתוח עוד לפני הריצה שלו', [p, q.status, q.openedAt, !!q.frozenHash, !!q.times], ['open', 'open', '2026-12-21T21:30:00.000Z', true, true]); }
+await setup({ a: 'published' });
+{ const r = await handlePredictions('/pred/admin', { idToken: 'ADMIN', action: 'transition', matchId: 'B', to: 'open' }, { ...D, store, limited: () => false, uidFromIdToken: async (t) => t, verifyAdmin: async (t) => t }, '2026-12-21T20:41:00.000Z'); const [p, q] = await both(); eq('§1061 פתיחה ידנית של המנהל: שניהם מיד', [r.status, p, q.status], [200, 'open', 'open']); }
+await setup(); await store.commit([{ path: 'quizSecrets/B', data: { matchId: 'B', questions: '[]' } }]); await runPredictions(store, D, '2026-12-21T21:30:00.000Z');
+{ const [p, q] = await both(); eq('§1061 חידון תקול לא עוצר את הניחוש', [p, q.status], ['open', 'approved']); }
+await setup(); await store.commit([{ path: 'quizzes/Z', data: { matchId: 'Z', seasonId: 's', status: 'open', lockAt: '2026-12-22T22:00:00.000Z', kickoff: K2 } }]); await runPredictions(store, D, '2026-12-21T21:30:00.000Z');
+{ const [p, q] = await both(); eq('§1061 חידון אחר עוד פתוח - מחכה לו, כמו קודם', [p, q.status], ['open', 'approved']); }
 await env.cleanup(); console.log(fail ? `נכשלו ${fail}` : 'עבר'); process.exit(fail ? 1 : 0);

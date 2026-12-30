@@ -8,6 +8,7 @@ import { ensureRounds } from './rounds.mjs';
 import { loadSettings, lockMatch, scoreMatch, rebuildSeason, liveCrowd, revealRoundGuesses, backfillPlaces } from './season.mjs';
 import { GUESS_REVEAL_IDS } from '../engine/scoring.mjs';
 import { scrubName } from './names.mjs';
+import { quizMayOpen, quizOpenWrite } from '../quiz/open.mjs'; // §1061
 
 const H = 3600000, SEND = 6;             // 6 חיבורים במקביל - התקרה של Cloudflare
 const AUTO_OPEN_AFTER = 3 * H;           // §932 (רמי): המחזור הבא נפתח כשעה אחרי סיום המשחק (משחק = כשעתיים מהשריקה)
@@ -85,16 +86,19 @@ async function openedWave(store, deps, match, settings, now) {
 
 /* ───────── פתיחת המשחק הבא ───────── */
 // נפתח כשאין משחק פתוח שעוד לא ננעל, והקודם נגמר לפני כשעה. פורסמו התוצאות קודם - נפתח מיד איתן, שתמיד יהיה לאן להמשיך.
-// רק טיוטה שהמנהל סימן ready. חידון המכביסטים של אותו משחק נפתח באותה הרצה (quiz/server.mjs).
+// רק טיוטה שהמנהל סימן ready. §1061: חידון המכביסטים של אותו משחק נפתח באותה כתיבה (quiz/open.mjs).
 async function autoOpen(store, matches, now) {
   const t = Date.parse(now);
   if (matches.some((m) => m.status === STATUS.OPEN && Date.parse(m.lockAt) > t)) return null;
   if (matches.some((m) => [STATUS.OPEN, STATUS.LOCKED, STATUS.PENDING].includes(m.status) && t - Date.parse(m.kickoff) < AUTO_OPEN_AFTER)) return null;
   const next = matches.filter((m) => m.status === STATUS.DRAFT && m.ready === true && Date.parse(m.lockAt) > t).sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))[0];
   if (!next) return null;
+  const withQuiz = await quizMayOpen(store, next.id, now);
   await store.tx(async (tx) => {
     const cur = (await tx.get(`predMatches/${next.id}`))?.data;
     if (!cur || cur.status !== STATUS.DRAFT) return;
+    const qz = withQuiz && await quizOpenWrite(store, tx, next.id, now);
+    if (qz) tx.set(qz.path, qz.data, { merge: true });
     for (const w of transition(cur, 'open', { by: 'cron', now }).writes) tx.set(w.path, w.path.startsWith('predMatches/') ? { ...w.data, openedAt: new Date(now).toISOString() } : w.data);
   });
   return next.id;
