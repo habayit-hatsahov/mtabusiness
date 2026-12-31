@@ -37,13 +37,50 @@
   function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
 
   var LOGO = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTtdb33hHSjrqUZXDUewg%2Flogo_1793606064739_thumb?alt=media&token=70f7c3c9-5eab-47f2-9896-e1a2ff015f2a';
+  var SHOP = {
+    tabs: ["צהובות","כחולות"],
+    products: [
+      {"n":"אוקראינה בית 2026 מונדיאל","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-7825.jpg?v=1774284471&width=400","url":"https://goalfit.online/products/אוקראינה-בית-2026-מונדיאל","c":["צהובות"]},
+      {"n":"בוקה ג'וניורס בית 24/25","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/FullSizeRender_aa81f5df-438c-4e49-aeb1-365cdb3571e2.jpg?v=1764197853&width=400","url":"https://goalfit.online/products/חולצת-משחק-בוקה-גוניורס-בית-24-25","c":["צהובות"]},
+      {"n":"ברזיל מונדיאל 2026","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-6043.webp?v=1784663956&width=400","url":"https://goalfit.online/products/ברזיל-מונדיאל-2026","c":["צהובות"]},
+      {"n":"שוודיה מונדיאל 2026","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-7828.jpg?v=1774284517&width=400","url":"https://goalfit.online/products/שוודיה-מונדיאל-2026","c":["צהובות"]},
+      {"n":"חולצה רטרו אייקס","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-9400.png?v=1776233214&width=400","url":"https://goalfit.online/products/חולצה-רטרו-אייקס","c":["צהובות"]},
+      {"n":"חולצה רטרו ברזיל 2002","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-9395.jpg?v=1776232984&width=400","url":"https://goalfit.online/products/חולצה-רטרו-ברזיל-2002","c":["צהובות"]},
+      {"n":"חולצה רטרו ברזיל 1998","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-5272.webp?v=1772109084&width=400","url":"https://goalfit.online/products/חולצה-רטרו-ברזיל-1998","c":["צהובות"]},
+      {"n":"קולומביה בית מונדיאל 2026","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2517.webp?v=1780313289&width=400","url":"https://goalfit.online/products/קולומביה-בית-מונדיאל-2026","c":["צהובות"]},
+      {"n":"דורטמונד בית 26/27","p":69.9,"w":69.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-1650.webp?v=1779255554&width=400","url":"https://goalfit.online/products/חולצת-דורטמונד-עונת-26-27","c":["צהובות"]},
+      {"n":"אל נאסר בית 26/27","p":69.9,"w":69.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-6628.jpg?v=1785351926&width=400","url":"https://goalfit.online/products/דורטמונד-בית-26-27","c":["צהובות"]},
+      {"n":"חולצת ארסנל רטרו 1997","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2487.png?v=1769695238&width=400","url":"https://goalfit.online/products/חולצת-ארסנל-רטרו-1997","c":["צהובות"]},
+      {"n":"חולצת רטרו ברזיל 2004","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-8833.jpg?v=1776233308&width=400","url":"https://goalfit.online/products/חולצת-רטרו-ברזיל-2004","c":["צהובות"]},
+      {"n":"ויאריאל בית 25/26","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/FullSizeRender_cf692172-831d-49d7-82a2-8acedd50b97b.jpg?v=1756858408&width=400","url":"https://goalfit.online/products/חולצת-כדורגל-ויאריאל-בית-25-26","c":["צהובות"]},
+      {"n":"דורטמונד רטרו 2022 מדי בית","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2521.png?v=1769699291&width=400","url":"https://goalfit.online/products/דורטמונד-רטרו-2022-מדי-בית","c":["צהובות"]},
+      {"n":"ברזיל 2019 חולצת בית","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-3085.jpg?v=1769808964&width=400","url":"https://goalfit.online/products/ברזיל-2019-חולצת-בית","c":["צהובות"]},
+      {"n":"דורטמונד בית רטרו 2011","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2501.png?v=1769697651&width=400","url":"https://goalfit.online/products/דורטמונד-בית-רטרו-2011","c":["צהובות"]},
+      {"n":"איטליה מדי בית 2024 יורו","p":70,"w":70,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/Italy_202425_Euro_Home_Shorts.webp?v=1750375549&width=400","url":"https://goalfit.online/products/איטליה-מדי-בית-2024-יורו","c":["כחולות"]},
+      {"n":"חולצת צלסי בית 2025/26","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-0336.webp?v=1755004501&width=400","url":"https://goalfit.online/products/חולצת-כדורגל-צלסי-בית-2025-26","c":["כחולות"]},
+      {"n":"ריאל מדריד חולצה שלישית לעונת 25/26 (עונה נוכחית)","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-0022.jpg?v=1775079997&width=400","url":"https://goalfit.online/products/ריאל-מדריד-חולצה-שלישית-25-26","c":["כחולות"]},
+      {"n":"צרפת מדי בית 2024 יורו","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-8699.jpg?v=1775214543&width=400","url":"https://goalfit.online/products/צרפת-מדי-בית-2024-יורו","c":["כחולות"]},
+      {"n":"חולצת ברזיל רטרו","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/C54C86FB-8EF5-4F27-84AB-ADC2F749E961.jpg?v=1772743987&width=400","url":"https://goalfit.online/products/חולצת-ברזיל-רטרו","c":["כחולות"]},
+      {"n":"2024 חולצת כדורגל נבחרת ארגנטינה חוץ","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-9706.webp?v=1767972857&width=400","url":"https://goalfit.online/products/2024-חולצת-כדורגל-נבחרת-ארגנטינה-חוץ","c":["כחולות"]},
+      {"n":"חולצה נבחרת צרפת בית 1998","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-8701.jpg?v=1775214620&width=400","url":"https://goalfit.online/products/חולצה-נבחרת-צרפת-בית-1998","c":["כחולות"]},
+      {"n":"נאפולי בית 2026","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-1572.jpg?v=1779185125&width=400","url":"https://goalfit.online/products/נאפולי-בית-2026","c":["כחולות"]},
+      {"n":"חולצה רטרו צלסי 2011/12","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-9728.jpg?v=1767992821&width=400","url":"https://goalfit.online/products/חולצה-רטרו-צלסי-2011-12","c":["כחולות"]},
+      {"n":"חולצת רטרו נבחרת ארגנטינה (חוץ) 1986","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2442.png?v=1769690829&width=400","url":"https://goalfit.online/products/חולצת-רטרו-נבחרת-ארגנטינה-חוץ-1986","c":["כחולות"]},
+      {"n":"איטליה בית 2026","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-7256.jpg?v=1773748208&width=400","url":"https://goalfit.online/products/איטליה-בית-25-26","c":["כחולות"]},
+      {"n":"רטרו יונייטד 2007 נטרלית","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-2088.png?v=1769552609&width=400","url":"https://goalfit.online/products/רטרו-יונייטד-2007-נטרלית","c":["כחולות"]},
+      {"n":"חולצת צלסי בית 2024-25","p":60,"w":60,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/Chelsea_2024.25.webp?v=1750334571&width=400","url":"https://goalfit.online/products/חולצת-צלסי-בית-2024-25","c":["כחולות"]},
+      {"n":"נבחרת איטליה רטרו 2012","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/IMG-8687.jpg?v=1775213479&width=400","url":"https://goalfit.online/products/נבחרת-איטליה-רטרו-2012","c":["כחולות"]},
+      {"n":"חולצה רטרו מנצ'סטר יוניטד 1996","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/FullSizeRender_faed8966-a0dd-4f55-894d-859687b9806f.jpg?v=1768039415&width=400","url":"https://goalfit.online/products/חולצה-רטרו-מנצסטר-יוניטד-1996","c":["כחולות"]},
+      {"n":"חולצת רטרו של צלסי 2008","p":79.9,"w":79.9,"img":"https://cdn.shopify.com/s/files/1/0669/9207/8890/files/C_2008.webp?v=1750335194&width=400","url":"https://goalfit.online/products/חולצת-רטרו-של-צלסי-2008","c":["כחולות"]}
+    ]
+  };
   var BEN = {
     start: '2027-01-01', end: '2027-01-15',
     second: true,   // נתן נשאר ראשון בקרוסלה
     badge: 'הטבה בלעדית', tag2: 'אונליין בקוד קופון',
     slideTitle: '11% הנחה', slideHint: ' ',
     brandLogo: 'images/weekly/goalfit-logo.webp?v=2', brandLogoH: 64, brandLogoRound: true,
-    slideAbove: 'חולצות החל מ-60 ₪', slideAbovePill: true, titleBottom: true, slidePrice: 'על הכול\nכולל המשלוח',
+    slideAbove: 'חולצות החל מ-60 ₪', slideAbovePill: true, titleBottom: true, slidePrice: 'על כל האתר\nבמקום 7%',
     sizeExtra: '', more: 'לפרטים',
     prices: [], options: [], after: '', img: '', heroImg: '', bg: '',
     photo: 'images/weekly/bull-goalfit-plain.webp?v=3', photoBg: '#FFD205',
@@ -52,10 +89,10 @@
     heroWide: 'images/weekly/bull-goalfit.webp?v=3', heroWideRatio: '1/1',
     title: '11% הנחה על הכול',
     titleSub: '',
-    hint: 'כולל המשלוח · במקום 7% הקבועים', wideLogoH: 64,
+    hint: 'במקום 7% הקבועים', wideLogoH: 64,
     intro: 'חולצות כדורגל (רפליקות) של העונה, רטרו, נבחרות וסטים לילדים. החל מ-60 ₪ לחולצה, ועוד 11% הנחה לחברי Yellow Zone. קניתם מעל 200 ₪? מצטרפת מתנה:',
     gifts: [
-      { big: '11%', line: 'הנחה על הכול', sub: 'כולל המשלוח' },
+      { big: '11%', line: 'הנחה על הכול', sub: 'במקום 7%' },
       { big: 'מתנה', line: 'בכל הזמנה', sub: 'מעל 200 ₪' }
     ],
     cycNote: 'ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.',
@@ -68,11 +105,11 @@
       note: 'מזינים את הקוד בקופה באתר - 11% יורדים.',
       guestLine: 'הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.'
     },
-    // אותה קולקציה כמו בכרטיס העסק (/biz-shop), מתעדכנת לבד מהאתר. לחיצה על מוצר מעתיקה את הקוד ופותחת אותו באתר
-    shop: { title: 'מה יש בגולפיט', biz: 'Ttdb33hHSjrqUZXDUewg', url: 'https://goalfit.online/', siteName: 'באתר גולפיט',
+    // רמי (1.1): רק חולצות צהובות או כחולות. רשימה קבועה שנבחרה מהקטלוג לפי צבע - לא מתעדכנת לבד. לחיצה על מוצר מעתיקה את הקוד ופותחת אותו באתר
+    shop: { title: 'חולצות בצהוב ובכחול', tabs: SHOP.tabs, products: SHOP.products, url: 'https://goalfit.online/', siteName: 'באתר גולפיט',
       footTitle: 'לוחצים על מוצר - והקוד מועתק לבד', foot: 'המחירים כאן הם המחירים באתר, לפני ה-11%. מדביקים את הקוד בקופה והם יורדים.', pct: 11 },
     howTitle: 'איך זה עובד',
-    how: '• לוחצים על מוצר או על "לאתר" - והקוד מועתק לבד\n• מדביקים אותו בקופה, בשדה "קוד קופון"\n• 11% יורדים מכל ההזמנה, כולל המשלוח\n• קניתם מעל 200 ₪? מצטרפת מתנה\n• בתוקף עד {end}',
+    how: '• לוחצים על מוצר או על "לאתר" - והקוד מועתק לבד\n• מדביקים אותו בקופה, בשדה "קוד קופון"\n• 11% יורדים מכל המוצרים בעגלה, לא כולל כפל מבצעים\n• קניתם מעל 200 ₪? מצטרפת מתנה\n• בתוקף עד {end}',
     bizNoun: 'עסקים'
   };
   function render() { var d = WK.merge({ ben: BEN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('ben', d, WK.ctxFor(d));
