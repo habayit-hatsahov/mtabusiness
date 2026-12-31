@@ -388,7 +388,8 @@
   var ORDER = ['ben', 'fan', 'us', 'redeem', 'forbiz', 'invite'];
   // עד ההשקה (שתיהן במצב "בקרוב") - תיבת "פעמיים בחודש" אחת במקומן
   // §865 (רמי, 16.12: זיו 'יהיה הראשון כרגע בלי הטבה בלעדית, מחר נעלה את ההטבה') - סיפור באוויר והטבה לא = הסיפור ראשון, ה'בקרוב' של ההטבה אחריו
-  function order(d) { return d && !isLive(d.ben) && !isLive(d.fan) && d.pages.launch ? ['launch'].concat(ORDER.slice(2)) : d && !isLive(d.ben) && isLive(d.fan) ? ['fan', 'ben'].concat(ORDER.slice(2)) : ORDER; }
+  // §1070 (רמי, 1.1: 'תשאיר את נתן בינתיים ראשון ואת זה תעלה שני') ben.second - שניהם באוויר והסיפור ראשון. יושב בהטבה עצמה, ולכן נעלם לבד כשההטבה מתחלפת
+  function order(d) { if (d && d.ben && d.ben.second && isLive(d.ben) && isLive(d.fan)) return ['fan', 'ben'].concat(ORDER.slice(2)); return d && !isLive(d.ben) && !isLive(d.fan) && d.pages.launch ? ['launch'].concat(ORDER.slice(2)) : d && !isLive(d.ben) && isLive(d.fan) ? ['fan', 'ben'].concat(ORDER.slice(2)) : ORDER; }
   // תמונה בצד שמאל: photoTop מזיז אותה למעלה/למטה, photoFade - כמה פיקסלים השוליים בצד הטקסט נמוגים לצבע התיבה
   function photoStyle(p) {
     var s = '';
@@ -432,7 +433,7 @@
       var ring = '<div class="wk-ring" style="--p:' + (100 - t.pct).toFixed(1) + '"><span class="cap">' + (t.left === 1 ? 'יום אחרון!' : 'מתחלפת בעוד') + '</span>' +
         '<span class="dial"><b>' + t.left + '</b><small>' + (t.left === 1 ? 'יום' : 'ימים') + '</small></span></div>';
       // §775 (רמי, 12.11) titleBottom: הכותרת ("50 ₪ מתנה") יורדת למטה, ו-slidePrice ("ללא הגבלה…") מתחתיה
-      var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
+      var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove' + (b.slideAbovePill ? ' pill' : '') + '">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
         b.slidePrice ? '<div class="wk-pline">' + esc(b.slidePrice) + '</div>' : !lo ? '' : '<div class="wk-pfrom"><div><b>' + (range ? '<bdi dir="ltr">' + lo.n + '-' + hi.n + '</bdi>&nbsp;' + esc(String(hi.p.price).replace(/^[\d.,\s]+/, '')) : esc(lo.p.price)) + '</b>' +
         '<span>' + (range && !isNaN(lo.s) && !isNaN(hi.s) ? lo.s + ' עד ' + hi.s + ' ' + esc(String(hi.p.size).replace(/^[\d.\s]+/, '')) : esc(lo.p.size)) +
         (b.sizeExtra ? ' ' + esc(b.sizeExtra) : '') + '</span></div></div>';
@@ -524,6 +525,9 @@
   // c.code - רק בדמואים. אורח (בלי חבר / demo_) → "להתחברות"; חבר שהקודים שלו עוד לא נטענו → "רגע…" וניסיון חוזר.
   function couponCode(b) {
     var c = b.coupon || {}, id = ((b.biz || [])[0] || {}).id, m = window._hbCodes && id && window._hbCodes[id];
+    // §1070 codes עם קוד אחד = קוד מיוחד להטבה (extra). אם הוא לא קיים - ריק, ולא הקוד הרגיל של הכרטיס (אחוז אחר)
+    var one = (c.codes || []).length === 1 ? c.codes[0] : null;
+    if (one && !c.code) return one.code || (m && (one.extra != null ? (m.extraCodes || [])[one.extra] : m.discountCode)) || '';
     return c.code || (m && m.discountCode) || '';
   }
   // §868 - כמה קודים בהטבה אחת (Mugs: כוס אחת / 2 כוסות). coupon.codes = [{label, sub, code?, extra?}]:
@@ -572,15 +576,15 @@
     return '<button type="button" class="wk-cp-btn"' + (ctx.preview ? ' tabindex="-1"' : ' onclick="WK.coupon()"') + '>' + esc(c.btn || 'לקבלת קוד הקופון') + '</button>';
   }
   // §776 (רמי, 16.11: "תוסיף כניסה לאינסטגרם של העסק" + "את הסמל… בצהוב כחול") - שורת אינסטגרם משותפת להטבה ולאוהד
-  function igRowHtml(url, ctx, kind) {
+  function igRowHtml(url, ctx, kind, label) {   // label (coupon.igText) - שורת פרגון עם כפתור "לעקוב" גם בהטבה
     var ig = url ? String(url) : '';
     if (!ig) return '';
     var h = ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[\/?].*$/, '');
     return '<a class="wk-row wk-row-site wk-row-ig" href="' + esc(ig) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="WK.track(\'' + kind + '\',\'instagram\')"') + '>' +
       '<div class="wk-logo wk-ig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFD400" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#FFD400" stroke="none"/></svg></div>' +
       // §825 (רמי, 1.12: "ליד האינסטגרם תניע לפעולה שיכנסו לעקוב") - באוהד: "עקבו באינסטגרם" + כפתור "לעקוב"; בהטבה נשאר כמו שהיה
-      (kind === 'fan'
-        ? '<div class="wk-row-main"><div class="wk-row-name">עקבו באינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div><span class="wk-ig-follow">לעקוב</span>'
+      (kind === 'fan' || label
+        ? '<div class="wk-row-main"><div class="wk-row-name">' + esc(label || 'עקבו באינסטגרם') + '</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div><span class="wk-ig-follow">לעקוב</span>'
         : '<div class="wk-row-main"><div class="wk-row-name">אינסטגרם</div><div class="wk-row-sub" dir="ltr">@' + esc(h) + '</div></div>' + GO) + '</a>';
   }
   // §825 (רמי, 1.12: "פס תמונות לגלול, אבל שיהיה ניתן להיכנס אליהם בלחיצה") - לחיצה על תמונה בפס פותחת אותה במסך מלא, עם החלקה בין כל תמונות הפס
@@ -640,7 +644,7 @@
       return '<a class="wk-row wk-row-site" href="' + esc(m.url) + '" target="_blank" rel="noopener"' + (ctx.preview ? ' tabindex="-1" style="pointer-events:none"' : ' onclick="return WK.siteGo(event,this,\'siteMore\')"') + '>' + logo +
         '<div class="wk-row-main"><div class="wk-row-name">' + esc(m.name) + '</div>' + (m.text ? '<div class="wk-row-sub">' + esc(m.text) + '</div>' : '') + '</div>' + GO + '</a>';
     }).join('');
-    var igRow = igRowHtml(c.instagram, ctx, 'ben');
+    var igRow = igRowHtml(c.instagram, ctx, 'ben', c.igText);
     return hero + '<div class="wk-in">' +
       '<div class="wk-timer"><div class="row"><span>' + leftHtml(t) + '</span><span>עד ' + t.end + '</span></div><div class="bar"><i style="width:' + t.pct.toFixed(1) + '%"></i></div></div>' +
       (b.introHead ? '<h3 class="wk-ihead"><span>' + esc(b.introHead) + '</span></h3>' : '') +   // §868 כותרת משנה מעל הפתיחה
@@ -787,18 +791,28 @@
   var shop = { tab: '', data: null, loading: false, failed: false };
   var API_HOSTS = ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];
   function shopLoad(b) {
-    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || (b.shop.products || []).length || !b.shop.site) return;   // §868 shop.products - רשימה קבועה במסמך (Wix - בלי /benefit-shop)
+    if (shop.data || shop.loading || shop.failed || window.GS_PRODUCTS || !b.shop || (b.shop.products || []).length || !(b.shop.site || b.shop.biz)) return;   // §868 shop.products - רשימה קבועה במסמך (Wix - בלי /benefit-shop)
     if (typeof fetch !== 'function') { shop.failed = true; return; }
     shop.loading = true;
     var i = 0, next = function () {
       if (i >= API_HOSTS.length) { shop.loading = false; shop.failed = true; shopRepaint(); return; }
-      var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 8000);
-      fetch(API_HOSTS[i++] + '/benefit-shop?site=' + encodeURIComponent(b.shop.site), ac ? { signal: ac.signal } : {})
+      var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, b.shop.biz ? 20000 : 8000);
+      fetch(API_HOSTS[i++] + (b.shop.biz ? '/biz-shop?biz=' + encodeURIComponent(b.shop.biz) : '/benefit-shop?site=' + encodeURIComponent(b.shop.site)), ac ? { signal: ac.signal } : {})
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-        .then(function (j) { clearTimeout(tm); if (!j || !j.products || !j.products.length) throw new Error('empty'); shop.data = j; shop.loading = false; shopRepaint(); })
+        .then(function (j) { clearTimeout(tm); if (b.shop.biz) j = bizShopData(j); if (!j || !j.products || !j.products.length) throw new Error('empty'); shop.data = j; shop.loading = false; shopRepaint(); })
         .catch(function () { clearTimeout(tm); next(); });
     };
     next();
+  }
+  // §1070 shop.biz = מזהה העסק: אותה קולקציה בדיוק כמו "מה יש באתר" בכרטיס העסק (/biz-shop - לשוניות עם מוצרים בתוכן).
+  // כאן כל מוצר נושא את הלשוניות שלו (c). אותו מוצר בכמה לשוניות נשאר כפול, כדי שהסדר בכל לשונית יהיה כמו בכרטיס.
+  function bizShopData(j) {
+    var tabs = [], more = {}, products = [];
+    ((j && j.tabs) || []).forEach(function (t) {
+      tabs.push(t.t); more[t.t] = { url: t.url || '', all: t.count > t.products.length };
+      t.products.forEach(function (p) { products.push({ n: p.n, p: p.p, w: p.w, img: p.img, url: p.url, c: [t.t] }); });
+    });
+    return { tabs: tabs, more: more, products: products };
   }
   function shopRepaint() {
     var el = document.getElementById('wkShop'); if (!el || !state.d) return;
@@ -815,7 +829,8 @@
         '<span class="im"><img src="' + esc(p.img) + '" alt="" loading="lazy"></span><span class="nm">' + esc(p.n) + '</span>' +
         '<span class="pp"><b>' + p.p + ' ₪</b>' + (p.w > p.p ? '<s>' + p.w + ' ₪</s>' : '') + '</span></a>';
     }).join('');
-    var more = '<a class="wk-pr wk-pr-more" href="' + esc(b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (list.length > max ? 'עוד ' + (list.length - max) + ' ' + esc(b.shop.unit || 'חולצות') : 'לכל החנות') + '</span><small>' + esc(b.shop.siteName || 'באתר Glory Street') + '</small></a>';
+    var tm = shop.data && shop.data.more && shop.data.more[tab];   // shop.biz - "לכל המוצרים" נפתח בקטגוריה של הלשונית, כמו בכרטיס
+    var more = '<a class="wk-pr wk-pr-more" href="' + esc((tm && tm.url) || b.shop.url || b.coupon.url) + '" target="_blank" rel="noopener" onclick="return WK.siteGo(event,this,\'product\')"><span>' + (tm ? (tm.all ? 'לכל המוצרים' : 'לכל החנות') : list.length > max ? 'עוד ' + (list.length - max) + ' ' + esc(b.shop.unit || 'חולצות') : 'לכל החנות') + '</span><small>' + esc(b.shop.siteName || 'באתר Glory Street') + '</small></a>';
     return cards + more;
   }
   function shopHtml(b) {
@@ -922,7 +937,7 @@
     var c = b.brandLogoCrop, img;
     if (c) { var k = h / (c[1] - c[0]), l = c[3] || 0, r = c[4] || c[2]; img = '<span class="cr" style="height:' + h + 'px;width:' + Math.round((r - l) * k) + 'px"><img src="' + esc(b.brandLogo) + '" alt="" style="width:' + Math.round(c[2] * k) + 'px;height:auto;position:absolute;top:' + Math.round(-c[0] * k) + 'px;left:' + Math.round(-l * k) + 'px"></span>'; }
     else img = '<img src="' + esc(b.brandLogo) + '" alt="" style="height:' + h + 'px">';
-    return '<span class="wk-blogo' + cls + (b.brandLogoClear ? ' clear' : '') + '">' + img + '</span>';
+    return '<span class="wk-blogo' + cls + (b.brandLogoClear ? ' clear' : '') + (b.brandLogoRound ? ' round' : '') + '">' + img + '</span>';
   }
   function closeBtn(kind, ctx) { return ctx.preview ? '' : '<button type="button" class="wk-close" onclick="WK.close(\'' + kind + '\')" aria-label="סגירה">' + X + '</button>'; }
 
@@ -1341,7 +1356,7 @@
     '.wk-promo{background:#fff;border:1.5px solid #0A2A66}',
     '.wk-blogo{display:inline-flex;align-items:center;background:#fff;border-radius:10px;padding:4px 8px;margin-top:6px;box-shadow:0 1px 4px rgba(10,42,102,.15)}',
     '.wk-blogo img{display:block;max-width:none}.wk-blogo .cr{display:block;overflow:hidden;position:relative}',
-    '.wk-blogo.clear{background:none;box-shadow:none;padding:0}.wk-blogo.clear img{filter:brightness(0)}',
+    '.wk-blogo.round{background:none;padding:0!important;border-radius:50%!important}.wk-wide-row .wk-blogo.round{align-self:flex-start;margin-bottom:-46px}.wk-blogo.clear{background:none;box-shadow:none;padding:0}.wk-blogo.clear img{filter:brightness(0)}',
     '.wk-pline{white-space:pre-line}',
     '.wk-brand-line{font-size:15px;font-weight:800;line-height:1.2;margin-top:6px;color:inherit}',
     // §816יג heroWideRatio (רמי, 30.11: "בפנימי יש רווח למעלה וצהוב אחר") - יחס תמונת הראש לפי התמונה (למשל 16/9) במקום 3/2 הקבוע
@@ -1349,7 +1364,7 @@
     '.wk-tsub{font-size:19px;font-weight:800;color:#0A2A66;margin-top:2px}',
     '.wk-ihead{margin:0 0 -12px;font-size:20px;font-weight:900;color:#0A2A66;line-height:1.45}.wk-ihead span{background:linear-gradient(transparent 45%,#FFD400 45%,#FFD400 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px}',
     '.wk-xshop{margin:18px 0 0}.wk-xshop h3{margin:0 0 4px;font-size:18px;font-weight:900;color:#0A2A66}.wk-xshop p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#334155}.wk-xshop img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #E5E7EB}.wk-xshop-link{display:inline-block;margin-top:8px;font-size:14px;font-weight:800;color:#0A2A66;text-decoration:none}',
-    '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}',
+    '.wk-pabove{font-size:12.5px;font-weight:800;color:#0A2A66;margin-bottom:1px}.wk-pabove.pill{display:inline-block;white-space:nowrap;margin-bottom:5px;padding:4px 10px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13px}',
     '.wk-kick{display:inline-block;margin:10px 0 2px;padding:5px 11px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13.5px;font-weight:800;line-height:1.35}',   // §868 שורה מעל הכותרת
     '.wk-wide-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}',
     '.wk-pbot{position:relative;z-index:1;margin-inline-end:116px}.wk-pbot .wk-pline{margin:0!important;font-size:13px!important;font-weight:800;opacity:.85}.wk-s-ben .wk-pbot .t{margin:0 0 2px;font-size:24px;white-space:nowrap}',

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>גולפיט ב-Yellow Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#E9EDF5;font-family:Rubik,sans-serif;color:#0A2A66}
+  .wrap{max-width:430px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 30px rgba(10,42,102,.12);padding:18px 0 40px}
+  .wrap h2{margin:0 16px 10px;font-size:18px;font-weight:800}
+  .wrap .sub{margin:14px 16px 0;font-size:12.5px;color:#6B7A9B;line-height:1.55}
+  #wkRoot{padding:0 16px}
+  .hd{max-width:430px;margin:0 auto;background:#0A2A66;color:#fff;padding:16px;text-align:center;box-sizing:border-box}.hd img{height:30px}.hd p{margin:8px 0 0;font-size:14px;font-weight:700}
+  #inl{margin-top:14px;border-top:1px solid #EEE}#inl .wk-close{display:none}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0A2A66;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20000;display:none}
+</style>
+</head>
+<body>
+<div class="hd"><img src="images/yellowzone-logo-horizontal.png" alt="Yellow Zone"><p>ככה ההטבה של גולפיט תיראה באפליקציה<br>1.1-15.1 · דמו, הקוד לדוגמה בלבד</p></div>
+<div class="wrap">
+  <h2>הטבות ועדכונים</h2>
+  <div id="wkRoot"></div>
+  <p class="sub">בדף הבית - התיבה בקרוסלה. לחיצה עליה פותחת את העמוד המלא:</p>
+  <div class="wk-sheet wk-inline" id="inl"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="weekly-render.js?v=1070"></script>
+<script>
+(function () {
+  window.WK_DEMO_NOW = '2027-01-01T12:00';
+  window.WK_DEMO_MEMBER = true;
+  window.openBiz = function () { toast('באפליקציה - כאן נפתח כרטיס העסק של גולפיט'); };
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+
+  var LOGO = 'https://firebasestorage.googleapis.com/v0/b/habayit-hatsahov.firebasestorage.app/o/businesses%2FTtdb33hHSjrqUZXDUewg%2Flogo_1793606064739_thumb?alt=media&token=70f7c3c9-5eab-47f2-9896-e1a2ff015f2a';
+  var BEN = {
+    start: '2027-01-01', end: '2027-01-15',
+    second: true,   // נתן נשאר ראשון בקרוסלה
+    badge: 'הטבה בלעדית', tag2: 'אונליין בקוד קופון',
+    slideTitle: '11% הנחה', slideHint: ' ',
+    brandLogo: 'images/weekly/goalfit-logo.webp?v=2', brandLogoH: 64, brandLogoRound: true,
+    slideAbove: 'חולצות החל מ-60 ₪', slideAbovePill: true, titleBottom: true, slidePrice: 'על הכול\nכולל המשלוח',
+    sizeExtra: '', more: 'לפרטים',
+    prices: [], options: [], after: '', img: '', heroImg: '', bg: '',
+    photo: 'images/weekly/bull-goalfit-plain.webp?v=3', photoBg: '#FFD205',
+    photoH: 300, photoTop: -10, photoLeft: -24, photoFadeBottom: 0,
+    slidePhoto: { photoH: 196, photoTop: 32, photoLeft: -30, photoSideFade: 0, photoFadeBottom: 1, photoBg: '#FFD205' },
+    heroWide: 'images/weekly/bull-goalfit.webp?v=3', heroWideRatio: '1/1',
+    title: '11% הנחה על הכול',
+    titleSub: '',
+    hint: 'כולל המשלוח · במקום 7% הקבועים', wideLogoH: 64,
+    intro: 'חולצות כדורגל (רפליקות) של העונה, רטרו, נבחרות וסטים לילדים. החל מ-60 ₪ לחולצה, ועוד 11% הנחה לחברי Yellow Zone. קניתם מעל 200 ₪? מצטרפת מתנה:',
+    gifts: [
+      { big: '11%', line: 'הנחה על הכול', sub: 'כולל המשלוח' },
+      { big: 'מתנה', line: 'בכל הזמנה', sub: 'מעל 200 ₪' }
+    ],
+    cycNote: 'ב-1 וב-16 בכל חודש עולה הטבה בלעדית חדשה, רק לחברי Yellow Zone ולזמן מוגבל.',
+    whereTitle: 'איפה מממשים?',
+    biz: [{ id: 'Ttdb33hHSjrqUZXDUewg', name: 'גולפיט', area: 'חנות אונליין · משלוחים לכל הארץ', logo: LOGO }],
+    coupon: {
+      code: 'DEMO11', url: 'https://goalfit.online/',
+      instagram: 'https://www.instagram.com/כאן-ייכנס-החשבון', igText: 'לפרגן לגולפיט בעוקב',   // לא רשום בכרטיס, באתר או בחיפוש - מחכים לקישור מהעסק
+      siteLabel: 'לאתר', btn: 'לקבלת קוד הקופון',
+      note: 'מזינים את הקוד בקופה באתר - 11% יורדים.',
+      guestLine: 'הקוד לחברי Yellow Zone בלבד. מתחברים ומקבלים אותו מיד.'
+    },
+    // אותה קולקציה כמו בכרטיס העסק (/biz-shop), מתעדכנת לבד מהאתר. לחיצה על מוצר מעתיקה את הקוד ופותחת אותו באתר
+    shop: { title: 'מה יש בגולפיט', biz: 'Ttdb33hHSjrqUZXDUewg', url: 'https://goalfit.online/', siteName: 'באתר גולפיט',
+      footTitle: 'לוחצים על מוצר - והקוד מועתק לבד', foot: 'המחירים כאן הם המחירים באתר, לפני ה-11%. מדביקים את הקוד בקופה והם יורדים.', pct: 11 },
+    howTitle: 'איך זה עובד',
+    how: '• לוחצים על מוצר או על "לאתר" - והקוד מועתק לבד\n• מדביקים אותו בקופה, בשדה "קוד קופון"\n• 11% יורדים מכל ההזמנה, כולל המשלוח\n• קניתם מעל 200 ₪? מצטרפת מתנה\n• בתוקף עד {end}',
+    bizNoun: 'עסקים'
+  };
+  function render() { var d = WK.merge({ ben: BEN }); WK.mount(document.getElementById('wkRoot'), d); var x = document.getElementById('inl'); x.innerHTML = WK.sheetInner('ben', d, WK.ctxFor(d));
+    var fx = document.getElementById('wkSheet-ben'); if (fx) fx.remove(); }
+  var open0 = WK.open; WK.open = function (k) { if (k === 'ben') document.getElementById('inl').scrollIntoView({ behavior: 'smooth' }); else open0(k); };
+  render();
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.wk-row-ig')) { e.preventDefault(); toast('כאן ייפתח האינסטגרם של גולפיט - חסר הקישור'); } }, true);
+})();
+</script>
+</body>
+</html>

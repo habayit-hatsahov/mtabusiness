@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v951';   // §1069 אונליין: מוצרים בכרטיס מפיד (admin-shops.html, shop-setup.html)
+const CACHE_NAME = 'yz-shell-v952';   // §1070 ההטבה של גולפיט: קולקציה מכרטיס העסק, לוגו עגול, סיפור לפני הטבה (weekly-render.js?v=1070)
+// CACHE_NAME = 'yz-shell-v951';   // §1069 אונליין: מוצרים בכרטיס מפיד (admin-shops.html, shop-setup.html)
 // CACHE_NAME = 'yz-shell-v950';   // §1067-1068 ריבועי הליגה: שעת סגירה רק ביומיים האחרונים, תגית אחת לסמל ולשם בדף הבית, מספר השאלות גם כשהושלם (predictions/home.js, fan.js, yl.js, views.js ?v=1068)
 // CACHE_NAME = 'yz-shell-v949';   // §1065-1066 מסך הליגה: ריבועים לבנים במסגרת, מסרים וכפתור כמו בדף הבית (predictions/home.js, fan.js, yl.js, views.js ?v=1066)
 // CACHE_NAME = 'yz-shell-v948';   // §1064 דף הבית: שני הריבועים של הליגה לבנים עד שמסיימים (predictions/home.js, fan.js, yl.js, views.js ?v=1064)
