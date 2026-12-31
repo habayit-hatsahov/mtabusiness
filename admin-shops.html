@@ -262,7 +262,8 @@ const isShop = r => { const s = shopOf(r); if (s.isShop === true || s.isShop ===
 const codeOnline = r => !!r.code && r.redeem.includes('online');
 // §796טז - "לטיפול" נשאר עד שבעל העסק מילא את הקישור (ownerSetAt; השמירה בקישור מחייבת חיבור אתר). אין הוצאה ידנית.
 // §817 - רמי: "אני עדיין רואה את הפינס ואת הר המתנות וגלורי ברשימה" - מי שעלה לכרטיס יוצא מ"לטיפול" ומהקבוצות הרגילות לקבוצה מקופלת בתחתית.
-const inLive = r => !!shopOf(r).showProducts;
+// §1069 - עלה מפיד אבל ההזמנות עם הקוד עוד לא מחוברות: נשאר ברשימה לטיפול
+const inLive = r => { const s = shopOf(r); return !!s.showProducts && !(s.feed && codeOnline(r) && !isConn(r)); };
 // §818 - רמי: "לא מעניין אותי אם בחר בקטגוריות, כל עוד נתן את פרטי האינטגרציה אפשר לעלות אותו וסיימנו טיפול". הטיפול נגמר בחיבור (מפתח שעבר בדיקה / חיבור במייל),
 // לא במילוי הקישור. חיבור שעבר בדיקה מעלה לכרטיס לבד (בוורקר, autoLive). "מחובר - לא עלה" = מחובר אבל אין מה להציג / הסימון בוטל ידנית.
 const isConn = r => { const s = shopOf(r); return !!(r.legacyKey || (s.connMode === 'mail' && s.mailKey) || (s.connMode === 'push' && s.pushAt) || (s.key && !s.key.partial && !(s.test && s.test.ok === false))); };
@@ -296,8 +297,9 @@ function facts(r) {
   if (s.products != null) out.push(`<b>${fmt(s.products)}${s.more ? '+' : ''}</b> מוצרים פתוחים לשליפה`);
   if (s.onSale != null) out.push(s.allOnSale ? `<span class="pill warn">כל המוצרים מסומנים "במבצע" - מחיר מחוק קבוע, לא מבצע אמיתי</span>` : `<b>${fmt(s.onSale)}</b> במבצע`);
   if (s.saleCats && s.saleCats.length) out.push('קטגוריות מבצע: ' + s.saleCats.map(c => `<b>${esc(c.n)}</b> (${fmt(c.c)})`).join(' · '));
-  if (s.scanErr) out.push(`<span class="pill bad">${esc(s.scanErr)}</span>`);
-  if (!s.open && SHOP_PLATS.includes(s.platform) && !s.scanErr) out.push('אי אפשר לשלוף מוצרים בלי בעל העסק');
+  if (s.scanErr && !s.feed) out.push(`<span class="pill bad">${esc(s.scanErr)}</span>`);
+  if (s.feed) out.push('<span class="pill ok">🛍️ המוצרים מגיעים מפיד</span>');
+  if (!s.feed && !s.open && SHOP_PLATS.includes(s.platform) && !s.scanErr) out.push('אי אפשר לשלוף מוצרים בלי בעל העסק');
   out.push(r.code ? `קוד אצלנו: <b dir="ltr">${esc(r.code)}</b> · מימוש: ${esc(r.redeem.map(x => ({ online: 'באתר', physical: 'בחנות', sale: 'בהזמנה' }[x] || x)).join(', ') || '-')}` : 'אין קוד קופון אצלנו');
   if (r.discountText) out.push('ההטבה: ' + esc(r.discountText));
   return out.join(' · ');
@@ -362,13 +364,14 @@ function rowHtml(r, g) {
       <label class="chk${s.showProducts ? ' on' : ''}"><input type="checkbox" data-a="show" data-id="${id}"${s.showProducts ? ' checked' : ''}> מאושר לעלות לכרטיס</label>
       <button data-a="msg" data-id="${id}">💬 הודעה לבעל העסק</button>
       ${g === 'g1' ? `<button data-a="key" data-id="${id}">🔑 הזנת פרטי אינטגרציה</button>` : ''}
-      ${(s.platform === 'woocommerce' && s.open) || (s.platform === 'shopify' && (s.open || s.platformManual === 'shopify')) ? `<button data-a="shop" data-id="${id}">🛍️ מה מוצג בכרטיס${s.shopMode === 'manual' ? ' · ידני' : ''}${pinCount(s) ? ' · 📌' + pinCount(s) : ''}</button>
+      ${s.feed || (s.platform === 'woocommerce' && s.open) || (s.platform === 'shopify' && (s.open || s.platformManual === 'shopify')) ? `<button data-a="shop" data-id="${id}">🛍️ מה מוצג בכרטיס${s.shopMode === 'manual' ? ' · ידני' : ''}${pinCount(s) ? ' · 📌' + pinCount(s) : ''}</button>
       <a class="btn" href="biz-shop-demo.html?biz=${id}" target="_blank" rel="noopener">👀 תצוגה</a>` : ''}
       ${inFocus(r) ? '<span class="pill warn">📞 בטיפול - עד שיחבר את האתר</span>' : isConn(r) ? '' : `<button data-a="focus" data-id="${id}">📞 לטיפול</button>`}
       <button data-a="note" data-id="${id}">📝 הערה${s.note ? ' •' : ''}</button>
       <button data-a="mailconn" data-id="${id}" title="חנות בלי חיבור API: ההתראה על הזמנה בקוד מגיעה לכתובת אישית שלנו (§804)">📧 ${s.connMode === 'mail' ? 'מחובר במייל · ' + esc(s.mailKey || '') : 'חיבור במייל'}</button>
       ${r.code && s.platform === 'woocommerce' ? `<button data-a="plugin" data-id="${id}" title="בלי מפתח ובלי גישה לאתר: האתר של העסק שולח אלינו רק הזמנות עם הקוד (§1054)">🔌 תוסף לאתר (בלי מפתח)</button>` : ''}
       ${r.code && HOOK_PLATS.includes(s.platform) ? `<button data-a="hook" data-id="${id}" title="בלי מפתח ובלי גישה לאתר: מי שמטפל באתר שולח אלינו רק הזמנות עם הקוד (§1057)">🔌 שליחת הזמנות אלינו (בלי מפתח)</button>` : ''}
+      ${HOOK_PLATS.includes(s.platform) ? `<button data-a="feed" data-id="${id}" title="קישור לקובץ המוצרים של החנות (Google Merchant). המוצרים עולים ממנו לכרטיס (§1069)">🛍️ ${s.feed ? 'החלפת הפיד' : 'מוצרים מפיד'}</button>${s.feed ? `<button data-a="feedoff" data-id="${id}">הסרת הפיד</button>` : ''}` : ''}
       <select data-a="platman" data-id="${id}" title="מערכת (כשהסריקה לא מזהה)" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;background:#fff"><option value="">מערכת: לפי הסריקה</option>${['woocommerce', 'shopify', 'magento', 'wix', 'konimbo', '2all', 'eshop', 'other'].map(v => `<option value="${v}"${s.platformManual === v ? ' selected' : ''}>${esc(PLAT[v] || v)}</option>`).join('')}</select>
       <button data-a="rescan" data-id="${id}">↻ סריקה</button>
       <button data-a="notshop" data-id="${id}" title="להוציא מהרשימה">לא חנות</button>
@@ -390,7 +393,7 @@ const setupMsg = r => `היי ${r.owner ? r.owner.split(' ')[0] : r.name}, מד�
 בכרטיס העסק שלכם באפליקציה יש עכשיו סקשן חדש - "מה יש באתר": המוצרים מהאתר שלכם, עם מחירים, ולחיצה מובילה ישר לדף המוצר אצלכם.
 ככה זה נראה: https://yellowzone.co.il/biz-shop-demo.html?biz=${r.id}
 
-כאן אתם בוחרים מה יופיע - אוטומטי לפי הכי נמכרים, או 5 קטגוריות שאתם בוחרים, ואילו מוצרים יופיעו ראשונים (2 דקות):
+כאן אתם בוחרים מה יופיע - אוטומטי${shopOf(r).feed ? '' : ' לפי הכי נמכרים'}, או עד 6 קטגוריות שאתם בוחרים, ואילו מוצרים יופיעו ראשונים (2 דקות):
 ${r.setupUrl}
 
 ותמיד אפשר לערוך את זה בעצמכם - באזור האישי של העסק באפליקציה יש כפתור "שינוי הקטגוריות והמוצרים", ושם מחליפים קטגוריות ומוצרים מתי שרוצים.`;
@@ -413,7 +416,7 @@ function shopPanel(r) {
         return `<label class="pill${n >= 0 ? ' ok' : ''}" style="cursor:pointer;padding:5px 10px"><input type="checkbox" data-a="shcat" data-id="${id}" data-c="${c.id}" data-n="${esc(c.n)}"${n >= 0 ? ' checked' : ''} style="display:none">${n >= 0 ? `<b>${n + 1}.</b> ` : ''}${esc(c.n)} <span style="opacity:.6">(${fmt(c.c)})</span></label>`; }).join('')}</div>
         <div class="hint">לחיצה מסמנת - הסדר כמו סדר הלחיצות (1 = הלשונית הראשונה). עד 6.</div>` : '<div class="res bad">לא נמצאו קטגוריות באתר</div>';
   return `<h4>🛍️ מה מוצג בכרטיס העסק</h4>
-    <div class="hint">עד 6 לשוניות קטגוריה, 12 מוצרים בכל אחת (הנמכרים קודם, לפי מונה המכירות של WooCommerce). אוטומטי: "הכי נמכרים" + 4 הקטגוריות שהכי נמכרות + מבצעים/אאוטלט אם יש. ידני: עד 6 קטגוריות לבחירה. <b>המוצרים בכל לשונית</b> (📌 קבועים במקום 1-12, ✕ הסרה) - בקישור של בעל העסק, שנפתח גם לך.</div>
+    <div class="hint">${shopOf(r).feed ? 'עד 6 לשוניות, 12 מוצרים בכל אחת (החדשים קודם, אין בפיד נתון על מכירות). אוטומטי: "חדשים באתר", הקטגוריות הגדולות ו"מבצעים". מוצרים של קבוצות ישראליות אחרות לא מוצגים.' : `עד 6 לשוניות קטגוריה, 12 מוצרים בכל אחת (הנמכרים קודם, לפי מונה המכירות של WooCommerce). אוטומטי: "הכי נמכרים" + 4 הקטגוריות שהכי נמכרות + מבצעים/אאוטלט אם יש. ידני: עד 6 קטגוריות לבחירה. <b>המוצרים בכל לשונית</b> (📌 קבועים במקום 1-12, ✕ הסרה) - בקישור של בעל העסק, שנפתח גם לך.`}</div>
     <div class="r-ctl" style="margin-top:0">
       <label class="chk${S.mode === 'auto' ? ' on' : ''}"><input type="radio" name="shm_${id}" data-a="shmode" data-id="${id}" value="auto"${S.mode === 'auto' ? ' checked' : ''}> אוטומטי</label>
       <label class="chk${S.mode === 'manual' ? ' on' : ''}"><input type="radio" name="shm_${id}" data-a="shmode" data-id="${id}" value="manual"${S.mode === 'manual' ? ' checked' : ''}> עד 6 קטגוריות לבחירה</label>
@@ -569,6 +572,17 @@ document.addEventListener('click', async e => {
     } catch (er) { toast('שגיאה: ' + (er.message || er)); }
     return;
   }
+  if (a === 'feed' || a === 'feedoff') {   // §1069 - הקישור נשמר רק בשרת ולא חוזר למסך
+    const url = a === 'feed' ? prompt('הקישור לפיד המוצרים של ' + r.name + ':') : '';
+    if (a === 'feed' ? !(url || '').trim() : !confirm('להסיר את הפיד של ' + r.name + '?\n\nהמוצרים יירדו מהכרטיס.')) return;
+    b.disabled = true; if (a === 'feed') toast('פותח את הפיד ובודק…');
+    try {
+      const res = await api(a === 'feed' ? { action: 'feedSet', bizId: id, url: url.trim() } : { action: 'feedOff', bizId: id }); if (!res.ok) throw new Error(res.error);
+      delete SH[id]; OPEN[id] = ''; const l = await api({ action: 'list' }); if (l.ok) ROWS = l.rows.map(normRow); render();
+      toast(a === 'feedoff' ? 'הפיד הוסר' : fmt(res.products) + ' מוצרים נקראו מהפיד' + (res.rebuild ? ', אבל הבנייה נכשלה: ' + res.rebuild : r.status === 'pending' ? '. יופיעו כשהעסק יאושר' : res.live ? '. עולים לכרטיס תוך כמה דקות' : ''));
+    } catch (er) { toast('שגיאה: ' + (er.message || er)); b.disabled = false; }
+    return;
+  }
   if (a === 'hook') {   // §1057
     if (!confirm('ליצור קוד אישי חדש ל' + r.name + '?\n\nאם כבר שלחת להם קוד קודם, הוא יפסיק לעבוד וצריך לשלוח את החדש.')) return;
     try {
@@ -605,7 +619,7 @@ document.addEventListener('click', async e => {
     }
     else if (a === 'olinkwa') {
       const S = SH[id], name = r.owner ? r.owner.split(' ')[0] : r.name;
-      const txt = `היי ${name}, מדבר רמי מ-Yellow Zone 💛\nבכרטיס העסק שלכם באפליקציה יש עכשיו "מה יש באתר" - המוצרים מהאתר שלכם.\nכאן אפשר לבחור בעצמכם מה יופיע: אוטומטי לפי הכי נמכרים, או 5 קטגוריות לבחירתכם, ואילו מוצרים יופיעו ראשונים:\n${S.link}\n\nותמיד אפשר לערוך את זה בעצמכם - באזור האישי של העסק באפליקציה, בכפתור "שינוי הקטגוריות והמוצרים".`;
+      const txt = `היי ${name}, מדבר רמי מ-Yellow Zone 💛\nבכרטיס העסק שלכם באפליקציה יש עכשיו "מה יש באתר" - המוצרים מהאתר שלכם.\nכאן אפשר לבחור בעצמכם מה יופיע: אוטומטי${shopOf(r).feed ? '' : ' לפי הכי נמכרים'}, או עד 6 קטגוריות לבחירתכם, ואילו מוצרים יופיעו ראשונים:\n${S.link}\n\nותמיד אפשר לערוך את זה בעצמכם - באזור האישי של העסק באפליקציה, בכפתור "שינוי הקטגוריות והמוצרים".`;
       window.open('https://wa.me/' + waPhone(r.phone) + '?text=' + encodeURIComponent(txt), '_blank');
     }
     else if (a === 'shsearch') {

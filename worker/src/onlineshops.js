@@ -8,6 +8,7 @@
 //     "מאושר לעלות") + מצב המפתח (פלטפורמה, 4 תווים אחרונים, בדיקה אחרונה). **אין בו סוד.**
 //   • shopKeys/{bizId} - הסוד עצמו (מפתח WooCommerce / טוקן Magento / Shopify). לא חוזר לדפדפן לעולם -
 //     גם לא למנהל. הריפו פומבי, ולכן הסוד לא נכתב לשום קובץ.
+//   • shopFeeds/{bizId} - קישור לפיד המוצרים של החנות (§1069). יש בו מפתח של החנות, ולכן גם הוא לא חוזר לדפדפן.
 // ⚠️ הכתובת שאליה נשלח המפתח נגזרת מהאתר שרשום בעסק (בצד הוורקר), לא מהבקשה - כמו SITES ב-benefitsales.js.
 //    חריג: Shopify - כתובת ה-myshopify.com שבעל העסק נותן, ורק בתבנית הזאת.
 // מה נקרא מהחנויות: רק ספירות (מוצרים, מבצעים, כמה פעמים נוצל הקוד). בלי פרטי לקוחות.
@@ -19,6 +20,7 @@ import { testWix } from './wixapp.js';   // §797
 import { MAIL_DOMAIN } from './couponmail.js';   // §804
 import { buildShopifyShop, shopifyCats, shopifySearch } from './shopifyshop.js';   // §797ג
 import { buildWixShop, wixCats, wixSearch } from './wixshop.js';   // §811
+import { loadFeed, buildFeedShop, feedCats, feedSearch, feedUrlOk, feedStats } from './feedshop.js';   // §1069
 import { sha256, dropPhone, phoneOk } from './shoporders.js';   // §1054
 import { normalizePhoneDigits } from './phone.js';
 
@@ -271,7 +273,14 @@ const mailOk = f => !!(f && f.connMode === 'mail' && f.mailKey);
 const pushOk = f => !!(f && f.connMode === 'push' && f.pushAt);
 const linkOk = f => shopOk(f) || mailOk(f);
 const isWix = f => /^wix/.test(platOf(f));   // §811 - 'wix' / 'wixstore' (הסריקה) - קטלוג מדפים ציבוריים
-const shopOk = f => !!(f && f.base && ((platOf(f) === 'woocommerce' && f.open) || (platOf(f) === 'shopify' && (f.open || f.platformManual === 'shopify')) || (isWix(f) && f.isShop !== false)));
+// §1069 - חנות בלי חיבור למערכת שלה, שנתנה קישור לפיד מוצרים (shopFeeds/{bizId}). הפיד גובר על המערכת
+const feedOk = f => !!(f && f.feed && f.base);
+async function feedOf(env, at, id, s) {
+  const d = await firestoreGetDoc(env, at, 'shopFeeds/' + id);
+  if (!d || !d.fields.url) throw new Error('אין קישור לפיד');
+  return loadFeed(d.fields.url, s.base);
+}
+const shopOk = f => feedOk(f) || !!(f && f.base && ((platOf(f) === 'woocommerce' && f.open) || (platOf(f) === 'shopify' && (f.open || f.platformManual === 'shopify')) || (isWix(f) && f.isShop !== false)));
 const sapi = (base, q) => getJson(`${base}/wp-json/wc/store/v1/${q}`).then(x => x.j);
 const prodOut = p => {
   const pr = p.prices || {}, div = Math.pow(10, pr.currency_minor_unit || 0);
@@ -358,7 +367,7 @@ async function bizShopFresh(env, at, id, force) {
     sd = { fields: rec };
   }
   if (!shopOk(sd.fields)) throw new Error('not_open_woo');
-  const body = JSON.stringify(await buildBizShop(sd.fields));
+  const body = JSON.stringify(feedOk(sd.fields) ? buildFeedShop(sd.fields, await feedOf(env, at, id, sd.fields), { SHOP_MAX, TABS_MAX, tabPinsOf }) : await buildBizShop(sd.fields));
   await env.RATE_LIMIT_KV.put(bizShopKey(id), JSON.stringify({ t: Date.now(), body }));
   return body;
 }
@@ -420,7 +429,7 @@ const cleanCat = c => {
   const z = !!c && (c.id === 0 || c.id === '0'), id = z ? TOP_ID : Math.trunc(+(c && c.id));
   return { id: id === 0 && !z ? -1 : id, n: String((c && c.n) || '').slice(0, 80) };
 };
-const withTop = (cats, plat, total) => [{ id: TOP_ID, n: /^wix/.test(plat || '') ? 'חדשים באתר' : 'הכי נמכרים', c: total || 0, top: true }].concat(cats || []);
+const withTop = (cats, plat, total) => [{ id: TOP_ID, n: /^(wix|feed)/.test(plat || '') ? 'חדשים באתר' : 'הכי נמכרים', c: total || 0, top: true }].concat(cats || []);
 function cleanShopFields(body) {
   const f = {};
   if ('shopMode' in body) f.shopMode = body.shopMode === 'manual' ? 'manual' : 'auto';
@@ -509,13 +518,14 @@ export async function handleShopOwner(body, env) {
       // §811 - חנות שמחוברת במייל וגם מציגה מוצרים (MUGS): שלב 1 בדף = הכתובת + סטטוס ההתראות, במקום מפתח
       let mail = null;
       if (mailOk(s)) { const ms = await firestoreRunQuery(env, at, 'couponMails', 'bizId', biz, 200).catch(() => []); mail = { addr: s.mailKey + '@' + MAIL_DOMAIN, mails: ms.length, withAmount: ms.filter(m => m.fields.amount != null).length, last: ms.map(m => m.fields.at).filter(Boolean).sort().pop() || null }; }
-      return { ok: true, mail, key: keyState(env, s), code: (bd && bd.fields.discountCode) || '', name: (bd && bd.fields.name) || '', site: s.base, total: s.products || 0, mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: s.shopCats || [], tabPins: tabPinsOf(s, first), hidden: s.hidden || [], allCats: await siteCats(s.base, plat, s.products), shop, platform: plat };
+      const ks = keyState(env, s), all = feedOk(s) ? await feedOf(env, at, biz, s) : null;   // §1069
+      return { ok: true, mail, key: all ? { connected: true, feed: true, orders: ks.connected } : ks, code: (bd && bd.fields.discountCode) || '', name: (bd && bd.fields.name) || '', site: s.base, total: s.products || 0, mode: s.shopMode === 'manual' ? 'manual' : 'auto', cats: s.shopCats || [], tabPins: tabPinsOf(s, first), hidden: s.hidden || [], allCats: all ? withTop(feedCats(all), 'feed', all.length) : await siteCats(s.base, plat, s.products), shop, platform: plat };
     }
-    if (action === 'search') return { ok: true, products: await siteSearch(s.base, body.q, plat) };
+    if (action === 'search') return { ok: true, products: feedOk(s) ? feedSearch(await feedOf(env, at, biz, s), body.q) : await siteSearch(s.base, body.q, plat) };
     // §796יג - בעל העסק מחבר את האתר בעצמו (מפתח קריאה של WooCommerce): נבדק מיד, ורק אם עבד - נשמר כמחובר
     if (action === 'saveKey') {
       // §801 - רמי: "תנעל את האפשרות לגעת בקודים". אתר שכבר מחובר - החיבור לא מוחלף מהקישור (רק דרכנו, ב-admin-shops).
-      if (keyState(env, s).connected) return { error: 'האתר כבר מחובר. לשינוי החיבור - כתבו לנו 💛' };
+      if (keyState(env, s).connected || feedOk(s)) return { error: 'האתר כבר מחובר. לשינוי החיבור - כתבו לנו 💛' };
       const pc = parseCreds(plat, body.creds || {});   // §797ג - Shopify: myshopify + Client ID + Client secret
       if (pc.error) return { error: pc.error };
       if (pc.partial) return { error: 'צריך גם את ה-Client ID וגם את ה-Client secret' };
@@ -532,7 +542,7 @@ export async function handleShopOwner(body, env) {
     }
     if (action === 'save') {
       // (23.11) רמי: חיבור האתר הוא חובה בקישור - "זה מדרבן אותם"
-      if (!keyState(env, s).connected) return { error: 'קודם מחברים את האתר (שלב 1) - ואז שומרים' };
+      if (!keyState(env, s).connected && !feedOk(s)) return { error: 'קודם מחברים את האתר (שלב 1) - ואז שומרים' };
       const f = cleanShopFields(body);
       if (f.shopMode === 'manual' && !(f.shopCats || []).length) return { error: 'במצב ידני צריך לבחור לפחות קטגוריה אחת' };
       f.updatedAt = new Date(); f.updatedBy = 'owner-link'; f.ownerSetAt = new Date();
@@ -751,10 +761,35 @@ export async function handleOnlineShops(body, env) {
     await firestorePatch(env, at, path, { connMode: null, pushAt: null, updatedAt: new Date(), updatedBy: by });
     return { ok: true };
   }
+  // §1069 - קישור לפיד מוצרים: נבדק מהשרת מיד, ונשמר רק אם יש בו מוצרים להציג. עולה לכרטיס לבד, כמו כל חיבור שעבר בדיקה
+  if (action === 'feedSet') {
+    const cd = await firestoreGetDoc(env, at, path), s = (cd && cd.fields) || {};
+    if (!platOf(s) || ['woocommerce', 'shopify'].includes(platOf(s)) || isWix(s)) return { error: 'לחנות הזאת יש חיבור רגיל, לא צריך פיד' };
+    const base = s.base || (siteUrl(biz.website) && new URL(siteUrl(biz.website)).origin);
+    if (!base) return { error: 'לעסק אין כתובת אתר' };
+    const url = feedUrlOk(body.url, base);
+    if (!url) return { error: 'הקישור צריך להתחיל ב-https ולהיות באתר של העסק (' + new URL(base).hostname + ')' };
+    let all;
+    try { all = await loadFeed(url, base); } catch (e) { return { error: 'הפיד לא נפתח מהשרת שלנו (' + err(e) + ')' }; }
+    if (all.length < 3) return { error: 'הפיד נפתח, אבל אין בו מוצרים במלאי עם תמונה ומחיר' };
+    await firestorePatch(env, at, 'shopFeeds/' + bizId, { url, savedAt: new Date(), by });
+    const st = feedStats(all), f = { base, feed: true, feedAt: new Date(), products: st.products, onSale: st.onSale, allOnSale: false, updatedAt: new Date(), updatedBy: by };
+    if (s.showProducts !== false && s.stage !== 'no') f.showProducts = true;   // השלב לא משתנה: ההזמנות עם הקוד הן חיבור נפרד
+    await firestorePatch(env, at, path, f);
+    let rebuild = null; try { await bizShopFresh(env, at, bizId, true); } catch (e) { rebuild = err(e); }
+    return { ok: true, products: st.products, onSale: st.onSale, live: f.showProducts === true || s.showProducts === true, rebuild };
+  }
+  if (action === 'feedOff') {
+    await firestoreDeleteDoc(env, at, 'shopFeeds/' + bizId).catch(() => {});
+    await firestorePatch(env, at, path, { feed: null, feedAt: null, products: null, onSale: null, showProducts: null, updatedAt: new Date(), updatedBy: by });
+    return { ok: true };
+  }
   if (action === 'scan') {
     const s = await scanSite(biz.website);
     const rec = Object.assign({ platform: s.platform, base: s.base || null, finalUrl: s.finalUrl || null, open: !!s.open, products: s.products ?? null,
       onSale: s.onSale ?? null, allOnSale: !!s.allOnSale, more: !!s.more, saleCats: s.saleCats || [], scanErr: s.scanErr || null }, { scannedAt: new Date() });
+    const cd = await firestoreGetDoc(env, at, path);
+    if (feedOk(cd && cd.fields)) for (const k of ['base', 'products', 'onSale', 'allOnSale']) delete rec[k];   // §1069 - האתר חוסם סריקה, והפיד ממשיך לעבוד
     await firestorePatch(env, at, path, rec);
     return { ok: true, shop: rec };
   }
@@ -814,6 +849,7 @@ export async function handleOnlineShops(body, env) {
     const base = sd && sd.fields.base;
     if (!base || !shopOk(sd.fields)) return { error: 'רק לחנות WooCommerce / Shopify שנסרקה' };
     try {
+      if (feedOk(sd.fields)) { const all = await feedOf(env, at, bizId, sd.fields); return action === 'cats' ? { ok: true, cats: withTop(feedCats(all), 'feed', all.length) } : { ok: true, products: feedSearch(all, body.q) }; }   // §1069
       if (platOf(sd.fields) === 'shopify') return action === 'cats' ? { ok: true, cats: withTop(await shopifyCats(base), 'shopify', sd.fields.products) } : { ok: true, products: await shopifySearch(base, body.q) };   // §797ג
       if (action === 'cats') {
         const cs = await sapi(base, 'products/categories?per_page=100');
