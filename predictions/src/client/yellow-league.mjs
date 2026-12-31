@@ -252,7 +252,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const miss = p && !(p.joined && q.joined) && member.approved !== false ? `<p class="hmj">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</p>${p.joined ? przJoin() : ''}` : '';
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
     const s = lastSum(M, true);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M, 1) : ''}${tileQ(M, 1)}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
+    // §1067 (רמי): בדף הבית שעת הסגירה מופיעה רק ביומיים האחרונים, בשני הריבועים יחד (לפי מה שנסגר ראשון) כדי שהשורות יהיו באותו גובה. בפנים - תמיד
+    const ends = [p?.lockAt, q.lockAt].map((x) => ms(x)).filter((x) => x > M.t), near = !ends.length || Math.min(...ends) - M.t <= 2 * 864e5, close = (x) => (near ? x : x.replace(/(<span class="d">)נסגר [^<]*/g, '$1'));
+    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${close((p ? tileP(M, 1) : '') + tileQ(M, 1))}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
   }
   const fitTz = (L = C) => { fitTiles(L.r); requestAnimationFrame(() => { if (!dead) fitTiles(L.r); }); }; // פעם שנייה אחרי שהמסך מוצג
   document.fonts?.ready?.then?.(() => { if (!dead) [C, HUB, QV].forEach((L) => fitTz(L)); });
