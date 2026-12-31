@@ -8,6 +8,14 @@ export const TICKET = '<svg class="art" viewBox="0 0 100 100" fill="currentColor
 export const inviteBlock = (bull, h, p, btn, cls = '') => `<div class="iv2 ${cls}"><img src="${bull}" alt=""><h3>${h}</h3><p>${p}</p>${btn ? `<button class="btn ink" data-a="${btn[1]}">${btn[0]}</button>` : ''}</div>`;
 // כרטיס ההזמנה: מה שהחבר רואה כשהוא פותח את הקישור. אותו כרטיס בגיליון ההזמנה ובמסך של מי שהוזמן. הטקסטים מגיעים אחרי esc
 export const inviteCard = (bull, from, league, sub) => `<div class="ivc"><div class="tag">Yellow<br>League</div><h3>${from} מזמין אותך<br>לליגה <em>${league}</em></h3><p>${sub}</p><img src="${bull}" alt=""></div>`;
+// §1062 (רמי: "לשמור על גובה הכרטיס"): המסר בשורה אחת, 16 או 15. לא נכנס - שתי שורות בשני הריבועים יחד (tz2), כדי שהשורות יישארו באותו גובה. §1066: גם במסך הליגה ובליגת החברים
+export function fitTiles(root) {
+  root.querySelectorAll('.duo2').forEach((d) => {
+    const es = [...d.querySelectorAll('.tz')], tl = (e) => e.closest('.tl'), over = (e) => e.scrollWidth > e.clientWidth; let two = false;
+    es.forEach((e) => { tl(e).classList.remove('tz2'); e.style.cssText = ''; if (!e.clientWidth) return; e.style.cssText = 'white-space:nowrap'; if (over(e)) e.style.fontSize = '15px'; if (over(e)) two = true; });
+    if (two) es.forEach((e) => { tl(e).classList.add('tz2'); e.style.cssText = ''; if (e.scrollHeight > 36) e.style.fontSize = '14px'; });
+  });
+}
 // §932: מי שרואה תוצאות ממשיך לאתגר הבא. d = duoNow(). first = מה להציע קודם. acts = הפעולה לכל אתגר. הכול הושלם / סגור = ריק
 export function nextBar(d, first, acts, esc) {
   if (!d) return '';

@@ -8,7 +8,7 @@ import { createFriends } from './friends.mjs';
 import { createAvatars, shrink, openPhoto, cropPhoto, placer, photoIn, rkHtml, tieText, initials, guessText, zeroRows, placeLine, delta, own } from './photos.mjs';
 import { createPredClient, toPredDoc, LOCKED_OFFLINE_MSG } from './pred-client.mjs';
 import { CSS } from './fan-css.mjs';
-import { UI_CSS, inviteCard, nextBar } from './ui.mjs';
+import { UI_CSS, inviteCard, nextBar, fitTiles } from './ui.mjs';
 import { isDerby, label, against, gameOf } from '../engine/derby.mjs';
 import { guessOf } from '../engine/guess.mjs';
 import { isMinute, fiveOf, CARD_ANS, ycOf, GUESS_PUBLIC_FROM, GUESS_FRIENDS_FROM } from '../engine/scoring.mjs';
@@ -62,7 +62,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   const { av, names: avNames, onErr, bg } = createAvatars(hosts); // §923
   const C = mk(card, '<div class="hcard" id="card"></div>');
   const A = mk(document.body, `<div class="app" id="app" style="display:none"><div class="top"><button class="ico back" data-a="back" aria-label="חזרה">›</button><h1 id="title"></h1><button class="ico" data-a="exit" aria-label="מסך הבית">${ICO.home}</button></div><section class="scr" id="scr"></section></div><div class="ov" id="ov" style="z-index:5010"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" style="z-index:5020"></div>`);
-  const $ = A.$, set = (h) => { $('#scr').innerHTML = h; };
+  const $ = A.$, set = (h) => { $('#scr').innerHTML = h; if (h.includes('class="tz"')) { fitTiles(A.r); requestAnimationFrame(() => fitTiles(A.r)); } };
 
   /* ───── זיכרון במכשיר ───── */
   const key = (k) => `yz_pred_${uid}_${k}`;
