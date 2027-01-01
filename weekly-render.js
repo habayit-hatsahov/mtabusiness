@@ -495,7 +495,8 @@
       return '<div class="wk-slide wk-s-fan' + (fh ? ' has-sheart' : '') + (cover && f.coverShade === 'dark' ? ' dark' : '') + '"' + o + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.coverPos ? ';background-position:' + esc(f.coverPos) : '') + '"' : '') + '>' +
         // §776 (רמי, 16.11) "2 בחודש" עבר לתמונה הפנימית; בחוץ - slideTag ליד השם ("עופר נדב - שער 13")
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span></div>' +
-        (f.owner ? '<div class="who">' + esc(f.owner) + (f.slideTag ? ' - ' + esc(f.slideTag) : f.showFan && f.fanTag ? ' · ' + esc(f.fanTag) : '') + '</div>' : '') +
+        // §1074 (רמי, 1.1): כששם העסק כבר מתחיל בשם האוהד ("נתן שף בשרים") - השם לא חוזר מעליו
+        (f.owner && (f.slideTag || (f.showFan && f.fanTag) || String(f.biz || '').trim().indexOf(String(f.owner).trim() + ' ') !== 0) ? '<div class="who">' + esc(f.owner) + (f.slideTag ? ' - ' + esc(f.slideTag) : f.showFan && f.fanTag ? ' · ' + esc(f.fanTag) : '') + '</div>' : '') +
         '<div class="t">' + esc(f.biz || 'בחרו עסק') + '</div>' +
         (f.slideLine ? '<div class="s">' + esc(f.slideLine) + '</div>' : '') +
         (fh ? slideHeart(like, ctx, firstName(d)) : '') +
