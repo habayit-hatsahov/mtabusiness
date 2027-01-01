@@ -37,10 +37,10 @@ class LS { getItem(k) { return Object.prototype.hasOwnProperty.call(this, k) ? t
   setItem(k, v) { this[k] = String(v); } removeItem(k) { delete this[k]; } }
 var localStorage = new LS();
 Object.assign(localStorage, __init.ls || {});
-var __elems = {};
+var __elems = {}, setInterval = () => 0, clearInterval = () => {};
 var document = {
   getElementById: id => __elems[id] || null,
-  createElement: () => { const el = { classList: { add() {}, remove() {} }, setAttribute() {} }; return new Proxy(el, { set(t, k, v) { t[k] = v; if (k === 'id') __elems[v] = t; return true; } }); },
+  createElement: () => { const el = { style: {}, classList: { add() {}, remove() {} }, setAttribute() {} }; return new Proxy(el, { set(t, k, v) { t[k] = v; if (k === 'id') __elems[v] = t; return true; } }); },
   body: { appendChild() {} },
   querySelectorAll: () => [],
   addEventListener() {},
@@ -320,9 +320,9 @@ console.log('מטמון העסקים המקומי');
 console.log('תודה על לב');
 {
   const go = (biz, quiet) => { const c = load({ ls: { hb_memberId: UID } }); c.T.mode('legacy'); c.T.setBiz([mk(biz)]); c.toggleLike('b1', quiet); return c.T.thanks(); };
-  check('עם המספר החדש', go({ likedBy: ['x'], name: 'גולפיט' }) === 'פירגנת לגולפיט 💛 יחד איתך 2 אוהדים', go({ likedBy: ['x'], name: 'גולפיט' }));
-  check('לב ראשון, שם באנגלית', go({ likedBy: [], name: 'Mugs' }) === 'פירגנת ל-Mugs 💛 הלב הראשון!');
-  check('שם שמתחיל בה: במירכאות', go({ likedBy: [], name: 'המאפייה' }) === 'פירגנת ל"המאפייה" 💛 הלב הראשון!');
+  check('עם המספר החדש', go({ likedBy: ['x'], name: 'גולפיט' }) === 'פירגנת לגולפיט 💙\nיחד איתך 2 אוהדים', go({ likedBy: ['x'], name: 'גולפיט' }));
+  check('לב ראשון, שם באנגלית', go({ likedBy: [], name: 'Mugs' }) === 'פירגנת ל-Mugs 💙\nהלב הראשון!');
+  check('שם שמתחיל בה: במירכאות', go({ likedBy: [], name: 'המאפייה' }) === 'פירגנת ל"המאפייה" 💙\nהלב הראשון!');
   check('הסרת לב: בלי תודה', go({ likedBy: [UID, 'x'] }) === '');
   check('מהקרוסלה: היא מודה בעצמה', go({ likedBy: ['x'] }, true) === '');
   const c = load({ ls: { hb_memberId: UID } }); c.T.mode('legacy'); c.T.setBiz([mk({ likedBy: [] })]); c.T.commitMode = 'fail'; c.toggleLike('b1'); await flush();
