@@ -826,7 +826,7 @@
     /* ══ SECTIONS ══ */
     .section { padding: 28px 0 16px; }
     /* §886 באנר "הפודקאסטים של מכבי" מתחת לנבחרים. כל התמונה (2000x667) כרקע: גובה מלא, צמודה לשמאל,
-       והשאר באותו צהוב בדיוק (#FDC507). הטקסט בצד ימין, מחוץ לשור. "בקרוב" בלי לחיצה, ולמי שהסקשן פתוח לו (§957) "להאזנה" וקישור ל-podcasts.html */
+       והשאר באותו צהוב בדיוק (#FDC507). הטקסט בצד ימין, מחוץ לשור. "בקרוב" בלי לחיצה, ולמי שהסקשן פתוח לו (§957) "לכניסה" וקישור ל-podcasts.html */
     .pb-sec { padding-top: 6px; padding-bottom: 0; }
     .pb { position: relative; display: flex; height: 136px; margin: 0 16px; border-radius: 20px; overflow: hidden; color: var(--ink);
           background: #FDC507 url(images/podcasts/bull-banner.webp) left center / auto 100% no-repeat; box-shadow: 0 6px 18px rgba(10,42,102,.14); }
@@ -2447,8 +2447,8 @@ document.addEventListener('visibilitychange', () => {
   <script>
     window.yzPod = function (open) {
       var b = document.getElementById('podBanner'), a = b.querySelector('a'), m = document.getElementById('menuPodItem');
-      b.classList.remove('wait'); b.classList.toggle('open', open); document.getElementById('podPill').textContent = open ? 'להאזנה' : 'בקרוב';
-      if (open) { b.removeAttribute('role'); b.removeAttribute('aria-label'); if (!a) b.insertAdjacentHTML('beforeend', '<a href="podcasts.html" aria-label="הפודקאסטים של מכבי, להאזנה"></a>'); }
+      b.classList.remove('wait'); b.classList.toggle('open', open); document.getElementById('podPill').textContent = open ? 'לכניסה' : 'בקרוב';
+      if (open) { b.removeAttribute('role'); b.removeAttribute('aria-label'); if (!a) b.insertAdjacentHTML('beforeend', '<a href="podcasts.html" aria-label="הפודקאסטים של מכבי, לכניסה"></a>'); }
       else { b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'בקרוב: הפודקאסטים של מכבי'); if (a) a.remove(); }
       if (m) m.style.display = open ? '' : 'none'; if (window.yzFm) window.yzFm();
       try { localStorage.setItem('yz_pod_open', open ? '1' : '0'); } catch (e) {}
@@ -2457,7 +2457,7 @@ document.addEventListener('visibilitychange', () => {
     window.yzFm = function (admin) {
       var on, b = document.getElementById('podBanner'), a = b.querySelector('a'), l = document.querySelector('#menuPodItem .menu-item-label');
       try { if (admin !== undefined) localStorage.setItem('yz_fm', admin ? '1' : '0'); on = window.YZ_FM_OPEN || localStorage.getItem('yz_fm') === '1'; } catch (e) { on = window.YZ_FM_OPEN || admin; }
-      b.classList.toggle('fm', !!on); if (a) a.setAttribute('aria-label', on ? 'Yellow FM, הקול של מכבי, להאזנה' : 'הפודקאסטים של מכבי, להאזנה'); if (l) l.textContent = on ? 'Yellow FM' : 'פודקאסטים';
+      b.classList.toggle('fm', !!on); if (a) a.setAttribute('aria-label', on ? 'Yellow FM, הקול של מכבי, לכניסה' : 'הפודקאסטים של מכבי, לכניסה'); if (l) l.textContent = on ? 'Yellow FM' : 'פודקאסטים';
     };
     document.addEventListener('DOMContentLoaded', function () { window.yzFm(); });
     try { var _po = localStorage.getItem('yz_pod_open'); if (_po) window.yzPod(_po === '1'); } catch (e) {}

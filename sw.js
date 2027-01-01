@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v976';   // §1092 חלון ההשקה של Yellow FM: הכפתור "לכניסה" (fm-launch.js, admin-engage.js ?v=1092)
+const CACHE_NAME = 'yz-shell-v977';   // §1093 הבאנר בדף הבית: "לכניסה" (home.html)
+// CACHE_NAME = 'yz-shell-v976';   // §1092 חלון ההשקה של Yellow FM: הכפתור "לכניסה" (fm-launch.js, admin-engage.js ?v=1092)
 // CACHE_NAME = 'yz-shell-v975';   // §1091 מרכז הניהול: ההדמיה של כרטיס הליגה היא הכרטיס האמיתי (admin.js?v=1091)
 // CACHE_NAME = 'yz-shell-v974';   // §1090 תצוגה של חלון ההשקה למנהל בלבד, /go?wk=fmpop (fm-launch.js?v=1090, home.html)
 // CACHE_NAME = 'yz-shell-v973';   // §1089 עסקאות: קישור לעדכון בתוך הוואטסאפ עם אישור של בעל העסק, יציאה מדף העסקה, ביקורת אחרי סכום (deal.html, deals-card / fan-deals / biz-deals / admin-deals ?v=1089)

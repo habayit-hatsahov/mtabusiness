@@ -1,6 +1,6 @@
 // ══ §860/§957 - הפודקאסטים בדף הבית: רק הבאנר והפריט בתפריט (הרצועה הוסרה לבקשת רמי, 21.12) ══
 // קריאה אחת (podcasts/_index). mode: off = סגור · team = מנהלים ומי שסומן בניהול · on = כולם.
-// הציור עצמו ב-yzPod (home.html), שזוכר את המצב כדי שהבאנר לא יקפוץ מ"בקרוב" ל"להאזנה". כשל ברשת = נשאר מה שהיה.
+// הציור עצמו ב-yzPod (home.html), שזוכר את המצב כדי שהבאנר לא יקפוץ מ"בקרוב" ל"לכניסה". כשל ברשת = נשאר מה שהיה.
 import { db, auth } from './firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js';

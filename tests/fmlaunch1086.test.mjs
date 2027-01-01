@@ -37,4 +37,5 @@ check('תצוגה לא נמדדת ולא נחשבת שראו', js.includes('func
 const pod = fs.readFileSync(new URL('../podcasts.html', import.meta.url), 'utf8'), yfm = fs.readFileSync(new URL('../yellow-fm.js', import.meta.url), 'utf8');
 check('הכפתור בחלון: לכניסה', js.includes('class="yzl-g">לכניסה</button>'));
 check('הפודקאסטים ראשונים, וכל יציאה מאפסת אליהם', yfm.includes("const TABS = { pods: [") && pod.includes("yzIn.top(); view = { v: 'list', d: 0 }") && pod.includes("YZFM.top('pods')"));
+check('§1093 גם בבאנר בדף הבית: לכניסה', home.includes("open ? 'לכניסה' : 'בקרוב'") && !home.includes('להאזנה'));
 console.log(`${ok} עברו, ${bad} נכשלו`); process.exit(bad ? 1 : 0);
