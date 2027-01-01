@@ -7,9 +7,11 @@
 // §1040: לפני הקוד שואלים "איפה אתה עכשיו?" ("רק רוצה לראות" = הסבר, בלי קוד ובלי עסקה). אחרי שהעובד הזין / כשהקוד פג - "קנית?"
 //   באותו מסך. חזרה מוואטסאפ = "נסגרה עסקה?". שאלה שנשארה פתוחה - פס בראש דף הבית. בלי קליטה בחנות - "קניתי בלי קוד",
 //   נשמר במכשיר ונשלח כשחוזרת הקליטה.
-import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1052';
+import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1087';
 
 let API = null, first = '';
+// §1087 - הנוסחים מגיעים מהשרת (מרכז הניהול > עסקאות > הגדרות). אלה רק למקרה שאין תשובה
+let TX = { wa: 'היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}', askT: 'איך זה נגמר?', askB: '', homeT: 'סגרת עם {עסק}?', homeB: 'עונים בלחיצה ומקבלים מטבעות למתנות' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CSS = `
 #yzCodeOv{position:fixed;inset:0;z-index:10050;background:rgba(10,20,45,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -22,6 +24,7 @@ const CSS = `
 #yzCodeOv .cs-how{font-size:14px;line-height:1.6;color:#3A4C7A;background:#F7F9FD;border:1px solid #DCE3F0;border-radius:14px;padding:10px 12px;margin:0 0 12px}
 #yzCodeOv .cs-ok{text-align:center;background:#EEF3FB;border:1.5px solid #0A2A66;border-radius:18px;padding:18px 12px;margin:0 0 12px}
 #yzCodeOv .cs-ok b{display:block;font-size:22px;font-weight:900}#yzCodeOv .cs-ok span{display:block;font-size:14px;font-weight:600;color:#3A4C7A;margin-top:6px;line-height:1.5}
+#yzCodeOv .cs-coin{background:#FFF6CC;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14.5px;font-weight:700;line-height:1.5}
 #yzCodeOv .cs-b{width:100%;font:inherit;font-size:16px;font-weight:800;border:0;border-radius:14px;padding:14px;background:#0A2A66;color:#FFD400;cursor:pointer;margin:0 0 8px;min-height:50px}
 #yzCodeOv .cs-b.s{background:#fff;color:#0A2A66;border:1.5px solid #0A2A66}
 #yzCodeOv .cs-lk{display:block;margin:4px auto 0;background:none;border:0;color:#3E63B8;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer;padding:8px}
@@ -44,7 +47,7 @@ export async function init({ api, me }) {
   if (!document.getElementById('yzDealsCss')) { const s = document.createElement('style'); s.id = 'yzDealsCss'; s.textContent = CSS; document.head.append(s); }
   // נפתח בלי קליטה (בחנות): לפי התשובה האחרונה מהשרת, כדי שהכרטיס לא יחזור לתעודת החבר
   const ON = 'yz_deals_on';
-  try { const c = await api({ action: 'cfg' }); window._yzDealsOn = !!(c && c.on); localStorage.setItem(ON, window._yzDealsOn ? '1' : ''); }
+  try { const c = await api({ action: 'cfg' }); window._yzDealsOn = !!(c && c.on); if (c && c.msgs) TX = { ...TX, ...c.msgs }; localStorage.setItem(ON, window._yzDealsOn ? '1' : ''); }
   catch (e) { try { window._yzDealsOn = localStorage.getItem(ON) === '1'; } catch (x) { window._yzDealsOn = false; } }
   if (!window._yzDealsOn) return;
   try { const m = await me(); first = String((m && m.firstName) || '').trim(); } catch (e) { /* בלי שם - הנוסח בלי "אני X" */ }
@@ -55,7 +58,10 @@ export async function init({ api, me }) {
 }
 
 // ── פנייה ─────────────────────────────────────────────────────────────────────────────
-export function waText(benefit) { return `היי, ${first ? 'אני ' + first + ' ' : ''}מ-Yellow Zone, לגבי ההטבה שלכם: ${String(benefit || '').replace(/<[^>]*>/g, '').trim()}`; }
+export function waText(benefit) {
+  const biz = (document.getElementById('sheetName') || {}).textContent || '';
+  return TX.wa.replace(first ? /\{אוהד\}/g : / ?\{אוהד\}/g, () => first).replace(/\{עסק\}/g, () => biz.trim()).replace(/\{הטבה\}/g, () => String(benefit || '').replace(/<[^>]*>/g, '').trim());
+}
 let away = null;   // הפנייה האחרונה: כשחוזרים מוואטסאפ לאפליקציה שואלים עליה, פעם אחת
 function onBack() {
   if (!away) return;
@@ -92,7 +98,7 @@ async function askHome() {
     const j = await API({ action: 'mine' }); if (!j || !j.ok) return;
     const now = Date.now(), r = (j.rows || []).find((x) => needsAnswer(x) && (x.status === 'expired' ? now - x.at < 72 * H : x.kind === 'sale' ? now - x.since > (x.fanSaid ? 48 : 3) * H : true)); if (!r) return;
     const el = document.createElement('div'); el.id = 'yzDealAsk';
-    el.innerHTML = `<button type="button" data-go><b>${r.kind === 'sale' ? 'סגרת עם' : 'קנית ב'}${r.kind === 'sale' ? ' ' : ''}${esc(r.bizName)}?</b><span>${r.status === 'expired' ? 'או שרק בדקת? עונים בלחיצה' : 'עונים בלחיצה ומקבלים מטבעות'}</span></button><button type="button" data-no aria-label="לא עכשיו">✕</button>`;
+    el.innerHTML = `<button type="button" data-go><b>${r.kind === 'sale' ? esc(TX.homeT.replace(/\{עסק\}/g, () => r.bizName)) : `קנית ב${esc(r.bizName)}?`}</b><span>${r.status === 'expired' ? 'או שרק בדקת? עונים בלחיצה' : esc(TX.homeB)}</span></button><button type="button" data-no aria-label="לא עכשיו">✕</button>`;
     el.addEventListener('click', (e) => { const t = e.target.closest('button'); if (!t) return; el.remove(); if ('go' in t.dataset) askSheet(r.id, r.bizName); else localStorage.setItem(LATER, Date.now()); });
     hero.after(el);
   } catch (e) { /* בלי הפס; השאלה מחכה ב"העסקאות שלי" */ }
@@ -171,7 +177,7 @@ function draw() {
     document.body.append(o);
   }
   const b = esc(S.bizName);
-  let h = `<div class="cs"><button class="cs-x" data-x aria-label="סגירה">✕</button><h3>${S.bare ? 'איך זה נגמר?' : 'קוד לקנייה בקופה'}</h3><p class="cs-sub">${b}</p>`, ask = '';
+  let h = `<div class="cs"><button class="cs-x" data-x aria-label="סגירה">✕</button><h3>${S.bare ? esc(TX.askT.replace(/\{עסק\}/g, () => S.bizName)) : 'קוד לקנייה בקופה'}</h3><p class="cs-sub">${b}</p>${S.bare && TX.askB ? `<p class="cs-coin">${esc(TX.askB)}</p>` : ''}`, ask = '';
   if (S.status === 'loading') h += '<p class="cs-sub" style="text-align:center;padding:30px 0">מביאים קוד…</p>';
   else if (S.status === 'where') h += '<p class="cs-q">איפה אתה עכשיו?</p><button class="cs-b" data-new>בחנות, ליד הקופה</button><button class="cs-b s" data-peek>רק רוצה לראות איך זה עובד</button>';
   else if (S.status === 'peek') h += '<ol class="cs-ol"><li>כשנמצאים ליד הקופה, פותחים כאן קוד של 4 ספרות.</li><li>אומרים אותו לעובד ומקבלים את ההטבה.</li><li>אחרי שהעסק מאשר את הקנייה, נכנסים לך 5 מטבעות.</li></ol><div class="cs-how">עוד לא נפתח קוד. הקוד תקף 15 דקות, ולכן פותחים אותו רק בחנות.</div><button class="cs-b" data-where>הבנתי</button>';

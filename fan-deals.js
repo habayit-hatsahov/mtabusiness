@@ -51,6 +51,7 @@ const CSS = `
 
 // מה האוהד רואה בכל מצב. ask = השאלה הפתוחה: [כן, לא, "עוד לא" / "רק בדקתי"]
 const Q = { store: ['כן, קניתי', 'לא קניתי'], just: ['כן, קניתי', '', 'רק בדקתי'], sale: ['כן, סגרנו', 'לא סגרנו', 'עוד לא, אנחנו בקשר'] };
+let askS = 'מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.';   // §1087 - הנוסח ממרכז הניהול
 export const needsAnswer = (r) => { const o = r.fanSaid && r.fanSaid.outcome; return (r.kind === 'store' && !o && ['eligible', 'expired'].includes(r.status)) || (r.kind === 'sale' && r.status === 'lead' && o !== 'no' && !(r.planAt > Date.now())); };
 function view(r) {
   const b = esc(r.bizName);
@@ -67,7 +68,7 @@ function view(r) {
   }
   if (r.kind === 'online') return r.status === 'cancelled' ? { t: `ההזמנה ב${b} בוטלה`, s: `${dm(r.at)} · המטבעות על ההזמנה הזאת ירדו`, pill: ['בוטלה', 'g'], noProb: true } : { t: `הזמנת ב${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], noProb: true };
   if (r.status === 'lead' && r.planAt > Date.now()) return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `עוד לא סגרתם. נשאל שוב אחרי ה-${dm(r.planAt)}, ואפשר לעדכן גם לפני.`, ask: 'sale', calm: true };
-  if (r.status === 'lead') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `${said === 'notyet' ? 'סגרתם בינתיים?' : 'סגרתם?'} מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.`, ask: 'sale' };
+  if (r.status === 'lead') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `${said === 'notyet' ? 'סגרתם בינתיים?' : 'סגרתם?'} ${esc(askS)}`, ask: 'sale' };
   if (r.status === 'cancelled') return { t: `ההזמנה עם ${b} בוטלה`, s: 'המטבעות עליה ירדו.' + (r.decidedBy === 'admin' ? '' : ' לא ביטלתם?'), pill: ['בוטלה', 'g'], still: r.decidedBy !== 'admin' && 'ההזמנה לא בוטלה', noProb: true };
   if (r.status === 'fanSaid') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: 'עדכנת שסגרתם עסקה' + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מחכים לאישור של העסק.', pill: ['מחכה לעסק', 'y'], add: true };
   if (r.status === 'later' || r.status === 'closed') return { t: `עסקה עם ${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true, rev: true };
@@ -100,7 +101,7 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
     try {
       const j = await api({ action: 'mine' });
       if (!j || !j.ok) throw new Error((j && j.error) || 'x');
-      coins = j.coins || 0;
+      coins = j.coins || 0; if (j.askS) askS = j.askS;
       rows = (j.rows || []).filter((r) => (onlyId ? r.id === onlyId : !bizId || (r.bizId === bizId && (needsAnswer(r) || (r.kind === 'sale' && ['fanSaid', 'dispute'].includes(r.status)))))); err = '';
       if (openForm && rows[0]) pick(rows[0].id);
     } catch (e) { err = 'לא הצלחנו לטעון עכשיו. בדקו את החיבור ונסו שוב.'; }

@@ -319,4 +319,20 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   assert.deepEqual(r, [40, 1, 0]); assert.equal(sent.mail.length, 41);
   ok('תזכורות: 100 עסקאות בסבבים, בלי כפל');
 }
+{ // §1087 - נוסחים ממרכז הניהול
+  const now = { t: T0 }, { d, docs, sent } = mkDb(now), A = (b) => handleDealsAdmin({ idToken: 'admin', ...b }, env, d);
+  docs.get('businesses/' + PRO).discount = '<b>10%</b> הנחה $& קבוע';
+  const c0 = await handleDealsFan({ idToken: F, action: 'cfg' }, env, d); assert.match(c0.msgs.wa, /אני \{אוהד\} מ-Yellow Zone/); assert.match(c0.msgs.askB, /מתנות/);
+  await handleDealsFan({ idToken: F, action: 'contact', bizId: PRO, via: 'wa' }, env, d);
+  assert.equal(sent.push[0].title, 'דני כ. פנה אליכם בוואטסאפ מ-Yellow Zone לגבי ההטבה'); assert.match(sent.push[0].body, /^נסגרה עסקה\?/);
+  assert.equal((await handleDealsAdmin({ idToken: 'x', action: 'setMsgs', msgs: {} }, env, d)).error, 'not_admin');
+  assert.equal((await A({ action: 'setMsgs' })).error, 'invalid_request');
+  const r = await A({ action: 'setMsgs', msgs: { callT: 'שיחה מ{אוהד} ל{עסק}', callB: 'לגבי {הטבה}', waT: '  ', wa: 'א'.repeat(900), hack: 'x' } });
+  assert.equal(r.cfg.mode, 'on'); assert.equal(r.cfg.msgs.wa.length, 300); assert.ok(!('hack' in r.cfg.msgs)); assert.match(r.cfg.msgs.waT, /פנה אליכם/, 'ריק = המקורי');
+  await handleDealsFan({ idToken: F2, action: 'contact', bizId: PRO, via: 'call' }, env, d);
+  assert.equal(sent.push[1].title, 'שיחה מרון ל. לשיפוצים לדוגמה'); assert.equal(sent.push[1].body, 'לגבי 10% הנחה $& קבוע');
+  assert.ok((await handleDealsFan({ idToken: F, action: 'mine' }, env, d)).askS);
+  docs.set('settings/deals', { mode: 'off' }); assert.ok(!(await handleDealsFan({ idToken: F, action: 'cfg' }, env, d)).msgs);
+  ok('נוסחים: מקורי, עריכה, ריק חוזר למקור, תקרה, ולא נחשף כשכבוי');
+}
 console.log(`\n${n} בדיקות עברו`);

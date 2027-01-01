@@ -54,7 +54,7 @@ export const DONE = ['closed', 'later'];
 async function cfgOf(d, env, t) {
   const c = await d.get(env, t, 'settings/deals').catch(() => null), f = (c && c.fields) || {};
   return { mode: ['test', 'on'].includes(f.mode) ? f.mode : 'off', testers: Array.isArray(f.testers) ? f.testers : [],
-    limStore: days1(f.limStore, 5), limSale: days1(f.limSale, 5), remind: remindOf(f.remind) };
+    limStore: days1(f.limStore, 5), limSale: days1(f.limSale, 5), remind: remindOf(f.remind), msgs: msgsOf(f.msgs) };
 }
 const days1 = (v, def) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60 ? Number(v) : def);
 const dayList = (v, def) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60))].sort((a, b) => a - b).slice(0, 6) : def);
@@ -62,6 +62,19 @@ export const REMIND = { on: false, hour: '18:00', store: [1, 3], sale: [1, 3], b
 function remindOf(r) {
   const f = r && typeof r === 'object' ? r : {}, tx = (k) => String(f[k] || '').trim().slice(0, 160) || REMIND[k];
   return { on: f.on === true, hour: /^([01]\d|2[0-3]):[0-5]\d$/.test(f.hour) ? f.hour : REMIND.hour, store: dayList(f.store, REMIND.store), sale: dayList(f.sale, REMIND.sale), biz: tx('biz'), fan: tx('fan'), no: tx('no') };
+}
+// §1087 - הנוסחים של פנייה לבעל מקצוע, בשליטת רמי ("הגדרות" בלשונית עסקאות). שדה ריק = הנוסח המקורי. [נוסח, תקרת תווים]
+export const MSGS = {
+  wa: ['היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}', 300],
+  waT: ['{אוהד} פנה אליכם בוואטסאפ מ-Yellow Zone לגבי ההטבה', 80], waB: ['נסגרה עסקה? מעדכנים בלחיצה אחת - ככה האוהד מקבל מטבעות.', 160],
+  callT: ['{אוהד} התקשר אליכם מ-Yellow Zone לגבי ההטבה', 80], callB: ['נסגרה עסקה? מעדכנים בלחיצה אחת - ככה האוהד מקבל מטבעות.', 160],
+  askT: ['איך זה נגמר?', 60], askS: ['מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.', 160],
+  askB: ['מעדכנים כאן וצוברים מטבעות למתנות שוות מעסקים ולמרצ\'נדייז כחול-צהוב.', 200],
+  homeT: ['סגרת עם {עסק}?', 60], homeB: ['עונים בלחיצה ומקבלים מטבעות למתנות', 80],
+};
+function msgsOf(m) {
+  const f = m && typeof m === 'object' ? m : {};
+  return Object.fromEntries(Object.entries(MSGS).map(([k, [def, max]]) => [k, String(f[k] || '').trim().slice(0, max) || def]));
 }
 // ממתי מחכים לעדכון. "במהלך" (של העסק או של האוהד) הוא עדכון - סופרים ממנו
 export function sinceOf(f) {
@@ -126,7 +139,8 @@ export async function handleDealsFan(body, env, d = D) {
   const t = await d.getToken(env), now = d.now(), cfg = await cfgOf(d, env, t);
   if (action === 'cfg') {
     let uid = ''; try { uid = await d.uid(env, idToken); } catch (e) { /* אורח */ }
-    return { ok: true, on: onFor(cfg, uid) };
+    const on = onFor(cfg, uid), { wa, askT, askB, homeT, homeB } = cfg.msgs;
+    return { ok: true, on, ...(on ? { msgs: { wa, askT, askB, homeT, homeB } } : {}) };
   }
   const m = await member(d, env, t, idToken); if (m.error) return m;
   if (!onFor(cfg, m.uid)) return { error: 'off' };
@@ -138,7 +152,7 @@ export async function handleDealsFan(body, env, d = D) {
     const raw = await d.query(env, t, 'deals', 'memberId', m.uid, 500), rows = raw.map((x) => fanView(x.id, x.fields, now)).sort((a, b) => b.at - a.at);
     const online = (await d.query(env, t, 'couponBuyers', 'memberId', m.uid, 100)).filter((x) => x.fields.bizId).map(({ id, fields: f }) => ({ id: 'on_' + id, kind: 'online', bizId: f.bizId, bizName: f.bizName || '', status: f.cancelledAt ? 'cancelled' : 'assigned', at: ms(f.orderAt) || ms(f.at), amount: f.amount ?? null, coins: !f.cancelledAt && !f.own }));
     const all = rows.concat(online).sort((a, b) => b.at - a.at);
-    return { ok: true, rows: all, coins: (await coinsOf(d, env, t, m.uid, raw)).bal };
+    return { ok: true, rows: all, askS: cfg.msgs.askS, coins: (await coinsOf(d, env, t, m.uid, raw)).bal };
   }
 
   // "רק רוצה לראות איך זה עובד" - לא נפתח קוד ולא נרשמת עסקה, רק מונה לעסק
@@ -189,8 +203,8 @@ export async function handleDealsFan(body, env, d = D) {
     const phone4 = String(m.f.phone || '').replace(/\D/g, '').slice(-4);
     const key = d.key();
     const id = await d.create(env, t, 'deals', { ...base, kind: 'sale', status: 'lead', via, phone4, key, lastContactAt: new Date(now) });
-    await notifyBiz(d, env, t, b, id, key, via === 'call' ? `${base.fanShort} התקשר אליכם מ-Yellow Zone לגבי ההטבה` : `${base.fanShort} פנה אליכם בוואטסאפ מ-Yellow Zone לגבי ההטבה`,
-      'נסגרה עסקה? מעדכנים בלחיצה אחת - ככה האוהד מקבל מטבעות.').catch((e) => console.error('deal notify', e));
+    const say = { ...base, benefit: String(b.fields.discountFull || b.fields.discount || '').replace(/<[^>]*>/g, '').trim() };
+    await notifyBiz(d, env, t, b, id, key, fill(cfg.msgs[via + 'T'], say), fill(cfg.msgs[via + 'B'], say)).catch((e) => console.error('deal notify', e));
     return { ok: true, id };
   }
 
@@ -281,7 +295,7 @@ async function notifyFan(d, env, t, uid, dealId, title, text) {
   const r = Object.keys(tokens).length ? await d.push(env, t, tokens, { title: title.slice(0, 60), body: text.slice(0, 160), data: { link }, badge: () => memberBadge(env, t, uid) }).catch(() => null) : null;
   return { app: true, push: !!(r && r.sent) };
 }
-const fill = (s, f) => s.replace(/\{אוהד\}/g, f.fanShort || 'האוהד').replace(/\{עסק\}/g, f.bizName || 'העסק');
+const fill = (s, f) => s.replace(/\{אוהד\}/g, () => f.fanShort || 'האוהד').replace(/\{עסק\}/g, () => f.bizName || 'העסק').replace(/\{הטבה\}/g, () => f.benefit || 'ההטבה');
 
 // הודעה לבעל העסק: באפליקציה (+ פוש), ומייל כשאין פוש. הקישור פותח את העסקה בלי כניסה.
 async function notifyBiz(d, env, t, b, dealId, key, title, text, to) {
@@ -501,6 +515,11 @@ export async function handleDealsAdmin(body, env, d = D) {
   if (['coins', 'coinMove', 'coinFreeze', 'giftSet'].includes(body.action)) {
     return coinsAdmin({ d, env, t, now, ...giftTell(d, env, t) }, body);
   }
+  if (body.action === 'setMsgs') {
+    if (!body.msgs || typeof body.msgs !== 'object') return { error: 'invalid_request' };
+    await d.patch(env, t, 'settings/deals', { msgs: msgsOf(body.msgs), updatedAt: new Date(now) });
+    return { ok: true, cfg: await cfgOf(d, env, t) };
+  }
   // כללים ותזכורות - הכול בשליטת רמי, מרכז הניהול בלבד
   if (body.action === 'setRules') {
     const remind = remindOf(body.remind), limStore = days1(body.limStore, 0), limSale = days1(body.limSale, 0);
@@ -528,7 +547,7 @@ export async function handleDealsAdmin(body, env, d = D) {
     const old = (await d.list(env, t, 'storeRedemptions', 5000)).map((x) => ({ id: 'sr_' + x.id, kind: 'store', status: 'legacy', legacy: true, at: ms(x.fields.at),
       bizId: x.fields.bizId || '', bizName: '', memberId: x.fields.memberId || '', fanName: x.fields.name || '', fan: x.fields.name || '', amount: null, branch: x.fields.branch || '' }));
     const peeks = Object.fromEntries((await d.list(env, t, 'dealPeeks', 2000)).map((x) => [x.id, Number(x.fields.n) || 0]));
-    return { ok: true, cfg, peeks, rows: deals.concat(old).sort((a, b) => b.at - a.at) };
+    return { ok: true, cfg, msgsDef: Object.fromEntries(Object.entries(MSGS).map(([k, [text, max]]) => [k, { text, max }])), peeks, rows: deals.concat(old).sort((a, b) => b.at - a.at) };
   }
   // §1040 - טיפול בעסקה ממרכז הניהול. כל פעולה נרשמת ביומן של העסקה (log), שמוצג רק במרכז הניהול.
   if (['decide', 'log', 'remind', 'follow', 'problemDone'].includes(body.action)) {

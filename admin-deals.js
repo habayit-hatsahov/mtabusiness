@@ -6,6 +6,7 @@
 // §1045: לשונית "מטבעות ומתנות" - admin-coins.js. בפרטי עסקה: מתי האוהד אומר שקנה, ותאריך שתואם עם בעל מקצוע.
 import { coinsTab } from './admin-coins.js?v=1052';
 let C = null, root = null, CT = null;
+let MD = null, mdMsg = '', DEF = {};   // §1087 - טיוטת הנוסחים, והנוסחים המקוריים מהשרת
 let RD = null;   // טיוטת ההגדרות של הכללים והתזכורות, עד ששומרים
 let ROWS = [], CFG = { mode: 'off', testers: [] }, loaded = false, busy = '', err = '', onlineErr = '', onlineBusy = false, msg = '';
 // §1040 - רמי (20.12): דף תפעולי. "לטיפול" = מה שמחכה לי; "כל העסקאות" = כל ההיסטוריה לפי ימים; "הושלמו" = מה שבוצע, לפי יום / עסק / אוהד.
@@ -291,6 +292,7 @@ const CSS = `
 .yzd .sg{display:grid;grid-template-columns:auto auto minmax(0,1fr);font-size:14px;line-height:1.5}.yzd .sg>*{padding:7px 0;padding-inline-end:16px;border-top:1px solid #F0F1F3}.yzd .sg>b{border:0}
 .yzd .wb{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:5px 10px;margin:0 0 6px}.yzd .wb.hot{border-color:#E0B800;background:#FFFBEB}.yzd .wb .b{margin:0 0 0 6px}.yzd .wb .mut{margin:0}
 .yzd .lk2{background:none;border:0;padding:4px;color:#25407A;text-decoration:underline;font-weight:600}
+.yzd .ms{border-top:1px solid #E3E8F2;padding:12px 0 14px}.yzd .ms h4{margin:0 0 4px;font-size:15px}.yzd .ms .mut{margin:0 0 6px}.yzd .ms label{display:block;margin:8px 0;font-size:14px;font-weight:600}.yzd .ms label span{display:block;margin-bottom:3px}.yzd .ms textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;line-height:1.45;padding:9px 11px;border:1px solid #C9D3E6;border-radius:10px;resize:vertical;field-sizing:content;color:#0A2A66;background:#fff}.yzd .mp{max-width:420px;background:#F2F4F7;border-radius:14px;padding:11px 13px;margin:8px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.yzd .mp.wa{background:#DDF6D3;white-space:pre-wrap}.yzd .mp.ye{background:#FFD400}.yzd .mp b,.yzd .mp>span{display:block}.yzd .mp .co{background:#FFF6CC;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700}.yzd .mp i{display:inline-block;font-style:normal;font-weight:700;background:#fff;border:1px solid #C9D3E6;border-radius:10px;padding:5px 10px;margin:8px 0 0 6px}
 .yzd .rm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px}.yzd .rm span{min-width:200px}.yzd .rm input{width:130px;font:inherit;font-size:15px;padding:8px 10px;border:1px solid #C9D3E6;border-radius:10px}.yzd .rm input.wd{flex:1;min-width:220px}.yzd [data-pic].big img{width:auto;height:auto;max-width:100%;max-height:none}
 .yzd .fl.hot{background:#FFD400;color:#0A2A66;border-color:#E0B800}.yzd .nb{border:1px solid var(--line,#E7E7E0);background:#fff;border-radius:12px;padding:7px 12px;font-size:14px}.yzd .cdr{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;border:0;background:none;color:inherit;padding:12px 14px;text-align:start;font-size:14px}.yzd .cdr>b{min-width:130px;font-size:15px}.yzd .cdb{width:140px;height:8px;border-radius:9px;background:#E3E5EA;overflow:hidden}.yzd .cdb i{display:block;height:100%;background:#0A2A66}
 @media (max-width:700px){.yzd .tr2{grid-template-columns:minmax(0,1fr)}.yzd .fs{padding-inline-start:34px}}
@@ -319,7 +321,7 @@ async function load() {
   try {
     const r = await C.api('/deals-admin', { action: 'list' });
     if (!r || !r.ok) throw new Error((r && r.error) || 'שגיאה');
-    CFG = r.cfg || CFG; if (CFG.limStore) { LIM.store = CFG.limStore; LIM.sale = CFG.limSale; }
+    CFG = r.cfg || CFG; DEF = r.msgsDef || DEF; if (CFG.limStore) { LIM.store = CFG.limStore; LIM.sale = CFG.limSale; }
     ROWS = withOnline(r.rows || []); PEEK = r.peeks || {};
     loaded = true;
   } catch (e) { err = e.message || String(e); }
@@ -394,7 +396,40 @@ function cfgHtml() {
     ${CFG.mode === 'test' ? `<div style="margin-top:8px"><b style="font-size:14px">בודקים:</b> ${names || '<span class="mut">אין עדיין</span>'}
       <div class="flt" style="margin-top:6px"><input id="yzdTq" type="text" placeholder="הוספת בודק - שם האוהד" value="${esc(testerQ)}"></div>
       ${hits.map((f) => `<button class="b" data-test="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : ''}
-    ${msg ? `<div class="ok" style="margin-top:8px">${esc(msg)}</div>` : ''}</div>` + rulesHtml();
+    ${msg ? `<div class="ok" style="margin-top:8px">${esc(msg)}</div>` : ''}</div>` + msgsHtml() + rulesHtml();
+}
+// §1087 - הנוסחים של פנייה לבעל מקצוע (רמי, 2.1: "תן לי אופציה לנהל את ההודעות"), עם תצוגה חיה
+const MSG_UI = [
+  ['וואטסאפ שהאוהד שולח לבעל המקצוע', 'נפתח מוכן אצל האוהד. הוא יכול לשנות אותו לפני השליחה.', [['wa', 'הנוסח']], 'wa'],
+  ['ההתראה לבעל המקצוע, אחרי לחיצה על וואטסאפ', 'באפליקציה ובהתראה לטלפון. אם ההתראה לא יצאה, נשלח מייל. לחיצה פותחת את דף העסקה.', [['waT', 'כותרת'], ['waB', 'תוכן']], 'push'],
+  ['ההתראה לבעל המקצוע, אחרי לחיצה על חיוג', '', [['callT', 'כותרת'], ['callB', 'תוכן']], 'push'],
+  ['ההודעה לאוהד כשהוא חוזר לאפליקציה', 'עולה אחרי דקה לפחות מחוץ לאפליקציה. שם העסק והתשובות קבועים. הכותרת ושורת המטבעות מופיעות גם בשאלה על קנייה בחנות.', [['askT', 'כותרת'], ['askB', 'שורת המטבעות'], ['askS', 'ההסבר ליד השאלה']], 'ask'],
+  ['הפס בראש דף הבית, אם האוהד עוד לא ענה', 'הכותרת לבעל מקצוע. השורה השנייה מופיעה גם אחרי קנייה בחנות.', [['homeT', 'כותרת'], ['homeB', 'שורה שנייה']], 'home'],
+];
+const msgFill = (s, short) => esc(s).replace(/\{אוהד\}/g, short ? 'דני' : 'דני כ.').replace(/\{עסק\}/g, 'מטבחים לדוגמה').replace(/\{הטבה\}/g, '10% הנחה על כל מטבח');
+function msgPrev(kind, ks) {
+  const v = (k) => String(MD[k]).trim() || (DEF[k] || {}).text || '', f = (k) => msgFill(v(k), kind === 'wa');
+  if (kind === 'wa') return `<div class="mp wa">${f('wa')}</div>`;
+  if (kind === 'push') return `<div class="mp"><b>${f(ks[0])}</b><span>${f(ks[1])}</span></div>`;
+  if (kind === 'home') return `<div class="mp ye"><b>${f('homeT')}</b><span>${f('homeB')}</span></div>`;
+  return `<div class="mp"><b>${f('askT')}</b><span>מטבחים לדוגמה</span><span class="co">${f('askB')}</span><b>פנית למטבחים לדוגמה ב-2.1</b><span>סגרתם? ${f('askS')}</span><i>כן, סגרנו</i><i>לא סגרנו</i><i>עוד לא, אנחנו בקשר</i></div>`;
+}
+function msgsHtml() {
+  if (!CFG.msgs) return '';
+  if (!MD) MD = { ...CFG.msgs };
+  return `<div class="p" id="yzdMsgs"><h3>הנוסחים של פנייה לבעל מקצוע</h3><p class="mut">במקום {אוהד}, {עסק} ו-{הטבה} נכנסים השם, העסק וההטבה עצמם.</p>${MSG_UI.map(([h, sub, fs, kind], i) => `<div class="ms"><h4>${h}</h4>${sub ? `<p class="mut">${sub}</p>` : ''}
+    ${fs.map(([k, l]) => `<label><span>${l}</span><textarea data-md="${k}" data-i="${i}" id="yzdM_${k}" rows="${/T$|homeB/.test(k) ? 1 : 3}" maxlength="${(DEF[k] || {}).max || 160}">${esc(MD[k])}</textarea></label>`).join('')}
+    <div data-mp="${i}">${msgPrev(kind, fs.map((x) => x[0]))}</div>${fs.some(([k]) => DEF[k] && MD[k] !== DEF[k].text) ? `<button class="b" data-mdef="${i}">להחזיר לנוסח המקורי</button>` : ''}</div>`).join('')}
+    <div><button class="b on" data-mdsave${busy ? ' disabled' : ''}>לשמור את הנוסחים</button>${mdMsg ? ` <span class="ok" role="status">${esc(mdMsg)}</span>` : ''}</div></div>`;
+}
+async function saveMsgs() {
+  busy = 'cfg'; mdMsg = ''; draw();
+  try {
+    const r = await C.api('/deals-admin', { action: 'setMsgs', msgs: MD });
+    if (!r || !r.ok) throw new Error((r && r.error) || '');
+    CFG = r.cfg; MD = null; mdMsg = 'נשמר ✓ הפניות הבאות יוצאות בנוסח הזה.';
+  } catch (e) { mdMsg = 'לא נשמר - נסה שוב.'; }
+  busy = ''; draw();
 }
 // כללים ותזכורות (רמי, 20.12: "חשוב לי שתתן לי אופציה לשלוט בזה תמיד לשנות ולעדכן ולהגדיר מחדש")
 function rulesHtml() {
@@ -707,6 +742,8 @@ function bind() {
     if ('reload' in D) { load(); CT.load(); return; }
     if ('rlon' in D) { RD.on = !!D.rlon; rlMsg = ''; draw(); return; }
     if ('rlsave' in D) { saveRules(); return; }
+    if ('mdsave' in D) { saveMsgs(); return; }
+    if (D.mdef) { for (const [k] of MSG_UI[D.mdef][2]) if (DEF[k]) MD[k] = DEF[k].text; mdMsg = 'עוד לא נשמר.'; draw(); return; }
     if (D.pf) { const k = openId + ':' + D.pf; t.disabled = true; C.api('/deals-admin', { action: 'file', id: openId, n: Number(D.pf) }).then((x) => { PIC[k] = x && x.ok ? x.url : ''; }, () => { PIC[k] = ''; }).then(draw); return; }
     if (D.mode) { if (D.mode !== CFG.mode) setMode(D.mode); return; }
     if (D.test) { testerQ = ''; setMode(CFG.mode, CFG.testers.concat(D.test)); return; }
@@ -718,6 +755,7 @@ function bind() {
   root.addEventListener('click', (e) => { const a = e.target.closest('[data-pic]'); if (a) { e.preventDefault(); a.classList.toggle('big'); } });
   root.addEventListener('input', (e) => {
     if (e.target.dataset.ci) { CT.input(e.target); return; }
+    if (e.target.dataset.md) { const t = e.target.dataset, u = MSG_UI[t.i]; MD[t.md] = e.target.value.replace(/\n/g, t.md === 'wa' ? '\n' : ' '); mdMsg = ''; root.querySelector(`[data-mp="${t.i}"]`).innerHTML = msgPrev(u[3], u[2].map((x) => x[0])); return; }
     if (e.target.dataset.rl) { RD[e.target.dataset.rl] = e.target.value; rlMsg = ''; return; }
     const id = e.target.id, v = e.target.value, d = e.target.dataset.d;
     if (d) { draft[d] = v; if (d === 'fanQ') draw(); return; }
