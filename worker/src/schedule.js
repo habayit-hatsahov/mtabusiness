@@ -786,6 +786,14 @@ export const NATAN_FAN = {
   "likeText": "בואו נעמוד כל היציע מאחורי נתן ונפרגן לו"
 };
 
+// §1070ד — גולפיט: עד 15.1 הכרטיס אומר 11% (רמי, 1.1: "תשנה בינתיים עד שתסתיים ההטבה"). הטקסט נכתב ידנית ב-1.1;
+//   ב-16.1 חוזר ל-7% - רק שדה שלא נערך מאז. הקוד (MTA) לא משתנה כאן: העסק משנה את האחוז אצלו.
+const GOLFIT = 'Ttdb33hHSjrqUZXDUewg';
+export const GOLFIT_CARD = {
+  discountText: ['11% הנחה על הכל', '7% הנחה על הכל'],
+  discountTextFull: ['11% הנחה עד 15.1 - לא כולל כפל מבצעים', '7% הנחה - לא כולל כפל מבצעים'],
+};
+
 const pick = (f, keys) => Object.fromEntries(keys.map(k => [k, typeof f[k] === 'string' ? f[k] : '']));
 
 export const JOBS = [
@@ -847,6 +855,13 @@ export const JOBS = [
     if (before.start >= NATAN_FAN.start) return { skipped: 'already_set', before };
     await firestorePatch(env, t, 'homeCarousel/current', { fan: NATAN_FAN, updatedAt: new Date(), updatedBy: 'schedule:natan-0101' });
     return { before };
+  } },
+  { id: 'goalfit-1601-end', day: '2027-01-16', until: '2027-01-20', async run(env, t) {
+    const b = await firestoreGetDoc(env, t, `businesses/${GOLFIT}`);
+    const restore = {}, kept = [];
+    for (const [k, [now, back]] of Object.entries(GOLFIT_CARD)) { if (b && b.fields[k] === now) restore[k] = back; else kept.push(k); }
+    if (Object.keys(restore).length) await firestorePatch(env, t, `businesses/${GOLFIT}`, restore);
+    return { restored: Object.keys(restore), kept };
   } },
 ];
 
