@@ -65,12 +65,16 @@
         history.replaceState(history.state, '', location.pathname + (_hbMiS ? '?' + _hbMiS : '') + location.hash);   // רענון/שיתוף בלי mi
       }
     } catch (e) {}
-    // §974 - קישור ישיר לקרוסלה (/go?wk=fan, ben …): מסך לבן מכסה את דף הבית עד שהגיליון נפתח (weekly-render.js מסיר),
-    // כדי שלא יראו קודם את כרטיס Yellow League ושאר דף הבית. רשת-ביטחון: מוסר אחרי 16 שנ' בכל מקרה. wk=map - לא (המפה נפתחת בנפרד)
+    // §974 - קישור ישיר לקרוסלה (/go?wk=fan, ben …): כיסוי על דף הבית עד שהגיליון נפתח (weekly-render.js מסיר),
+    // כדי שלא יראו קודם את כרטיס Yellow League ושאר דף הבית. wk=map - לא (המפה נפתחת בנפרד)
+    // §1083 (רמי, 1.1: "מסך לבן וזה כאילו נתקע") - הכיסוי היה לבן ועד 16 שנ'. עכשיו תמונת הפתיחה (ובדפדפן כחול), ועד 6 שנ' כמו _hbFreshMax:
+    // ההטבה עוד לא הגיעה = דף הבית נחשף, והיא נפתחת מעליו כשהיא מגיעה
     try {
       if (/[?&]wk=(?!map(&|$))[a-z]{2,12}(&|$)/i.test(location.search)) {
         document.documentElement.classList.add('wk-deep-wait');
-        setTimeout(function () { document.documentElement.classList.remove('wk-deep-wait'); }, 16000);
+        setTimeout(function () { document.documentElement.classList.remove('wk-deep-wait'); }, 6000);
+        var _hbCover = sessionStorage.getItem('yz_splash_bg');   // splash-photo.js (dress) - רק באפליקציה
+        if (_hbCover) document.documentElement.style.setProperty('--wk-cover', _hbCover);
       }
     } catch (e) {}
     // §857 - קישור לניחוש הצהוב: ?league=<קוד הזמנה> או ?pred=<משחק>. נשמר כאן לפני כל הפניה, ונפתח ב-predictions/home.js.
@@ -114,7 +118,7 @@
       window.scrollTo(0, 0);
     });
   </script>
-  <style>html.wk-deep-wait::after{content:"";position:fixed;inset:0;z-index:9998;background:#fff}</style>   <!-- §974 -->
+  <style>html.wk-deep-wait::after{content:"";position:fixed;inset:0;z-index:9998;background:#0A2A65;background:var(--wk-cover,#0A2A65)}</style>   <!-- §974, §1083 -->
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" href="icons/favicon-32.png"/>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
