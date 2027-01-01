@@ -92,6 +92,8 @@
         history.replaceState(history.state, '', location.pathname);   // רענון לא פותח שוב את אותו מסך
       }
     } catch (e) {}
+    // §1086 - נכנסו מקישור או מהתראה: חלון ההשקה (fm-launch.js) מחכה לכניסה הבאה. כאן, כי הבלוקים שמעל מוחקים את הפרמטרים
+    try { if (_hbSharedBiz || _hbMi || _hbLeague || _hbPm || /[?&]wk=/i.test(location.search) || sessionStorage.getItem('hb_shared_biz') || sessionStorage.getItem('hb_pred_link')) window._yzLinkEntry = 1; } catch (e) {}
     if (!localStorage.getItem('hb_memberId')) {
       document.documentElement.classList.add('hb-checking');
       // §499 — קישור-שיתוף ישן (home.html?biz=) בדפדפן → כרטיס-הטיזר של העסק (open.html), לא
@@ -186,8 +188,8 @@
     .hb-splash-note b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .hb-splash-note span { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .68; line-height: 1.5; }
   </style>
-  <script src="page-over.js?v=1022" defer></script><!-- §1019 Yellow FM נפתח כשכבה מעל דף הבית, כמו הליגה -->
-  <script src="app-links.js?v=1049" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
+  <script src="page-over.js?v=1086" defer></script><!-- §1019 Yellow FM נפתח כשכבה מעל דף הבית, כמו הליגה -->
+  <script src="app-links.js?v=1086" defer></script><!-- §499 קישור לעסק → כרטיס העסק באפליקציה; "הוסיפו עסק" לא יוצא לדפדפן -->
 </head>
 <body>
 
@@ -2450,7 +2452,8 @@ document.addEventListener('visibilitychange', () => {
     document.addEventListener('DOMContentLoaded', function () { window.yzFm(); });
     try { var _po = localStorage.getItem('yz_pod_open'); if (_po) window.yzPod(_po === '1'); } catch (e) {}
   </script>
-  <script src="fm-config.js?v=1003" defer></script>
+  <script src="fm-config.js?v=1086" defer></script>
+  <script src="fm-launch.js?v=1086" defer></script><!-- §1086 חלון ההשקה של Yellow FM: כבוי עד שכותבים תאריך ב-fm-config.js -->
   <script type="module" src="podcast-strip.js?v=957"></script>
 
   <div class="section">
@@ -7298,7 +7301,7 @@ const hbApiFetch = (path, opts) => {
     if (ok && auth.currentUser && memberId === auth.currentUser.uid && data.status === 'approved' && data.birthDate && data.parentOk !== true) {
       import('./parent-ok.js?v=1030').then((m) => {
         const t = setInterval(() => {
-          if (!window._hbSplashReady || document.hidden || document.querySelector('html.yz-pg-on, #yzSplashPhoto, .biz-overlay.open, .contact-overlay.open, .howto-ov.open, .img-lightbox.open, .menu-overlay.open, .sf-ov.open')) return;
+          if (!window._hbSplashReady || document.hidden || document.querySelector('html.yz-pg-on, #yzSplashPhoto, .yzl, .biz-overlay.open, .contact-overlay.open, .howto-ov.open, .img-lightbox.open, .menu-overlay.open, .sf-ov.open')) return;
           clearInterval(t);
           m.askParentOk({ member: data, save: () => updateDoc(doc(db, 'members', memberId), { parentOk: true, parentOkAt: serverTimestamp() }).then(() => { if (ylMember) ylMember.parentOk = true; }) });
         }, 1500);

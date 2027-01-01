@@ -115,6 +115,7 @@
   //   • כל השאר → מנווטים רק אחרי שהדף הנוכחי סיים להיטען.
   var NEXT = 'yz_next_target';
   function openTarget(target) {
+    window._yzLinkEntry = 1; if (window.yzFmPopLink) window.yzFmPopLink();   // §1086 - חלון ההשקה לא עולה על מה שנפתח מקישור או מהתראה
     var wk = '', biz = '', league = '', pred = '', go = '', only = false;
     // §913 - mi=<מזהה הודעה> (פוש ישיר): נשמר לרישום "נפתח מהפוש" ויורד מהיעד, כדי שפתיחה במקום
     // (בלי טעינה, למטה) תמשיך לעבוד. בטעינה מלאה home.html קורא את hb_push_open אחרי שער החיבור.

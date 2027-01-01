@@ -255,9 +255,12 @@ const DET = {
     const SEC = { featured: 'נבחרים', new: 'חדש אצלנו', deals: 'מבצעים', loved: 'הכי אהובים', popular: 'הכי פופולריים', online: 'אונליין', everyone: 'לכולם', myLoved: 'העסקים שאהבתי' };
     const FIL = { now: 'פתוח עכשיו', coupon: 'יש קוד קופון', comes: 'מגיעים אליי', 'kosher:yes': 'כשר', 'kosher:no': 'לא כשר', 'sat:open': 'פתוח בשבת', 'sat:closed': 'סגור בשבת' };
     const filNm = k => FIL[k] || (k.startsWith('city:') ? 'עיר: ' + k.slice(5) : k.startsWith('region:') ? 'אזור: ' + k.slice(7) : k);
-    const secs = top(T.sec, 15).map(([k, v]) => { const [kind, id] = k.split('|'); return [(kind === 'cat' ? 'קטגוריה: ' : 'סקשן: ') + (SEC[id] || catNm(id)), v]; });
+    // §1086 - חלון ההשקה של Yellow FM נרשם כ-section / fmPopup (בלי סוג אירוע חדש בחוקים). יוצא מהרשימה ומקבל תיבה משלו
+    const FM = k => T.sec[k + '|fmPopup'] || 0, fm = [['ראו את החלון', FM('shown')], ['לחצו "להאזנה"', FM('listen')], ['סגרו', FM('close')]], fmN = fm.reduce((s, x) => s + x[1], 0);
+    const secs = top(Object.fromEntries(Object.entries(T.sec).filter(([k]) => !k.endsWith('|fmPopup'))), 15).map(([k, v]) => { const [kind, id] = k.split('|'); return [(kind === 'cat' ? 'קטגוריה: ' : 'סקשן: ') + (SEC[id] || catNm(id)), v]; });
     const box = (t, rows, cls, empty) => `<div class="yzu-box"><h3>${t}</h3>${rows.length ? rows.map(([l, v]) => U.hb(U.esc(l), v, rows[0][1], cls)).join('') : `<p class="yzu-note">${empty || 'אין בתקופה'}</p>`}</div>`;
-    return `<h2>חיפוש וקטגוריות - ${lbl(R)}</h2><p class="yzu-def">${f(n.search || 0)} חיפושים, <b>${f(n.searchZero || 0)} בלי אף תוצאה</b> (${pc(n.searchZero || 0, n.search || 0)}). ${f(n.filter || 0)} פעמים הופעל סינון. ${f(n.section || 0)} פתיחות של קטגוריה או סקשן.${T.findDays < T.perDay.length ? ' ⚠️ נמדד רק בחלק מהתקופה (מ-§707).' : ''}</p>
+    return `<h2>חיפוש וקטגוריות - ${lbl(R)}</h2><p class="yzu-def">${f(n.search || 0)} חיפושים, <b>${f(n.searchZero || 0)} בלי אף תוצאה</b> (${pc(n.searchZero || 0, n.search || 0)}). ${f(n.filter || 0)} פעמים הופעל סינון. ${f((n.section || 0) - fmN)} פתיחות של קטגוריה או סקשן.${T.findDays < T.perDay.length ? ' ⚠️ נמדד רק בחלק מהתקופה (מ-§707).' : ''}</p>
+      ${fm[0][1] ? box(`חלון ההשקה של Yellow FM - ${pc(fm[1][1], fm[0][1])} לחצו להאזנה`, fm, 'ok') : ''}
       <div class="yzu-cols">${box('חיפושים בלי תוצאה - עסקים שחסרים לנו', top(T.qz), 'hot', 'אף חיפוש לא נשאר בלי תוצאה')}${box('מה מחפשים הכי הרבה', top(T.qs), '')}</div>
       <div class="yzu-cols">${box('קטגוריות וסקשנים שפותחים', secs, 'ok')}${box('סינונים שמפעילים', top(T.filt).map(([k, v]) => [filNm(k), v]), 'acc')}</div>`;
   },

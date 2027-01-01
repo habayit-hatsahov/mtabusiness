@@ -109,7 +109,7 @@
       }
     };
   }
-  window.yzPage = { host: host, open: open, close: close };
+  window.yzPage = { host: host, open: open, close: close, warm: warm };   // warm - גם fm-launch.js (§1086)
 
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'), h = a && a.getAttribute('href');

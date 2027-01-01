@@ -1,0 +1,29 @@
+// §1086 ההשקה של Yellow FM: תאריך אחד ב-fm-config.js פותח לכולם ומציג את החלון ל-14 יום. node tests/fmlaunch1086.test.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { aggregateEngageDay } from '../engage-agg.js';
+let ok = 0, bad = 0; const check = (n, v, x) => { if (v) ok++; else { bad++; console.log('  ✗', n, x ?? ''); } };
+const cfg = fs.readFileSync(new URL('../fm-config.js', import.meta.url), 'utf8');
+const LAUNCH = '2027-01-20T18:00:00+02:00', T = Date.parse(LAUNCH), DAY = 864e5;
+const run = ({ launch, now = T, path = '/home.html', top = true }) => {
+  const src = launch === undefined ? cfg : cfg.replace(/window\.YZ_FM_LAUNCH = '[^']*';/, `window.YZ_FM_LAUNCH = '${launch}';`);
+  const store = { hb_memberId: 'm1' }, D = class extends Date { static now() { return now; } };
+  const w = { location: { hostname: 'yellowzone.co.il', pathname: path, search: '' }, Date: D, URLSearchParams, document: { querySelectorAll: () => [] },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } };
+  w.window = w; w.top = top ? w : {}; vm.runInNewContext(src, w); return { open: w.YZ_FM_OPEN, pop: w.YZ_FM_POP, seen: store.yz_fm_pop_m1 };
+};
+const launched = /window\.YZ_FM_LAUNCH = '[^']+'/.test(cfg);
+if (!launched) { const r = run({}); check('כרגע באתר: סגור לאוהדים, בלי חלון', r.open === false && r.pop === false, r); }
+for (const [n, o, open, pop] of [['בלי תאריך', { launch: '' }, false, false], ['תאריך לא תקין', { launch: 'מחר' }, false, false], ['דקה לפני', { launch: LAUNCH, now: T - 6e4 }, false, false],
+  ['ברגע ההשקה', { launch: LAUNCH }, true, true], ['אחרי 13 יום', { launch: LAUNCH, now: T + 13 * DAY }, true, true], ['אחרי 14 יום: החלון יורד, Yellow FM נשאר', { launch: LAUNCH, now: T + 14 * DAY }, true, false]]) {
+  const r = run(o); check(n, r.open === open && r.pop === pop, r);
+}
+check('מי שנכנס ל-Yellow FM לא יראה את החלון', run({ launch: LAUNCH, path: '/podcasts.html' }).seen === '1');
+check('טעינה מראש מעל דף הבית לא נחשבת כניסה', run({ launch: LAUNCH, path: '/podcasts.html', top: false }).seen === undefined);
+// המדידה: אותו סיכום יומי של הוורקר, בלי סוג אירוע חדש
+const ev = (memberId, channel) => ({ type: 'section', blockId: 'fmPopup', channel, memberId, sessionId: 's' + memberId });
+const d = aggregateEngageDay([ev('a', 'shown'), ev('a', 'listen'), ev('b', 'shown'), ev('b', 'close'), ev('admin', 'shown')], ['admin']);
+check('ראו / לחצו / סגרו, בלי מנהלים', d.sec['shown|fmPopup'] === 2 && d.sec['listen|fmPopup'] === 1 && d.sec['close|fmPopup'] === 1, d.sec);
+const home = fs.readFileSync(new URL('../home.html', import.meta.url), 'utf8');
+check('fm-config נטען לפני fm-launch', home.indexOf('fm-config.js?v=') > 0 && home.indexOf('fm-config.js?v=') < home.indexOf('fm-launch.js?v='));
+console.log(`${ok} עברו, ${bad} נכשלו`); process.exit(bad ? 1 : 0);
