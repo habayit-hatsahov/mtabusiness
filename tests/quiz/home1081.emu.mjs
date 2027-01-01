@@ -1,0 +1,32 @@
+// §1081 הגדרות "דף הבית" של הליגה: מנהל שומר ישירות, אוהד רק קורא, והשרת לא מוחק אותן. הרצה: כמו views991 (sh tests/quiz/run.sh)
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createStore } from '../../predictions/src/server/store.mjs';
+import { saveSettings, auditLog } from '../../predictions/src/server/admin-read.mjs';
+const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
+const require = createRequire(existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG);
+const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
+const { doc, getDoc, writeBatch, serverTimestamp } = require('firebase/firestore');
+let pass = 0, fail = 0;
+const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`  ${c ? '✓' : '✗'} ${n}${c ? '' : '  →  ' + JSON.stringify(x).slice(0, 400)}`); };
+const run = async (n, p) => { try { await p; ok(n, true); } catch (e) { ok(n, false, String(e)); } };
+console.log('\n── הגדרות דף הבית של הליגה');
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8094').split(':');
+const env = await initializeTestEnvironment({ projectId: 'demo-yellowzone', firestore: { host, port: Number(port), rules: readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\r\n/g, '\n') } });
+await env.clearFirestore();
+const store = createStore({ projectId: 'demo-yellowzone', token: 'owner', base: `http://${host}:${port}/v1` });
+await store.commitAll([{ path: 'settings/predictions', data: { enabled: true, testersOnly: false, seasonId: 's27', autoOpen: true } }, { path: 'members/ADM', data: { isAdmin: true, firstName: 'מנהל', lastName: 'בדיקה' } }, { path: 'members/A', data: { status: 'approved' } }]);
+// אותה כתיבה כמו saveHome ב-admin-dashboard.html
+const save = (uid, home, after, by = uid) => { const db = env.authenticatedContext(uid).firestore(), b = writeBatch(db); b.set(doc(db, 'settings', 'predictions'), { home }, { merge: true }); b.set(doc(db, 'predAudit', `settings_home_${uid}_${Math.random().toString(36).slice(2, 6)}`), { action: 'settings', by, at: serverTimestamp(), matchId: 'settings', before: null, after, reason: null }); return b.commit(); };
+await run('מנהל שומר', assertSucceeds(save('ADM', { sizes: true, none: 4 }, { home_sizes: true, home_none: 4 })));
+await run('אוהד לא יכול לשמור', assertFails(save('A', { sizes: false }, {})));
+await run('אי אפשר לרשום ביומן בשם אחר', assertFails(save('ADM', { sizes: false }, {}, 'A')));
+await run('אוהד קורא את ההגדרות', assertSucceeds(getDoc(doc(env.authenticatedContext('A').firestore(), 'settings', 'predictions'))));
+let d = (await store.get('settings/predictions')).data;
+ok('שאר ההגדרות נשארו', d.enabled === true && d.seasonId === 's27' && d.autoOpen === true && d.home.sizes === true && d.home.none === 4, d);
+await saveSettings(store, 'ADM', { patch: { autoOpen: false } }, new Date().toISOString());
+d = (await store.get('settings/predictions')).data; ok('שמירה של הגדרה אחרת דרך השרת לא מוחקת אותן', d.autoOpen === false && d.home?.none === 4, d);
+const rows = (await auditLog(store)).rows, r = rows.find((x) => x.after?.home_none); ok('היומן בשרת קורא את השורה, עם שם ותאריך', !!r && r.byName === 'מנהל בדיקה' && !isNaN(Date.parse(r.at)), rows);
+console.log(`  ${pass} עברו, ${fail} נכשלו`); await env.cleanup(); process.exit(fail ? 1 : 0);

@@ -25017,13 +25017,20 @@ function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=1063'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=1081'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));
     m.mount(el, {
       api: a.makeApi({ hosts: HB_API_HOSTS, path: '/pred/admin', getIdToken: () => auth.currentUser.getIdToken(), timeoutMs: 30000 }),
       quizApi: a.makeApi({ hosts: HB_API_HOSTS, path: '/quiz/admin', getIdToken: () => auth.currentUser.getIdToken(), timeoutMs: 30000 }), // §943 הכנת החידון ולוח המשחקים
+      // §1081 "דף הבית": הגדרות התצוגה + שורה ביומן, באותה כתיבה. merge - שאר ההגדרות של הליגה לא נוגעים בהן
+      saveHome: async (home, after) => {
+        const b = writeBatch(db), by = auth.currentUser.uid;
+        b.set(doc(db, 'settings', 'predictions'), { home }, { merge: true });
+        b.set(doc(db, 'predAudit', 'settings_home_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action: 'settings', by, at: serverTimestamp(), matchId: 'settings', before: null, after, reason: null });
+        await b.commit();
+      },
       // מאושרים בלבד, לפי שם או טלפון, מהרשימה שכבר טעונה
       searchMembers: async (q) => {
         const t = String(q).trim().toLowerCase(), d = t.replace(/\D/g, '');

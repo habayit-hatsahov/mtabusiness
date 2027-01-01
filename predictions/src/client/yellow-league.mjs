@@ -11,7 +11,8 @@ import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { UI_CSS, CUP, TROPHY, TICKET, inviteBlock, nextBar, vsFan, fitTiles } from './ui.mjs';
 import { FIXTURES } from './fixtures.mjs';
-import { createPromo, PROMO_CSS } from './promo.mjs'; // §1077
+import { createPromo, PROMO_CSS, onScreen, SEEN_MS, TICK_MS } from './promo.mjs'; // §1077
+import { cfgOf, kindOf, visitOf, bigNow, VISIT_MS } from '../engine/homecard.mjs'; // §1081
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
 import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta, own } from './photos.mjs';
@@ -37,9 +38,9 @@ const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "ח
 const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', round: 'סיכום המחזור', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, onView = () => {}, onMark = () => {} }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, home: homeCfg = null, onView = () => {}, onMark = () => {} }) {
   const qc = createQuizClient(F, db, uid, { api, now });
-  const ms = qc.ms, sid = settings.seasonId;
+  const ms = qc.ms, sid = settings.seasonId, HC = cfgOf(homeCfg); // §1081 settings/predictions.home
   // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
   const qimgPath = (src, mid) => { const m = /^qimg:([0-9a-f]{16})$/.exec(src || ''); return m ? `/quiz/img?m=${encodeURIComponent(mid)}&i=${m[1]}` : src || ''; };
   const qimgTag = (src, mid, cls = '', lazy = false) => { const p = qimgPath(src, mid), rel = p.startsWith('/'); return `<img${cls ? ` class="${cls}"` : ''} src="${esc(rel ? (hosts[0] || '') + p : p)}"${rel ? ` data-qp="${esc(p)}" data-qh="0"` : ''} alt=""${lazy ? ' loading="lazy"' : ''}>`; };
@@ -242,10 +243,11 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const closeNear = (M) => { const e = [M.p?.lockAt, M.q.lockAt].map((x) => ms(x)).filter((x) => x > M.t); return !e.length || Math.min(...e) - M.t <= 2 * 864e5; };
   const shutTxt = (M, x) => (closeNear(M) ? (h) => h : (h) => h.replace(/(<span class="d">)נסגר [^<]*/g, '$1'))(x.replace(/אפשר ל\S+ עד (\S+)( \d+\.\d+)?(?= ב-)/, (_, d, dt) => `נסגר ${/^(היום|מחר|הלילה|הערב)$/.test(d) ? '' : 'ב'}${d}${M.m && ms(M.m.kickoff) - M.t < 6 * 864e5 ? '' : dt || ''}`));
   // §932 (רמי): גם בדף הבית המחזור הבא תמיד למעלה, שני האתגרים זה ליד זה, והתוצאות מתחתיהם. אותם ריבועים, מצבים ופעולות כמו במסך הליגה
-  function cardHtml() {
+  function cardHtml(next) {
     const M = model(true), m = M.m, p = M.p, q = M.q, mk2 = movedKick(M);
     const inL = p?.joined || q.joined, tag = '<i class="tag">Yellow<br>League</i>';
     const frame = (t, sub, body) => `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${t}</b><small>${sub}</small></span>${inL ? `<span class="hml">${tag}<u>לליגה ולדירוגים</u></span>` : tag}</button>${body}</div>`;
+    const z = HC.sizes ? sized(M, tag, next) : null; if (z != null) return z;
     if (!p?.joined && !q.joined) {
       const t = (cls, ico, n, d) => `<button class="tl ${cls}" data-a="hub"><span class="hd2"><span class="ic">${ico}</span><strong>${n}</strong></span><span class="d">${d}</span></button>`;
       return frame('Yellow League', `${p ? 'ליגה אחת, 2 אתגרים לפני כל משחק' : 'כמה אתם מכירים את מכבי?'}${m ? `<br><b>המשחק הבא:</b> ${isDerby(m.opponent) ? 'הדרבי' : `נגד ${esc(m.opponent)}`}<br>${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}` : ''}`,
@@ -265,6 +267,67 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const lk = M.p.state === 'locked', x = dataP(M);
     return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b>${lk ? 'הניחושים ננעלו' : 'השלמת הכול'}</b><button class="hml2" data-a="${x[3]}">${lk ? 'מה חשבו כולם' : 'לשנות את הניחוש'}</button></div><button class="hmo" data-a="hub">לדירוגים ›</button></div>${last}</div>`;
   }
+  // §1081 (רמי, 1.1, אפיון מאושר): הכרטיס גדול כשיש סיבה וקטן כשאין. עובד רק כשהמתג במרכז הניהול דלוק. null = הכרטיס הרגיל.
+  // הגודל נקבע בתחילת ביקור ולא מתחלף מול העיניים. פעולה של האוהד (הצטרף, השלים) או שינוי במחזור - מיד. next = איך ייראה בביקור הבא (לצילום)
+  let hcV = 0, hcBig = null, hcSeen = null, hcHid = 0;
+  const pTodo = (M) => !!M.p?.joined && ['none', 'partial', 'full'].includes(M.p.state) && !pFin(M), qTodo = (M) => M.q.joined && ['todo', 'going'].includes(M.q.state);
+  const hcKind = (M) => kindOf({ pJ: !!M.p?.joined, qJ: M.q.joined, pTodo: pTodo(M), qTodo: qTodo(M), pFin: pFin(M), qFin: qFin(M), started: M.p?.state === 'partial' || (M.p?.state === 'full' && !pFin(M)) || M.q.state === 'going',
+    canJoin: member.approved !== false && !!M.p && M.p.joined !== M.q.joined && (M.p.joined ? needQ(M) : needP(M)), odd: !!S.off || qAway(M) || !!M.p?.P.profile?.disqualified || !!(M.p?.joined && (M.p.P.unsaved || M.p.P.offline)) });
+  const hcKey = (M, k) => `${k === 'none' ? 'none' : 'reg'}|${M.m?.id || '-'}`;
+  const firstShut = (M) => Math.min(...[pTodo(M) && M.p.lockAt, qTodo(M) && M.q.lockAt].filter(Boolean).map(ms));
+  function hcSize(M, k, next) {
+    const key = hcKey(M, k), t = t0(), near = k === 'idle' && firstShut(M) - t <= HC.hours * 36e5, st = memGet('hc');
+    if (next) return bigNow(k, visitOf(st && { ...st, at: 0 }, key, t), HC, near);
+    const id = `${hcV}|${k}|${key}`; if (hcBig?.id !== id) hcBig = { id, on: bigNow(k, visitOf(st, key, t), HC, near) };
+    return hcBig.on;
+  }
+  const strip = (tag, b, s, act, go, last = '', navy = 1) => `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b class="wr">${b}</b>${s}</div><button class="hmo${navy ? ' nv' : ''}" data-a="${act}">${go} ›</button></div>${last}</div>`;
+  const sub1 = (t) => (t ? `<span class="hms2">${t}</span>` : ''), lnk = (act, t) => `<button class="hml2" data-a="${act}">${t}</button>`;
+  const vsGame = (m) => (isDerby(m.opponent) ? 'הדרבי' : esc(vsFan(m.opponent)));
+  function sized(M, tag, next) {
+    const { m, p, q } = M, k = hcKind(M), mv = movedKick(M); if (k === 'keep') return null;
+    const sm = lastSum(M, true), last = sm && homeWin(M, sm) ? homeSum(sm) : '';
+    if (allDone(M)) return mv ? strip(tag, `נדחה ל${wday(mv)} ${dm(mv)}`, lnk('p:predict', 'לשנות את הניחוש'), 'hub', 'לדירוגים', last, 0) : null; // בלי דחייה: §1073
+    const big = hcSize(M, k, next);
+    if (k === 'none') {
+      if (big) return null; const c = prizeContest(), x = c && /^([\d,.]+\s?(?:₪|ש"ח))/.exec(String(c.prize).trim());
+      return strip(tag, p ? '2 אתגרים לפני כל משחק' : '5 שאלות לפני כל משחק', x ? lnk('hub', `${esc(x[1])}${SP() ? ' ועוד פרסים' : ' לאלוף החודש'}`) : sub1('ניחוש וחידון על מכבי'), 'hub', 'להצטרף');
+    }
+    if (k === 'idle') {
+      if (big) return null; const two = pTodo(M) && qTodo(M), pq = pTodo(M);
+      const when = closeNear(M) ? shutTxt(M, qTodo(M) && (!pq || ms(q.lockAt) <= ms(p.lockAt)) ? quizClose(q.lockAt) : `אפשר לנחש עד ${till(p.lockAt)}`) : `${mv ? 'ל' : ''}${wday(m.kickoff)} ${dm(m.kickoff)} · ${two ? '2 אתגרים' : pq ? 'ניחוש' : 'חידון'}`;
+      return strip(tag, mv ? 'המשחק נדחה' : isDerby(m.opponent) ? 'הדרבי מחכה לך' : esc(vsFan(m.opponent)), sub1(when), two ? 'hub' : pq ? 'p:predict' : 'q:ready', 'כנסו לשחק', last);
+    }
+    if (k === 'one' || k === 'half') {
+      const toP = k === 'one' ? pTodo(M) : !p.joined, x = toP ? dataP(M) : dataQ(M), nm = toP ? 'הניחוש הצהוב' : 'חידון המכביסטים';
+      if (!big) return strip(tag, toP ? 'החידון נשמר' : 'הניחוש נשמר', lnk(toP ? 'p:join' : 'q:join', toP ? 'להצטרף גם לניחוש' : 'להצטרף גם לחידון'), 'hub', 'לדירוגים', last, 0);
+      const going = toP ? p.state !== 'none' : q.state === 'going', shut = closeNear(M) ? shutTxt(M, toP ? `אפשר לנחש עד ${till(p.lockAt)}` : quizClose(q.lockAt)) : '';
+      const d = k === 'half' ? (toP ? `${nP()} ניחושים לפני כל משחק` : '5 שאלות לפני כל משחק') : going && !/^אפשר/.test(x[1]) && x[1] ? x[1] : shut || (going ? x[0] : toP ? `${p.total || nP()} ניחושים` : '5 שאלות, ניסיון אחד');
+      const row = toP ? (qFin(M) ? '<div class="hmd"><span>החידון נשמר</span></div>' : '') : pFin(M) ? `<button class="hmd" data-a="p:predict"><span>הניחוש נשמר${p.P.guess ? `: <bdi>${esc(p.P.guess)}</bdi>` : ''}</span><u>לשנות</u></button>` : '';
+      return `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${toP ? 'נשאר לך הניחוש' : 'נשאר לך החידון'}</b><small>${mv ? movedLine(mv) : `${vsGame(m)} · ${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}`}</small></span><span class="hml">${tag}<u>לליגה ולדירוגים</u></span></button><div class="hmw${toP ? '' : ' q'}"><span class="ic">${toP ? ICO.ball : ICO.wreath}</span><div><b>${nm}</b><small>${d}</small></div><button class="hmo nv" data-a="${x[3] || (toP ? 'p:join' : 'q:join')}">${k === 'half' ? 'להצטרף' : going ? 'להמשיך' : toP ? 'לנחש' : 'לחידון'} ›</button></div>${row}${last}</div>`;
+    }
+    // אין מה לעשות עכשיו
+    const rank = (b, s) => strip(tag, b, s, 'hub', 'לדירוגים', last, 0);
+    if (!m) return rank(M.skip ? 'המחזור הבא' : 'אין משחק בקרוב', sub1(M.skip ? 'ייפתח בקרוב' : 'חוזרים יחד עם מכבי'));
+    if (M.cycle === 'cancelled' || p?.state === 'cancelled') return rank('המשחק בוטל', sub1(q.state === 'done' ? 'החידון נשאר ונספר' : 'נתראה במשחק הבא'));
+    if (p?.state === 'void') return rank('המשחק לא נספר', sub1('נתראה במשחק הבא'));
+    if (pFin(M)) return rank('הניחוש נשמר', lnk('p:predict', 'לשנות את הניחוש'));
+    if (p?.joined && p.state === 'locked' && p.P.lastGuess) return rank('הניחושים ננעלו', lnk('p:reveal', 'מה חשבו כולם'));
+    if (['locked', 'missed'].includes(p?.state)) return rank('הניחושים ננעלו', sub1('התוצאות בערך שעה אחרי המשחק'));
+    if (M.cycle === 'soon' || p?.state === 'soon') return rank('ייפתח בקרוב', sub1(`${vsGame(m)} · ${wday(m.kickoff)} ${dm(m.kickoff)}`));
+    return qFin(M) ? rank('החידון נשמר', sub1('התוצאות אחרי המשחק')) : q.state === 'missed' ? rank('החידון נסגר', sub1('נתראה בחידון הבא')) : null;
+  }
+  // ביקור נספר רק כשהכרטיס נראה באמת: חצי ממנו על המסך, שנייה ברצף, ושום מסך לא מכסה אותו. פעם אחת בביקור
+  let hcHits = 0;
+  const hcTick = !HC.sizes ? null : setInterval(() => {
+    if (dead || !S.ready || hcSeen === hcV || document.hidden) return;
+    const el = C.r.querySelector('.hmc'); hcHits = el && !nav.length && onScreen(el, C.h) ? hcHits + 1 : 0; if (hcHits <= SEEN_MS / TICK_MS) return;
+    hcHits = 0; hcSeen = hcV; const M = model(true), k = hcKind(M); memSet('hc', visitOf(memGet('hc'), hcKey(M, k), t0()));
+    try { onMark(C.r.querySelector('.hms') ? 'card_small' : 'card_big'); } catch { /* מדידה בלבד */ }
+  }, TICK_MS);
+  // חזרו לאפליקציה אחרי חצי שעה ברקע = ביקור חדש, והגודל נקבע מחדש לפני שרואים אותו
+  const hcVis = () => { if (!HC.sizes) return; if (document.hidden) { hcHid = Date.now(); return; } if (hcHid && Date.now() - hcHid > VISIT_MS) { hcV++; drawCard(); } hcHid = 0; };
+  document.addEventListener('visibilitychange', hcVis);
   const fitTz = (L = C) => { fitTiles(L.r); requestAnimationFrame(() => { if (!dead) fitTiles(L.r); }); }; // פעם שנייה אחרי שהמסך מוצג
   document.fonts?.ready?.then?.(() => { if (!dead) [C, HUB, QV].forEach((L) => fitTz(L)); });
   function drawCard() {
@@ -281,7 +344,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     return L;
   }
   const HUB = layer('Yellow League', 4990), QV = layer('חידון המכביסטים', 5001);
-  const PZ = createPromo({ esc, get: memGet, set: memSet, now: t0, redraw: () => { if (top()?.l === 'hub' && shown(HUB)) drawHub(true); } }); [HUB, QV].forEach((L) => PZ.layer(L)); // §1077 העסקים המקודמים של הקרוסלה
+  const PZ = createPromo({ esc, get: memGet, set: memSet, now: t0, redraw: () => { if (top()?.l === 'hub' && shown(HUB)) drawHub(true); }, on: HC.promo, big: HC.promoBig }); [HUB, QV].forEach((L) => PZ.layer(L)); // §1077 העסקים המקודמים של הקרוסלה
   const shown = (L) => L.$('.app').style.display !== 'none';
   const showL = (L, on) => { L.$('.app').style.display = on ? '' : 'none'; };
 
@@ -1112,6 +1175,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       const b = [...(hub ? HUB : C).r.querySelectorAll('[data-a]')].find((x) => x.dataset.a === rest[0]); if (b) b.click(); else if (!hub) openHub();
     },
     mid: () => model().m?.id || null, // §991 המשחק של המחזור, למדידת הצפיות
+    nextCard: () => { if (!HC.sizes || !S.ready) return null; const h = cardHtml(true), el = C.$('#card'); return h === el.dataset.h ? null : C.r.innerHTML.replace(el.innerHTML, () => h); }, // §1081 הצילום לביקור הבא, כשהגודל עומד להשתנות
     hubShot: () => { try { return hubView().h; } catch { return ''; } }, // מסך הליגה לפתיחה הבאה (home.html)
     home: async (msg) => { await ready; await openHub(); if (msg) toast(msg, 3000); }, // §920: סוף של מסך בניחוש הצהוב
     // §1049 go: תזכורת על אתגר מסוים פותחת אותו מעל מסך הליגה (חזרה = הליגה). כבר הושלם / נסגר / לא רשום = מסך הליגה.
@@ -1123,6 +1187,6 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
       else if (go === 'guess' && M.p?.joined && ['none', 'partial'].includes(M.p.state)) await goPred('predict');
     }, // §895 קישור /home.html?pred=yl (פוש ההשקה) - ישר למסך של Yellow League
     refresh: async () => { await load(); drawCard(); },
-    destroy() { dead = true; PZ.destroy(); stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
+    destroy() { dead = true; clearInterval(hcTick); document.removeEventListener('visibilitychange', hcVis); PZ.destroy(); stopTick(); stopCd(); clearInterval(every); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); C.h.remove(); HUB.h.remove(); QV.h.remove(); document.documentElement.style.overflow = ''; },
   };
 }

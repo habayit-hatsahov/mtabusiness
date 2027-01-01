@@ -1,16 +1,20 @@
 // §1077 (רמי, 1.1) שני העסקים המקודמים של הקרוסלה במסכי הליגה: ההטבה במסך הליגה ובסוף החידון, האוהד שמאחורי העסק בסוף הניחוש ובסיכום המחזור.
 // התוכן, התאריכים, הלב והעמוד שנפתח - של הקרוסלה (weekly-render.js, WK.promo). כאן רק איפה, מתי ואיך זה נראה בתוך הליגה. בלי WK או בלי תוכן חי = כלום.
-export const SEEN_MS = 1000, TICK_MS = 500, VISIT_MS = 30 * 60e3, BIG_VISITS = 3;
+import { HOME_DEF, VISIT_MS } from '../engine/homecard.mjs'; // §1081 המספרים והמתג ממרכז הניהול
+export { VISIT_MS };
+export const SEEN_MS = 1000, TICK_MS = 500, BIG_VISITS = HOME_DEF.promoBig;
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg>';
+// נראה באמת: חצי מהאלמנט על המסך ושום דבר לא מכסה אותו. host = האלמנט בדף שהוא יושב בתוכו (shadow)
+export const onScreen = (el, host, doc = document) => { const r = el.getBoundingClientRect(), a = Math.max(0, r.top), b = Math.min(doc.documentElement.clientHeight, r.bottom); return !doc.hidden && r.height > 0 && b - a >= r.height / 2 && doc.elementFromPoint(r.left + r.width / 2, (a + b) / 2) === host; };
 // במסך הליגה: כרטיס ב-3 הביקורים הראשונים של התקופה, ואחר כך שורה. מי שכבר פתח את ההטבה - ישר שורה
-export const sizeOf = (st, period) => (st && st.p === period && (st.op || st.n >= BIG_VISITS) ? 'line' : 'card');
+export const sizeOf = (st, period, big = BIG_VISITS) => (st && st.p === period && (st.op || st.n >= big) ? 'line' : 'card');
 // ביקור = העסק נראה באמת. חזרה בתוך חצי שעה = אותו ביקור
 export const countVisit = (st, period, t) => { const s = st?.p === period ? st : { p: period, n: 0, at: 0 }; return t - s.at > VISIT_MS ? { ...s, n: s.n + 1, at: t } : { ...s, at: t }; };
 const SAY = { quiz: (x) => `${x.name} פירגנו לנו. פרגנו להם חזרה`, guess: (x) => `אוהד מפרגן לאוהד. פרגנו ${x.to}`, round: (x) => `רגע לפני המחזור הבא, פרגנו ${x.to}` };
 
-export function createPromo({ esc, get, set, now = () => Date.now(), wk = () => globalThis.window?.WK, doc = globalThis.document, redraw = null }) {
+export function createPromo({ esc, get, set, now = () => Date.now(), wk = () => globalThis.window?.WK, doc = globalThis.document, redraw = null, on: live = true, big = BIG_VISITS }) {
   const layers = []; let hubSize = null, on = null, stop = null, tick = null, sig = null, per = null;
-  const item = (k) => { try { return wk()?.promo?.(k) || null; } catch { return null; } };
+  const item = (k) => { if (!live) return null; try { return wk()?.promo?.(k) || null; } catch { return null; } };
   const st = () => get('pz');
   const heart = (x, place) => (x.key ? `<button class="ybh" data-a="pzl:${x.k}:${place}" data-pzh="${x.k}" aria-pressed="false" aria-label="${esc(`לפרגן ${x.to}`)}">${HEART}<span></span></button>` : '');
   // המספר והמצב של הלב לא נכנסים ל-HTML (paint ממלא אותם), כדי שלב לא יצייר מחדש את כל מסך הליגה
@@ -25,7 +29,7 @@ export function createPromo({ esc, get, set, now = () => Date.now(), wk = () => 
   // מסך הליגה: הגודל נקבע כשנכנסים ונשאר עד שיוצאים. shot = צילום לפתיחה הבאה, לפי המצב עכשיו
   function hub(open) {
     const x = item('ben'); if (!x) return '';
-    const s = sizeOf(st(), x.period); return html('ben', 'hub', open ? (hubSize ||= s) : s);
+    const s = sizeOf(st(), x.period, big); return html('ben', 'hub', open ? (hubSize ||= s) : s);
   }
   // מסכי הסיום והסיכום: פעם אחת לכל אתגר ומחזור. ציור חוזר של אותו מסך - נשאר
   const fresh = (place, mid) => { const key = `${place[0]}${mid}`; return on === key || !(get('pzs') || []).includes(key); };
@@ -43,7 +47,7 @@ export function createPromo({ esc, get, set, now = () => Date.now(), wk = () => 
     if (p !== per) { per = p; if (!first) hubSize = null; } if (first) return;
     for (const L of layers) for (const el of L.r.querySelectorAll('[data-pz]')) {
       const [k, place] = el.dataset.pz.split(':'); if (!item(k)) { el.remove(); continue; }
-      const h = html(k, place, place === 'hub' ? hubSize ||= sizeOf(st(), p) : 'card');
+      const h = html(k, place, place === 'hub' ? hubSize ||= sizeOf(st(), p, big) : 'card');
       const t = doc.createElement('template'); t.innerHTML = h; const n = t.content.firstChild; n._seen = el._seen; el.replaceWith(n); if (!n._seen) watch(L);
     }
     redraw?.(); // מסך הליגה: גם הטבה שעלתה עכשיו ולא הייתה שם
@@ -62,9 +66,7 @@ export function createPromo({ esc, get, set, now = () => Date.now(), wk = () => 
     let hits = 0; const [k, place] = el.dataset.pz.split(':');
     tick = setInterval(() => {
       if (!el.isConnected) return clearInterval(tick);
-      const r = el.getBoundingClientRect(), H = doc.documentElement.clientHeight, a = Math.max(0, r.top), b = Math.min(H, r.bottom);
-      const ok = !doc.hidden && r.height > 0 && b - a >= r.height / 2 && doc.elementFromPoint(r.left + r.width / 2, (a + b) / 2) === L.h;
-      hits = ok ? hits + 1 : 0; if (hits <= SEEN_MS / TICK_MS) return;
+      hits = onScreen(el, L.h, doc) ? hits + 1 : 0; if (hits <= SEEN_MS / TICK_MS) return;
       clearInterval(tick); el._seen = true; wk()?.track?.(k, `lgView:${place}`);
       if (place === 'hub') { const x = item(k); if (x) set('pz', countVisit(st(), x.period, now())); }
     }, TICK_MS);
