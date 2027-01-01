@@ -749,10 +749,9 @@
     /* ══ CATEGORIES — אריחים עם גלילה אופקית ══ */
     /* §869 מסגרת הקרוסלה (דף הבית בלבד - לא בתצוגה של admin-carousel). הסלקטורים .wk-frame .x גוברים על ה-CSS ש-weekly-render מזריק */
     .wk-frame { margin: 16px 10px 4px; border-radius: 26px; background: #FFF1B8; padding-bottom: 6px; }
-    .wk-frame-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 2px; }
-    .wk-frame-h .t { font-size: 21px; font-weight: 900; line-height: 1.2; color: #0A2A66; }
-    .wk-frame-h .s { font-size: 12.5px; font-weight: 600; margin-top: 3px; color: #3A4C7A; }
-    .wk-frame-h img { width: 46px; height: 46px; flex-shrink: 0; }
+    .wk-frame-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 2px; }
+    .wk-frame-h .t { flex: 1; min-width: 0; text-wrap: balance; font-size: clamp(14px, 4.7vw, 21px); font-weight: 900; line-height: 1.2; color: #0A2A66; }
+    .wk-frame-h img { width: 38px; height: 38px; flex-shrink: 0; }
     .wk-frame .wk { padding-top: 10px; }
     .wk-frame .wk-track { padding: 2px 14px 4px; scroll-padding: 0 14px; }
     .wk-frame .wk-dots i { background: #E9D78A; } .wk-frame .wk-dots i.on { background: #0A2A66; }
@@ -2366,10 +2365,10 @@ document.getElementById('catPills').insertAdjacentHTML('beforeend', window.CATEG
      ב-admin-carousel.html). מצוירת מיד מהנוסח המאושר / מהמטמון, והמסמך homeCarousel/current מחליף אותה
      כשהוא מגיע - כשל ברשת משאיר את מה שכבר מוצג. בלי מדידה חדשה (הקפאת הנתונים, 23.10). ══ -->
 <!-- §869 (רמי, 16.12: "יותר חשיפה... מסגרת") - מסגרת צהובה בהירה + כותרת סביב הקרוסלה (אפשרות א בדמו carousel-frame-demo.html) -->
-<div class="wk-frame" id="wkFrame"><div class="wk-frame-h"><div><div class="t">רק ב-Yellow Zone</div><div class="s">הטבה בלעדית והאוהד שמאחורי העסק - כל שבועיים</div></div><img src="images/categories/zmark-full.png" alt=""></div>
+<div class="wk-frame" id="wkFrame"><div class="wk-frame-h"><div class="t">מפרגנים לשלנו, קונים כחול-צהוב</div><img src="images/categories/zmark-full.png" alt=""></div>
 <div id="wkRoot"></div>
 </div>
-<script src="weekly-render.js?v=1072"></script>
+<script src="weekly-render.js?v=1073"></script>
 <script>WK.mount(document.getElementById('wkRoot'));</script>
 <script type="module">
 import { db } from './firebase-config.js';

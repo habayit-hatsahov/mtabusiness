@@ -279,7 +279,8 @@
   // §625 (רמי: "תרשום שם את כמות הלב שיש לו עכשיו") - זה **הלב של העסק עצמו** (likedBy, אותו לב
   // ואותו מספר כמו בכרטיס באינדקס), לא מונה נפרד; like.key = מזהה העסק. home.html מבצע את הלחיצה
   // (toggleLike) ומחזיר את המצב ב-WK.setLike. כאן רק התצוגה, ולכן ציור-מחדש (WK.apply) לא מאבד אותו.
-  // (רמי) בלי לב על התיבה בחוץ. בתצוגה המקדימה בעורך - רק מראה, בלי לחיצה.
+  // §1072 (רמי, 1.1) לב גם על התיבה בחוץ, בהטבה ובסיפור (slideHeart). מחליף את "בלי לב על התיבה בחוץ".
+  // בתצוגה המקדימה בעורך - רק מראה, בלי לחיצה.
   var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg>';
   var like = { key: '', count: null, mine: false, handler: null };
   function likeKey(d) {
@@ -308,12 +309,39 @@
   function likeBtn(cls, ctx, label) {
     return '<button type="button" class="' + cls + (like.mine ? ' liked' : '') + '" data-wk-like aria-pressed="' + like.mine + '" aria-label="' + esc(label) + '"' + act(ctx, 'WK.like(this)') + '>' + HEART + '</button>';
   }
+  // §1072 - הלב על התיבה בחוץ: אותו מצב ואותו מונה של הלב בגיליון (data-wk-like / data-wk-blike), ולכן מסונכרן לבד.
+  // הלחיצה לא פותחת את התיבה. st - like (סיפור) או blike (הטבה).
+  function slideHeart(st, ctx, name) {
+    var ben = st === blike;
+    return '<button type="button" class="wk-sheart' + (st.mine ? ' liked' : '') + '" ' + (ben ? 'data-wk-blike' : 'data-wk-like') + ' aria-pressed="' + st.mine + '" aria-label="' + esc('לפרגן ' + toName(name)) + '"' +
+      act(ctx, 'event.stopPropagation();WK.slideLike(this,' + (ben ? 1 : 0) + ')') + '>' + HEART + '<span ' + (ben ? 'data-wk-blike-n' : 'data-wk-like-n') + '>' + (st.count || '') + '</span></button>';
+  }
+  function toName(n) { return (/^[A-Za-z0-9]/.test(n) ? 'ל-' : 'ל') + n; }
+  function slideLike(btn, ben) {
+    var st = ben ? blike : like, was = st.mine;
+    // רשימת העסקים עוד לא הגיעה - זוכרים את הלחיצה, ו-setLike / setBenLike מבצעים אותה
+    if (st.count == null) { st.wait = btn; btn.classList.add('pop'); return; }
+    (ben ? benLikeClick : likeClick)(btn);
+    if (st.mine === was) return;
+    track(ben ? 'ben' : 'fan', st.mine ? 'likeCard' : 'unlikeCard', st.key);   // מאיפה נלחץ; like/unlike נרשמים כרגיל
+    var old = btn.parentNode.querySelector('.wk-thx'); if (old) old.remove();
+    if (!st.mine) return;
+    var b = document.createElement('div'); b.className = 'wk-thx'; b.setAttribute('role', 'status');
+    b.textContent = 'פירגנת ' + toName(ben ? ((state.d.ben.biz || [])[0] || {}).name || '' : firstName(state.d)) + ' 💛';
+    btn.parentNode.appendChild(b); setTimeout(function () { b.remove(); }, 1800);
+  }
+  function flushLike(st, ben) {
+    var btn = st.wait; if (!btn || st.count == null) return;
+    st.wait = null;
+    if (!st.mine && btn.isConnected) slideLike(btn, ben);   // כבר פירגן קודם - לא מסירים לו את הלב
+  }
   // מעדכן במקום כל העותקים (גיליון + תיבה) - בלי לצייר מחדש, כדי שהגלילה והאנימציה לא יקפצו
   function paintLike() {
     var d = state.d; if (!d) return;
     var first = firstName(d);
     [].forEach.call(document.querySelectorAll('[data-wk-like]'), function (b) { b.classList.toggle('liked', like.mine); b.setAttribute('aria-pressed', String(like.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-like-count]'), function (el) { el.innerHTML = likeHeroInner(); });
+    [].forEach.call(document.querySelectorAll('[data-wk-like-n]'), function (el) { el.textContent = like.count || ''; });
     [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d), ((d || {}).fan || {}).likeText); });
   }
   function likeBurst(btn, mine) {
@@ -335,8 +363,8 @@
   function benLikeNudge(name) {
     var n = blike.count || 0, L = /^[A-Za-z0-9]/.test(name) ? "ל-" : "ל";
     if (blike.mine) return '<b>פירגנת ' + L + esc(name) + ' 💛</b> ' + (n > 1 ? 'יחד איתך ' + n + ' אוהדים.' : 'היית הראשון!');
-    if (blike.count == null || !n) return '<b>תנו לב ' + L + esc(name) + '</b> - הם נותנים לנו הטבה, בואו נפרגן בחזרה.';
-    return '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ' + L + esc(name) + '. תנו גם אתם לב ונפרגן בחזרה.';
+    if (blike.count == null || !n) return '<b>' + esc(name) + ' פירגנו לנו בהטבה.</b> פרגנו להם חזרה 💛';
+    return '<b>' + (n === 1 ? 'אוהד אחד' : n + ' אוהדים') + '</b> כבר ' + (n === 1 ? 'פירגן' : 'פירגנו') + ' ' + L + esc(name) + '. פרגנו להם חזרה גם אתם 💛';
   }
   function benLikeBtn(ctx, label) {
     return '<button type="button" class="wk-heart-mini' + (blike.mine ? ' liked' : '') + '" data-wk-blike aria-pressed="' + blike.mine + '" aria-label="' + esc(label) + '"' + act(ctx, 'WK.benLike(this)') + '>' + HEART + '</button>';
@@ -345,6 +373,7 @@
     var d = state.d, nm = d && ((d.ben.biz || [])[0] || {}).name || '';
     [].forEach.call(document.querySelectorAll('[data-wk-blike]'), function (b) { b.classList.toggle('liked', blike.mine); b.setAttribute('aria-pressed', String(blike.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-blike-nudge]'), function (el) { el.innerHTML = benLikeNudge(nm); });
+    [].forEach.call(document.querySelectorAll('[data-wk-blike-n]'), function (el) { el.textContent = blike.count || ''; });
   }
   function benLikeClick(btn) {
     if (!blike.key) return;
@@ -358,6 +387,7 @@
     if (count != null) blike.count = Math.max(0, Number(count) || 0);
     if (mine != null) blike.mine = !!mine;
     paintBenLike();
+    flushLike(blike, 1);
   }
   function likeClick(btn) {
     if (!like.key) return;
@@ -371,6 +401,7 @@
     if (count != null) like.count = Math.max(0, Number(count) || 0);
     if (mine != null) like.mine = !!mine;
     paintLike();
+    flushLike(like, 0);
   }
   function act(ctx, js) { return ctx.preview ? '' : ' onclick="' + js + '"'; }
   function bizInfo(b) { var k = KNOWN[b.name] || {}; return { id: b.id || k.id || '', logo: b.logo || k.logo || '', area: b.area || k.area || '' }; }
@@ -408,6 +439,12 @@
     return s ? ' style="' + s + '"' : '';
   }
 
+  // §1072 (רמי, 1.1: "איך אפשר שיבינו שזה מוגבל ומשתנה כל שבועיים?" - נבחרה ג) - התווית על ההטבה:
+  // "הטבה בלעדית לשבועיים", וב-5 הימים האחרונים כמה נשאר (כולל היום, כמו בגיליון).
+  function benBadge(left) {
+    return left > 5 || left < 1 ? 'הטבה בלעדית לשבועיים'
+      : (left === 1 ? 'היום האחרון' : left === 2 ? 'נשארו יומיים' : 'נשארו ' + left + ' ימים') + ' להטבה';
+  }
   function slideHtml(kind, d, ctx) {
     var t = ctx.t, o = act(ctx, "WK.open('" + kind + "')");
     // (רמי, 24.10) "לא נציג את ההטבה ואת האוהד שמאחורי העסק - כן נציג שזה בקרוב יקרה".
@@ -423,15 +460,14 @@
     }
     if (kind === 'ben') {
       // (רמי, 24.10) בלי שמות המקעקעים בחוץ - רק רמז ("אצל 5 מקעקעים מאזורים שונים"); השמות בגיליון.
-      // מבנה: למעלה מימין תווית + כותרת + רמז, למעלה משמאל עיגול הימים; למטה מימין המחיר, משמאל החץ.
+      // מבנה: למעלה מימין תווית + כותרת + רמז; למטה מימין המחיר, משמאל החץ ומעליו הלב.
+      // §1072 (רמי, 1.1: "נוריד את העוד 15 יום ") - בלי עיגול ימים בחוץ; הספירה המלאה נשארת בגיליון. התווית: benBadge.
       // "מבצע השקה" (tag2) מוצג רק בפנים.
       var b = d.ben;
       // המחיר כטווח (רמי, 24.10): "400-800 ₪" ו"6-12 ס"מ"; מחיר אחד - כמו שהוא
       var pr = b.prices.map(function (p) { return { n: parseFloat(String(p.price).replace(/[^\d.]/g, '')), s: parseFloat(p.size), p: p }; })
         .filter(function (x) { return !isNaN(x.n); }).sort(function (x, y) { return x.n - y.n; });
       var lo = pr[0], hi = pr[pr.length - 1], range = pr.length > 1 && hi.n > lo.n;
-      var ring = '<div class="wk-ring" style="--p:' + (100 - t.pct).toFixed(1) + '"><span class="cap">' + (t.left === 1 ? 'יום אחרון!' : 'מתחלפת בעוד') + '</span>' +
-        '<span class="dial"><b>' + t.left + '</b><small>' + (t.left === 1 ? 'יום' : 'ימים') + '</small></span></div>';
       // §775 (רמי, 12.11) titleBottom: הכותרת ("50 ₪ מתנה") יורדת למטה, ו-slidePrice ("ללא הגבלה…") מתחתיה
       var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove' + (b.slideAbovePill ? ' pill' : '') + '">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
         b.slidePrice ? '<div class="wk-pline">' + esc(b.slidePrice) + '</div>' : !lo ? '' : '<div class="wk-pfrom"><div><b>' + (range ? '<bdi dir="ltr">' + lo.n + '-' + hi.n + '</bdi>&nbsp;' + esc(String(hi.p.price).replace(/^[\d.,\s]+/, '')) : esc(lo.p.price)) + '</b>' +
@@ -442,26 +478,27 @@
         (b.bg ? '<span class="wk-bgwrap"><img class="wk-bgmark" src="' + esc(b.bg) + '" alt=""></span>' : '') +
         (b.photo ? '<span class="wk-bgwrap"><img class="wk-photo" src="' + esc(b.photo) + '" alt=""' + photoStyle(Object.assign({}, b, b.slidePhoto || {})) + '></span>' : '') +
         (b.img ? '<img class="wk-ben-img" src="' + esc(b.img) + '" alt="">' : '') +
-        '<div class="wk-ben-top"><span class="wk-badge">' + esc(b.badge) + '</span>' + (b.titleBottom ? '' : '<div class="t">' + esc(b.slideTitle) + '</div>') +
+        '<div class="wk-ben-top"><span class="wk-badge">' + esc(isLive(b) ? b.slideBadge && t.left > 5 ? b.slideBadge : benBadge(t.left) : b.slideBadge || benBadge(99)) + '</span>' + (b.titleBottom ? '' : '<div class="t">' + esc(b.slideTitle) + '</div>') +
         // §775 (רמי, 12.11) "בוא נפרגן להם" - הלוגו של העסק בתיבה בחוץ
         // §830 (רמי, 2.12) slideBrandLogo - לוגו אחר לתיבה בחוץ (לרט: רק LS2, גדול)
         blogo(b.slideBrandLogo ? Object.assign({}, b, { brandLogo: b.slideBrandLogo, brandLogoCrop: null }) : b, Number(b.slideBrandLogoH || b.brandLogoH) || 28, '') +   // §776 brandLogoH - גובה הלוגו בתיבה בחוץ (רמי, 16.11: "להגדיל את הלוגו")
         // §776 (רמי, 16.11: "מתחת ללוגו… סטייל רחוב בהשראת אגדות… שיבינו מה זה") - brandLine
         (b.brandLine ? '<div class="wk-brand-line">' + esc(b.brandLine) + '</div>' : '') +
         (b.slideHint || b.hint ? '<div class="wk-hint">' + esc(String(b.slideHint || b.hint).split('{n}').join(b.biz.length)) + '</div>' : '') + '</div>' +
-        // עם השור - העיגול מכסה את הראש, אז הספירה עוברת לתווית קטנה בפינה עם עיגול זעיר
-        (b.img || b.photo ? '<div class="wk-days" style="--p:' + (100 - t.pct).toFixed(1) + '"><i></i>' + (t.left === 1 ? 'יום אחרון!' : 'עוד ' + t.left + ' ימים') + '</div>' : ring) + price +
+        price + (b.heart !== false && (benLikeKey(d) || (ctx.preview && b.coupon)) ? slideHeart(blike, ctx, ((b.biz || [])[0] || {}).name || '') : '') +
         (b.more ? '<span class="wk-more">' + esc(b.more) + GO + '</span>' : '<span class="wk-go">' + GO + '</span>') + '</div>';
     }
     if (kind === 'fan') {
       var f = d.fan, cover = f.cover || (KNOWN[f.biz] || {}).cover || '';
       // §776 (רמי, 16.11: "שהראש לא ייחתך בכרטיס החיצוני") - coverPos (למשל "center top"): חיתוך רק מלמטה
-      return '<div class="wk-slide wk-s-fan' + (cover && f.coverShade === 'dark' ? ' dark' : '') + '"' + o + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.coverPos ? ';background-position:' + esc(f.coverPos) : '') + '"' : '') + '>' +
+      var fh = !!(likeKey(d) || ctx.preview);
+      return '<div class="wk-slide wk-s-fan' + (fh ? ' has-sheart' : '') + (cover && f.coverShade === 'dark' ? ' dark' : '') + '"' + o + (cover ? ' style="background-image:url(\'' + esc(cover) + '\')' + (f.coverPos ? ';background-position:' + esc(f.coverPos) : '') + '"' : '') + '>' +
         // §776 (רמי, 16.11) "2 בחודש" עבר לתמונה הפנימית; בחוץ - slideTag ליד השם ("עופר נדב - שער 13")
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span></div>' +
         (f.owner ? '<div class="who">' + esc(f.owner) + (f.slideTag ? ' - ' + esc(f.slideTag) : f.showFan && f.fanTag ? ' · ' + esc(f.fanTag) : '') + '</div>' : '') +
         '<div class="t">' + esc(f.biz || 'בחרו עסק') + '</div>' +
         (f.slideLine ? '<div class="s">' + esc(f.slideLine) + '</div>' : '') +
+        (fh ? slideHeart(like, ctx, firstName(d)) : '') +
         '<span class="wk-go">' + GO + '</span></div>';
     }
     var p = d.pages[kind];
@@ -1081,28 +1118,31 @@
     '.wk-go{position:absolute;left:14px;bottom:14px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center}',
     // 1 - הטבה
     '.wk-s-ben{background:#FFD400;color:#0A2A66;justify-content:space-between}',
-    '.wk-s-ben .wk-badge{background:#0A2A66;color:#FFD400}',
+    '.wk-s-ben .wk-badge{background:#0A2A66;color:#FFD400}.wk-s-ben .wk-ben-top .wk-badge{white-space:nowrap}',
     // (24.10) למעלה מימין: תווית + כותרת + רמז; למעלה משמאל: עיגול הימים; למטה מימין: המחיר; למטה משמאל: החץ
     '.wk-ben-top{display:flex;flex-direction:column;align-items:flex-start;margin-inline-end:80px}',
     '.wk-s-ben .t{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.12;margin-top:8px;text-wrap:balance}',
     '.wk-hint{font-size:13px;font-weight:700;margin-top:6px;opacity:.78}',
-    '.wk-ring{position:absolute;left:14px;top:12px;display:flex;flex-direction:column;align-items:center;gap:3px}',
-    '.wk-ring .cap{font-size:10.5px;font-weight:800;white-space:nowrap}',
-    '.wk-ring .dial{width:62px;height:62px;border-radius:50%;background:conic-gradient(#0A2A66 calc(var(--p) * 1%),rgba(10,42,102,.16) 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;line-height:1}',
-    '.wk-ring .dial::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#FFD400}',
-    '.wk-ring .dial b,.wk-ring .dial small{position:relative}',
-    '.wk-ring .dial b{font-size:23px;font-weight:800}',
-    '.wk-ring .dial small{font-size:10.5px;font-weight:800;margin-top:1px}',
     '.wk-pfrom{line-height:1.05;margin-inline-end:96px}',
     '.wk-pfrom small{display:block;font-size:11.5px;font-weight:800;opacity:.75;margin-bottom:1px}',
     '.wk-pfrom div{display:flex;flex-direction:column;align-items:flex-start;gap:2px}',
     // השור עם סמל מכבי על הזרוע (משמאל למטה) + "לפרטים" ליד החץ (רמי, 24.10)
     '.wk-ben-img{position:absolute;left:0;bottom:0;height:100%;width:auto;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 62%,transparent);mask-image:linear-gradient(to right,#000 62%,transparent)}',
-    '.wk-s-ben .wk-ben-top,.wk-s-ben .wk-pfrom{position:relative;z-index:1}.wk-s-ben .wk-ring,.wk-s-ben .wk-go,.wk-more{z-index:1}',
+    '.wk-s-ben .wk-ben-top,.wk-s-ben .wk-pfrom{position:relative;z-index:1}.wk-s-ben .wk-go,.wk-more{z-index:1}',
     '.wk-s-ben.has-img .wk-ben-top,.wk-s-ben.has-img .wk-pfrom{margin-inline-end:112px}',
-    '.wk-s-ben.has-img .wk-ring{position:absolute}',
-    '.wk-days{position:absolute;left:10px;top:10px;z-index:1;display:flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 5px;border-radius:999px;background:#fff;color:#0A2A66;font-size:12px;font-weight:800;box-shadow:0 1px 4px rgba(10,42,102,.18)}',
-    '.wk-days i{width:16px;height:16px;border-radius:50%;background:conic-gradient(#0A2A66 calc(var(--p) * 1%),rgba(10,42,102,.18) 0);-webkit-mask:radial-gradient(circle,transparent 4px,#000 4.5px);mask:radial-gradient(circle,transparent 4px,#000 4.5px)}',
+    // §1072 הלב על התיבה בחוץ: גובה 34, אזור לחיצה 44
+    '.wk-sheart{position:absolute!important;left:10px;bottom:54px;z-index:2;display:flex;align-items:center;gap:5px;height:34px;padding:0 11px;border:0;border-radius:999px;background:#fff;color:#0A2A66;font:800 14px/1 Rubik,sans-serif;box-shadow:0 1px 6px rgba(10,42,102,.3);cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.wk-sheart::after{content:"";position:absolute;inset:-5px}',
+    '.wk-sheart svg{width:19px;height:19px}.wk-sheart svg path{fill:none;stroke:#0A2A66;stroke-width:2.2}.wk-sheart span:empty{display:none}',
+    '.wk-sheart.liked{background:#FFD400}.wk-sheart.liked svg path{fill:#0A2A66}',
+    '.wk-sheart:active{transform:scale(.94)}.wk-sheart.pop svg{animation:wkPop .45s ease}',
+    '.wk-sheart:focus-visible{outline:3px solid #0A2A66;outline-offset:2px}',
+    '.wk-thx{position:absolute!important;left:10px;bottom:96px;z-index:3;padding:7px 11px;border-radius:10px;background:#0A2A66;color:#fff;font-size:13px;font-weight:700;line-height:1.2;max-width:calc(100% - 20px);box-sizing:border-box;pointer-events:none;animation:wkThx 1.8s forwards}',
+    '@keyframes wkThx{0%{opacity:0;transform:translateY(6px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}',
+    '@media (max-width:359px){.wk-slide.wk-s-ben:has(.wk-pbot) .wk-photo{transform:scale(.82);transform-origin:0 100%}}',
+    '@media (max-width:389px){.wk-slide.wk-s-ben .wk-pbot .t{font-size:20px}}',   // §1072 הכותרת לא עולה על השקית של השור במסך צר
+    '.wk-s-fan.has-sheart .who,.wk-s-fan.has-sheart .t{margin-inline-end:72px}',
+    '@media (prefers-reduced-motion:reduce){.wk-burst{display:none}.wk-thx,.wk-sheart.pop svg{animation:none}}',
     '.wk-more{position:absolute!important;left:10px;bottom:12px;display:flex;align-items:center;gap:2px;height:32px;padding:0 11px 0 6px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(10,42,102,.25)}',
     '.wk-hero.ben.has-img{min-height:230px;padding-top:70px;justify-content:flex-end}',
     '.wk-hero-img{position:absolute!important;left:0;bottom:0;height:100%;width:auto;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 65%,transparent);mask-image:linear-gradient(to right,#000 65%,transparent)}',
@@ -1624,7 +1664,7 @@
     state.root = root;
     var d = state.d = data || load(), ctx = ctxFor(d);
     state.day = nowD().toDateString();
-    if (!ctx.preview) heroFirst(d);
+    if (!ctx.preview) { heroFirst(d); }
     var kb = benLikeKey(d);
     if (kb !== blike.key) { blike.key = kb; blike.count = null; blike.mine = false; }
     var k2 = likeKey(d);
@@ -1754,6 +1794,7 @@
     zoom: zoom,   // §825
     playVid: playVid,   // §1060
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
+    slideLike: slideLike,   // §1072
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };
 })();
