@@ -262,7 +262,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const allDone = (M) => !!M.m && M.cycle !== 'cancelled' && M.q.joined && qFin(M) && !!M.p?.joined && (pFin(M) || (M.p.state === 'locked' && !!M.p.P.lastGuess));
   function smallCard(M, tag, last) {
     const lk = M.p.state === 'locked', x = dataP(M);
-    return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b>${lk ? 'הניחושים ננעלו' : `<i>${SVG.check}</i>השלמת הכול`}</b><button class="hml2" data-a="${x[3]}">${lk ? 'מה חשבו כולם' : 'לשנות את הניחוש'}</button></div><button class="hmo" data-a="hub">לדירוגים ›</button></div>${last}</div>`;
+    return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b>${lk ? 'הניחושים ננעלו' : 'השלמת הכול'}</b><button class="hml2" data-a="${x[3]}">${lk ? 'מה חשבו כולם' : 'לשנות את הניחוש'}</button></div><button class="hmo" data-a="hub">לדירוגים ›</button></div>${last}</div>`;
   }
   const fitTz = (L = C) => { fitTiles(L.r); requestAnimationFrame(() => { if (!dead) fitTiles(L.r); }); }; // פעם שנייה אחרי שהמסך מוצג
   document.fonts?.ready?.then?.(() => { if (!dead) [C, HUB, QV].forEach((L) => fitTz(L)); });

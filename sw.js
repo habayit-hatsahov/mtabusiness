@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v958';   // §1073 כרטיס הליגה בדף הבית: שורה אחת למי שסיים ניחוש וחידון; כותרת הקרוסלה גדולה יותר (home.html, predictions/home.js, fan.js, yl.js, views.js ?v=1073)
+const CACHE_NAME = 'yz-shell-v959';   // §1073ב כרטיס הליגה הקטן בלי ווי; כותרת הקרוסלה קטנה מעט (home.html, predictions/home.js, fan.js, yl.js, views.js ?v=1074)
+// CACHE_NAME = 'yz-shell-v958';   // §1073 כרטיס הליגה בדף הבית: שורה אחת למי שסיים ניחוש וחידון; כותרת הקרוסלה גדולה יותר (home.html, predictions/home.js, fan.js, yl.js, views.js ?v=1073)
 // CACHE_NAME = 'yz-shell-v957';   // §1072ב כותרת הקרוסלה רכה יותר (home.html)
 // CACHE_NAME = 'yz-shell-v956';   // §1072 לב על שתי התיבות בקרוסלה, כותרת חדשה במסגרת (weekly-render.js?v=1073)
 // CACHE_NAME = 'yz-shell-v955';   // §1071 חנות מפיד: מכבי תל אביב לשונית ראשונה, תמונות שלמות בכרטיס (home.html, biz-shop-demo.html, shop-setup.html, admin-shops.html)
