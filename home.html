@@ -70,7 +70,7 @@
     // §1083 (רמי, 1.1: "מסך לבן וזה כאילו נתקע") - הכיסוי היה לבן ועד 16 שנ'. עכשיו תמונת הפתיחה (ובדפדפן כחול), ועד 6 שנ' כמו _hbFreshMax:
     // ההטבה עוד לא הגיעה = דף הבית נחשף, והיא נפתחת מעליו כשהיא מגיעה
     try {
-      if (/[?&]wk=(?!map(&|$))[a-z]{2,12}(&|$)/i.test(location.search)) {
+      if (/[?&]wk=(?!(map|fmpop)(&|$))[a-z]{2,12}(&|$)/i.test(location.search)) {
         document.documentElement.classList.add('wk-deep-wait');
         setTimeout(function () { document.documentElement.classList.remove('wk-deep-wait'); }, 6000);
         var _hbCover = sessionStorage.getItem('yz_splash_bg');   // splash-photo.js (dress) - רק באפליקציה
@@ -2463,7 +2463,7 @@ document.addEventListener('visibilitychange', () => {
     try { var _po = localStorage.getItem('yz_pod_open'); if (_po) window.yzPod(_po === '1'); } catch (e) {}
   </script>
   <script src="fm-config.js?v=1086" defer></script>
-  <script src="fm-launch.js?v=1086" defer></script><!-- §1086 חלון ההשקה של Yellow FM: כבוי עד שכותבים תאריך ב-fm-config.js -->
+  <script src="fm-launch.js?v=1090" defer></script><!-- §1086 חלון ההשקה של Yellow FM: כבוי עד שכותבים תאריך ב-fm-config.js -->
   <script type="module" src="podcast-strip.js?v=957"></script>
 
   <div class="section">

@@ -3,18 +3,22 @@
 // למי: כל מי שמחובר, באפליקציה, פעם אחת (yz_fm_pop_<חבר>, נשמר במכשיר). לא לאורח, ולא למי שכבר נכנס ל-Yellow FM.
 // איפה: מעל דף הבית, אחרי שתמונת הפתיחה ירדה. לא בכניסה מהתראה או מקישור (_yzLinkEntry), ולא כשמשהו אחר כבר פתוח -
 //   אז הוא מחכה לכניסה הבאה ולא נחשב שראו אותו.
+// תצוגה למנהל (§1090): /go?wk=fmpop פותח את האפליקציה ומציג את החלון, גם כשההשקה כבויה. רק למי שרשומת החבר שלו אומרת מנהל
+//   (_hbIsAdmin); כל אחד אחר מקבל את דף הבית הרגיל. לא נמדד ולא נחשב שראו. כל לחיצה על הקישור מציגה שוב.
 // מדידה: אירוע 'section' עם blockId 'fmPopup', channel = shown / listen / close. מוצג במרכז הנתונים (admin-engage.js, find).
 (function () {
   'use strict';
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if (!window.YZ_FM_POP || window.top !== window || !(local || window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || ''))) return;
+  var prev = /[?&]wk=fmpop(&|$)/i.test(location.search);
+  if (!(window.YZ_FM_POP || prev) || window.top !== window || !(local || window.Capacitor || /YellowZoneApp/i.test(navigator.userAgent || ''))) return;
   var me = ''; try { me = localStorage.getItem('hb_memberId') || ''; } catch (e) {}
   if (!me || (/^demo_/.test(me) && !local)) return;
   var KEY = 'yz_fm_pop_' + me, AWAY = 30 * 60e3, ov = null, t = 0, left = 0, at = 0, lock = '';
 
-  function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }   // אין זיכרון במכשיר = לא מציגים, אחרת יחזור בכל כניסה
-  function mark(on) { try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) {} }
-  function log(ch) { try { if (window.logEvent) window.logEvent('section', { blockId: 'fmPopup', channel: ch }); } catch (e) {} }
+  function seen() { if (prev) return prev === 'done'; try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }   // אין זיכרון במכשיר = לא מציגים, אחרת יחזור בכל כניסה
+  function mark(on) { if (prev) return; try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) {} }
+  function log(ch) { if (prev) return; try { if (window.logEvent) window.logEvent('section', { blockId: 'fmPopup', channel: ch }); } catch (e) {} }
+  function linked() { return !prev && window._yzLinkEntry; }
   function link() { return document.querySelector('#podBanner.open.fm a[href="podcasts.html"]'); }
   function splash() {
     var s = document.getElementById('hbSplash');
@@ -33,11 +37,12 @@
     t = setTimeout(tick, wait);
   }
   function tick() {
-    if (ov || seen() || window._yzLinkEntry) return;
+    if (ov || seen() || linked()) return;
     if (document.hidden) return;                  // חוזרים: visibilitychange
     if (splash()) { t = setTimeout(tick, 300); return; }
-    if (!link()) { if (left-- > 0) t = setTimeout(tick, 500); return; }
-    var im = new Image(), go = function () { clearTimeout(t); if (!ov && !seen() && !document.hidden && !window._yzLinkEntry && !covered()) show(); };
+    if (!link() || (prev && window._hbIsAdmin !== true)) {   // מנהל: עד שרשומת החבר נקראת
+      if (left-- > 0) t = setTimeout(tick, 500); return; }
+    var im = new Image(), go = function () { clearTimeout(t); if (!ov && !seen() && !document.hidden && !linked() && !covered()) show(); };
     im.onload = im.onerror = function () { im.onload = im.onerror = null; clearTimeout(t); t = setTimeout(go, 500); };
     t = setTimeout(im.onload, 4000);
     im.src = 'images/podcasts/bull-studio.webp';
@@ -69,7 +74,7 @@
       else if (e.target === ov || e.target.closest('.yzl-x')) { log('close'); hide(); }
     });
     lock = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
-    document.body.appendChild(ov); at = Date.now(); mark(true); log('shown');
+    document.body.appendChild(ov); at = Date.now(); mark(true); log('shown'); if (prev) prev = 'done';
     ov.querySelector('.yzl-g').focus({ preventScroll: true, focusVisible: false });
     if (window.yzPage && window.yzPage.warm) window.yzPage.warm();   // Yellow FM נטען מאחור, כדי ש"להאזנה" ייפתח מיד
   }

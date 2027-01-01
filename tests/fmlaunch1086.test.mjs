@@ -26,4 +26,11 @@ const d = aggregateEngageDay([ev('a', 'shown'), ev('a', 'listen'), ev('b', 'show
 check('ראו / לחצו / סגרו, בלי מנהלים', d.sec['shown|fmPopup'] === 2 && d.sec['listen|fmPopup'] === 1 && d.sec['close|fmPopup'] === 1, d.sec);
 const home = fs.readFileSync(new URL('../home.html', import.meta.url), 'utf8');
 check('fm-config נטען לפני fm-launch', home.indexOf('fm-config.js?v=') > 0 && home.indexOf('fm-config.js?v=') < home.indexOf('fm-launch.js?v='));
+// §1090 תצוגה למנהל: /go?wk=fmpop
+const js = fs.readFileSync(new URL('../fm-launch.js', import.meta.url), 'utf8'), go = fs.readFileSync(new URL('../go.html', import.meta.url), 'utf8'), al = fs.readFileSync(new URL('../app-links.js', import.meta.url), 'utf8');
+check('go.html ו-app-links.js מעבירים את wk=fmpop', /^[a-z]{2,12}$/.test('fmpop') && go.includes('/^[a-z]{2,12}$/.test(wk)') && al.includes("if (/^[a-z]{2,12}$/.test(wk)) return 'home.html?wk=' + wk;"));
+check('רק מי שרשומת החבר שלו אומרת מנהל', js.includes('(prev && window._hbIsAdmin !== true)'));
+check('תצוגה לא נמדדת ולא נחשבת שראו', js.includes('function mark(on) { if (prev) return;') && js.includes('function log(ch) { if (prev) return;'));
+{ const m = home.match(/if \((\/\[\?&\]wk=\(\?!.*?\/i)\.test\(location\.search\)\)/), re = m && eval(m[1]);
+  check('בלי כיסוי של 6 שניות על דף הבית, והקישורים האחרים כמו קודם', re && !re.test('?wk=fmpop') && !re.test('?wk=map') && re.test('?wk=ben') && re.test('?wk=fan'), m && m[1]); }
 console.log(`${ok} עברו, ${bad} נכשלו`); process.exit(bad ? 1 : 0);
