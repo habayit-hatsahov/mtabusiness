@@ -217,7 +217,7 @@ button,a,input,label,[data-a]{touch-action:manipulation}
 .qend p{font-size:16px;color:var(--ink2)}
 .qend img{width:170px;margin:0 auto -6px}
 .okline{display:inline-flex;align-items:center;gap:6px;background:var(--lb);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;margin-top:10px}
-.okline svg{width:16px;height:16px}
+
 .res10{display:flex;align-items:center;gap:10px}
 .res10 .big{font-size:58px;font-weight:900;line-height:1;direction:ltr}
 .res10 .big small{font-size:24px;color:var(--ink3)}

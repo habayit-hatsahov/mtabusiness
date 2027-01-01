@@ -20,7 +20,6 @@ const ICO = {
   cal: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   pen: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'),
   lock: '<svg viewBox="0 0 24 24" fill="#0A2A66" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#0A2A66" stroke-width="2.4"/></svg>',
-  check: svg('<path d="m5 12 5 5 9-10"/>', 'stroke-width="3"'),
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7A9B" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   off: svg('<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a4 4 0 0 1 6 0"/><path d="M3 3l18 18"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
@@ -131,7 +130,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   // §1056 הניחוש מלא והחידון של אותו משחק עוד לא התחיל: הסיכום מוביל ישר אליו. בכל מצב אחר - "סיימתי", כמו קודם
   const toQuiz = () => !!yl && !!S.open && done() === steps().length && !!quiz?.pending?.(S.open.id);
   function showSave() {
-    const nx = $('#nxs'); if (nx) nx.innerHTML = save.state === 'saved' ? `${ICO.check}הניחוש נשמר. נשאר לך עוד אתגר אחד` : 'נשאר לך עוד אתגר אחד';
+    const nx = $('#nxs'); if (nx) nx.innerHTML = save.state === 'saved' ? `הניחוש נשמר. נשאר לך עוד אתגר אחד` : 'נשאר לך עוד אתגר אחד';
     const el = $('#sv'); if (!el) return;
     if (nx && save.state === 'saved') { el.innerHTML = ''; return; } // כבר כתוב מעל הכפתור
     el.innerHTML = unsaved() && offline() ? `<div class="info" style="text-align:start">${ICO.off}<span><b>נשמר במכשיר, עוד לא נקלט.</b> יישלח לבד כשהחיבור יחזור. אם הנעילה תעבור קודם, הניחוש לא ייקלט.</span></div>`
@@ -202,7 +201,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
     const m = S.open, n = baseDone(), t = base().length;
     if (S.profile.disqualified) return row(ICO.info, 'החשבון לא משתתף בניחוש הצהוב', 'לשאלות: "צור קשר" באפליקציה') + duo('', full);
     if (n && unsaved() && offline()) return row(ICO.off, 'נשמר במכשיר, עוד לא נקלט', 'יישלח לבד כשהחיבור יחזור') + duo('<button class="btn ghost" data-a="go:predict">לניחוש</button>', full);
-    if (n >= t) return row(ICO.check, `ניחשת ${esc(guess(ans, m))}`, bonusLeft() ? 'נשארה שאלת הבונוס, עוד 2 נקודות' : `אפשר לשנות ${until(m)}`, myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
+    if (n >= t) return row(ICO.pen, `ניחשת ${esc(guess(ans, m))}`, bonusLeft() ? 'נשארה שאלת הבונוס, עוד 2 נקודות' : `אפשר לשנות ${until(m)}`, myPlace()) + duo('<button class="btn ghost" data-a="go:predict">לשנות</button>', full);
     if (n) return row(ICO.pen, `מילאת ${n} מתוך ${t}`, `אפשר למלא עד ${wday(m.lockAt)} ${dm(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn" data-a="go:predict">להמשיך ›</button>', full);
     return row(ICO.pen, 'עוד לא ניחשת', `ננעל ב${wday(m.lockAt)} ב-${hour(m.lockAt)}`, myPlace()) + duo('<button class="btn" data-a="go:predict">בוא ננחש ›</button>', full);
   }
@@ -296,7 +295,7 @@ export function mountPredictions({ card, F, db, uid, member = {}, api, now = () 
   R.league = () => {
     const me = S.me, l = S.last, per = period(), mp = per && me?.periods?.[per.id], unseen = phase() === 'result';
     set(`${arenaNow(true)}
-    ${unseen ? `<div class="card">${row(ICO.check, 'הסיכום מוכן', `${esc(label(l.opponent))} · ${P(S.score.total)} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>${esc(gameOf(l.opponent))} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
+    ${unseen ? `<div class="card">${row(ICO.info, 'הסיכום מוכן', `${esc(label(l.opponent))} · ${P(S.score.total)} נק'`)}<button class="btn" data-a="reveal:${l.id}">לסיכום המשחק ›</button></div>` : ''}${l?.status === 'void' && S.lastPred ? `<div class="info">${ICO.info}<span>${esc(gameOf(l.opponent))} לא נספר, ואף אחד לא מקבל עליו נקודות.</span></div>` : ''}
     <div class="card"><div class="h2">העונה שלי<button data-a="go:table">לטבלה המלאה</button></div>${!me?.pos ? `<p class="empty">עוד אין ניקוד. הנקודות והמקום הראשונים שלך יופיעו ${S.open ? `אחרי ${esc(gameOf(S.open.opponent))}` : phase() === 'locked' ? `כשהתוצאה ${esc(against(l.opponent))} תאושר` : 'אחרי המשחק הראשון שתנחש'}.</p>` : `<div class="trio"><div><b>${rankTxt(me)}</b><span>מקום ${delta(me.change)}</span></div><div><b>${P(me.total)}</b><span>נקודות בעונה</span></div><div><b>${me.last ? P(me.last.total) : '-'}</b><span>במשחק האחרון</span></div></div>${S.score && !unseen ? `<button class="btn ghost" data-a="reveal:${l.id}">${isDerby(l.opponent) ? 'סיכום הדרבי' : `הסיכום מול ${esc(l.opponent)}`}</button>` : ''}`}</div>
     <div class="card"><div class="h2">הליגות שלי</div><div id="lgs">${S.leagues || lgSaved().length ? leaguesHtml() : `<p class="empty">${S.profile.leagueIds?.length ? 'טוען...' : 'עוד אין לך ליגת חברים. אפשר לפתוח אחת, או להצטרף לליגה של חבר.'}</p>`}</div><div class="two"><button class="btn" data-a="go:code">הצטרפות לקבוצה</button><button class="btn ghost" data-a="go:create">+ ליגה חדשה</button></div></div>
     ${prizes() ? `<div class="card"><div class="h2">הפרסים<button data-a="sheet:prizes">פרטים</button></div><div class="prize">${CUP}<div><b>אלוף העונה</b><span>כרטיס למשחק חוץ בחיפה או לדרבי</span></div></div>${per ? `<div class="prize">${GIFT}<div><b>אלוף החודש הראשון</b><span>100 ₪ בחנות של מכבי${mp?.pos ? ` · אתה כרגע במקום ${mp.pos}` : ''}</span></div></div>` : ''}</div>` : ''}
