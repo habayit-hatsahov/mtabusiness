@@ -253,8 +253,16 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const sub = M.cycle === 'cancelled' ? (['done', 'todo', 'going'].includes(q.state) ? 'המשחק בוטל · החידון נשאר ונספר' : 'המשחק בוטל') : mk2 ? movedLine(mk2) : m ? whereWhen(m) : M.skip ? 'ייפתח בקרוב' : 'Yellow League חוזרת יחד עם מכבי';
     const miss = p && !(p.joined && q.joined) && member.approved !== false ? `<p class="hmj">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</p>${p.joined ? przJoin() : ''}` : '';
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
-    const s = lastSum(M, true);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M, 1) : ''}${tileQ(M, 1)}</div>${miss}${s && homeWin(M, s) ? homeSum(s) : ''}`);
+    const s = lastSum(M, true), last = s && homeWin(M, s) ? homeSum(s) : '';
+    if (allDone(M) && !mk2) return smallCard(M, tag, last);
+    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M, 1) : ''}${tileQ(M, 1)}</div>${miss}${last}`);
+  }
+  // §1073 (רמי, 1.1: "הליגה אמורה להיות קטנה יותר? כי השלמתי את שניהם"): מי שסיים ניחוש וחידון רואה בדף הבית שורה אחת, עד המחזור הבא.
+  // לפי מה ששמור בשרת, ולכן גם מי שסיים לפני השינוי. חסרה שאלת בונוס, הניחוש עוד לא נשלח, המשחק נדחה או בוטל - הכרטיס הרגיל
+  const allDone = (M) => !!M.m && M.cycle !== 'cancelled' && M.q.joined && qFin(M) && !!M.p?.joined && (pFin(M) || (M.p.state === 'locked' && !!M.p.P.lastGuess));
+  function smallCard(M, tag, last) {
+    const lk = M.p.state === 'locked', x = dataP(M);
+    return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b>${lk ? 'הניחושים ננעלו' : `<i>${SVG.check}</i>השלמת הכול`}</b><button class="hml2" data-a="${x[3]}">${lk ? 'מה חשבו כולם' : 'לשנות את הניחוש'}</button></div><button class="hmo" data-a="hub">לדירוגים ›</button></div>${last}</div>`;
   }
   const fitTz = (L = C) => { fitTiles(L.r); requestAnimationFrame(() => { if (!dead) fitTiles(L.r); }); }; // פעם שנייה אחרי שהמסך מוצג
   document.fonts?.ready?.then?.(() => { if (!dead) [C, HUB, QV].forEach((L) => fitTz(L)); });
