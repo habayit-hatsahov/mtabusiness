@@ -665,7 +665,7 @@
     var hero = b.heroWide
       ? '<div class="wk-hero ben wk-hero-wide">' + closeBtn('ben', ctx) + '<img class="wk-wide-img" src="' + esc(b.heroWide) + '" alt=""' + (b.heroWideRatio ? ' style="aspect-ratio:' + esc(b.heroWideRatio) + '"' : '') + '>' +
         '<div class="wk-wide-txt' + (b.wideSlim ? ' slim' : '') + '"><div class="wk-wide-row"><span class="wk-badge">' + esc(b.badge) + (b.tag2 ? ' · ' + esc(b.tag2) : '') + '</span>' +
-        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div>' + (b.kicker ? '<div class="wk-kick">' + esc(b.kicker) + '</div>' : '') + '<div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + '</div>' + (b.titleSub ? '<div class="wk-tsub">' + esc(b.titleSub) + '</div>' : '') +
+        blogo(b, Number(b.wideLogoH) || 30, ' big') + '</div>' + (b.kicker ? '<div class="wk-kick">' + esc(b.kicker) + '</div>' : '') + '<div class="t' + (b.titleWas ? ' deal' : '') + '">' + (b.titleWas ? '<s class="was">' + esc(b.titleWas) + '</s>' : '') + esc(b.title) + (b.titleTag ? '<span class="wk-ttag">' + esc(b.titleTag) + '</span>' : '') + (b.wideSlim && b.slimSub ? '<small>' + esc(b.slimSub) + '</small>' : '') + '</div>' + (b.titleSub ? '<div class="wk-tsub">' + esc(b.titleSub) + '</div>' : '') +
         (b.hint ? '<div class="tag' + (b.hintBig ? ' big' : '') + '">' + esc(b.hint) + '</div>' : '') + '</div></div>'
       : '<div class="wk-hero ben">' + closeBtn('ben', ctx) + '<span class="wk-badge">' + esc(b.badge) + '</span><div class="t">' + esc(b.title) + '</div></div>';
     var gifts = (b.gifts || []).map(function (g) { return '<div class="wk-pc wk-gift' + (g.was ? ' wk-gift-was' : '') + '"><span>' + (/^[+\-]/.test(g.big) ? '<bdi dir="ltr">' + esc(g.big) + '</bdi>' : esc(g.big)) + '</span><b>' + esc(g.line) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '') + '</div>'; }).join('');
@@ -1370,8 +1370,8 @@
     '.wk-wide-txt{padding:12px 18px 18px;display:flex;flex-direction:column;align-items:flex-start}',
     '.wk-wide-txt .wk-badge{background:#0A2A66;color:#FFD400}',
     '.wk-wide-txt .t{margin-top:8px}',
-    // §1070ג b.wideSlim - פס צהוב בשורה אחת: הכותרת מימין והתגית משמאל
-    '.wk-wide-txt.slim{flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px}.wk-wide-txt.slim .wk-wide-row{width:auto;flex:none}.wk-wide-txt.slim .t{margin-top:0;font-size:clamp(19px,6vw,24px);white-space:nowrap}',
+    // §1070ג b.wideSlim - פס צהוב בשורה אחת: הכותרת מימין והתגית משמאל. §1075 b.slimSub - שורה קטנה מתחת לכותרת
+    '.wk-wide-txt.slim{flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px}.wk-wide-txt.slim .wk-wide-row{width:auto;flex:none}.wk-wide-txt.slim .t{margin-top:0;font-size:clamp(19px,6vw,24px);white-space:nowrap}.wk-wide-txt.slim .t small{display:block;font-size:14px;font-weight:500;line-height:1.3;margin-top:3px}',
     '.wk-ttag{display:inline-block;vertical-align:middle;margin-inline-start:10px;padding:6px 12px;border-radius:999px;background:#0A2A66;color:#FFD400;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}',   // §834 titleTag - תווית ליד הכותרת
     '.wk-gift span{font-size:30px}',
     '.wk-gift b{font-size:14px;color:#0A2A66;margin-top:4px}',
