@@ -23,11 +23,18 @@ async function req(url, t, opt = {}) {
   let j = null; try { j = text ? JSON.parse(text) : null; } catch (e) {}
   return { ok: r.ok, status: r.status, j, text };
 }
+// התנגשות עם כתיבה במקביל (409 ABORTED) - יכולה להגיע בשמירה וגם בכל קריאה שבתוך הטרנזקציה (נעילה שפג זמנה)
+const isAborted = (r) => r.status === 409 || /ABORTED|contention/i.test(r.text);
+function readError(label, r) {
+  const e = new Error(`${label}: ${r.status} ${r.text.slice(0, 200)}`);
+  e.aborted = isAborted(r);
+  return e;
+}
 async function getDoc(env, t, path, tx) {
   // בתוך טרנזקציה: batchGet (GET עם ?transaction= מפיל את החיבור באמולטור; batchGet הוא הדרך התקנית)
   if (tx) {
     const b = await req(`${root(env)}:batchGet`, t, { method: 'POST', body: JSON.stringify({ documents: [docName(env, path)], transaction: tx }) });
-    if (!b.ok) throw new Error(`batchGet ${path}: ${b.status} ${b.text.slice(0, 200)}`);
+    if (!b.ok) throw readError(`batchGet ${path}`, b);
     const row = (b.j || []).find((x) => x.found || x.missing);
     return row && row.found ? row.found : null;
   }
@@ -65,7 +72,7 @@ export async function countLikes(env, t, bizId, tx) {
   } };
   if (tx) body.transaction = tx;
   const r = await req(`${root(env)}/bizLikes/${bizId}:runAggregationQuery`, t, { method: 'POST', body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`count likes ${bizId}: ${r.status} ${r.text.slice(0, 200)}`);
+  if (!r.ok) throw readError(`count likes ${bizId}`, r);
   const row = (r.j || []).find((x) => x.result);
   return row ? int(row.result.aggregateFields.n) : 0;
 }
@@ -73,7 +80,7 @@ async function likeIds(env, t, bizId, tx) {
   const body = { structuredQuery: { from: [{ collectionId: 'likes' }], select: { fields: [{ fieldPath: '__name__' }] } } };
   if (tx) body.transaction = tx;
   const r = await req(`${root(env)}/bizLikes/${bizId}:runQuery`, t, { method: 'POST', body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`list likes ${bizId}: ${r.status} ${r.text.slice(0, 200)}`);
+  if (!r.ok) throw readError(`list likes ${bizId}`, r);
   return (r.j || []).filter((x) => x.document).map((x) => idOf(x.document.name));
 }
 // ── לבבות שנשמרו בלי זהות (רמי, 7.12: "שהלבבות לא ירדו, אבל גם אם מחקו חשבון זה עדיין נחשב לב") ──
@@ -103,16 +110,18 @@ function splitLegacy(list, members) {
   return { live, orphans };
 }
 
-// הרצה בטרנזקציה עם ניסיון חוזר (התנגשות עם כתיבת לקוח במקביל = ABORTED → שוב)
+// הרצה בטרנזקציה עם ניסיון חוזר (התנגשות עם כתיבה במקביל = ABORTED → שוב, גם כשהיא בקריאה ולא רק בשמירה).
+// fn רצה מההתחלה בכל ניסיון, ולכן היא חייבת לאפס בעצמה את המונים שלה. בין ניסיונות - המתנה קצרה ואקראית.
 async function inTx(env, t, fn, tries = 5) {
   for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((res) => setTimeout(res, (50 + Math.random() * 100) * 2 ** (i - 1)));
     const tx = await beginTx(env, t);
     let writes;
-    try { writes = await fn(tx); } catch (e) { await rollback(env, t, tx); throw e; }
+    try { writes = await fn(tx); } catch (e) { await rollback(env, t, tx); if (e.aborted) continue; throw e; }
     if (!writes || !writes.length) { await rollback(env, t, tx); return { committed: false }; }
     const r = await commit(env, t, writes, tx);
     if (r.ok) return { committed: true };
-    if (r.status !== 409 && !/ABORTED|contention/i.test(r.text)) throw new Error(`commit: ${r.status} ${r.text.slice(0, 200)}`);
+    if (!isAborted(r)) throw new Error(`commit: ${r.status} ${r.text.slice(0, 200)}`);
   }
   throw new Error('transaction: too much contention');
 }
