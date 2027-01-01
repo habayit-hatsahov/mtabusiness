@@ -204,11 +204,11 @@
     if (navigator.serviceWorker && navigator.serviceWorker.controller) return probe(8000);
     return new Promise(function (ok) {
       if (navigator.onLine === false) return ok(false);
-      var c = window.AbortController ? new AbortController() : null, t = 0, end = false;
+      var c = window.AbortController ? new AbortController() : null, t = 0, end = false, came = false;
       function fin(x) { if (end) return; end = true; clearTimeout(t); ok(x); if (!x && c) c.abort(); }
       // 5 שניות בלי הדף: בודקים אם בכלל יש קליטה. אין = ההודעה עכשיו. יש = ממשיכים לחכות לו, עד 30 שניות
-      t = setTimeout(function () { probe(6000).then(function (net) { if (!net) fin(false); else if (!end) t = setTimeout(function () { fin(false); }, 20000); }); }, 5000);
-      fetch(page, { credentials: 'same-origin', signal: c ? c.signal : undefined }).then(function (r) { return r.ok ? r.text() : ''; })
+      t = setTimeout(function () { probe(6000).then(function (net) { if (!net && !came) fin(false); else if (!end) t = setTimeout(function () { fin(false); }, 20000); }); }, 5000);
+      fetch(page, { credentials: 'same-origin', signal: c ? c.signal : undefined }).then(function (r) { came = true; return r.ok ? r.text() : ''; })   // §1088: הדף כבר יורד - קליטה חלשה, לא "אין קליטה"
         .then(function (x) {
           // גם הקבצים שהדף מחכה להם לפני שהמסך שלו עולה: בלעדיהם, אם הקליטה נופלת בדיוק במעבר, נשארים על התמונה בלי הודעה
           var head = x.slice(0, x.indexOf('src="splash-photo.js') + 60), re = /<script src="([^":]+)"><\/script>/g, m, all = [];

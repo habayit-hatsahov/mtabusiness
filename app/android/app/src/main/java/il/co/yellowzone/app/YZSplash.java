@@ -177,7 +177,7 @@ final class YZSplash {
             @Override public void run() {
                 if (overlay != v) return;
                 long now = System.currentTimeMillis();
-                if ((loadedAt > 0 && now - loadedAt > 700) || now - t0 > 60000) { hide(); return; }
+                if ((loadedAt > 0 && now - loadedAt > 700) || (now - t0 > 60000 && w.getContentHeight() > 0)) { hide(); return; }   // §1088: בלי דף מתחתיה היא לא יורדת אף פעם - שם לבן
                 if (!noted) { noted = true; note(a, v); }
                 v.postDelayed(this, 500);
             }

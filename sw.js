@@ -679,7 +679,8 @@
 // yz-shell-v913 - §1024ב weekly-render.js?v=1024b: השורה "הקוד מועתק לבד" גם בכניסה ישר מהתראה
 // yz-shell-v914 - §1027 חזרה אחרי הרבה זמן: תמונת הפתיחה, הליגה, הקרוסלה והעסקים של עכשיו (splash-photo.js?v=1027, predictions/home.js?v=1027)
 // yz-shell-v934 - §1052 קופה בלי שמות עובדים, שליחת קישור למנהל, ערעור בלי תמונה עם הסבר (?v=1052). המתג כבוי
-const CACHE_NAME = 'yz-shell-v971';   // §1085 כרטיס הליגה: טקסט קבוע ומול כל קבוצה, רעיונות מוכנים, ופרס בכל מחזור (home.html, predictions/*, admin.js ?v=1085)
+const CACHE_NAME = 'yz-shell-v972';   // §1088 פתיחה בקליטה חלשה: לא נעצרת בטעות על "אין קליטה", ונכנסים אחרי כ-25 שניות (home.html, splash-photo.js?v=1088)
+// CACHE_NAME = 'yz-shell-v971';   // §1085 כרטיס הליגה: טקסט קבוע ומול כל קבוצה, רעיונות מוכנים, ופרס בכל מחזור (home.html, predictions/*, admin.js ?v=1085)
 // CACHE_NAME = 'yz-shell-v970';   // §1087 עסקאות: נוסחי הפנייה לבעל מקצוע ממרכז הניהול, ומטבעות ומתנות בהודעה לאוהד (admin-deals / deals-card / fan-deals ?v=1087)
 // CACHE_NAME = 'yz-shell-v969';   // §1086 חלון ההשקה של Yellow FM, כבוי עד תאריך ב-fm-config.js (fm-launch.js, fm-config.js, home.html, podcasts.html, page-over.js, app-links.js, admin-engage.js ?v=1086)
 // CACHE_NAME = 'yz-shell-v967';   // §1083 כניסה מקישור או מהתראה להטבה: תמונת הפתיחה במקום מסך לבן, ועד 6 שניות (home.html)

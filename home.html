@@ -209,7 +209,7 @@
 </div>
 <!-- §536 — מסך פתיחה עם תמונה מתחלפת (באפליקציה בלבד), מעל המסך הצהוב. ממשיך את התמונה שהתחילה
      ב-welcome.html, ויורד יחד עם המסך הצהוב (_hbRemoveSplash) או כשאין נתונים (_hbCoverIfNoData). -->
-<script src="splash-photo.js?v=1038"></script>
+<script src="splash-photo.js?v=1088"></script>
 <script>
   // ── §431ג — תור לפונקציות שמוגדרות במודול ונקראות מ-onclick שנצבע קודם ──────────────────
   // ר' §431: המסך נצבע לפני שהמודול נטען (ב-PWA כמעט מיידית), ולכן onclick שקורא לפונקציה
@@ -347,9 +347,12 @@
   //   • הטלפון אומר שאין רשת → ההודעה תוך פחות משנייה. אחרת: אחרי 5 שניות בודקים מול האתר, אין תשובה = "אין קליטה". אחרי 8 שניות = "החיבור חלש".
   //   • הקליטה חזרה → הדף נטען מחדש מתחת לאותה תמונה (yzEntry.go), כי קוד שלא ירד לא מתאושש לבד.
   //   • יש קליטה ורק חלק אחד לא עונה עוד 15 שניות → נכנסים בלעדיו. תקלה בחלק אחד לא נועלת את כולם בחוץ.
+  //   • §1088 (רמי, 1.1: "לפעמים לא נכנס בכלל... כשאין קליטה חזקה?") - קליטה חלשה אינה "אין קליטה": כשתמונות ונתונים תופסים את
+  //     כל הקו, הבדיקה הקטנה מול האתר לא חוזרת בזמן, והפתיחה נעצרה בטעות. כל עוד משהו יורד לטלפון (alive) ממשיכים, ואחרי
+  //     25 שניות נכנסים עם העסקים שכבר כאן, והתמונות שחסרות משלימות בדף.
   window._hbEntry = null;
   if (window.YZ_ENTRY_OWNED) (function () {
-    var t0 = Date.now(), done = false, away = false, partial = false, imgs = 0, rerun = false, broken = 0, okSince = 0, offSince = 0, probing = false, next = 0;
+    var t0 = Date.now(), done = false, away = false, partial = false, imgs = 0, rerun = false, broken = 0, okSince = 0, offSince = 0, probing = false, next = 0, lastIn = t0, got = 0, lost = false;
     var bg = {}, E = window.yzEntry, mainKeys = ['cards', 'name'];
     function has(keys) { var p = window._hbSplashPending; return keys.every(function (k) { return p[k] !== false; }); }
     function check() {
@@ -358,13 +361,16 @@
       if (imgs !== 2) return;
       var left = 2000 - (Date.now() - t0);   // §754
       if (left > 0) { setTimeout(check, left); return; }
-      done = true; clearInterval(iv); window.removeEventListener('error', failed, true);
+      done = true; clearInterval(iv); window.removeEventListener('error', failed, true); document.removeEventListener('load', arrived, true);
       window._hbSplashReady = true;
       window._hbRemoveSplash();
     }
     function offline() { if (done || away) return; away = true; E.go(location.pathname + location.search, true); }
-    function failed(e) { var t = e.target; if (t && t.tagName === 'IMG' && near(t)) setTimeout(function () { if (!t.isConnected) broken++; }, 0); }   // onerror בכרטיסים מוריד את התמונה מהדף (או מנסה כתובת אחרת, ואז היא נשארת)
+    function failed(e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && !/accounts\.google/.test(t.src || '')) lost = true; if (t && t.tagName === 'IMG' && near(t)) setTimeout(function () { if (!t.isConnected) broken++; }, 0); }   // onerror בכרטיסים מוריד את התמונה מהדף (או מנסה כתובת אחרת, ואז היא נשארת)
     window.addEventListener('error', failed, true);
+    function arrived(e) { var t = e.target; if (t && /^(IMG|SCRIPT)$/.test(t.tagName || '')) lastIn = Date.now(); }   // §1088
+    document.addEventListener('load', arrived, true);
+    function alive() { return !lost && Date.now() - lastIn < 12000; }   // lost: קובץ קוד לא ירד - רק טעינה מחדש תתקן, כמו קודם
 
     // התמונות: כל מה שרואים בלי לגלול (ועוד קצת), כל השקופיות של הקרוסלה, והכרטיס של הליגה (shadow root)
     function near(el) {
@@ -391,13 +397,13 @@
     function images(ok) {
       var end = Date.now() + 10000, calm = 0;
       (function pass() {
-        if (away) return;
+        if (away || done) return;
         calm = waiting() ? 0 : calm + 1;
         if (calm < 2 && Date.now() < end) return void setTimeout(pass, 120);
         if (calm >= 2 && !broken) return ok();
         // תמונה לא ירדה: בלי קליטה - ההודעה. עם קליטה - ניסיון אחד נוסף, ואז נכנסים
         E.probe(6000).then(function (net) {
-          if (!net) return offline();
+          if (!net && !alive()) return offline();
           if (rerun) return ok();
           rerun = true; broken = 0; calm = 0; end = Date.now() + 8000;
           if (window._hbForceRerender) window._hbForceRerender();
@@ -410,18 +416,22 @@
       var now = Date.now();
       if (navigator.onLine === false) { offSince = offSince || now; if (now - offSince >= 500) offline(); return; }
       offSince = 0;
+      var p = window._hbSplashPending, n = Object.keys(p).filter(function (k) { return p[k] !== false; }).length;
+      if (n > got) { got = n; lastIn = now; }
+      if (now - t0 >= 25000 && okSince && now - okSince >= 12000 && alive() && window._hbCanReveal() && has(['cards'])) return enter();
       if (now - t0 >= 8000) E.note('slow');
       if (now - t0 < 5000 || probing || now < next) return;
       probing = true;
       E.probe(6000).then(function (net) {
         probing = false; next = Date.now() + 4000;
         if (done || away) return;
-        if (!net) return offline();
+        if (!net && !alive()) return offline();
         okSince = okSince || Date.now();
         if (Date.now() - t0 < 23000 || Date.now() - okSince < 12000) return;
-        if (window._hbCanReveal() && has(['cards'])) { partial = true; window._hbSplashPending.name = true; check(); } else offline();
+        if (window._hbCanReveal() && has(['cards'])) enter(); else if (!alive()) offline();
       });
     }
+    function enter() { partial = true; imgs = 2; window._hbSplashPending.name = true; check(); }   // בלי מה שעוד לא הגיע
     var iv = setInterval(tick, 250);
     window._hbEntry = check;
   })();

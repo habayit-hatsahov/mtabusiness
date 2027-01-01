@@ -331,7 +331,9 @@ final class YZSplash {
     private func release(_ v: UIImageView?, over host: WKWebView?, noted: Bool) {
         guard let v = v, v === overlay else { return }
         let loaded = host.map { !$0.isLoading && $0.url != nil } ?? true
-        if loaded || Date().timeIntervalSince1970 * 1000 - shownAt > 60000 { hide(); return }
+        // §1088: בלי דף מתחתיה היא לא יורדת אף פעם, שם לבן. ההתקדמות עומדת על 0.1 עד שמשהו מהדף מגיע
+        let started = (host?.estimatedProgress ?? 1) > 0.15
+        if loaded || (started && Date().timeIntervalSince1970 * 1000 - shownAt > 60000) { hide(); return }
         if !noted { note(on: v) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak host, weak v] in
             self?.release(v, over: host, noted: true)
