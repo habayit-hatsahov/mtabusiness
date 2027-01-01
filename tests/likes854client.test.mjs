@@ -40,7 +40,7 @@ Object.assign(localStorage, __init.ls || {});
 var __elems = {};
 var document = {
   getElementById: id => __elems[id] || null,
-  createElement: () => { const el = { classList: { add() {}, remove() {} } }; return new Proxy(el, { set(t, k, v) { t[k] = v; if (k === 'id') __elems[v] = t; return true; } }); },
+  createElement: () => { const el = { classList: { add() {}, remove() {} }, setAttribute() {} }; return new Proxy(el, { set(t, k, v) { t[k] = v; if (k === 'id') __elems[v] = t; return true; } }); },
   body: { appendChild() {} },
   querySelectorAll: () => [],
   addEventListener() {},
@@ -87,7 +87,9 @@ T.mode = (m, r) => T.listeners['settings/likesMode'].cb({ exists: () => m !== nu
 T.setBiz = list => { businesses = list; };
 T.biz = id => businesses.find(b => b.id === id);
 T.apply = () => _applyPendingLikes();
-T.note = () => (__elems.likeNote || {}).textContent || '';
+// note = הודעת כשל בלבד; thanks = "פירגנת ל..." (§1076)
+T.thanks = () => { const t = (__elems.likeNote || {}).textContent || ''; return t.startsWith('פירגנת') ? t : ''; };
+T.note = () => T.thanks() ? '' : (__elems.likeNote || {}).textContent || '';
 T.replacer = _hbCacheReplacer;
 T.parked = () => _likeParked.size;
 `;
@@ -312,6 +314,19 @@ console.log('מטמון העסקים המקומי');
   T.mode('freeze', false);
   check('מחוץ ל-legacy: בלי likedBy', !('likedBy' in JSON.parse(JSON.stringify(list, T.replacer))[0]));
   check('המעבר מנקה likedBy מהמטמון השמור', !JSON.parse(c.localStorage.getItem('hb_businesses_cache'))[0].likedBy);
+}
+
+// ── §1076 הודעת התודה על לב ──
+console.log('תודה על לב');
+{
+  const go = (biz, quiet) => { const c = load({ ls: { hb_memberId: UID } }); c.T.mode('legacy'); c.T.setBiz([mk(biz)]); c.toggleLike('b1', quiet); return c.T.thanks(); };
+  check('עם המספר החדש', go({ likedBy: ['x'], name: 'גולפיט' }) === 'פירגנת לגולפיט 💛 יחד איתך 2 אוהדים', go({ likedBy: ['x'], name: 'גולפיט' }));
+  check('לב ראשון, שם באנגלית', go({ likedBy: [], name: 'Mugs' }) === 'פירגנת ל-Mugs 💛 הלב הראשון!');
+  check('שם שמתחיל בה: במירכאות', go({ likedBy: [], name: 'המאפייה' }) === 'פירגנת ל"המאפייה" 💛 הלב הראשון!');
+  check('הסרת לב: בלי תודה', go({ likedBy: [UID, 'x'] }) === '');
+  check('מהקרוסלה: היא מודה בעצמה', go({ likedBy: ['x'] }, true) === '');
+  const c = load({ ls: { hb_memberId: UID } }); c.T.mode('legacy'); c.T.setBiz([mk({ likedBy: [] })]); c.T.commitMode = 'fail'; c.toggleLike('b1'); await flush();
+  check('כשל מחליף את התודה', c.T.thanks() === '' && /לא הצלחנו/.test(c.T.note()), c.T.note());
 }
 
 console.log(`\n${pass} עברו, ${fail} נכשלו`);

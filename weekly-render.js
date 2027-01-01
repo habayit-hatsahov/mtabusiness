@@ -331,6 +331,7 @@
     btn.parentNode.appendChild(b); setTimeout(function () { b.remove(); }, 1800);
   }
   function flushLike(st, ben) {
+    if (st.waitOver && st.count != null) { st.waitOver = false; if (!st.mine) likeOver(ben ? 'ben' : 'fan'); }   // §1077
     var btn = st.wait; if (!btn || st.count == null) return;
     st.wait = null;
     if (!st.mine && btn.isConnected) slideLike(btn, ben);   // כבר פירגן קודם - לא מסירים לו את הלב
@@ -343,6 +344,7 @@
     [].forEach.call(document.querySelectorAll('[data-wk-like-count]'), function (el) { el.innerHTML = likeHeroInner(); });
     [].forEach.call(document.querySelectorAll('[data-wk-like-n]'), function (el) { el.textContent = like.count || ''; });
     [].forEach.call(document.querySelectorAll('[data-wk-like-nudge]'), function (el) { el.innerHTML = likeNudgeInner(first, likeBizName(d), ((d || {}).fan || {}).likeText); });
+    tell();
   }
   function likeBurst(btn, mine) {
     btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
@@ -369,11 +371,15 @@
   function benLikeBtn(ctx, label) {
     return '<button type="button" class="wk-heart-mini' + (blike.mine ? ' liked' : '') + '" data-wk-blike aria-pressed="' + blike.mine + '" aria-label="' + esc(label) + '"' + act(ctx, 'WK.benLike(this)') + '>' + HEART + '</button>';
   }
+  // §1077 - מסכי הליגה (Shadow DOM, predictions/src/client/promo.mjs) לא נמצאים ב-querySelectorAll: נרשמים כאן ומתעדכנים בכל שינוי
+  var watchers = [];
+  function tell() { watchers.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); }
   function paintBenLike() {
     var d = state.d, nm = d && ((d.ben.biz || [])[0] || {}).name || '';
     [].forEach.call(document.querySelectorAll('[data-wk-blike]'), function (b) { b.classList.toggle('liked', blike.mine); b.setAttribute('aria-pressed', String(blike.mine)); });
     [].forEach.call(document.querySelectorAll('[data-wk-blike-nudge]'), function (el) { el.innerHTML = benLikeNudge(nm); });
     [].forEach.call(document.querySelectorAll('[data-wk-blike-n]'), function (el) { el.textContent = blike.count || ''; });
+    tell();
   }
   function benLikeClick(btn) {
     if (!blike.key) return;
@@ -1723,8 +1729,45 @@
     if (sh) { var top = sh.scrollTop; sh.innerHTML = sheetInner('us', state.d, ctx); sh.scrollTop = top; }
     if (tr) { var i = order(state.d).indexOf('us'), tmp = document.createElement('div'); tmp.innerHTML = slideHtml('us', state.d, ctx); tr.replaceChild(tmp.firstChild, tr.children[i]); }
   }
+  // §1077 - מה שמסכי הליגה צריכים על ההטבה / האוהד של עכשיו. null = אין תוכן חי, ואז שום דבר לא מופיע שם
+  function promo(k) {
+    var d = state.d, x = d && d[k]; if (!x || (k !== 'ben' && k !== 'fan') || !isLive(x) || !document.getElementById('wkSheet-' + k)) return null;
+    var flat = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); }, st = k === 'ben' ? blike : like, out;
+    if (k === 'ben') {
+      var one = (x.biz || []).length === 1 ? flat(x.biz[0].name) : '', t = flat(x.slideTitle || x.title);
+      out = { title: one && t.indexOf(one) < 0 ? t + (/^[A-Za-z0-9]/.test(one) ? ' ב-' : ' ב') + one : t, line: flat(x.slideAbove || x.slidePrice || String(x.slideHint || x.hint || '').split('{n}').join((x.biz || []).length)),
+        img: x.photo || x.heroWide || x.img || '', bg: x.photo ? x.photoBg || '#FFD400' : '#FFD400', pos: '', logo: x.slideBrandLogo || x.brandLogo || '', name: one };
+    } else out = { title: flat(x.biz), line: flat(x.slideLine), img: x.cover || (KNOWN[x.biz] || {}).cover || '', bg: '', pos: x.coverPos || '', logo: '', name: firstName(d) };
+    out.k = k; out.period = x.start; out.to = toName(out.name); out.key = st.key && x.heart !== false && out.name ? st.key : ''; out.count = st.count; out.mine = !!st.mine;
+    return out;
+  }
+  // לב ממסכי הליגה: אותו לב, וההודעה הרגילה של הלב (likeThanks ב-home.html) - שם אין גיליון שיודה
+  function likeOver(k) {
+    var st = k === 'ben' ? blike : like; if (!st.key || typeof window.toggleLike !== 'function') return;
+    if (st.count == null) { st.waitOver = true; return; }
+    window.toggleLike(st.key);
+  }
+  // §1077 - הגיליון מעל מסך של הליגה: רשומת היסטוריה משלו, כדי ש"חזור" יסגור אותו ולא את הליגה שמתחתיו.
+  // המאזין נרשם כאן, לפני המאזינים של הליגה, ועוצר אותם: המסך שמתחת לא מצויר מחדש ונשאר באותה גלילה.
+  var over = null;
+  function openOver(k) {
+    if (state.open || over) return;
+    open(k); if (state.open !== k) return;
+    over = { k: k, id: Math.random().toString(36).slice(2) };
+    history.pushState({ yzWk: over.id }, '');
+  }
+  window.addEventListener('popstate', function (e) {
+    if (!over) return;
+    e.stopImmediatePropagation();
+    if (e.state && e.state.yzWk === over.id) return;
+    var bo = document.getElementById('bizOverlay');
+    if (!over.closing && bo && bo.classList.contains('open') && typeof window.closeBizSheet === 'function') { window.closeBizSheet(); history.pushState({ yzWk: over.id }, ''); return; }   // כרטיס עסק מעל הגיליון - קודם הוא
+    var k = over.k, done = over.closing; over = null;
+    if (!done) close(k);
+  }, true);
   function open(k) {
     var el = document.getElementById('wkSheet-' + k); if (!el) return;
+    state.ov = document.documentElement.style.overflow;
     state.open = k; el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); el.scrollTop = 0;
     track(k, 'open'); watchReadEnd(el, k);
     document.documentElement.style.overflow = 'hidden';
@@ -1733,9 +1776,10 @@
     var el = document.getElementById('wkSheet-' + k); if (!el) return;
     el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); state.open = null;
     [].forEach.call(el.querySelectorAll('video'), function (v) { v.pause(); });   // §1060
-    document.documentElement.style.overflow = '';
+    document.documentElement.style.overflow = state.ov || '';   // §1077 - מעל הליגה הדף נשאר נעול
     ['bizOverlay', 'shareOverlay'].forEach(function (oid) { var o = document.getElementById(oid); if (o) o.style.zIndex = ''; });
     if (state.pending) { var p = state.pending; state.pending = null; apply(p); }
+    if (over && over.k === k && !over.closing) { over.closing = true; history.back(); }
   }
   // §610 - המסמך מהשרת (homeCarousel/current). נשמר בטלפון לפתיחה הבאה; אם הוא זהה למה שכבר מוצג -
   // לא מציירים מחדש. גיליון פתוח לא מוחלף מתחת לאצבע - מחכים לסגירה.
@@ -1796,6 +1840,8 @@
     playVid: playVid,   // §1060
     benLike: benLikeClick, benLikeKey: function () { return blike.key; }, setBenLike: setBenLike,
     slideLike: slideLike,   // §1072
+    promo: promo, openOver: openOver, likeOver: likeOver,   // §1077
+    watch: function (fn) { watchers.push(fn); return function () { watchers = watchers.filter(function (x) { return x !== fn; }); }; },
     like: likeClick, likeKey: function () { return like.key; }, setLike: setLike, onLike: function (fn) { like.handler = fn; }
   };
 })();
