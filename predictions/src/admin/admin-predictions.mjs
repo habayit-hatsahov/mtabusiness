@@ -17,6 +17,9 @@ import { splitRows, splitLine, doneLabel, BOTH_NOTE } from './admin-yl-split.mjs
 import { createMeasure } from './admin-yl-measure.mjs'; // §1049
 import { createHomeCfg, HOME_LBL, HOME_CSS } from './admin-yl-home.mjs'; // §1081
 import { createHomeTexts, TEXT_CSS } from './admin-yl-texts.mjs'; // §1082
+import { createRoundPrizes, PRIZE_CSS } from './admin-yl-prizes.mjs'; // §1085
+import { teamKey } from '../engine/hometx.mjs';
+import { prizeIn } from '../engine/prizes.mjs';
 // הניקוד נשמר ×10 (83 = 8.3) - מוצג כאן כמו אצל האוהד
 const P = (n) => (n == null ? n : String(Math.round(n) / 10));
 import { TEAMS, HOME_STADIUM, COMPS } from '../server/season-data.mjs';
@@ -25,7 +28,7 @@ const H = 3600000, TZ = 'Asia/Jerusalem', OTHER = '__other';
 const POS = { GK: 'שוערים', DF: 'הגנה', MF: 'קישור', FW: 'התקפה' };
 const Q = { dir: 'כיוון', exact: 'תוצאה מדויקת', scorers: 'כובשים', ht: 'מחצית', cs: 'שער נקי', ast: 'מבשל', sub1: 'ראשון מהספסל', subsc: 'מחליף יכבוש', bonusQ: 'שאלת בונוס', yc: 'למי יותר צהובים', ycp: 'איזה שחקן יקבל צהוב' };
 const ST = { draft: ['טיוטה', ''], open: ['פתוח לשחק', 'y'], locked: ['ננעל - מחכה לתוצאה', 'b'], pending: ['ממתין לפרסום', 't'], published: ['פורסם', ''], cancelled: ['בוטל', ''], void: ['לא נספר', ''] };
-const ACT = { push_config: 'תזכורות: נוסח קבוע או מתג של קבוצה', push_edit: 'תזכורת: שינוי למחזור אחד', push_time: 'תזכורת: מועד', push_cancel: 'תזכורת בוטלה', push_restore: 'תזכורת הוחזרה', create: 'משחק נוצר', update: 'משחק נערך', home_text: 'טקסטים בדף הבית', open: 'המחזור נפתח', reschedule: 'מועד שונה', reopen: 'נפתח מחדש אחרי דחייה', cancel: 'משחק בוטל', void: 'סומן "לא נספר"', result_enter: 'תוצאה הוזנה', result_edit: 'תוצאה תוקנה בהמתנה', publish: 'פורסם וחושב', publish_now: 'פורסם בלי להמתין', correct: 'תיקון רשמי', void_q: 'שאלה בוטלה', season_recompute: 'העונה חושבה מחדש', add_player: 'שחקן נוסף לסגל', disqualify: 'משתתף נפסל', requalify: 'משתתף הוחזר', delete_league: 'ליגת חברים נמחקה', setup: 'העונה הוקמה', settings: 'הגדרות שונו', squad: 'הסגל שונה', tester_on: 'בודק נוסף', tester_off: 'בודק הוסר', link_on: 'נוצר קישור בדיקה', link_off: 'קישור הבדיקה בוטל', name_reset: 'שם אופס', name_keep: 'דיווח על שם נסגר, השם נשאר', name_unblock: 'חסימת שם בוטלה' };
+const ACT = { push_config: 'תזכורות: נוסח קבוע או מתג של קבוצה', push_edit: 'תזכורת: שינוי למחזור אחד', push_time: 'תזכורת: מועד', push_cancel: 'תזכורת בוטלה', push_restore: 'תזכורת הוחזרה', create: 'משחק נוצר', update: 'משחק נערך', home_text: 'טקסטים בדף הבית', round_prize: 'פרס של מחזור', open: 'המחזור נפתח', reschedule: 'מועד שונה', reopen: 'נפתח מחדש אחרי דחייה', cancel: 'משחק בוטל', void: 'סומן "לא נספר"', result_enter: 'תוצאה הוזנה', result_edit: 'תוצאה תוקנה בהמתנה', publish: 'פורסם וחושב', publish_now: 'פורסם בלי להמתין', correct: 'תיקון רשמי', void_q: 'שאלה בוטלה', season_recompute: 'העונה חושבה מחדש', add_player: 'שחקן נוסף לסגל', disqualify: 'משתתף נפסל', requalify: 'משתתף הוחזר', delete_league: 'ליגת חברים נמחקה', setup: 'העונה הוקמה', settings: 'הגדרות שונו', squad: 'הסגל שונה', tester_on: 'בודק נוסף', tester_off: 'בודק הוסר', link_on: 'נוצר קישור בדיקה', link_off: 'קישור הבדיקה בוטל', name_reset: 'שם אופס', name_keep: 'דיווח על שם נסגר, השם נשאר', name_unblock: 'חסימת שם בוטלה' };
 // §901 מצב החידון של משחק, בלשונית "משחקים"
 const QZ = { draft: ['טיוטה - מחכה לאישור', 't'], approved: ['אושר, ייפתח יחד עם הניחוש', ''], open: ['פתוח לשחק', 'y'], locked: ['ננעל, מחכה לפרסום', 'b'], published: ['פורסם', ''], skipped: ['לא אושר בזמן - דולג', ''], cancelled: ['בוטל', ''] };
 const SET_LBL = { enabled: 'הניחוש הצהוב פועל', testersOnly: 'בודקים בלבד', autoOpen: 'פתיחה אוטומטית', autoPush: 'תזכורות אוטומטיות', resultsPush: 'פוש תוצאות', periods: 'תאריכי החודש הראשון', ...HOME_LBL };
@@ -92,10 +95,10 @@ export const CSS = `
 @media(max-width:560px){.pz-tabs{gap:0}.pz .pz-tabs button{flex:1;padding:11px 4px;font-size:14px}.pz-score{gap:8px}}
 @media(prefers-reduced-motion:reduce){.pz-sw::after{transition:none}}`;
 
-export function mount(root, { api, searchMembers, quizApi = null, saveHome = null, saveTexts = null }) {
+export function mount(root, { api, searchMembers, quizApi = null, saveHome = null, saveTexts = null, saveAllTexts = null, savePrizes = null, roundWinner = null }) {
   let dg = 'league', O = null, view = 'matches', arg = null, D = null, F = null, sheet = null, busy = false, period = null, hits = null, seq = 0;
   root.classList.add('pz'); root.dir = 'rtl';
-  if (!document.getElementById('pzCss')) { const s = document.createElement('style'); s.id = 'pzCss'; s.textContent = CSS + DATA_CSS + PEOPLE_CSS + COMPARE_CSS + QUIZ_EDIT_CSS + PUSH_CSS + HOME_CSS + TEXT_CSS; document.head.append(s); }
+  if (!document.getElementById('pzCss')) { const s = document.createElement('style'); s.id = 'pzCss'; s.textContent = CSS + DATA_CSS + PEOPLE_CSS + COMPARE_CSS + QUIZ_EDIT_CSS + PUSH_CSS + HOME_CSS + TEXT_CSS + PRIZE_CSS; document.head.append(s); }
   root.innerHTML = '<div data-main></div><div data-sheet></div><div data-toast role="status" aria-live="polite"></div>';
   const $ = (s) => root.querySelector(s), main = $('[data-main]');
   const now = () => Date.parse(O.now);
@@ -111,7 +114,10 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
   const ylp = createYlPeople({ root, api, searchMembers, esc, dayOf, btn, top: (t) => top(t), draw: () => draw() }); // §900
   const psh = createPushes({ root, esc, fmt, vs, btn, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), toLocal, fromLocal, now }), msr = createMeasure({ esc, dayOf, qLabel: Q }); psh.setApi(api); // §1049
   const hcf = createHomeCfg({ btn, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), save: (...a) => saveHome(...a) });
-  const htx = createHomeTexts({ btn, esc, draw: () => draw(), run: (...a) => run(...a), save: (...a) => saveTexts(...a), when: (d) => fmt(d), vsGame: (m) => (isDerby(m.opponent) ? 'הדרבי' : gameOf(m.opponent)) }); // §1082 מה כתוב בכרטיס כרטיס הליגה בבית והעסקים בליגה
+  // §1082, §1085 מה כתוב בכרטיס, ופרס בכל מחזור
+  const vsG = (m) => (isDerby(m.opponent) ? 'הדרבי' : gameOf(m.opponent)), soonT = (o) => { const S = new Map(), put = (name, kickoff) => { const k = teamKey(name); if (k && !S.has(k)) S.set(k, { name: isDerby(name) ? 'הפועל תל אביב' : name, kickoff }); }; [...o.matches.filter((m) => ['draft', 'open', 'locked'].includes(m.status)), ...(FX.list || [])].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).forEach((m) => put(m.opponent, m.kickoff)); [...TEAMS.map((t) => t.name), ...Object.keys(o.settings.homeTx?.teams || {})].forEach((n) => put(n)); return [...S.values()]; };
+  const htx = createHomeTexts({ btn, esc, draw: () => draw(), run: (...a) => run(...a), save: (...a) => saveTexts(...a), saveAll: (...a) => saveAllTexts(...a), when: (d) => fmt(d), day: (d) => dayOf(d), vsGame: vsG, teams: soonT, prizeOf: (m) => prizeIn(O?.settings.prizes, m) });
+  const rpz = createRoundPrizes({ btn, esc, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), save: (...a) => savePrizes(...a), winner: roundWinner, fixtures: () => FX.list, when: (d) => fmt(d), vsGame: vsG, now, quizLockAt: (k) => Date.parse(quizLockAt(k)) });
   // §943 הכנת החידון מתוך המשחק
   const qed = createQuizEdit({ root, quizApi, esc, fmt, btn, top: (t) => top(t), draw: () => draw(), go: (...a) => go(...a), run: (...a) => run(...a), toast, openSheet: (s) => openSheet(s), closeSheet: () => CLICK.close(), toLocal, fromLocal, where: (m) => `${fmt(m.kickoff)}, ${m.home ? HOME_STADIUM : m.stadium}`, now, share });
   const LOAD = { pushes: () => api({ action: 'pushes' }), fans: () => api({ action: 'ylPeople' }), // §901 נתונים: הניחוש הצהוב / חידון המכביסטים / השוואה. §1048 קודם הליגה כולה. משחקים: גם מצב החידון של כל משחק (בלי לעכב את הרשימה אם נכשל)
@@ -124,12 +130,12 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
   async function go(v, a = null, keep = false) {
     const my = ++seq;
     if (v === 'quiz') { dg = 'quiz'; v = 'data'; } // הלשונית הישנה "חידון המכביסטים" נמצאת עכשיו בתוך "נתונים"
-    view = v; arg = a; hits = null; if (!keep) { D = null; data.reset(); qdata.reset(); ylp.reset(); psh.reset(); hcf.reset(); htx.reset(); if (v === 'home' && a) htx.pick(a); }
+    view = v; arg = a; hits = null; if (!keep) { D = null; data.reset(); qdata.reset(); ylp.reset(); psh.reset(); hcf.reset(); htx.reset(); rpz.reset(); if (v === 'home' && a) htx.pick(a); }
     if (!O) main.innerHTML = '<div class="pz-card pz-note">טוען…</div>'; else if (!keep) draw();
     try {
       const [o, d] = await Promise.all([api({ action: 'overview' }), LOAD[v] ? LOAD[v]() : null]);
       if (my !== seq) return; // עברו למסך אחר בזמן הטעינה
-      O = o; D = d; draw(); if (v === 'home' && a && !keep) $('[data-sec=texts]')?.scrollIntoView({ block: 'start' }); if (v === 'matches') loadFx(); if (v === 'match' && d.match.status !== 'draft') loadViews(a);
+      O = o; D = d; draw(); if (v === 'home' && a && !keep) $('[data-sec=texts]')?.scrollIntoView({ block: 'start' }); if (v === 'matches' || v === 'home') loadFx(); if (v === 'match' && d.match.status !== 'draft') loadViews(a);
     } catch (e) { if (my === seq) main.innerHTML = `<div class="pz-card"><div class="pz-h">הטעינה נכשלה</div><div class="pz-note">${esc(e.message)}</div>${btn('reload', 'לנסות שוב', 'main')}</div>`; }
   }
   // פעולה אחת בכל פעם: לחיצה כפולה לא שולחת פעמיים. כשל = ההודעה של השרת, והטופס נשאר כמו שהיה
@@ -145,7 +151,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
   function draw() {
     root.classList.toggle('pz-wide', view === 'fans'); // §914 האוהדים על כל רוחב המסך
     if (O.setup) { main.innerHTML = vSetup(); return; }
-    const V = { matches: vMatches, data: vData, fans: () => ylp.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, pushes: () => psh.view(D), home: () => (saveTexts ? htx.view(O) : '') + hcf.view(O), quizq: () => qed.view(), match: vMatch, edit: vEdit, result: vResult }[view];
+    const V = { matches: vMatches, data: vData, fans: () => ylp.view(D), table: vTable, squad: vSquad, audit: vAudit, settings: vSettings, pushes: () => psh.view(D), home: () => (saveTexts ? htx.view(O) : '') + (savePrizes ? rpz.view(O) : '') + hcf.view(O), quizq: () => qed.view(), match: vMatch, edit: vEdit, result: vResult }[view];
     const sub = ['match', 'edit', 'result', 'quizq'].includes(view) || (view === 'data' && dIn()) || (view === 'fans' && ylp.inside());
     const tabs = [['matches', 'משחקים'], ['fans', 'אוהדים'], ['pushes', 'שליחות'], ...(saveHome ? [['home', 'דף הבית']] : []), ['data', 'נתונים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות']];
     main.innerHTML = (sub ? '' : `<nav class="pz-tabs">${tabs.map(([k, t]) => `<button data-a="tab" data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`)
@@ -200,7 +206,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
       // אותו לוח גם ל"אילו משחקים נכללים?" אצל האוהדים. רחוק מ-17 ימים = המועד עוד עשוי לזוז
       if (FX.list.length) quizApi({ action: 'fixtures', list: FX.list.map((f) => ({ date: toLocal(f.kickoff).slice(0, 10), opponent: f.opponent, comp: f.competition, ...(Date.parse(f.kickoff) - now() > 17 * 24 * H ? { soft: true } : {}) })) }).catch((e) => console.warn('fixtures sync', e.message));
     } catch (e) { FX.err = e.message; }
-    FX.busy = false; if (view === 'matches' && D && !sheet) draw();
+    FX.busy = false; if (view === 'matches' && D && !sheet) draw(); if (view === 'home' && O && !sheet && !root.contains(document.activeElement?.closest?.('input,select') || null)) draw(); // §1085 הלוח נכנס לרשימות בלי להפריע להקלדה
   }
   function vFixtures() {
     if (!quizApi) return '';
@@ -528,7 +534,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
     if (a.action.startsWith('push_')) return psh.after(x);
     if (a.action.startsWith('result')) return `מכבי ${x.m}, יריבה ${x.o} · כובשים: ${x.scorers.map(pname).join(', ') || 'אין'}`;
     if (a.action === 'settings') return Object.entries(x).map(([k, v]) => `${SET_LBL[k] || k}: ${v === true ? 'כן' : v === false ? 'לא' : k === 'periods' ? v.split(' - ').map((x, i) => dayOf(Date.parse(x) - i)).join(' עד ') : v}`).join(' · ');
-    if (a.action === 'home_text') return x.texts;
+    if (a.action === 'home_text' || a.action === 'round_prize') return x.texts;
     if (a.action === 'delete_league') return `${x.name} · ${x.members === 1 ? 'חבר אחד' : `${x.members} חברים`}`;
     if (a.action === 'squad' || a.action === 'add_player') return x.add ? `נוסף: ${x.add}` : `הוסר: ${x.remove}`;
     if (a.action.startsWith('name_')) return x.name;
@@ -566,7 +572,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
 
   /* ── אירועים: מאזין אחד לכל המסך ── */
   const CLICK = {
-    ...hcf.clicks(() => O), ...htx.clicks(() => O),
+    ...hcf.clicks(() => O), ...htx.clicks(() => O), ...rpz.clicks(() => O),
     reload: () => go(view, arg),
     lvLoad: () => { delete LV[arg]; draw(); loadViews(arg); },
     exOn: () => { XP.on = !XP.on; XP.err = null; XP.raw = ''; draw(); },
@@ -628,18 +634,20 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
     if (!busy) CLICK[el.dataset.a]?.(el.dataset, el);
   });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet && !busy) CLICK.close(); });
+  root.addEventListener('focusin', (e) => htx.focus(e));
   let findT = 0;
   root.addEventListener('input', (e) => {
     const d = e.target.dataset;
     data.input(e); qdata.input(e); ylp.input(e); psh.input(e); if (view === 'quizq') qed.input(e);
     if (d.s) sheet[d.s] = e.target.value;
-    htx.input(e, O);
+    htx.input(e, O); rpz.input(e, O);
     if (d.q) { F.q[d.q] = e.target.value; $(`[data-pk="${d.q}"]`).innerHTML = pickBody(d.q); }
     if (d.f && d.f !== 'team') { F[d.f] = e.target.value; if (d.f === 'bonusQ') root.querySelector('[data-n="NONE"]')?.classList.remove('on'); if (view === 'result') refreshIssues(); }
     if ('find' in d) { const v = e.target.value.trim(); clearTimeout(findT); findT = setTimeout(async () => { hits = v.length < 2 ? null : (await searchMembers(v)).slice(0, 8); const h = $('[data-hits]'); if (h) h.innerHTML = vHits(); }, 250); }
   });
   root.addEventListener('change', (e) => {
     if (view === 'quizq') { qed.change(e); return; }
+    if (htx.change(e)) return;
     if (e.target.dataset.f !== 'team') return;
     const v = e.target.value; F.other = v === OTHER; F.opponent = F.other ? '' : v;
     if (!F.home) F.stadium = TEAMS.find((t) => t.name === v)?.stadium || ''; draw();

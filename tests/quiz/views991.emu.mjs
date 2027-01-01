@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
 import { handlePredictions } from '../../predictions/src/server/index.mjs';
-import { teaseOf, TEASE_DEFAULT } from '../../predictions/src/engine/tease.mjs';
+import { TEASE_DEFAULT } from '../../predictions/src/engine/tease.mjs';
+import { teaseFor } from '../../predictions/src/engine/hometx.mjs';
+const teaseOf = (m) => ({ p: teaseFor(m, 'p'), q: teaseFor(m, 'q') });
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const require = createRequire(existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG);

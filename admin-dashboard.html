@@ -25017,7 +25017,7 @@ function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=1082'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=1085'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));
@@ -25037,6 +25037,18 @@ function predShow(wrap) {
         b.update(doc(db, 'predMatches', matchId), { homeTx, tease });
         b.set(doc(db, 'predAudit', matchId + '_home_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action: 'home_text', by, at: serverTimestamp(), matchId, before: null, after: { texts }, reason: null });
         await b.commit();
+      },
+      // §1085 הטקסט הקבוע ומול כל קבוצה, ופרס לכל מחזור. update: מחליף את השדה כולו (merge לא מוחק קבוצה שהוסרה) ולא נוגע בשאר ההגדרות
+      ...Object.fromEntries([['saveAllTexts', 'homeTx', 'home_text'], ['savePrizes', 'prizes', 'round_prize']].map(([fn, field, action]) => [fn, async (value, texts) => {
+        const b = writeBatch(db), by = auth.currentUser.uid;
+        b.update(doc(db, 'settings', 'predictions'), { [field]: value });
+        b.set(doc(db, 'predAudit', 'settings_' + field + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action, by, at: serverTimestamp(), matchId: 'settings', before: null, after: { texts }, reason: null });
+        await b.commit();
+      }])),
+      // §1085 מי במקום הראשון בחידון של מחזור, עם השם מהרשימה שכבר טעונה. קריאה של מסמך אחד
+      roundWinner: async (matchId) => {
+        const t = await getDoc(doc(db, 'quizRoundTables', matchId));
+        return (t.exists() ? t.data().top || [] : []).filter((r) => r.pos === 1).map((r) => { const f = MOCK_FANS.find((x) => x.id === r.uid), age = f && m2Age(f); return { name: f?.name || 'לא נמצא ברשימה', nickname: r.nickname, total: r.total, minor: age != null && age < 18 }; });
       },
       // מאושרים בלבד, לפי שם או טלפון, מהרשימה שכבר טעונה
       searchMembers: async (q) => {

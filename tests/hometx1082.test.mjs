@@ -1,12 +1,12 @@
 // §1082 הטקסטים של כרטיס הליגה לכל משחק, והספירה ההתחלתית. הרצה: node tests/hometx1082.test.mjs
-import { cleanTx, txOf, TX_STATES, maxOf } from '../predictions/src/engine/hometx.mjs';
+import { cleanTx, txFor, TX_STATES, maxOf } from '../predictions/src/engine/hometx.mjs';
 import { seedKey, seedOf, withSeed, visitOf, bigNow, HOME_DEF } from '../predictions/src/engine/homecard.mjs';
 let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('✗', n, JSON.stringify(x)); };
 const J = JSON.stringify;
 ok('ריק = null', cleanTx(null) === null && cleanTx({ done: { t: '  ' } }) === null && cleanTx({ zz: { t: 'א' } }) === null);
 ok('מנקה רווחים ושדות זרים', J(cleanTx({ done: { t: ' סיימת   לשחק ', x: 1 }, idle: { s: 'לא קיים כאן' } })) === '{"done":{"t":"סיימת לשחק"}}');
 for (const k in TX_STATES) for (const f of TX_STATES[k].f) { let e = 0; try { cleanTx({ [k]: { [f]: 'א'.repeat(maxOf(k, f) + 1) } }); } catch { e = 1; } ok(`ארוך מדי ${k}.${f}`, e && cleanTx({ [k]: { [f]: 'א'.repeat(maxOf(k, f)) } })); }
-ok('קריאה', txOf({ homeTx: { done: { t: 'א' } } }, 'done').t === 'א' && J(txOf({}, 'done')) === '{}' && J(txOf(null, 'done')) === '{}' && J(txOf({ homeTx: 'x' }, 'done')) === '{}');
+ok('קריאה', txFor({ homeTx: { done: { t: 'א' } } }, 'done', 't') === 'א' && txFor({}, 'done', 't') === '' && txFor(null, 'done', 't') === '' && txFor({ homeTx: 'x' }, 'done', 't') === '');
 // ספירה
 const ids = Array.from({ length: 20000 }, (_, i) => 'uid' + i * 7919 + 'Zq'); ok('אין התנגשויות, 6 תווים', new Set(ids.map(seedKey)).size === ids.length && ids.every((x) => /^[0-9a-z]{6}$/.test(seedKey(x))));
 const raw = { c: 'm2', u: seedKey('a') + '11' + seedKey('b') + '21' + seedKey('c') + '93' + seedKey('d') + '10' };
