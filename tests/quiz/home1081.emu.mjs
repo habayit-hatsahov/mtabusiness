@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createStore } from '../../predictions/src/server/store.mjs';
+import { adminAction } from '../../predictions/src/server/admin.mjs';
 import { saveSettings, auditLog } from '../../predictions/src/server/admin-read.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, '..', '..');
 const require = createRequire(existsSync(join(ROOT, 'tests', 'node_modules')) ? join(ROOT, 'tests', 'package.json') : process.env.QUIZ_TESTS_PKG);
@@ -29,4 +30,14 @@ ok('שאר ההגדרות נשארו', d.enabled === true && d.seasonId === 's27
 await saveSettings(store, 'ADM', { patch: { autoOpen: false } }, new Date().toISOString());
 d = (await store.get('settings/predictions')).data; ok('שמירה של הגדרה אחרת דרך השרת לא מוחקת אותן', d.autoOpen === false && d.home?.none === 4, d);
 const rows = (await auditLog(store)).rows, r = rows.find((x) => x.after?.home_none); ok('היומן בשרת קורא את השורה, עם שם ותאריך', !!r && r.byName === 'מנהל בדיקה' && !isNaN(Date.parse(r.at)), rows);
+// §1082 הטקסטים של כרטיס הליגה, אותה כתיבה כמו saveTexts
+const K = new Date(Date.now() + 5 * 864e5).toISOString(), M = { id: 'm9', seasonId: 's27', opponent: 'הפועל תל אביב', competition: 'ליגת העל', home: true, stadium: null, kickoff: K, lockAt: K, status: 'draft', squad: Array.from({ length: 12 }, (_, i) => 'שחקן ' + i), bonusQ: null, scoringRun: 0 };
+await store.commitAll([{ path: 'predMatches/m9', data: M }]);
+const TX = { done: { t: 'סיימת לשחק', s: 'הכל כבר מוכן לדרבי' } }, texts = (uid, homeTx, tease) => { const db = env.authenticatedContext(uid).firestore(), b = writeBatch(db); b.update(doc(db, 'predMatches', 'm9'), { homeTx, tease }); b.set(doc(db, 'predAudit', 'm9_home_' + Math.random().toString(36).slice(2, 8)), { action: 'home_text', by: uid, at: serverTimestamp(), matchId: 'm9', before: null, after: { texts: 'השלים הכול' }, reason: null }); return b.commit(); };
+const mt = async () => (await store.get('predMatches/m9')).data;
+await run('מנהל שומר טקסטים', assertSucceeds(texts('ADM', { ...TX, idle: { t: 'ערב דרבי' } }, { p: 'א', q: '' }))); await run('אוהד לא יכול', assertFails(texts('A', TX, null))); await run('אוהד קורא', assertSucceeds(getDoc(doc(env.authenticatedContext('A').firestore(), 'predMatches', 'm9'))));
+let m = await mt(); ok('שאר המשחק לא השתנה', m.squad.length === 12 && m.status === 'draft' && m.kickoff === M.kickoff && m.homeTx.idle.t === 'ערב דרבי', m);
+await run('שמירה שנייה מחליפה הכול', assertSucceeds(texts('ADM', TX, null))); m = await mt(); ok('מה שרוקן נמחק', !m.homeTx.idle && m.tease === null && m.homeTx.done.t === 'סיימת לשחק', m.homeTx);
+const act = (b) => adminAction(store, 'ADM', b, new Date().toISOString()); await act({ action: 'update', matchId: 'm9', patch: { ready: true } }); await act({ action: 'transition', matchId: 'm9', to: 'open' }); m = await mt(); ok('עריכה ופתיחה בשרת לא מוחקות את הטקסטים', m.status === 'open' && m.homeTx?.done?.s === 'הכל כבר מוכן לדרבי', m);
+const hr = (await auditLog(store)).rows.find((x) => x.action === 'home_text'); ok('היומן', hr?.after?.texts === 'השלים הכול' && hr.subject === 'הפועל תל אביב' && hr.byName === 'מנהל בדיקה', hr);
 console.log(`  ${pass} עברו, ${fail} נכשלו`); await env.cleanup(); process.exit(fail ? 1 : 0);

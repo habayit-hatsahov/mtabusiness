@@ -1,7 +1,7 @@
 // §1081 "דף הבית": כרטיס הליגה בדף הבית והעסקים בתוך הליגה. כל המתגים והמספרים במסך אחד (רמי, 1.1).
 // נשמר ב-settings/predictions.home, ישירות מהדפדפן של המנהל (חוקי Firestore: מנהל בלבד), עם שורה ביומן. בלי שרת.
 import { cfgOf, HOME_LIM } from '../engine/homecard.mjs';
-export const HOME_LBL = { home_sizes: 'כרטיס הליגה משנה גודל', home_none: 'ביקורים בכרטיס גדול, לא רשום', home_idle: 'ביקורים בכרטיס גדול, רשום שלא שיחק', home_hours: 'שעות לפני הסגירה', home_promo: 'עסקים בתוך הליגה', home_promoBig: 'ביקורים בכרטיס גדול, הטבה בליגה' };
+export const HOME_LBL = { home_sizes: 'כרטיס הליגה משנה גודל', home_none: 'ביקורים בכרטיס גדול, לא רשום', home_idle: 'ביקורים בכרטיס גדול, רשום שלא שיחק', home_hours: 'שעות לפני הסגירה', home_promo: 'עסקים בתוך הליגה', home_promoBig: 'ביקורים בכרטיס גדול, הטבה בליגה', home_seed: 'ספירה התחלתית של ביקורים' };
 export const HOME_CSS = `.pzh-t{width:100%;border-collapse:collapse;font-size:14px}.pzh-t td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}.pzh-t tr:first-child td{border-top:0}.pzh-t td:first-child{width:38%;font-weight:700;padding-inline-end:12px}.pz .pzh-n button:disabled{opacity:.35;cursor:default}.pzh-n b{font-size:20px}.pzh-n i{font-style:normal;font-size:13px;color:var(--ink3);min-width:44px}.pz a.pzh-a{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}.pzh-off{opacity:.55}`;
 export function createHomeCfg({ btn, draw, run, openSheet, save }) {
   let F = null; // מספרים שעוד לא נשמרו
@@ -19,7 +19,7 @@ export function createHomeCfg({ btn, draw, run, openSheet, save }) {
       ${num('hours', v.hours, 'חוזר לגדול לפני הסגירה', 'כמה שעות לפני האתגר שנסגר ראשון, למי שעוד לא שיחק', 'שעות')}</div>${bar('none', 'idle', 'hours')}</div>
       <div class="pz-card"><div class="pz-h">מה האוהד רואה בדף הבית</div>${c.sizes ? tbl([
         ['לא רשום', `${vis(v.none)}: הכרטיס המלא. אחר כך שורה עם "להצטרף"`], ['רשום, עוד לא שיחק', `${vis(v.idle)} בכל מחזור: הכרטיס הרגיל. אחר כך שורה עם "כנסו לשחק". ${v.hours} שעות לפני הסגירה שוב גדול`],
-        ['השלים אתגר אחד', 'האתגר שנשאר ברוחב מלא, ומתחתיו שורה עם מה שנשמר. לא קטן'], ['באמצע שני אתגרים', 'הכרטיס הרגיל'], ['השלים הכול', 'שורה: "השלמת הכול", שינוי הניחוש ודירוגים'], ['ננעל, בוטל או אין משחק', 'שורה שמסבירה מה קורה'],
+        ['השלים אתגר אחד', 'האתגר שנשאר ברוחב מלא, ומתחתיו שורה עם מה שנשמר. לא קטן'], ['באמצע שני אתגרים', 'הכרטיס הרגיל'], ['השלים הכול', 'שורה: "השלמת הכול" ודירוגים'], ['ננעל, בוטל או אין משחק', 'שורה שמסבירה מה קורה'],
       ]) : tbl([['השלים הכול', 'שורה אחת'], ['כל השאר', 'הכרטיס הרגיל']])}<div class="pz-note" style="margin-top:8px">ביקור = הכרטיס נראה על המסך לפחות שנייה. חזרה בתוך חצי שעה היא אותו ביקור. הגודל נקבע בתחילת ביקור ולא מתחלף מול העיניים.</div></div>
       <div class="pz-card"><div class="pz-h">העסקים בתוך הליגה</div>${sw('promo', c.promo, 'להציג עסקים בליגה', c.promo ? 'דלוק: ההטבה הבלעדית והכר את העסק, בארבעה מקומות' : 'כבוי: אין עסקים בליגה. הקרוסלה בדף הבית ממשיכה כרגיל')}
       <div class="${c.promo ? '' : 'pzh-off'}">${num('promoBig', v.promoBig, 'ההטבה במסך הליגה', 'כמה ביקורים היא כרטיס, ואחר כך שורה. מי שפתח אותה רואה שורה', 'ביקורים')}</div>${bar('promoBig')}

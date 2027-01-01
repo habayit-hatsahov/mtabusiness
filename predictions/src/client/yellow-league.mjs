@@ -7,12 +7,13 @@
 // שום זמן או ניקוד לא מחושב כאן: השעון מציג את הדדליין של השרת, והניקוד מגיע מוכן אחרי הפרסום.
 import { isDerby, label, against, toward, gameOf, quizTitle } from '../engine/derby.mjs';
 import { teaseOf } from '../engine/tease.mjs'; // §1062
+import { txOf } from '../engine/hometx.mjs'; // §1082
 import { CSS } from './fan-css.mjs';
 import { YL_CSS } from './yl-css.mjs';
 import { UI_CSS, CUP, TROPHY, TICKET, inviteBlock, nextBar, vsFan, fitTiles } from './ui.mjs';
 import { FIXTURES } from './fixtures.mjs';
 import { createPromo, PROMO_CSS, onScreen, SEEN_MS, TICK_MS } from './promo.mjs'; // §1077
-import { cfgOf, kindOf, visitOf, bigNow, VISIT_MS } from '../engine/homecard.mjs'; // §1081
+import { cfgOf, kindOf, visitOf, seedOf, withSeed, bigNow, VISIT_MS } from '../engine/homecard.mjs'; // §1081
 import { createQuizClient, sendable, fmtAnswer, rightAnswer, GRACE_MS, MAX } from './quiz-client.mjs';
 import { nicknameProblem } from './pred-client.mjs';
 import { createAvatars, rkHtml, tieText, zeroRows, placeLine, delta, own } from './photos.mjs';
@@ -38,9 +39,10 @@ const NEW_ALL = Date.parse('2027-01-06T00:00:00+02:00'); // §975 התגית "ח
 const QT = { next: 'הניחוש נשמר', join: 'הצטרפות לחידון המכביסטים', ready: 'לפני החידון', q: 'חידון המכביסטים', done: 'החידון הושלם', results: 'תוצאות החידון', round: 'סיכום המחזור', table: 'טבלאות ודירוג', mine: 'החידונים הקודמים', contests: 'תחרויות' };
 const NET = 'אין חיבור. אפשר לנסות שוב';
 
-export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, home: homeCfg = null, onView = () => {}, onMark = () => {} }) {
+export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, api, settings, assets = '/predictions/', termsUrl = '/predictions/quiz-terms.md', now = () => Date.now(), hosts = [], waitFor = null, home: homeCfg, homeSeed = null, onView = () => {}, onMark = () => {} }) {
   const qc = createQuizClient(F, db, uid, { api, now });
-  const ms = qc.ms, sid = settings.seasonId, HC = cfgOf(homeCfg); // §1081 settings/predictions.home
+  const ms = qc.ms, sid = settings.seasonId, HC = cfgOf(homeCfg), SD = seedOf(homeSeed, uid); // §1081 settings/predictions.home, §1082 homeSeed
+  const TX = (m, k, f, d) => { const v = txOf(m, k)[f]; return v ? esc(v) : d; }; // §1082 מה שרמי כתב למשחק הזה, או הטקסט הקבוע
   // §874: תמונת שאלה. '/quiz/img?...' (חתומה מהשרת) או 'qimg:<id>' (בחשיפה אחרי הפרסום) ← כתובת הוורקר; לא נטענה = הכתובת הבאה (גם כתובת-המילוט)
   const qimgPath = (src, mid) => { const m = /^qimg:([0-9a-f]{16})$/.exec(src || ''); return m ? `/quiz/img?m=${encodeURIComponent(mid)}&i=${m[1]}` : src || ''; };
   const qimgTag = (src, mid, cls = '', lazy = false) => { const p = qimgPath(src, mid), rel = p.startsWith('/'); return `<img${cls ? ` class="${cls}"` : ''} src="${esc(rel ? (hosts[0] || '') + p : p)}"${rel ? ` data-qp="${esc(p)}" data-qh="0"` : ''} alt=""${lazy ? ' loading="lazy"' : ''}>`; };
@@ -250,22 +252,22 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     const z = HC.sizes ? sized(M, tag, next) : null; if (z != null) return z;
     if (!p?.joined && !q.joined) {
       const t = (cls, ico, n, d) => `<button class="tl ${cls}" data-a="hub"><span class="hd2"><span class="ic">${ico}</span><strong>${n}</strong></span><span class="d">${d}</span></button>`;
-      return frame('Yellow League', `${p ? 'ליגה אחת, 2 אתגרים לפני כל משחק' : 'כמה אתם מכירים את מכבי?'}${m ? `<br><b>המשחק הבא:</b> ${isDerby(m.opponent) ? 'הדרבי' : `נגד ${esc(m.opponent)}`}<br>${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}` : ''}`,
-        `<div class="duo2 ${p ? '' : 'one'}">${p ? t('', ICO.ball, 'הניחוש<br>הצהוב', `${nP()} ניחושים על המשחק הקרוב: תוצאה, כובשים ועוד`) : ''}${t('q', ICO.wreath, 'חידון<br>המכביסטים', '5 שאלות על מכבי והיריבה, עם שעון לכל שאלה')}</div>${przJoin()}<button class="btn" data-a="hub">להצטרף ל-Yellow League ›</button>`);
+      return frame(TX(m, 'join', 't', 'Yellow League'), `${TX(m, 'join', 's', p ? 'ליגה אחת, 2 אתגרים לפני כל משחק' : 'כמה אתם מכירים את מכבי?')}${m ? `<br><b>המשחק הבא:</b> ${isDerby(m.opponent) ? 'הדרבי' : `נגד ${esc(m.opponent)}`}<br>${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}` : ''}`,
+        `<div class="duo2 ${p ? '' : 'one'}">${p ? t('', ICO.ball, 'הניחוש<br>הצהוב', `${nP()} ניחושים על המשחק הקרוב: תוצאה, כובשים ועוד`) : ''}${t('q', ICO.wreath, 'חידון<br>המכביסטים', '5 שאלות על מכבי והיריבה, עם שעון לכל שאלה')}</div>${przJoin()}<button class="btn" data-a="hub">${TX(m, 'join', 'b', 'להצטרף ל-Yellow League')} ›</button>`);
     }
     const sub = M.cycle === 'cancelled' ? (['done', 'todo', 'going'].includes(q.state) ? 'המשחק בוטל · החידון נשאר ונספר' : 'המשחק בוטל') : mk2 ? movedLine(mk2) : m ? whereWhen(m) : M.skip ? 'ייפתח בקרוב' : 'Yellow League חוזרת יחד עם מכבי';
     const miss = p && !(p.joined && q.joined) && member.approved !== false ? `<p class="hmj">נשאר להשלים את ההרשמה ל${p.joined ? 'חידון המכביסטים' : 'ניחוש הצהוב'}</p>${p.joined ? przJoin() : ''}` : '';
     // רמי: בדף הבית כמה שיותר נקי - "נסגר בראשון ב-23:59" במקום "אפשר לשחק עד...". התאריך רק כשהמשחק רחוק משישה ימים
     const s = lastSum(M, true), last = s && homeWin(M, s) ? homeSum(s) : '';
     if (allDone(M) && !mk2) return smallCard(M, tag, last);
-    return frame(m ? versus(m) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M, 1) : ''}${tileQ(M, 1)}</div>${miss}${last}`);
+    return frame(m ? (hcKind(M) === 'idle' && !mk2 ? TX(m, 'idle', 't', versus(m)) : versus(m)) : M.skip ? 'המחזור הבא' : 'אין משחק בימים הקרובים', sub, `<div class="duo2 ${p ? '' : 'one'}">${p ? tileP(M, 1).replace(/<span class="ed">[^<]*<\/span>/, '') : ''}${tileQ(M, 1)}</div>${miss}${last}`);
   }
   // §1073 (רמי, 1.1: "הליגה אמורה להיות קטנה יותר? כי השלמתי את שניהם"): מי שסיים ניחוש וחידון רואה בדף הבית שורה אחת, עד המחזור הבא.
   // לפי מה ששמור בשרת, ולכן גם מי שסיים לפני השינוי. חסרה שאלת בונוס, הניחוש עוד לא נשלח, המשחק נדחה או בוטל - הכרטיס הרגיל
   const allDone = (M) => !!M.m && M.cycle !== 'cancelled' && M.q.joined && qFin(M) && !!M.p?.joined && (pFin(M) || (M.p.state === 'locked' && !!M.p.P.lastGuess));
   function smallCard(M, tag, last) {
-    const lk = M.p.state === 'locked', x = dataP(M);
-    return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b>${lk ? 'הניחושים ננעלו' : 'השלמת הכול'}</b><button class="hml2" data-a="${x[3]}">${lk ? 'מה חשבו כולם' : 'לשנות את הניחוש'}</button></div><button class="hmo" data-a="hub">לדירוגים ›</button></div>${last}</div>`;
+    const lk = M.p.state === 'locked', x = dataP(M), k = lk ? 'lock' : 'done', s = TX(M.m, k, 's', '');
+    return `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b class="wr">${TX(M.m, k, 't', lk ? 'הניחושים ננעלו' : 'השלמת הכול')}</b>${sub1(s)}${lk ? lnk(x[3], 'מה חשבו כולם') : ''}</div><button class="hmo" data-a="hub">${TX(M.m, k, 'b', 'לדירוגים')} ›</button></div>${last}</div>`;
   }
   // §1081 (רמי, 1.1, אפיון מאושר): הכרטיס גדול כשיש סיבה וקטן כשאין. עובד רק כשהמתג במרכז הניהול דלוק. null = הכרטיס הרגיל.
   // הגודל נקבע בתחילת ביקור ולא מתחלף מול העיניים. פעולה של האוהד (הצטרף, השלים) או שינוי במחזור - מיד. next = איך ייראה בביקור הבא (לצילום)
@@ -277,8 +279,9 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   const firstShut = (M) => Math.min(...[pTodo(M) && M.p.lockAt, qTodo(M) && M.q.lockAt].filter(Boolean).map(ms));
   function hcSize(M, k, next) {
     const key = hcKey(M, k), t = t0(), near = k === 'idle' && firstShut(M) - t <= HC.hours * 36e5, st = memGet('hc');
-    if (next) return bigNow(k, visitOf(st && { ...st, at: 0 }, key, t), HC, near);
-    const id = `${hcV}|${k}|${key}`; if (hcBig?.id !== id) hcBig = { id, on: bigNow(k, visitOf(st, key, t), HC, near) };
+    const see = (x) => withSeed(visitOf(x, key, t), SD, HC);
+    if (next) return bigNow(k, see(st && { ...st, at: 0 }), HC, near);
+    const id = `${hcV}|${k}|${key}`; if (hcBig?.id !== id) hcBig = { id, on: bigNow(k, see(st), HC, near) };
     return hcBig.on;
   }
   const strip = (tag, b, s, act, go, last = '', navy = 1) => `<div class="hmc hms"><div class="hmr"><button class="hmg" data-a="hub" aria-label="Yellow League">${tag}</button><div><b class="wr">${b}</b>${s}</div><button class="hmo${navy ? ' nv' : ''}" data-a="${act}">${go} ›</button></div>${last}</div>`;
@@ -287,33 +290,34 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
   function sized(M, tag, next) {
     const { m, p, q } = M, k = hcKind(M), mv = movedKick(M); if (k === 'keep') return null;
     const sm = lastSum(M, true), last = sm && homeWin(M, sm) ? homeSum(sm) : '';
-    if (allDone(M)) return mv ? strip(tag, `נדחה ל${wday(mv)} ${dm(mv)}`, lnk('p:predict', 'לשנות את הניחוש'), 'hub', 'לדירוגים', last, 0) : null; // בלי דחייה: §1073
+    if (allDone(M)) return mv ? strip(tag, `נדחה ל${wday(mv)} ${dm(mv)}`, sub1('הניחוש והחידון נשמרו'), 'hub', 'לדירוגים', last, 0) : null; // בלי דחייה: §1073. §1082ב (רמי): "לשנות את הניחוש" ירד מדף הבית, משנים ממסך הליגה
     const big = hcSize(M, k, next);
     if (k === 'none') {
       if (big) return null; const c = prizeContest(), x = c && /^([\d,.]+\s?(?:₪|ש"ח))/.exec(String(c.prize).trim());
-      return strip(tag, p ? '2 אתגרים לפני כל משחק' : '5 שאלות לפני כל משחק', x ? lnk('hub', `${esc(x[1])}${SP() ? ' ועוד פרסים' : ' לאלוף החודש'}`) : sub1('ניחוש וחידון על מכבי'), 'hub', 'להצטרף');
+      const own = TX(m, 'joinS', 's', '');
+      return strip(tag, TX(m, 'joinS', 't', p ? '2 אתגרים לפני כל משחק' : '5 שאלות לפני כל משחק'), own ? sub1(own) : x ? lnk('hub', `${esc(x[1])}${SP() ? ' ועוד פרסים' : ' לאלוף החודש'}`) : sub1('ניחוש וחידון על מכבי'), 'hub', TX(m, 'joinS', 'b', 'להצטרף'));
     }
     if (k === 'idle') {
       if (big) return null; const two = pTodo(M) && qTodo(M), pq = pTodo(M);
       const when = closeNear(M) ? shutTxt(M, qTodo(M) && (!pq || ms(q.lockAt) <= ms(p.lockAt)) ? quizClose(q.lockAt) : `אפשר לנחש עד ${till(p.lockAt)}`) : `${mv ? 'ל' : ''}${wday(m.kickoff)} ${dm(m.kickoff)} · ${two ? '2 אתגרים' : pq ? 'ניחוש' : 'חידון'}`;
-      return strip(tag, mv ? 'המשחק נדחה' : isDerby(m.opponent) ? 'הדרבי מחכה לך' : esc(vsFan(m.opponent)), sub1(when), two ? 'hub' : pq ? 'p:predict' : 'q:ready', 'כנסו לשחק', last);
+      return strip(tag, mv ? 'המשחק נדחה' : TX(m, 'idleS', 't', isDerby(m.opponent) ? 'הדרבי מחכה לך' : esc(vsFan(m.opponent))), sub1(mv ? when : TX(m, 'idleS', 's', when)), two ? 'hub' : pq ? 'p:predict' : 'q:ready', TX(m, 'idleS', 'b', 'כנסו לשחק'), last);
     }
     if (k === 'one' || k === 'half') {
       const toP = k === 'one' ? pTodo(M) : !p.joined, x = toP ? dataP(M) : dataQ(M), nm = toP ? 'הניחוש הצהוב' : 'חידון המכביסטים';
       if (!big) return strip(tag, toP ? 'החידון נשמר' : 'הניחוש נשמר', lnk(toP ? 'p:join' : 'q:join', toP ? 'להצטרף גם לניחוש' : 'להצטרף גם לחידון'), 'hub', 'לדירוגים', last, 0);
       const going = toP ? p.state !== 'none' : q.state === 'going', shut = closeNear(M) ? shutTxt(M, toP ? `אפשר לנחש עד ${till(p.lockAt)}` : quizClose(q.lockAt)) : '';
       const d = k === 'half' ? (toP ? `${nP()} ניחושים לפני כל משחק` : '5 שאלות לפני כל משחק') : going && !/^אפשר/.test(x[1]) && x[1] ? x[1] : shut || (going ? x[0] : toP ? `${p.total || nP()} ניחושים` : '5 שאלות, ניסיון אחד');
-      const row = toP ? (qFin(M) ? '<div class="hmd"><span>החידון נשמר</span></div>' : '') : pFin(M) ? `<button class="hmd" data-a="p:predict"><span>הניחוש נשמר${p.P.guess ? `: <bdi>${esc(p.P.guess)}</bdi>` : ''}</span><u>לשנות</u></button>` : '';
-      return `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${toP ? 'נשאר לך הניחוש' : 'נשאר לך החידון'}</b><small>${mv ? movedLine(mv) : `${vsGame(m)} · ${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}`}</small></span><span class="hml">${tag}<u>לליגה ולדירוגים</u></span></button><div class="hmw${toP ? '' : ' q'}"><span class="ic">${toP ? ICO.ball : ICO.wreath}</span><div><b>${nm}</b><small>${d}</small></div><button class="hmo nv" data-a="${x[3] || (toP ? 'p:join' : 'q:join')}">${k === 'half' ? 'להצטרף' : going ? 'להמשיך' : toP ? 'לנחש' : 'לחידון'} ›</button></div>${row}${last}</div>`;
+      const row = toP ? (qFin(M) ? '<div class="hmd"><span>החידון נשמר</span></div>' : '') : pFin(M) ? `<div class="hmd"><span>הניחוש נשמר${p.P.guess ? `: <bdi>${esc(p.P.guess)}</bdi>` : ''}</span></div>` : '';
+      return `<div class="hmc"><button class="hmh" data-a="hub"><span><b>${TX(m, toP ? 'leftP' : 'leftQ', 't', toP ? 'נשאר לך הניחוש' : 'נשאר לך החידון')}</b><small>${mv ? movedLine(mv) : `${vsGame(m)} · ${wday(m.kickoff)} ${dm(m.kickoff)} · ${hour(m.kickoff)}`}</small></span><span class="hml">${tag}<u>לליגה ולדירוגים</u></span></button><div class="hmw${toP ? '' : ' q'}"><span class="ic">${toP ? ICO.ball : ICO.wreath}</span><div><b>${nm}</b><small>${d}</small></div><button class="hmo nv" data-a="${x[3] || (toP ? 'p:join' : 'q:join')}">${k === 'half' ? 'להצטרף' : going ? 'להמשיך' : TX(m, toP ? 'leftP' : 'leftQ', 'b', toP ? 'לנחש' : 'לחידון')} ›</button></div>${row}${last}</div>`;
     }
     // אין מה לעשות עכשיו
     const rank = (b, s) => strip(tag, b, s, 'hub', 'לדירוגים', last, 0);
     if (!m) return rank(M.skip ? 'המחזור הבא' : 'אין משחק בקרוב', sub1(M.skip ? 'ייפתח בקרוב' : 'חוזרים יחד עם מכבי'));
     if (M.cycle === 'cancelled' || p?.state === 'cancelled') return rank('המשחק בוטל', sub1(q.state === 'done' ? 'החידון נשאר ונספר' : 'נתראה במשחק הבא'));
     if (p?.state === 'void') return rank('המשחק לא נספר', sub1('נתראה במשחק הבא'));
-    if (pFin(M)) return rank('הניחוש נשמר', lnk('p:predict', 'לשנות את הניחוש'));
-    if (p?.joined && p.state === 'locked' && p.P.lastGuess) return rank('הניחושים ננעלו', lnk('p:reveal', 'מה חשבו כולם'));
-    if (['locked', 'missed'].includes(p?.state)) return rank('הניחושים ננעלו', sub1('התוצאות בערך שעה אחרי המשחק'));
+    if (pFin(M)) return rank('הניחוש נשמר', sub1(p.P.guess ? `ניחשת <bdi>${esc(p.P.guess)}</bdi>` : ''));
+    if (p?.joined && p.state === 'locked' && p.P.lastGuess) return rank(TX(m, 'lock', 't', 'הניחושים ננעלו'), sub1(TX(m, 'lock', 's', '')) + lnk('p:reveal', 'מה חשבו כולם'));
+    if (['locked', 'missed'].includes(p?.state)) return rank(TX(m, 'lock', 't', 'הניחושים ננעלו'), sub1(TX(m, 'lock', 's', 'התוצאות בערך שעה אחרי המשחק')));
     if (M.cycle === 'soon' || p?.state === 'soon') return rank('ייפתח בקרוב', sub1(`${vsGame(m)} · ${wday(m.kickoff)} ${dm(m.kickoff)}`));
     return qFin(M) ? rank('החידון נשמר', sub1('התוצאות אחרי המשחק')) : q.state === 'missed' ? rank('החידון נסגר', sub1('נתראה בחידון הבא')) : null;
   }

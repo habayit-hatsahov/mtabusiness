@@ -25017,7 +25017,7 @@ function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=1081'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=1082'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));
@@ -25029,6 +25029,13 @@ function predShow(wrap) {
         const b = writeBatch(db), by = auth.currentUser.uid;
         b.set(doc(db, 'settings', 'predictions'), { home }, { merge: true });
         b.set(doc(db, 'predAudit', 'settings_home_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action: 'settings', by, at: serverTimestamp(), matchId: 'settings', before: null, after, reason: null });
+        await b.commit();
+      },
+      // §1082 הטקסטים של כרטיס הליגה בדף הבית, למשחק אחד. update: מחליף את שני השדות במלואם ולא נוגע בשאר המשחק
+      saveTexts: async (matchId, { homeTx, tease }, texts) => {
+        const b = writeBatch(db), by = auth.currentUser.uid;
+        b.update(doc(db, 'predMatches', matchId), { homeTx, tease });
+        b.set(doc(db, 'predAudit', matchId + '_home_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action: 'home_text', by, at: serverTimestamp(), matchId, before: null, after: { texts }, reason: null });
         await b.commit();
       },
       // מאושרים בלבד, לפי שם או טלפון, מהרשימה שכבר טעונה
