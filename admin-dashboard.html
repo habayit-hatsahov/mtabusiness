@@ -25017,7 +25017,7 @@ function predShow(wrap) {
   if (predEl) { if (predEl.parentNode !== wrap) wrap.replaceChildren(predEl); return; }
   if (!predImport || !wrap.querySelector('[data-pred-load]')) wrap.innerHTML = '<div class="placeholder-note" data-pred-load>טוען…</div>';
   if (predImport) return;
-  predImport = Promise.all([import('./predictions/admin.js?v=1085'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
+  predImport = Promise.all([import('./predictions/admin.js?v=1091'), import('./predictions/api.js?v=857')]).then(([m, a]) => {
     const el = document.createElement('div');
     predEl = el;
     if (activeTab === PRED_KEY) predShow(document.getElementById('tabContent'));
@@ -25045,6 +25045,13 @@ function predShow(wrap) {
         b.set(doc(db, 'predAudit', 'settings_' + field + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { action, by, at: serverTimestamp(), matchId: 'settings', before: null, after: { texts }, reason: null });
         await b.commit();
       }])),
+      // §1091 ההדמיה של הכרטיס: אותו קובץ שהאוהד מריץ, ופרס החודש ופרס העונה האמיתיים
+      loadCard: () => import('./predictions/yl.js?v=1085'),
+      cardInfo: async () => {
+        const q = (await getDoc(doc(db, 'settings', 'quiz'))).data() || {};
+        const c = q.seasonId ? (await getDocs(query(collection(db, 'quizContests'), where('seasonId', '==', q.seasonId)))).docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+        return { seasonPrize: q.seasonPrize || null, contests: c.map((x) => ({ ...x, seasonId: 's' })) };
+      },
       // §1085 מי במקום הראשון בחידון של מחזור, עם השם מהרשימה שכבר טעונה. קריאה של מסמך אחד
       roundWinner: async (matchId) => {
         const t = await getDoc(doc(db, 'quizRoundTables', matchId));

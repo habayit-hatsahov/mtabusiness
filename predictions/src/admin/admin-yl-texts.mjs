@@ -5,14 +5,15 @@ import { TX_STATES, TOK, maxOf, fill, lenOf, teamKey, txAt, teaseAt, cleanTx, cl
 import { TEASE_DEFAULT, TEASE_MAX, cleanTease } from '../engine/tease.mjs';
 import { IDEAS } from '../engine/hometx-ideas.mjs';
 import { isDerby } from '../engine/derby.mjs';
+import { CAP } from './admin-yl-preview.mjs'; // §1091
+import { vsFan } from '../client/ui.mjs';
 export const TEXT_CSS = `.pzt-row{display:flex!important;width:100%;text-align:right;align-items:center;gap:10px;min-height:52px;padding:9px 0!important;border-top:1px solid var(--line)!important}.pzt-row>span{flex:1;min-width:0}.pzt-row b{display:block;font-size:14.5px}.pzt-row i{font-style:normal;color:var(--ink3);font-size:18px;transition:transform .15s}.pzt-row[aria-expanded=true] i{transform:rotate(-90deg)}.pzt-in{padding:2px 0 14px}
-.pzt-c{background:linear-gradient(160deg,#FFDD33,#FFD400);border-radius:20px;padding:11px 12px;color:var(--ink);margin:4px 0 14px;max-width:375px}.pzt-l{display:flex;align-items:center;gap:10px}.pzt-l>div{flex:1;min-width:0}.pzt-l b{display:block;font-size:17px;font-weight:900;line-height:1.2;text-wrap:balance}.pzt-l small{display:block;font-size:14px;font-weight:500;line-height:1.35;margin-top:2px}.pzt-l small:empty{display:none}.pzt-l u{font-size:14px;font-weight:600;text-underline-offset:3px;display:block;margin-top:3px}
-.pzt-g{flex:none;background:var(--ink);color:var(--y);font-weight:900;font-style:italic;font-size:14px;line-height:1.05;padding:8px 10px;border-radius:5px 13px;direction:ltr;text-align:center}.pzt-b{flex:none;display:block;background:var(--ink);color:#fff;border-radius:99px;font-size:15px;font-weight:800;padding:11px 14px;white-space:nowrap;text-align:center}.pzt-b.w{background:#fff;color:var(--ink)}.pzt-c>.pzt-b{margin-top:10px}.pzt-d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pzt-d span{background:#fff;border-radius:14px;padding:11px;font-size:14.5px;font-weight:700;line-height:1.25}
+.pzt-card{margin:4px 0 14px}.pzt-cap{font-size:13px;font-weight:600;color:var(--ink3);margin:0 2px 6px}
 .pzt-i{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}.pzt-i button{display:block;width:100%;text-align:right;min-height:44px;padding:8px 12px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:#fff!important;color:var(--ink);font-size:14px;line-height:1.35}.pzt-i button.on{border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)}.pzt-i small{color:var(--ink3);font-size:13px}.pzt-from{display:block;font-size:12.5px;color:var(--ink3);margin:4px 2px 0}.pzt-tm{display:flex;gap:8px;align-items:center;margin-bottom:10px}.pzt-tm select{flex:1;min-width:0;min-height:46px}`;
 const LBL = { t: 'כותרת', s: 'שורה שנייה', b: 'כפתור' }, LV = { match: 'למשחק אחד', team: 'מול קבוצה', all: 'קבוע' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // teams = [{ name, kickoff? }] מהמשחק הקרוב והלאה. save(matchId, {homeTx,tease}, texts) למשחק, saveAll(homeTx, texts) לשתי הרמות האחרות
-export function createHomeTexts({ btn, esc, draw, run, save, saveAll, when, day, vsGame, teams, prizeOf }) {
+export function createHomeTexts({ btn, esc, draw, run, save, saveAll, when, day, vsGame, teams, prizeOf, preview }) {
   let W = {}, open = null, lv = 'all', sel = null, team = null, toks = null; // W[רמה:מזהה] = { tx, tease }: מה שנכתב ועוד לא נשמר. open = המצב הפתוח
   const list = (O) => O.matches.filter((m) => ['draft', 'open', 'locked'].includes(m.status)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).slice(0, 3);
   const cur = (O) => { const L = list(O); return L.find((m) => m.id === sel) || L.find((m) => m.status !== 'draft') || L[0] || null; };
@@ -29,21 +30,14 @@ export function createHomeTexts({ btn, esc, draw, run, save, saveAll, when, day,
   const clean = (w) => ({ homeTx: cleanTx(w.tx), tease: cleanTease(w.tease) }), norm = (c) => clean({ tx: c.raw.tx, tease: c.raw.tease ?? null });
   const dirty = (c) => { try { return !!W[c.id] && !same(clean(W[c.id]), norm(c)); } catch { return true; } };
   // הטקסט המובנה, כמו ב-yellow-league.mjs. מופיע באפור בשדה הריק ובהדמיה
-  const def = (c, k) => { const m = c.m, derby = isDerby(m.opponent), any = lv === 'all', g = any ? 'היריבה הבאה' : vsGame(m), pz = !any && prizeOf(m); return { join: { t: 'Yellow League', s: 'ליגה אחת, 2 אתגרים לפני כל משחק', b: 'להצטרף ל-Yellow League' }, joinS: { t: '2 אתגרים לפני כל משחק', s: pz ? `הפרס: ${pz.t}` : 'הפרס של המחזור או של החודש', b: 'להצטרף' }, idle: { t: g }, idleS: { t: derby && !any ? 'הדרבי מחכה לך' : g, s: 'הפרס או מתי נסגר, מתעדכן לבד', b: 'כנסו לשחק' },
+  const def = (c, k) => { const m = c.m, derby = isDerby(m.opponent), any = lv === 'all', g = any ? 'שם היריבה' : derby ? 'הדרבי' : `מכבי נגד ${m.opponent}`, pz = !any && prizeOf(m); return { join: { t: 'Yellow League', s: 'ליגה אחת, 2 אתגרים לפני כל משחק', b: 'להצטרף ל-Yellow League' }, joinS: { t: '2 אתגרים לפני כל משחק', s: pz ? `הפרס: ${pz.t}` : 'הפרס, מתעדכן לבד', b: 'להצטרף' }, idle: { t: g }, idleS: { t: any ? g : derby ? 'הדרבי מחכה לך' : vsFan(m.opponent), s: 'הפרס או מתי נסגר, מתעדכן לבד', b: 'כנסו לשחק' },
     leftQ: { t: 'נשאר לך החידון', b: 'לחידון' }, leftP: { t: 'נשאר לך הניחוש', b: 'לנחש' }, done: { t: 'השלמת הכול', s: '', b: 'לדירוגים' }, lock: { t: 'הניחושים ננעלו', s: '', b: 'לדירוגים' } }[k]; };
   // מה שהאוהד יראה בשדה ריק: { v, from }
   const back = (c, k, f) => { const x = k === 'z' ? teaseAt({ opponent: c.m.opponent }, f, c.under) : txAt({ opponent: c.m.opponent }, k, f, c.under); return x.from ? x : { v: k === 'z' ? TEASE_DEFAULT[f] : def(c, k)[f] || '', from: null }; };
   const own = (w, k, f) => String((k === 'z' ? w.tease[f] : w.tx[k]?.[f]) || '').trim();
   const val = (w, c, k, f) => fill(own(w, k, f) || back(c, k, f).v, c.m.opponent, k === 'z' ? TEASE_MAX : maxOf(k, f));
-  const LOGO = '<span class="pzt-g">Yellow<br>League</span>';
-  function demo(w, c, k) {
-    const m = c.m, at = m.kickoff ? esc(when(m.kickoff)) : 'מועד המשחק', v = (f) => `<span data-pv="${f}">${esc(val(w, c, k, f))}</span>`, b = (x = '') => `<span class="pzt-b ${x}">${v('b')} ›</span>`, tz = (f) => `<span data-pv="z${f}">${esc(val(w, c, 'z', f))}</span>`;
-    if (k === 'join') return `<div class="pzt-c"><div class="pzt-l"><div><b>${v('t')}</b><small>${v('s')}</small></div>${LOGO}</div>${b()}</div>`;
-    if (k === 'idle') return `<div class="pzt-c"><div class="pzt-l"><div><b>${v('t')}</b><small>${at}</small></div>${LOGO}</div><div class="pzt-d">${tz('p')}${tz('q')}</div></div>`;
-    if (k === 'leftQ' || k === 'leftP') return `<div class="pzt-c"><div class="pzt-l"><div><b>${v('t')}</b><small>${at}</small></div>${b()}</div></div>`;
-    const u = k === 'lock' ? '<u>מה חשבו כולם</u>' : '';
-    return `<div class="pzt-c"><div class="pzt-l">${LOGO}<div><b>${v('t')}</b><small>${v('s')}</small>${u}</div>${b(k === 'done' || k === 'lock' ? 'w' : '')}</div></div>`;
-  }
+  // §1091 מה שהכרטיס מקבל: רק מה שנכתב (כאן או ברמה שמעל). ריק = הטקסט המובנה של הכרטיס עצמו
+  const eff = (w, c) => { const g = (k, f) => own(w, k, f) || (({ v, from }) => (from ? v : ''))(back(c, k, f)), o = {}; for (const [k, st] of Object.entries(TX_STATES)) for (const f of st.f) { const v = g(k, f); if (v) (o[k] ||= {})[f] = v; } return { homeTx: o, tease: { p: g('z', 'p'), q: g('z', 'q') } }; };
   const FROM = { team: 'מהטקסט של הקבוצה הזו', all: 'מהטקסט הקבוע שלך' };
   const field = (id, l, v, b, max, at) => `<div class="pz-f"><label for="${id}">${l} <small>עד ${max} תווים</small></label><input id="${id}" type="text" maxlength="${max + TOK.length}" placeholder="${esc(b.v || 'ריק')}" value="${esc(v)}" ${at} autocomplete="off">${b.from ? `<span class="pzt-from">כשהשדה ריק: ${FROM[b.from]}</span>` : ''}</div>`;
   const NOTE = { idleS: 'שורה שנכתבת כאן מחליפה את מועד הסגירה ואת הפרס.', joinS: 'שורה שנכתבת כאן מחליפה את הפרס.', lock: 'מי שלא ניחש רואה בשורה השנייה מתי יגיעו התוצאות, אלא אם כתבת משהו אחר.' };
@@ -62,7 +56,7 @@ export function createHomeTexts({ btn, esc, draw, run, save, saveAll, when, day,
     const say = { all: 'מופיע בכל המשחקים, עד שכותבים משהו אחר מול קבוצה או למשחק אחד.', team: 'מופיע לבד בכל משחק מול הקבוצה הזו, גם בפעם הבאה. גובר על הטקסט הקבוע.', match: 'למשחק הזה בלבד. גובר על הטקסט הקבוע ועל הטקסט של הקבוצה.' }[lv];
     return `${head(lv === 'all' ? '' : `${esc(vsGame(c.m))}${c.m.kickoff ? ` · ${esc(when(c.m.kickoff))}` : ''}`)}${pickr}
       <div class="pz-note" style="margin-bottom:6px">${say} שדה ריק = מה שמופיע באפור.</div>
-      ${Object.entries(TX_STATES).map(([k, st]) => `<button class="pzt-row" data-a="txOpen" data-k="${k}" aria-expanded="${open === k}"><span><b>${st.n}</b><span class="pz-note">${esc([val(w, c, k, 't'), k !== 'idleS' && val(w, c, k, 's')].filter(Boolean).join(' · '))}</span></span>${mine(k) ? '<span class="pz-pill y" style="flex:none">שונה</span>' : ''}<i aria-hidden="true">‹</i></button>${open === k ? `<div class="pzt-in">${demo(w, c, k)}${ideasHtml(w, c, k)}${[...st.f].map((f) => field(`pzTx${f}`, LBL[f], w.tx[k]?.[f] || '', back(c, k, f), maxOf(k, f), `data-tx="${f}"`)).join('')}${k === 'idle' ? field('pzTxzp', 'הריבוע של הניחוש', w.tease.p, back(c, 'z', 'p'), TEASE_MAX, 'data-tx="zp"') + field('pzTxzq', 'הריבוע של החידון', w.tease.q, back(c, 'z', 'q'), TEASE_MAX, 'data-tx="zq"') : ''}<button class="pz-chip alt" data-a="txTok">+ שם היריבה</button><div class="pz-note" style="margin-top:8px">שם היריבה מתחלף לבד בכל משחק. בדרבי כתוב "הדרבי", ושם ארוך מדי הופך ל"המשחק".${NOTE[k] ? `<br>${NOTE[k]}` : ''}</div></div>` : ''}`).join('')}
+      ${Object.entries(TX_STATES).map(([k, st]) => `<button class="pzt-row" data-a="txOpen" data-k="${k}" aria-expanded="${open === k}"><span><b>${st.n}</b><span class="pz-note">${esc([val(w, c, k, 't'), k !== 'idleS' && val(w, c, k, 's')].filter(Boolean).join(' · '))}</span></span>${mine(k) ? '<span class="pz-pill y" style="flex:none">שונה</span>' : ''}<i aria-hidden="true">‹</i></button>${open === k ? `<div class="pzt-in"><div class="pzt-cap">${CAP[k]}${lv === 'all' ? ` · לדוגמה: ${esc(vsGame(c.m))}` : ''}</div><div class="pzt-card" data-card></div>${ideasHtml(w, c, k)}${[...st.f].map((f) => field(`pzTx${f}`, LBL[f], w.tx[k]?.[f] || '', back(c, k, f), maxOf(k, f), `data-tx="${f}"`)).join('')}${k === 'idle' ? field('pzTxzp', 'הריבוע של הניחוש', w.tease.p, back(c, 'z', 'p'), TEASE_MAX, 'data-tx="zp"') + field('pzTxzq', 'הריבוע של החידון', w.tease.q, back(c, 'z', 'q'), TEASE_MAX, 'data-tx="zq"') : ''}<button class="pz-chip alt" data-a="txTok">+ שם היריבה</button><div class="pz-note" style="margin-top:8px">שם היריבה מתחלף לבד בכל משחק. בדרבי כתוב "הדרבי", ושם ארוך מדי הופך ל"המשחק".${NOTE[k] ? `<br>${NOTE[k]}` : ''}</div></div>` : ''}`).join('')}
       <div class="pz-two" data-txbar${dirty(c) ? '' : ' hidden style="display:none"'}>${btn('txSave', { all: 'שמירה קבועה', team: 'שמירה לקבוצה', match: 'שמירה למשחק' }[lv], 'main')}${btn('txUndo', 'ביטול')}</div>
       <div class="pz-note" style="margin-top:8px">מועד המשחק, משחק שנדחה או בוטל ושעת הסגירה מתעדכנים לבד ולא נערכים כאן.</div></div>`;
   }
@@ -73,7 +67,9 @@ export function createHomeTexts({ btn, esc, draw, run, save, saveAll, when, day,
   return { view, busy: () => Object.keys(W).length > 0, reset: () => { W = {}; open = null; sel = null; team = null; lv = 'all'; }, pick: (id) => { sel = id; lv = 'match'; },
     input(e, O) { const f = e.target.dataset?.tx; if (!f) return; const c = ctx(O), w = W[c.id] = form(c), v = e.target.value, box = e.target.closest('[data-sec]'); toks = e.target.id;
       put(w, f, v); const z = f[0] === 'z', max = z ? TEASE_MAX : maxOf(open, f); e.target.setAttribute('aria-invalid', String(lenOf(v) > max));
-      const p = box.querySelector(`[data-pv="${f}"]`); if (p) p.textContent = z ? val(w, c, 'z', f[1]) : val(w, c, open, f); bar(box, c); },
+      preview.text(eff(w, c)); bar(box, c); },
+    // אחרי כל ציור: הכרטיס האמיתי נכנס למקום
+    after(root, O) { const slot = root.querySelector('[data-card]'); if (!slot) { preview.stop(); return; } const c = ctx(O); if (c.m) preview.show(slot, open, c.m, eff(form(c), c), O); },
     focus(e) { if (e.target.dataset?.tx) toks = e.target.id; },
     change(e) { if (!('txteam' in (e.target.dataset || {}))) return false; team = e.target.value; draw(); return true; },
     clicks: (O) => ({

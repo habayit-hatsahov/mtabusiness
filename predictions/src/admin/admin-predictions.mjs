@@ -17,6 +17,7 @@ import { splitRows, splitLine, doneLabel, BOTH_NOTE } from './admin-yl-split.mjs
 import { createMeasure } from './admin-yl-measure.mjs'; // §1049
 import { createHomeCfg, HOME_LBL, HOME_CSS } from './admin-yl-home.mjs'; // §1081
 import { createHomeTexts, TEXT_CSS } from './admin-yl-texts.mjs'; // §1082
+import { createPreview } from './admin-yl-preview.mjs'; // §1091
 import { createRoundPrizes, PRIZE_CSS } from './admin-yl-prizes.mjs'; // §1085
 import { teamKey } from '../engine/hometx.mjs';
 import { prizeIn } from '../engine/prizes.mjs';
@@ -95,7 +96,7 @@ export const CSS = `
 @media(max-width:560px){.pz-tabs{gap:0}.pz .pz-tabs button{flex:1;padding:11px 4px;font-size:14px}.pz-score{gap:8px}}
 @media(prefers-reduced-motion:reduce){.pz-sw::after{transition:none}}`;
 
-export function mount(root, { api, searchMembers, quizApi = null, saveHome = null, saveTexts = null, saveAllTexts = null, savePrizes = null, roundWinner = null }) {
+export function mount(root, { api, searchMembers, quizApi = null, saveHome = null, saveTexts = null, saveAllTexts = null, savePrizes = null, roundWinner = null, loadCard = null, cardInfo = null }) {
   let dg = 'league', O = null, view = 'matches', arg = null, D = null, F = null, sheet = null, busy = false, period = null, hits = null, seq = 0;
   root.classList.add('pz'); root.dir = 'rtl';
   if (!document.getElementById('pzCss')) { const s = document.createElement('style'); s.id = 'pzCss'; s.textContent = CSS + DATA_CSS + PEOPLE_CSS + COMPARE_CSS + QUIZ_EDIT_CSS + PUSH_CSS + HOME_CSS + TEXT_CSS + PRIZE_CSS; document.head.append(s); }
@@ -116,7 +117,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
   const hcf = createHomeCfg({ btn, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), save: (...a) => saveHome(...a) });
   // §1082, §1085 מה כתוב בכרטיס, ופרס בכל מחזור
   const vsG = (m) => (isDerby(m.opponent) ? 'הדרבי' : gameOf(m.opponent)), soonT = (o) => { const S = new Map(), put = (name, kickoff) => { const k = teamKey(name); if (k && !S.has(k)) S.set(k, { name: isDerby(name) ? 'הפועל תל אביב' : name, kickoff }); }; [...o.matches.filter((m) => ['draft', 'open', 'locked'].includes(m.status)), ...(FX.list || [])].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).forEach((m) => put(m.opponent, m.kickoff)); [...TEAMS.map((t) => t.name), ...Object.keys(o.settings.homeTx?.teams || {})].forEach((n) => put(n)); return [...S.values()]; };
-  const htx = createHomeTexts({ btn, esc, draw: () => draw(), run: (...a) => run(...a), save: (...a) => saveTexts(...a), saveAll: (...a) => saveAllTexts(...a), when: (d) => fmt(d), day: (d) => dayOf(d), vsGame: vsG, teams: soonT, prizeOf: (m) => prizeIn(O?.settings.prizes, m) });
+  const htx = createHomeTexts({ btn, esc, draw: () => draw(), run: (...a) => run(...a), save: (...a) => saveTexts(...a), saveAll: (...a) => saveAllTexts(...a), when: (d) => fmt(d), day: (d) => dayOf(d), vsGame: vsG, teams: soonT, prizeOf: (m) => prizeIn(O?.settings.prizes, m), preview: createPreview({ load: loadCard, info: cardInfo, now }) });
   const rpz = createRoundPrizes({ btn, esc, draw: () => draw(), run: (...a) => run(...a), openSheet: (s) => openSheet(s), save: (...a) => savePrizes(...a), winner: roundWinner, fixtures: () => FX.list, when: (d) => fmt(d), vsGame: vsG, now, quizLockAt: (k) => Date.parse(quizLockAt(k)) });
   // §943 הכנת החידון מתוך המשחק
   const qed = createQuizEdit({ root, quizApi, esc, fmt, btn, top: (t) => top(t), draw: () => draw(), go: (...a) => go(...a), run: (...a) => run(...a), toast, openSheet: (s) => openSheet(s), closeSheet: () => CLICK.close(), toLocal, fromLocal, where: (m) => `${fmt(m.kickoff)}, ${m.home ? HOME_STADIUM : m.stadium}`, now, share });
@@ -156,6 +157,7 @@ export function mount(root, { api, searchMembers, quizApi = null, saveHome = nul
     const tabs = [['matches', 'משחקים'], ['fans', 'אוהדים'], ['pushes', 'שליחות'], ...(saveHome ? [['home', 'דף הבית']] : []), ['data', 'נתונים'], ['table', 'טבלה'], ['squad', 'סגל'], ['audit', 'יומן'], ['settings', 'הגדרות']];
     main.innerHTML = (sub ? '' : `<nav class="pz-tabs">${tabs.map(([k, t]) => `<button data-a="tab" data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`)
       + (LOAD[view] && !D && view !== 'matches' ? '<div class="pz-card pz-note">טוען…</div>' : V());
+    if (saveTexts) htx.after(main, O); // §1091
     if (view === 'result') markNeed();
     const n = main.querySelector('.pz-tabs'), on = n?.querySelector('.on'); if (on) { const d = on.getBoundingClientRect().left - n.getBoundingClientRect().left; if (d < 0) n.scrollLeft += d; } // בטלפון: הלשונית הפתוחה תמיד נראית
   }
