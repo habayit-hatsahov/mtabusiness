@@ -749,13 +749,13 @@
     /* ══ CATEGORIES — אריחים עם גלילה אופקית ══ */
     /* §869 מסגרת הקרוסלה (דף הבית בלבד - לא בתצוגה של admin-carousel). הסלקטורים .wk-frame .x גוברים על ה-CSS ש-weekly-render מזריק */
     .wk-frame { margin: 16px 10px 4px; border-radius: 26px; background: #FFF1B8; padding-bottom: 6px; }
-    .wk-frame-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 2px; }
-    .wk-frame-h .t { flex: 1; min-width: 0; text-wrap: balance; font-size: clamp(14px, 4.7vw, 21px); font-weight: 700; line-height: 1.2; color: #1E3C7B; }   /* §1072 רך יותר (רמי, 1.1) */
-    .wk-frame-h img { width: 38px; height: 38px; flex-shrink: 0; }
+    .wk-frame-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 16px 14px 2px 12px; }
+    .wk-frame-h .t { flex: 1; min-width: 0; text-wrap: balance; font-size: clamp(14px, calc((100vw - 92px) / 14), 24px); font-weight: 700; line-height: 1.2; color: #1E3C7B; }   /* §1072 רך יותר, §1073 גדול יותר ועדיין בשורה אחת (רמי, 1.1) */
+    .wk-frame-h img { width: 36px; height: 36px; flex-shrink: 0; }
     .wk-frame .wk { padding-top: 10px; }
     .wk-frame .wk-track { padding: 2px 14px 4px; scroll-padding: 0 14px; }
     .wk-frame .wk-dots i { background: #E9D78A; } .wk-frame .wk-dots i.on { background: #0A2A66; }
-    @media (min-width: 761px) { .wk-frame { max-width: 1410px; margin: 22px max(20px, calc((100% - 1410px) / 2)) 4px; } .wk-frame-h { padding: 20px 26px 2px; } .wk-frame-h .t { font-size: 24px; } .wk-frame .wk { padding-top: 12px; } .wk-frame .wk-track { padding: 2px 20px 4px; scroll-padding: 0 20px; } }
+    @media (min-width: 761px) { .wk-frame { max-width: 1410px; margin: 22px max(20px, calc((100% - 1410px) / 2)) 4px; } .wk-frame-h { padding: 20px 26px 2px; } .wk-frame-h .t { font-size: 29px; } .wk-frame .wk { padding-top: 12px; } .wk-frame .wk-track { padding: 2px 20px 4px; scroll-padding: 0 20px; } }
     .cats-section {
       background: var(--surface);
       padding: 0 0 18px;
