@@ -451,6 +451,20 @@
     return left > 5 || left < 1 ? 'הטבה בלעדית לשבועיים'
       : (left === 1 ? 'היום האחרון' : left === 2 ? 'נשארו יומיים' : 'נשארו ' + left + ' ימים') + ' להטבה';
   }
+  // §1078 - מה שכתוב על התיבות בחוץ, במקום אחד: הקרוסלה (slideHtml) ומסכי הליגה (promo) קוראים מאותן פונקציות
+  function benLabel(b, t) { return isLive(b) ? (b.slideBadge && t.left > 5 ? b.slideBadge : benBadge(t.left)) : b.slideBadge || benBadge(99); }
+  function benPrices(b) {
+    return (b.prices || []).map(function (p) { return { n: parseFloat(String(p.price).replace(/[^\d.]/g, '')), s: parseFloat(p.size), p: p }; })
+      .filter(function (x) { return !isNaN(x.n); }).sort(function (x, y) { return x.n - y.n; });
+  }
+  function priceText(b) {
+    var pr = benPrices(b), lo = pr[0], hi = pr[pr.length - 1]; if (!lo) return '';
+    var r = pr.length > 1 && hi.n > lo.n, sz = r && !isNaN(lo.s) && !isNaN(hi.s);
+    return (r ? lo.n + '-' + hi.n + ' ' + String(hi.p.price).replace(/^[\d.,\s]+/, '') : lo.p.price) + ' ' + (sz ? lo.s + ' עד ' + hi.s + ' ' + String(hi.p.size || '').replace(/^[\d.\s]+/, '') : lo.p.size || '') + ' ' + (b.sizeExtra || '');
+  }
+  function fanWho(f) {
+    return f.owner && (f.slideTag || (f.showFan && f.fanTag) || String(f.biz || '').trim().indexOf(String(f.owner).trim() + ' ') !== 0) ? f.owner + (f.slideTag ? ' - ' + f.slideTag : f.showFan && f.fanTag ? ' · ' + f.fanTag : '') : '';
+  }
   function slideHtml(kind, d, ctx) {
     var t = ctx.t, o = act(ctx, "WK.open('" + kind + "')");
     // (רמי, 24.10) "לא נציג את ההטבה ואת האוהד שמאחורי העסק - כן נציג שזה בקרוב יקרה".
@@ -471,9 +485,7 @@
       // "מבצע השקה" (tag2) מוצג רק בפנים.
       var b = d.ben;
       // המחיר כטווח (רמי, 24.10): "400-800 ₪" ו"6-12 ס"מ"; מחיר אחד - כמו שהוא
-      var pr = b.prices.map(function (p) { return { n: parseFloat(String(p.price).replace(/[^\d.]/g, '')), s: parseFloat(p.size), p: p }; })
-        .filter(function (x) { return !isNaN(x.n); }).sort(function (x, y) { return x.n - y.n; });
-      var lo = pr[0], hi = pr[pr.length - 1], range = pr.length > 1 && hi.n > lo.n;
+      var pr = benPrices(b), lo = pr[0], hi = pr[pr.length - 1], range = pr.length > 1 && hi.n > lo.n;
       // §775 (רמי, 12.11) titleBottom: הכותרת ("50 ₪ מתנה") יורדת למטה, ו-slidePrice ("ללא הגבלה…") מתחתיה
       var price = b.titleBottom ? '<div class="wk-pbot">' + (b.slideAbove ? '<div class="wk-pabove' + (b.slideAbovePill ? ' pill' : '') + '">' + esc(b.slideAbove) + '</div>' : '') + '<div class="t">' + esc(b.slideTitle) + '</div>' + (b.slidePrice ? '<div class="wk-pline"' + (b.slidePriceOneLine ? ' style="white-space:nowrap;font-size:11.5px!important"' : '') + '>' + esc(b.slidePrice) + '</div>' : '') + '</div>' :   // §776 slidePriceOneLine (רמי, 16.11: "באותה השורה")
         b.slidePrice ? '<div class="wk-pline">' + esc(b.slidePrice) + '</div>' : !lo ? '' : '<div class="wk-pfrom"><div><b>' + (range ? '<bdi dir="ltr">' + lo.n + '-' + hi.n + '</bdi>&nbsp;' + esc(String(hi.p.price).replace(/^[\d.,\s]+/, '')) : esc(lo.p.price)) + '</b>' +
@@ -484,7 +496,7 @@
         (b.bg ? '<span class="wk-bgwrap"><img class="wk-bgmark" src="' + esc(b.bg) + '" alt=""></span>' : '') +
         (b.photo ? '<span class="wk-bgwrap"><img class="wk-photo" src="' + esc(b.photo) + '" alt=""' + photoStyle(Object.assign({}, b, b.slidePhoto || {})) + '></span>' : '') +
         (b.img ? '<img class="wk-ben-img" src="' + esc(b.img) + '" alt="">' : '') +
-        '<div class="wk-ben-top"><span class="wk-badge">' + esc(isLive(b) ? b.slideBadge && t.left > 5 ? b.slideBadge : benBadge(t.left) : b.slideBadge || benBadge(99)) + '</span>' + (b.titleBottom ? '' : '<div class="t">' + esc(b.slideTitle) + '</div>') +
+        '<div class="wk-ben-top"><span class="wk-badge">' + esc(benLabel(b, t)) + '</span>' + (b.titleBottom ? '' : '<div class="t">' + esc(b.slideTitle) + '</div>') +
         // §775 (רמי, 12.11) "בוא נפרגן להם" - הלוגו של העסק בתיבה בחוץ
         // §830 (רמי, 2.12) slideBrandLogo - לוגו אחר לתיבה בחוץ (לרט: רק LS2, גדול)
         blogo(b.slideBrandLogo ? Object.assign({}, b, { brandLogo: b.slideBrandLogo, brandLogoCrop: null }) : b, Number(b.slideBrandLogoH || b.brandLogoH) || 28, '') +   // §776 brandLogoH - גובה הלוגו בתיבה בחוץ (רמי, 16.11: "להגדיל את הלוגו")
@@ -502,7 +514,7 @@
         // §776 (רמי, 16.11) "2 בחודש" עבר לתמונה הפנימית; בחוץ - slideTag ליד השם ("עופר נדב - שער 13")
         '<div class="wk-fan-top"><span class="wk-badge">האוהד שמאחורי העסק</span></div>' +
         // §1074 (רמי, 1.1): כששם העסק כבר מתחיל בשם האוהד ("נתן שף בשרים") - השם לא חוזר מעליו
-        (f.owner && (f.slideTag || (f.showFan && f.fanTag) || String(f.biz || '').trim().indexOf(String(f.owner).trim() + ' ') !== 0) ? '<div class="who">' + esc(f.owner) + (f.slideTag ? ' - ' + esc(f.slideTag) : f.showFan && f.fanTag ? ' · ' + esc(f.fanTag) : '') + '</div>' : '') +
+        (fanWho(f) ? '<div class="who">' + esc(fanWho(f)) + '</div>' : '') +
         '<div class="t">' + esc(f.biz || 'בחרו עסק') + '</div>' +
         (f.slideLine ? '<div class="s">' + esc(f.slideLine) + '</div>' : '') +
         (fh ? slideHeart(like, ctx, firstName(d)) : '') +
@@ -1732,13 +1744,16 @@
   // §1077 - מה שמסכי הליגה צריכים על ההטבה / האוהד של עכשיו. null = אין תוכן חי, ואז שום דבר לא מופיע שם
   function promo(k) {
     var d = state.d, x = d && d[k]; if (!x || (k !== 'ben' && k !== 'fan') || !isLive(x) || !document.getElementById('wkSheet-' + k)) return null;
-    var flat = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); }, st = k === 'ben' ? blike : like, out;
+    var flat = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); }, st = k === 'ben' ? blike : like, out,
+      join = function (a) { return a.map(flat).filter(Boolean).join(' · '); };   // §1078 - כל שורה שכתובה על התיבה בחוץ
     if (k === 'ben') {
       var one = (x.biz || []).length === 1 ? flat(x.biz[0].name) : '', t = flat(x.slideTitle || x.title);
-      out = { title: one && t.indexOf(one) < 0 ? t + (/^[A-Za-z0-9]/.test(one) ? ' ב-' : ' ב') + one : t, line: flat(x.slideAbove || x.slidePrice || String(x.slideHint || x.hint || '').split('{n}').join((x.biz || []).length)),
-        img: x.photo || x.heroWide || x.img || '', bg: x.photo ? x.photoBg || '#FFD400' : '#FFD400', pos: '', logo: x.slideBrandLogo || x.brandLogo || '', name: one };
-    } else out = { title: flat(x.biz), line: flat(x.slideLine), img: x.cover || (KNOWN[x.biz] || {}).cover || '', bg: '', pos: x.coverPos || '', logo: '', name: firstName(d) };
-    out.k = k; out.period = x.start; out.to = toName(out.name); out.key = st.key && x.heart !== false && out.name ? st.key : ''; out.count = st.count; out.mine = !!st.mine;
+      out = { title: one && t.indexOf(one) < 0 ? t + (/^[A-Za-z0-9]/.test(one) ? ' ב-' : ' ב') + one : t, kick: benLabel(x, timing(nowD(), x)),
+        line: join([x.slidePrice || (x.titleBottom ? '' : priceText(x)), x.titleBottom && x.slideAbove, x.brandLine, String(x.slideHint || x.hint || '').split('{n}').join((x.biz || []).length)]),
+        img: x.photo || x.img || x.heroWide || x.bg || '', bg: x.photo ? x.photoBg || '#FFD400' : '#FFD400', pos: '', logo: x.slideBrandLogo || x.brandLogo || '', name: one };
+    } else out = { title: flat(x.biz), kick: 'האוהד שמאחורי העסק', line: join([fanWho(x), x.slideLine]), img: x.cover || (KNOWN[x.biz] || {}).cover || '', bg: '', pos: x.coverPos || '', logo: '', name: firstName(d) };
+    out.k = k; out.period = [x.start].concat(k === 'ben' ? (x.biz || []).map(function (b) { return b.id || b.name; }) : []).join('|');   // §1078 - הטבה של עסק אחר באותם תאריכים = חדשה
+    out.to = toName(out.name); out.key = st.key && (k === 'fan' || x.heart !== false) && out.name ? st.key : ''; out.count = st.count; out.mine = !!st.mine;
     return out;
   }
   // לב ממסכי הליגה: אותו לב, וההודעה הרגילה של הלב (likeThanks ב-home.html) - שם אין גיליון שיודה
@@ -1778,20 +1793,22 @@
     [].forEach.call(el.querySelectorAll('video'), function (v) { v.pause(); });   // §1060
     document.documentElement.style.overflow = state.ov || '';   // §1077 - מעל הליגה הדף נשאר נעול
     ['bizOverlay', 'shareOverlay'].forEach(function (oid) { var o = document.getElementById(oid); if (o) o.style.zIndex = ''; });
-    if (state.pending) { var p = state.pending; state.pending = null; apply(p); }
+    if (state.pending) { var p = state.pending; state.pending = null; apply(p, true); }   // §1078 true - כבר נשמר בטלפון, אבל עוד לא צויר
     if (over && over.k === k && !over.closing) { over.closing = true; history.back(); }
   }
   // §610 - המסמך מהשרת (homeCarousel/current). נשמר בטלפון לפתיחה הבאה; אם הוא זהה למה שכבר מוצג -
   // לא מציירים מחדש. גיליון פתוח לא מוחלף מתחת לאצבע - מחכים לסגירה.
-  function apply(raw) {
+  function apply(raw, force) {
     if (!raw || typeof raw !== 'object') return;
     var same = JSON.stringify(raw) === JSON.stringify(readCache());
     save(raw);
     if (!state.root) return;
     if (state.open) { state.pending = raw; return; }
-    if (same && state.d && state.day === nowD().toDateString()) { tryDeep(true); return; }   // §1038 - יום חדש: ההטבה והסיפור מתחלפים גם בלי שהמסמך השתנה
+    if (same && !force && state.d && state.day === nowD().toDateString()) { tryDeep(true); return; }   // §1038 - יום חדש: ההטבה והסיפור מתחלפים גם בלי שהמסמך השתנה
     var x = state.root.querySelector('#wkTrack'), sl = x ? x.scrollLeft : 0;
     mount(state.root, merge(raw));
+    if (typeof window.syncWkLike === 'function') window.syncWkLike();   // §1078 - עסק חדש: הלב שלו, גם כשהתוכן הוחלף אחרי שהתמונות ירדו או אחרי סגירת הגיליון
+    tell();   // מסך ליגה פתוח מתחלף יחד עם הקרוסלה
     var tr = document.getElementById('wkTrack'); if (tr && sl) { tr.scrollLeft = sl; arrows(); }
     tryDeep(true);
   }

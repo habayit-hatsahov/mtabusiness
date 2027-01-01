@@ -281,7 +281,7 @@ export function mountYellowLeague({ card, F, db, uid, member = {}, pred = null, 
     return L;
   }
   const HUB = layer('Yellow League', 4990), QV = layer('חידון המכביסטים', 5001);
-  const PZ = createPromo({ esc, get: memGet, set: memSet, now: t0 }); [HUB, QV].forEach((L) => PZ.layer(L)); // §1077 העסקים המקודמים של הקרוסלה
+  const PZ = createPromo({ esc, get: memGet, set: memSet, now: t0, redraw: () => { if (top()?.l === 'hub' && shown(HUB)) drawHub(true); } }); [HUB, QV].forEach((L) => PZ.layer(L)); // §1077 העסקים המקודמים של הקרוסלה
   const shown = (L) => L.$('.app').style.display !== 'none';
   const showL = (L, on) => { L.$('.app').style.display = on ? '' : 'none'; };
 
