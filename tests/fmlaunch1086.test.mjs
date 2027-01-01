@@ -33,4 +33,8 @@ check('רק מי שרשומת החבר שלו אומרת מנהל', js.includes(
 check('תצוגה לא נמדדת ולא נחשבת שראו', js.includes('function mark(on) { if (prev) return;') && js.includes('function log(ch) { if (prev) return;'));
 { const m = home.match(/if \((\/\[\?&\]wk=\(\?!.*?\/i)\.test\(location\.search\)\)/), re = m && eval(m[1]);
   check('בלי כיסוי של 6 שניות על דף הבית, והקישורים האחרים כמו קודם', re && !re.test('?wk=fmpop') && !re.test('?wk=map') && re.test('?wk=ben') && re.test('?wk=fan'), m && m[1]); }
+// §1092 הכפתור "לכניסה", והעמוד נפתח על הפודקאסטים - בכניסה ראשונה וגם אחרי ביקור באזור אחר
+const pod = fs.readFileSync(new URL('../podcasts.html', import.meta.url), 'utf8'), yfm = fs.readFileSync(new URL('../yellow-fm.js', import.meta.url), 'utf8');
+check('הכפתור בחלון: לכניסה', js.includes('class="yzl-g">לכניסה</button>'));
+check('הפודקאסטים ראשונים, וכל יציאה מאפסת אליהם', yfm.includes("const TABS = { pods: [") && pod.includes("yzIn.top(); view = { v: 'list', d: 0 }") && pod.includes("YZFM.top('pods')"));
 console.log(`${ok} עברו, ${bad} נכשלו`); process.exit(bad ? 1 : 0);

@@ -67,16 +67,16 @@
     ov = document.createElement('div'); ov.className = 'yzl';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'yzlT');
     ov.innerHTML = '<div class="yzl-c"><div class="yzl-p"></div><span class="yzl-n">חדש</span>' +
-      '<div class="yzl-t"><h2 id="yzlT">' + TAPE + 'Yellow FM</h2><strong>הקול של מכבי</strong><p>פודקאסטים, שירי אליפות, דיסקים של היציע ועוד</p><button type="button" class="yzl-g">להאזנה</button></div>' +
+      '<div class="yzl-t"><h2 id="yzlT">' + TAPE + 'Yellow FM</h2><strong>הקול של מכבי</strong><p>פודקאסטים, שירי אליפות, דיסקים של היציע ועוד</p><button type="button" class="yzl-g">לכניסה</button></div>' +
       '<button type="button" class="yzl-x" aria-label="סגירה"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></span></button></div>';
     ov.addEventListener('click', function (e) {
-      if (e.target.closest('.yzl-g')) { var a = link(); log('listen'); if (a) a.click(); hide(true); }   // אותה כניסה כמו הבאנר: page-over.js פותח כשכבה
+      if (e.target.closest('.yzl-g')) { var a = link(); log('listen'); if (a) a.click(); hide(true); }   // אותה כניסה כמו הבאנר: page-over.js פותח כשכבה, תמיד על הפודקאסטים (§1092)
       else if (e.target === ov || e.target.closest('.yzl-x')) { log('close'); hide(); }
     });
     lock = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     document.body.appendChild(ov); at = Date.now(); mark(true); log('shown'); if (prev) prev = 'done';
     ov.querySelector('.yzl-g').focus({ preventScroll: true, focusVisible: false });
-    if (window.yzPage && window.yzPage.warm) window.yzPage.warm();   // Yellow FM נטען מאחור, כדי ש"להאזנה" ייפתח מיד
+    if (window.yzPage && window.yzPage.warm) window.yzPage.warm();   // Yellow FM נטען מאחור, כדי ש"לכניסה" ייפתח מיד
   }
   function hide(now) {
     var el = ov; if (!el) return; ov = null;
