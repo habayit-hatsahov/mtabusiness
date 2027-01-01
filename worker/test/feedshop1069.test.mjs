@@ -1,6 +1,6 @@
 // §1069 - מוצרים מפיד: קריאה, הסתרת קבוצות אחרות, לשוניות, שמירת הקישור רק אחרי בדיקה, ושהקישור לא חוזר למסך. רשת ו-Firestore מדומים
 import assert from 'node:assert/strict';
-import { isRival, feedUrlOk, loadFeed } from '../src/feedshop.js';
+import { isRival, isMta, feedUrlOk, loadFeed, buildFeedShop, feedCats } from '../src/feedshop.js';
 import { handleOnlineShops, handleBizShop, handleShopOwner } from '../src/onlineshops.js';
 const docs = new Map(), kv = new Map(), P = 'projects/p/databases/(default)/documents/', BASE = 'https://www.shop.test', FEED = BASE + '/feed.asp?key=SECRETKEY&p=1';
 const enc = (v) => v == null ? { nullValue: null } : v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { doubleValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : { mapValue: { fields: encF(v) } };
@@ -30,6 +30,9 @@ items.push(item(30, 'כדור חדש', 'כדורגל > כדורים', { day: '31
 // ── קבוצות
 for (const n of ["כדורגל בית''ר ירושלים", 'צעיף בית״ר', 'כובע מכבי חיפה', 'דגל הפועל', 'צעיף הפועל ת"א', 'מ.ס אשדוד', 'כדורסל ירושלים', 'מכבי פתח-תקווה']) assert.equal(isRival(n, ''), true, n);
 for (const n of ['צעיף מכבי תל אביב', 'מחזיק מכבי ת"א', 'שעון הפועל על סוללה', 'ביתר קלות', 'כדורגל ברצלונה', 'חליפת ישראל', 'מכבי']) assert.equal(isRival(n, ''), false, n);
+for (const n of ["כובע פטריה מכבי ת''א", 'מכבי ת"א - צעיף', 'סט מכבי תל אביב- צעיף', 'Maccabi Tel Aviv cap']) assert.ok(isMta(n, ''), n);
+for (const n of ['מכבי חיפה', 'חוף תל אביב', 'מכבי תאילנד', 'הפועל תל אביב']) assert.ok(!isMta(n, ''), n);
+assert.ok(isMta('בקבוק', 'מוצרי אוהדים > מכבי תל אביב'));
 // ── כתובת הפיד: רק https ורק באתר של העסק
 assert.ok(feedUrlOk(FEED, BASE) && feedUrlOk('https://shop.test/x', BASE));
 for (const u of ['http://www.shop.test/x', 'https://evil.test/x', 'https://shop.test.evil.test/', 'https://u:p@www.shop.test/', 'https://www.shop.test:8080/', '', 'x']) assert.equal(feedUrlOk(u, BASE), null, u);
@@ -78,4 +81,15 @@ docs.get(path).showProducts = false; assert.equal((await admin({ action: 'feedSe
 await admin({ action: 'feedOff' }); assert.ok(!docs.has('shopFeeds/' + B) && !docs.get(path).feed);
 // ── חנות שיש לה חיבור רגיל לא מקבלת פיד
 docs.set(path, { platform: 'woocommerce', open: true, base: BASE }); assert.ok((await admin({ action: 'feedSet', url: FEED })).error);
+// ── §1071 - מכבי תל אביב לשונית ראשונה מ-3 מוצרים, ובבחירה ידנית לפי מה שנבחר
+{
+  feed = rss(items.concat(item(51, "כובע מכבי ת''א", 'חורף'), item(52, 'בקבוק', 'מוצרי אוהדים > מכבי תל אביב')));
+  const a = await loadFeed(FEED, BASE), opt = { SHOP_MAX: 12, TABS_MAX: 6, tabPinsOf: () => ({}) };
+  let r = buildFeedShop({ base: BASE }, a, opt); assert.deepEqual(r.tabs.map((t) => t.t), ['מכבי תל אביב', 'חדשים באתר', 'כדורגל', 'כדורסל', 'מבצעים']);
+  assert.deepEqual(r.tabs[0].products.map((p) => p.id).sort(), [33, 51, 52]);
+  const m = feedCats(a)[0]; assert.deepEqual([m.n, m.c], ['מכבי תל אביב', 3]);
+  r = buildFeedShop({ base: BASE, shopMode: 'manual', shopCats: [{ id: 0 }, { id: m.id }] }, a, opt); assert.deepEqual(r.tabs.map((t) => t.t), ['חדשים באתר', 'מכבי תל אביב']);
+  r = buildFeedShop({ base: BASE, hideCats: [m.id] }, a, opt); assert.equal(r.tabs[0].t, 'חדשים באתר');
+  assert.equal(buildFeedShop({ base: BASE }, all, opt).tabs[0].t, 'חדשים באתר');   // מוצר אחד בלבד
+}
 console.log('feedshop1069 ✓');

@@ -1,7 +1,7 @@
 // ══ §1069 — "מה יש באתר" מפיד מוצרים (Google Merchant RSS), לחנות שאין לנו חיבור למערכת שלה (רמי, 31.12: Max Sport, eShop) ══
 // אותו פלט כמו buildBizShop / buildShopifyShop / buildWixShop - home.html, הדמו ודף הבחירה לא יודעים מה המקור.
 // הקישור לפיד מכיל מפתח וסיסמה של החנות: נשמר רק ב-shopFeeds/{bizId} (אוסף בלי חוקים = סגור ללקוח), ולא חוזר למסך.
-// מה אין בפיד: "הכי נמכרים" וכתובות של קטגוריות. לכן הלשונית הראשונה היא "חדשים באתר" (כמו ב-Wix), והקישור בסוף השורה הוא לחנות.
+// מה אין בפיד: "הכי נמכרים" וכתובות של קטגוריות. לכן יש לשונית "חדשים באתר" (כמו ב-Wix), והקישור בסוף השורה הוא לחנות.
 // מזהי קטגוריה: מספר מגובב מהשם (לוח הבחירה ו-tabPins עובדים עם מספרים). מפתח לשונית: 'top' או 'c<hash>'.
 const T = 15000, MAX_BYTES = 12e6, MAX_ITEMS = 6000;
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'he,en' };
@@ -17,6 +17,11 @@ const CITY = 'חיפה|נתניה|פתח תקו?וה|פת|הרצליה|אשדו�
 const RIVAL = new RegExp('(^| )(?:מכבי (?:' + CITY + ')|הפועל(?: (?:' + CITY + '|תל אביב|תא)|$)|ביתר(?: (?:' + CITY + '|תל אביב)|$)|בני (?:סכנין|יהודה|הרצליה)|(?:עירוני|מועדון ספורט|מס) (?:' + CITY + ')|מס אשדוד|אליצור (?:' + CITY + ')|(?:כדורסל|כדורגל|כדור סל|כדור רגל) (?:ירושלים|חיפה|באר שבע))(?= |$)');
 const bare = s => String(s || '').replace(/["'׳״`.]/g, '').replace(/[\-–—,:()|/>]+/g, ' ').replace(/\s+/g, ' ').trim();
 export const isRival = (name, cat) => RIVAL.test(bare(name)) || String(cat || '').split('>').some(x => RIVAL.test(bare(x)));
+
+// ── §1071 - מוצרי מכבי תל אביב הם הלשונית הראשונה (רמי, 1.1). לפי שם המוצר או הקטגוריה. פחות מ-3 במלאי = אין לשונית
+const MTA = /(^| )(?:מכבי (?:תל אביב|תא)|maccabi (?:tel[ -]?aviv|tlv))(?= |$)/i, MTA_ID = hid('mta:');
+export const isMta = (name, cat) => MTA.test(bare(name)) || String(cat || '').split('>').some(x => MTA.test(bare(x)));
+const mtaOf = all => { const list = all.filter(p => isMta(p.n, p.cat.join('>'))); return list.length >= 3 ? { id: MTA_ID, t: 'מכבי תל אביב', list } : null; };
 
 function parse(xml, host) {
   const out = [], seen = new Set();
@@ -74,8 +79,8 @@ const out = x => ({ id: x.id, n: x.n, p: x.p, w: x.w, img: x.img, url: x.url });
 
 // קטגוריות לבחירה (במרכז הניהול ובדף של בעל העסק): { id, n, c }
 export function feedCats(all) {
-  const s = saleOf(all);
-  return (s ? [{ id: s.id, n: s.t, c: s.list.length }] : []).concat(catsOf(all).map(c => ({ id: c.id, n: c.n, c: c.list.length })));
+  const s = saleOf(all), m = mtaOf(all);
+  return (m ? [{ id: m.id, n: m.t, c: m.list.length }] : []).concat(s ? [{ id: s.id, n: s.t, c: s.list.length }] : [], catsOf(all).map(c => ({ id: c.id, n: c.n, c: c.list.length })));
 }
 export function feedSearch(all, q) {
   q = clean(String(q || '')).toLowerCase().slice(0, 60);
@@ -85,11 +90,11 @@ export function feedSearch(all, q) {
 export function buildFeedShop(shop, all, opt) {
   const { SHOP_MAX, TABS_MAX, tabPinsOf } = opt, base = shop.base;
   const auto = !(shop.shopMode === 'manual' && (shop.shopCats || []).length);
-  const hideC = new Set((shop.hideCats || []).map(Number)), cats = catsOf(all).filter(c => !hideC.has(c.id)), sale = saleOf(all);
+  const hideC = new Set((shop.hideCats || []).map(Number)), cats = catsOf(all).filter(c => !hideC.has(c.id)), sale = saleOf(all), m0 = mtaOf(all), mta = m0 && !hideC.has(m0.id) ? m0 : null;
   const top = { k: 'top', t: 'חדשים באתר', list: all }, tab = c => ({ k: 'c' + c.id, t: c.t, list: c.list, sale: !!c.sale });
   const plan = !auto
-    ? shop.shopCats.map(x => x.id === 0 ? top : sale && x.id === sale.id ? tab(sale) : (c => c && tab(c))(cats.find(c => c.id === x.id))).filter(Boolean).slice(0, TABS_MAX)
-    : [top].concat(cats.filter(c => c.d === 1 && c.list.length >= 3 && c.list.length <= all.length * 0.8).slice(0, TABS_MAX - 1 - (sale ? 1 : 0)).map(tab), sale ? [tab(sale)] : []);
+    ? shop.shopCats.map(x => x.id === 0 ? top : sale && x.id === sale.id ? tab(sale) : mta && x.id === mta.id ? tab(mta) : (c => c && tab(c))(cats.find(c => c.id === x.id))).filter(Boolean).slice(0, TABS_MAX)
+    : (mta ? [tab(mta)] : []).concat(top, cats.filter(c => c.d === 1 && c.list.length >= 3 && c.list.length <= all.length * 0.8).slice(0, TABS_MAX - 1 - (sale ? 1 : 0) - (mta ? 1 : 0)).map(tab), sale ? [tab(sale)] : []);
   const tp = tabPinsOf(shop, plan[0] && plan[0].k), byId = new Map(all.map(p => [p.id, p])), hide = new Set((shop.hidden || []).map(x => x.id));
   const tabs = [];
   for (const x of plan) {
