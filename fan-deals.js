@@ -53,6 +53,8 @@ const CSS = `
 const Q = { store: ['כן, קניתי', 'לא קניתי'], just: ['כן, קניתי', '', 'רק בדקתי'], sale: ['כן, סגרנו', 'לא סגרנו', 'עוד לא, אנחנו בקשר'] };
 let askS = 'מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.';   // §1087 - הנוסח ממרכז הניהול
 export const needsAnswer = (r) => { const o = r.fanSaid && r.fanSaid.outcome; return (r.kind === 'store' && !o && ['eligible', 'expired'].includes(r.status)) || (r.kind === 'sale' && r.status === 'lead' && o !== 'no' && !(r.planAt > Date.now())); };
+// §1089 - ביקורת רק אחרי שהעסק עדכן סכום. ביקורת שכבר נכתבה נשארת
+const revOf = (r) => (r.status === 'closed' || r.review ? { rev: true } : { revWait: true });
 function view(r) {
   const b = esc(r.bizName);
   const said = r.fanSaid && r.fanSaid.outcome;
@@ -62,7 +64,7 @@ function view(r) {
     if (r.status === 'eligible') return { t: `ההטבה אושרה ב${b} ✓`, s: `${dm(r.at)} · קנית?`, ask: 'store' };
     if (r.status === 'fanSaid') return { t: `קנית ב${b}`, s: `${dm(r.at)}${r.fanSaid.amount ? ' · ' + money(r.fanSaid.amount) : ''} · מחכים לאישור של העסק`, pill: ['מחכה לעסק', 'y'], add: true };
     if (r.status === 'dispute') return { t: `קנית ב${b}`, s: 'עדכנת שקנית והעסק סימן אחרת. אנחנו בודקים ונחזור אליך. קבלה תעזור לנו.', pill: ['בבדיקה', 'y'], add: true };
-    if (r.status === 'later' || r.status === 'closed') return { t: `קנית ב${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true, rev: true };
+    if (r.status === 'later' || r.status === 'closed') return { t: `קנית ב${b} ✓`, ...revOf(r), s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true };
     if (r.status === 'no') return { t: `קוד ב${b}`, s: `${dm(r.at)} · ${r.decidedBy === 'fan' ? 'עדכנת שלא קנית' : 'העסק סימן שלא קנית. זה לא נכון?'}`, pill: ['לא בוצעה', 'g'], still: r.decidedBy !== 'admin' && 'בעצם כן קניתי' };
     return null;
   }
@@ -70,8 +72,8 @@ function view(r) {
   if (r.status === 'lead' && r.planAt > Date.now()) return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `עוד לא סגרתם. נשאל שוב אחרי ה-${dm(r.planAt)}, ואפשר לעדכן גם לפני.`, ask: 'sale', calm: true };
   if (r.status === 'lead') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: `${said === 'notyet' ? 'סגרתם בינתיים?' : 'סגרתם?'} ${esc(askS)}`, ask: 'sale' };
   if (r.status === 'cancelled') return { t: `ההזמנה עם ${b} בוטלה`, s: 'המטבעות עליה ירדו.' + (r.decidedBy === 'admin' ? '' : ' לא ביטלתם?'), pill: ['בוטלה', 'g'], still: r.decidedBy !== 'admin' && 'ההזמנה לא בוטלה', noProb: true };
-  if (r.status === 'fanSaid') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: 'עדכנת שסגרתם עסקה' + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מחכים לאישור של העסק.', pill: ['מחכה לעסק', 'y'], add: true };
-  if (r.status === 'later' || r.status === 'closed') return { t: `עסקה עם ${b} ✓`, s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true, rev: true };
+  if (r.status === 'fanSaid') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: (r.fanSaid.via === 'wa' ? 'סומן בקישור שבוואטסאפ שסגרתם עסקה' : 'עדכנת שסגרתם עסקה') + (r.fanSaid.amount ? ' ב-' + money(r.fanSaid.amount) : '') + '. מחכים לאישור של העסק.', pill: ['מחכה לעסק', 'y'], add: true };
+  if (r.status === 'later' || r.status === 'closed') return { t: `עסקה עם ${b} ✓`, ...revOf(r), s: dm(r.at) + (r.amount ? ' · ' + money(r.amount) : ''), pill: ['5 מטבעות', ''], add: true };
   if (r.status === 'no') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: r.decidedBy === 'fan' ? 'עדכנת שלא סגרתם.' : 'העסק סימן שלא נסגרה עסקה. זה לא נכון?', pill: ['לא נסגרה', 'g'], still: r.decidedBy !== 'admin' && 'בעצם כן סגרנו' };
   if (r.status === 'dispute') return { t: `פנית ל${b} ב-${dm(r.at)}`, s: (r.cancelledAt ? 'העסק סימן שההזמנה בוטלה, ועדכנת שלא.' : 'עדכנת שסגרתם עסקה והעסק סימן אחרת.') + ' אנחנו בודקים ונחזור אליך. קבלה תעזור לנו.', pill: ['בבדיקה', 'y'], add: true };
   return null;
@@ -122,7 +124,7 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
       const file = `<label class="fd-file"><input type="file" accept="image/*" data-file="${id}">${s.file ? 'צורפה תמונה ✓ להחליף' : r.files && !only ? 'כבר צורפה תמונה. להוסיף עוד' : 'לצרף ' + pic}</label>`;
       const why = only ? 'מצרפים קבלה או צילום מסך של השיחה עם בעל המקצוע, שרואים בו שההזמנה עדיין בתוקף. ככה נוכל לברר איתו.'
         : r.status === 'no' && r.decidedBy !== 'fan' ? `העסק סימן אחרת, ולכן צריך משהו שמראה ש${r.kind === 'sale' ? 'סגרתם: קבלה או צילום מסך של השיחה' : 'קנית: קבלה, או צילום של החיוב בכרטיס'}.`
-        : r.kind === 'sale' ? 'כדי שהעסק יאשר, מצרפים קבלה או צילום מסך של השיחה.' : must ? 'הקוד לא הוזן בקופה, ולכן העסק צריך לזהות את הקנייה. מצרפים קבלה, או צילום של החיוב בכרטיס.' : 'העסק עוד לא אישר. קבלה עוזרת לו לאשר מהר.';
+        : r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה עוזרים לעסק לאשר מהר. בלי הוכחה מחכים לתשובה שלו, וזה תלוי רק בו.' : must ? 'הקוד לא הוזן בקופה, ולכן העסק צריך לזהות את הקנייה. מצרפים קבלה, או צילום של החיוב בכרטיס.' : 'העסק עוד לא אישר. קבלה עוזרת לו לאשר מהר.';
       if (!['later', 'closed'].includes(r.status)) h += `<div class="fd-msg">${why} העסק יראה את מה ששלחת.</div>`;
       h += file;
       if (only && !s.file && !s.nofile) h += `<button class="fd-lk" data-nofile="${id}">אין לי קבלה או צילום</button>`;
@@ -133,8 +135,9 @@ export function mountDeals({ root, api, onCount, onChange, bizId, compact, onlyI
       if (!hide) h += `<label class="fd-l">${r.kind === 'sale' ? 'על כמה סגרתם?' : 'כמה יצא?'}${must && !has ? '' : ' (לא חובה)'}<input class="fd-in" type="text" inputmode="decimal" placeholder="סכום ב-₪" data-amt="${id}" value="${esc(s.amt || '')}"></label>
         ${must && !has ? `<label class="fd-l">${r.kind === 'sale' ? 'מתי סגרתם?' : 'מתי זה היה?'}<input class="fd-in" type="datetime-local" max="${dtLocal(Date.now())}" data-when="${id}" value="${esc(s.when || '')}"></label>` : ''}`;
       h += `<div class="fd-btns"><button class="fd-b f" data-say="done" data-id="${id}"${dis}>${busy === r.id ? 'שולח…' : 'שליחה'}</button><button class="fd-b" data-back="${id}">ביטול</button></div>`;
-    } else if (v.add && !r.files && ['fanSaid', 'dispute'].includes(r.status)) h += `<div class="fd-msg">עוד לא צירפת ${r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}. בלי זה לעסק קשה יותר לאשר.</div><div class="fd-btns"><button class="fd-b f" data-pick="${id}">${r.kind === 'sale' ? 'לצרף קבלה או צילום' : 'לצרף קבלה'}</button></div>`;
+    } else if (v.add && !r.files && ['fanSaid', 'dispute'].includes(r.status)) h += `<div class="fd-msg">עוד לא צירפת ${r.kind === 'sale' ? 'קבלה או צילום מסך של השיחה' : 'קבלה'}. ${r.kind === 'sale' ? 'בלי הוכחה מחכים לתשובה של העסק, וזה תלוי רק בו.' : 'בלי זה לעסק קשה יותר לאשר.'}</div><div class="fd-btns"><button class="fd-b f" data-pick="${id}">${r.kind === 'sale' ? 'לצרף קבלה או צילום' : 'לצרף קבלה'}</button></div>`;
     else if (v.add && !s.rev) h += `<button class="fd-lk" data-pick="${id}">${r.files ? `${r.files === 1 ? 'צורפה תמונה אחת' : `צורפו ${r.files} תמונות`}. להוסיף עוד` : 'להוסיף סכום או קבלה'}</button>`;
+    if (v.revWait && !s.done) h += '<span class="fd-s">אחרי שהעסק יעדכן את הסכום אפשר לכתוב ביקורת ולקבל עוד 2 מטבעות.</span>';
     if (v.rev && !s.done) {
       const w = r.review;
       if (w && w.coins && !s.rev) h += `<div class="fd-msg">${'★'.repeat(w.stars)}${'☆'.repeat(5 - w.stars)} ${esc(w.text)}<br>תודה על הביקורת, קיבלת עליה ${w.coins} מטבעות.</div>`;

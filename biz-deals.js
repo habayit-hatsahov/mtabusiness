@@ -76,7 +76,7 @@
   }
   function waitRow(r) {
     var id = esc(r.id), dis = busy ? ' disabled' : '';
-    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שסגרתם עסקה') + '. מאשרים?' + proof(r) + '</div>' : '';
+    var said = r.fanSaid && r.fanSaid.outcome === 'done' ? '<div class="bd-said">' + (r.fanSaid.via === 'wa' ? 'סומן בקישור שבוואטסאפ שסגרתם עסקה' : esc(r.fan) + (r.kind === 'store' ? ' עדכן שקנה' : ' עדכן שסגרתם עסקה')) + '. מאשרים?' + proof(r) + '</div>' : '';
     if (r.kind === 'sale' && r.status === 'lead' && r.planAt) said = '<div class="bd-said">' + (r.planAt > Date.now() ? 'עוד לא סגרתם. נשאל שוב אחרי ה-' + dmy(r.planAt) + '.' : 'עוד לא סגרתם כשעדכנתם. סגרתם בינתיים?') + '</div>';
     var body, sale = r.kind === 'sale';
     if (r.status === 'later') {
@@ -87,7 +87,7 @@
         (r.kind === 'sale' ? '<button class="bd-b" data-plan="' + id + '"' + dis + '>' + 'עוד לא, אנחנו בקשר</button>' : '') + '</div>' +
         (plan[r.id] !== undefined ? '<label class="bd-l">מתי לשאול שוב? (לא חובה)<input type="date" data-planat="' + id + '" value="' + esc(plan[r.id]) + '"></label><div class="bd-btns"><button class="bd-b f" data-do="notyet" data-id="' + id + '"' + dis + '>שמירה</button></div>' : '');
     }
-    var sub = r.status === 'later' ? (sale ? 'סימנתם שסגרתם עסקה' : 'סימנתם שבוצעה עסקה') + ' - חסר רק הסכום' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
+    var sub = r.status === 'later' ? (sale ? 'סימנתם שסגרתם עסקה' : 'סימנתם שבוצעה עסקה') + ' - חסר רק הסכום. אחריו ' + r.fan + ' יכול לכתוב עליכם ביקורת' : r.status === 'eligible' ? 'העובד הזין את הקוד ולא סימן מה קרה' : r.kind === 'store' && !r.eligibleAt ? (r.noCode ? 'לא היה קוד, כנראה בלי קליטה' : 'הקוד לא הוזן בקופה') : r.notYetAt ? 'עדכנתם ב-' + when(r.notYetAt) : '';
     return '<div class="bd-row w"><div class="bd-t">' + esc(head(r)) + '</div><span class="bd-s">' + when(r.eligibleAt || r.at) + (sub ? ' · ' + esc(sub) : '') + '</span>' + (waited(r.since || r.at) ? '<span class="bd-pill y" style="margin-top:6px">' + waited(r.since || r.at) + '</span>' : '') + said + body +
       (errs[r.id] ? '<div class="bd-err" role="alert">' + esc(errs[r.id]) + '</div>' : '') + '</div>';
   }

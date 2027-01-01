@@ -54,7 +54,7 @@ export const DONE = ['closed', 'later'];
 async function cfgOf(d, env, t) {
   const c = await d.get(env, t, 'settings/deals').catch(() => null), f = (c && c.fields) || {};
   return { mode: ['test', 'on'].includes(f.mode) ? f.mode : 'off', testers: Array.isArray(f.testers) ? f.testers : [],
-    limStore: days1(f.limStore, 5), limSale: days1(f.limSale, 5), remind: remindOf(f.remind), msgs: msgsOf(f.msgs) };
+    limStore: days1(f.limStore, 5), limSale: days1(f.limSale, 5), limOk: days1(f.limOk, 2), remind: remindOf(f.remind), msgs: msgsOf(f.msgs) };
 }
 const days1 = (v, def) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60 ? Number(v) : def);
 const dayList = (v, def) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60))].sort((a, b) => a - b).slice(0, 6) : def);
@@ -65,11 +65,14 @@ function remindOf(r) {
 }
 // §1087 - הנוסחים של פנייה לבעל מקצוע, בשליטת רמי ("הגדרות" בלשונית עסקאות). שדה ריק = הנוסח המקורי. [נוסח, תקרת תווים]
 export const MSGS = {
-  wa: ['היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}', 300],
+  wa: ['היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}\n\nסגרנו? מעדכנים כאן:\n{קישור}', 300],
   waT: ['{אוהד} פנה אליכם בוואטסאפ מ-Yellow Zone לגבי ההטבה', 80], waB: ['נסגרה עסקה? מעדכנים בלחיצה אחת - ככה האוהד מקבל מטבעות.', 160],
   callT: ['{אוהד} התקשר אליכם מ-Yellow Zone לגבי ההטבה', 80], callB: ['נסגרה עסקה? מעדכנים בלחיצה אחת - ככה האוהד מקבל מטבעות.', 160],
   askT: ['איך זה נגמר?', 60], askS: ['מעדכנים כשסוגרים, גם אם העבודה בעוד כמה חודשים.', 160],
   askB: ['מעדכנים כאן וצוברים מטבעות למתנות שוות מעסקים ולמרצ\'נדייז כחול-צהוב.', 200],
+  okT: ['איזה כיף, סגרתם עסקה!', 60], okB: ['נשאר לעדכן את הסכום. רק אחרי זה {אוהד} יכול לכתוב עליכם ביקורת ולפרגן לעסק שלכם.', 200],
+  okC: ['תודה שעדכנתם את הסכום. עכשיו {אוהד} יכול לכתוב עליכם ביקורת ולפרגן לעסק שלכם.', 200],
+  okW: ['שלחנו לבעל העסק הודעה לאישור. אחרי האישור {אוהד} מקבל מטבעות.', 200],
   homeT: ['סגרת עם {עסק}?', 60], homeB: ['עונים בלחיצה ומקבלים מטבעות למתנות', 80],
 };
 function msgsOf(m) {
@@ -91,14 +94,14 @@ function fanView(id, f, now) {
   const st = f.status === 'code' && ms(f.exp) < now ? 'expired' : f.status;
   return { id, kind: f.kind, bizId: f.bizId, bizName: f.bizName || '', status: st, via: f.via || '', exp: ms(f.exp), at: ms(f.createdAt),
     amount: f.amount ?? null, coins: !!f.coins && !f.own, decidedBy: f.decidedBy || '', noCode: !!f.noCode, eligibleAt: ms(f.eligibleAt), since: sinceOf(f),
-    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), text: f.fanSaid.text || '', at: ms(f.fanSaid.at) } : null, files: (f.files || []).length, planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), own: !!f.own,
+    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), text: f.fanSaid.text || '', at: ms(f.fanSaid.at), via: f.fanSaid.via || '' } : null, files: (f.files || []).length, planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), own: !!f.own,
     review: f.review ? { stars: f.review.stars, text: f.review.text || '', coins: f.review.coins || 0 } : null, problem: f.problem ? { reason: f.problem.reason, at: ms(f.problem.at) } : null };
 }
 function bizView(id, f, now) {
   const st = f.status === 'code' && ms(f.exp) < now ? 'expired' : f.status;
   return { id, kind: f.kind, status: st, fan: f.fanShort || '', phone4: f.phone4 || '', via: f.via || '', at: ms(f.createdAt), eligibleAt: ms(f.eligibleAt),
     amount: f.amount ?? null, branch: f.branch || '', noCode: !!f.noCode, since: sinceOf(f), notYetAt: ms(f.notYetAt),
-    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), at: ms(f.fanSaid.at) } : null,
+    fanSaid: f.fanSaid ? { outcome: f.fanSaid.outcome, amount: f.fanSaid.amount ?? null, when: ms(f.fanSaid.when), at: ms(f.fanSaid.at), via: f.fanSaid.via || '' } : null,
     planAt: ms(f.planAt), cancelledAt: ms(f.cancelledAt), byAdmin: f.decidedBy === 'admin', byMgr: f.decidedBy === 'mgr', files: (f.files || []).length };   // הקבלה - גם לעסק, כדי להשוות לקופה (רמי, 26.12). המלל של האוהד - רק אצלנו
 }
 
@@ -199,10 +202,13 @@ export async function handleDealsFan(body, env, d = D) {
     if (!modes(b.fields).includes('sale')) return { error: 'no_sale' };
     const open = (await d.query(env, t, 'deals', 'memberId', m.uid, 300))
       .find((x) => x.fields.bizId === bizId && x.fields.kind === 'sale' && ['lead', 'fanSaid'].includes(x.fields.status) && now - ms(x.fields.createdAt) < LEAD_MERGE_MS);
-    if (open) { await d.patch(env, t, `deals/${open.id}`, { lastContactAt: new Date(now), lastVia: via }); return { ok: true, id: open.id, merged: true }; }
+    // §1089 - הקישור שבוואטסאפ: האסימון נוצר במכשיר (ההודעה נפתחת לפני התשובה שלנו) ונקשר כאן לעסקה. קיים - לא נדרס
+    const tieW = async (dealId) => { const w = wOf(body.w); if (w && !(await d.get(env, t, `dealWa/${w}`))) await d.patch(env, t, `dealWa/${w}`, { dealId, createdAt: new Date(now) }); };
+    if (open) { await tieW(open.id); await d.patch(env, t, `deals/${open.id}`, { lastContactAt: new Date(now), lastVia: via }); return { ok: true, id: open.id, merged: true }; }
     const phone4 = String(m.f.phone || '').replace(/\D/g, '').slice(-4);
     const key = d.key();
     const id = await d.create(env, t, 'deals', { ...base, kind: 'sale', status: 'lead', via, phone4, key, lastContactAt: new Date(now) });
+    await tieW(id);
     const say = { ...base, benefit: String(b.fields.discountFull || b.fields.discount || '').replace(/<[^>]*>/g, '').trim() };
     await notifyBiz(d, env, t, b, id, key, fill(cfg.msgs[via + 'T'], say), fill(cfg.msgs[via + 'B'], say)).catch((e) => console.error('deal notify', e));
     return { ok: true, id };
@@ -247,6 +253,7 @@ export async function handleDealsFan(body, env, d = D) {
   // ביקורת: רק אחרי שהעסקה אושרה. כוכבים לבד נשמרים, מטבעות רק כשיש גם מלל (רמי, 25.12)
   if (action === 'review') {
     if (!DONE.includes(f.status)) return { error: 'not_allowed' };
+    if (f.status !== 'closed') return { error: 'wait_amount' };   // §1089 (רמי, 2.1): ביקורת רק אחרי שהעסק עדכן סכום
     const stars = Number(body.stars), text = String(body.text || '').trim().slice(0, 1000);
     if (!Number.isInteger(stars) || stars < 1 || stars > 5) return { error: 'no_stars' };
     const review = { stars, text, at: new Date(now), coins: text.length >= REVIEW_MIN ? REVIEW_COINS : 0 };
@@ -282,6 +289,25 @@ export async function handleDealsFan(body, env, d = D) {
 }
 
 const askBiz = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} ${f.kind === 'store' ? 'עדכן שקנה אצלכם' : 'עדכן שסגרתם עסקה'}${f.fanSaid.amount ? ` ב-${f.fanSaid.amount.toLocaleString('he-IL')} ₪` : ''}`, [f.fanSaid.when ? ilWhen(f.fanSaid.when) : '', (f.files || []).length ? 'מצורפת תמונה' : ''].filter(Boolean).join(', ').replace(/(.+)/, '$1. ') + (f.kind === 'store' ? 'משווים לקופה ומאשרים.' : 'מאשרים בלחיצה אחת.')).catch((e) => console.error('deal notify', e));
+
+// §1089 - סומן מהקישור שבוואטסאפ. גם האוהד מחזיק בו, ולכן זה דיווח ולא אישור: בעל העסק מאשר מההודעה שלו, ורק אז מטבעות
+const wOf = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(v) ? v : '');
+async function decideW(d, env, t, id, f, body, now) {
+  const out = body.outcome;
+  if (!['closed', 'later', 'no', 'notyet'].includes(out) || !['lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
+  if (out === 'no' || out === 'notyet') return decide(d, env, t, id, f, body, 'wa', now);
+  const amount = out === 'closed' ? num(body.amount) : null; if (out === 'closed' && !amount) return { error: 'bad_amount' };
+  const o = f.fanSaid && f.fanSaid.outcome === 'done' && f.status === 'fanSaid' ? f.fanSaid : null;
+  const fanSaid = o ? { ...o, amount: amount || o.amount || null } : { outcome: 'done', amount, when: null, text: '', via: 'wa', at: new Date(now) };
+  const upd = { status: 'fanSaid', fanSaid, updatedAt: new Date(now) };
+  await d.patch(env, t, `deals/${id}`, upd);
+  const b = o ? null : await d.get(env, t, `businesses/${f.bizId}`);   // כבר מחכה לאישור - בלי הודעה שנייה
+  if (b) await notifyBiz(d, env, t, b, id, f.key, `סומן בוואטסאפ שסגרתם עם ${f.fanShort}${amount ? ` ב-${amount.toLocaleString('he-IL')} ₪` : ''}`, 'נכון? מאשרים בלחיצה אחת, ורק אז האוהד מקבל מטבעות.').catch((e) => console.error('deal notify', e));
+  return { ok: true, deal: wView(id, { ...f, ...upd }, now) };
+}
+// מה רואים מהקישור שבוואטסאפ: בלי טלפון, בלי קבלות
+const wView = (id, f, now) => ({ ...bizView(id, f, now), phone4: '', files: 0 });
+const okTx = (c, f) => Object.fromEntries(['okT', 'okB', 'okC', 'okW'].map((k) => [k, fill(c.msgs[k], f)]));
 
 // האוהד לא מסכים עם מה שהעסק סימן: העסק רואה את האסמכתא, ויכול לאשר לבד בלי לחכות לנו
 const tellDispute = (d, env, t, b, id, f) => notifyBiz(d, env, t, b, id, f.key, `${f.fanShort} אומר ש${f.cancelledAt ? 'ההזמנה לא בוטלה' : f.kind === 'store' ? 'כן קנה אצלכם' : 'כן סגרתם עסקה'}`, `${(f.files || []).length ? 'מצורפת תמונה. ' : ''}נכון? מאשרים בלחיצה. לא נכון? אנחנו נבדוק ונחזור אליכם.`).catch((e) => console.error('deal notify', e));
@@ -370,7 +396,7 @@ async function decide(d, env, t, id, f, body, by, now) {
     upd.decidedAt = new Date(now);
     if (out === 'no') upd.amount = null;
     // האוהד אמר שבוצעה והעסק אומר שלא - בירור אצל רמי
-    if (out === 'no' && by !== 'admin' && f.fanSaid && f.fanSaid.outcome === 'done') upd.status = 'dispute';
+    if (out === 'no' && by !== 'admin' && f.fanSaid && f.fanSaid.outcome === 'done' && f.fanSaid.via !== 'wa') upd.status = 'dispute';
   } else if (out === 'cancel') {   // ההזמנה נסגרה ואז בוטלה: המטבעות יורדים. הסכום נשאר, למקרה שזו טעות
     if (f.kind !== 'sale' || !(DONE.includes(f.status) || (by === 'admin' && f.status === 'dispute' && f.cancelledAt))) return { error: 'not_allowed' };
     upd.status = 'cancelled'; upd.cancelledAt = new Date(now);
@@ -379,7 +405,7 @@ async function decide(d, env, t, id, f, body, by, now) {
     upd.status = f.amount ? 'closed' : 'later'; if (by !== 'admin') upd.cancelledAt = null;   // אחרי הכרעה של רמי העסק לא מבטל שוב
   } else if (out === 'notyet') {
     if (f.kind !== 'sale' || !['lead', 'fanSaid'].includes(f.status)) return { error: 'not_allowed' };
-    upd.notYetAt = new Date(now); upd.planAt = planOf(body.plan, now); delete upd.decidedBy;
+    upd.notYetAt = new Date(now); upd.planAt = planOf(body.plan, now); delete upd.decidedBy; if (f.status === 'fanSaid' && f.fanSaid && f.fanSaid.via === 'wa') Object.assign(upd, { status: 'lead', fanSaid: null });
   } else return { error: 'invalid_request' };
   if (body.branch && typeof body.branch === 'string') upd.branch = body.branch.slice(0, 60);
   if (upd.status) upd.coins = DONE.includes(upd.status);
@@ -398,6 +424,16 @@ export async function handleDealsBiz(body, env, d = D) {
   const { action } = body || {};
   const t = await d.getToken(env), now = d.now();
 
+  // §1089 - אותו דף, מהקישור שבוואטסאפ: מעדכנים, והאישור הסופי אצל בעל העסק
+  if (body && body.w) {
+    const w = wOf(body.w), l = w && await d.get(env, t, `dealWa/${w}`), x = l && await d.get(env, t, `deals/${l.fields.dealId}`);
+    if (!x) return { error: 'not_found' };
+    const tx = okTx(await cfgOf(d, env, t), x.fields);
+    if (action === 'one') return { ok: true, wa: true, tx, bizName: x.fields.bizName || '', deal: wView(x.id, x.fields, now) };
+    if (action === 'decide') { const r = await decideW(d, env, t, x.id, x.fields, body, now); return r.ok ? { ...r, deal: { ...r.deal, phone4: '', files: 0 } } : r; }
+    return { error: 'invalid_request' };
+  }
+
   // דף עסקה אחת בלי כניסה (מההודעה / מהמייל)
   if (body && body.d && body.k) {
     const id = String(body.d);
@@ -405,7 +441,11 @@ export async function handleDealsBiz(body, env, d = D) {
     const x = await d.get(env, t, `deals/${id}`);
     if (!x || !x.fields.key || x.fields.key !== body.k) return { error: 'not_found' };
     if (action === 'file') return dealFile(d, env, t, x, body.n);
-    if (action === 'one') return { ok: true, bizName: x.fields.bizName || '', deal: bizView(id, x.fields, now) };
+    if (action === 'one') {
+      // הטלפון המלא רק לבעל המקצוע שהאוהד פנה אליו בעצמו, ורק מהקישור הפרטי שלו
+      const m = x.fields.kind === 'sale' ? await d.get(env, t, `members/${x.fields.memberId}`) : null;
+      return { ok: true, tx: okTx(await cfgOf(d, env, t), x.fields), phone: String((m && m.fields.phone) || '').replace(/[^\d+]/g, '').slice(0, 16), bizName: x.fields.bizName || '', deal: bizView(id, x.fields, now) };
+    }
     if (action === 'decide') return decide(d, env, t, id, x.fields, body, 'link', now);
     return { error: 'invalid_request' };
   }
@@ -522,12 +562,12 @@ export async function handleDealsAdmin(body, env, d = D) {
   }
   // כללים ותזכורות - הכול בשליטת רמי, מרכז הניהול בלבד
   if (body.action === 'setRules') {
-    const remind = remindOf(body.remind), limStore = days1(body.limStore, 0), limSale = days1(body.limSale, 0);
-    if (!limStore || !limSale) return { error: 'bad_days' };
+    const remind = remindOf(body.remind), limStore = days1(body.limStore, 0), limSale = days1(body.limSale, 0), limOk = days1(body.limOk ?? 2, 0);
+    if (!limStore || !limSale || !limOk) return { error: 'bad_days' };
     const was = await cfgOf(d, env, t);
     // הדלקה אחרי השעה של היום מתחילה ממחר, כדי שלא ייצא גל הודעות ברגע הלחיצה
     if (remind.on && (!was.remind.on || was.remind.hour !== remind.hour) && ilHm(now) >= remind.hour) await d.patch(env, t, 'settings/dealsRun', { day: ilDay(now), done: true });
-    await d.patch(env, t, 'settings/deals', { remind, limStore, limSale, updatedAt: new Date(now) });
+    await d.patch(env, t, 'settings/deals', { remind, limStore, limSale, limOk, updatedAt: new Date(now) });
     return { ok: true, cfg: await cfgOf(d, env, t) };
   }
   if (body.action === 'file') {

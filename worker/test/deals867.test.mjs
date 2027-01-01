@@ -335,4 +335,30 @@ const F = 'fanAAAAAAAAAA1', F2 = 'fanBBBBBBBBBB2';
   docs.set('settings/deals', { mode: 'off' }); assert.ok(!(await handleDealsFan({ idToken: F, action: 'cfg' }, env, d)).msgs);
   ok('נוסחים: מקורי, עריכה, ריק חוזר למקור, תקרה, ולא נחשף כשכבוי');
 }
+{ // §1089 - הקישור שבוואטסאפ: מדווח, לא מאשר
+  const now = { t: T0 }, { d, docs, sent } = mkDb(now), W1 = 'w'.repeat(24), W2 = 'z'.repeat(24);
+  const fan = (b) => handleDealsFan({ idToken: F, ...b }, env, d), biz = (b) => handleDealsBiz(b, env, d), deal = () => docs.get('deals/' + id);
+  const id = (await fan({ action: 'contact', bizId: PRO, via: 'wa', w: W1 })).id, key = deal().key;
+  const v = await biz({ action: 'one', w: W1 }); assert.ok(v.wa); assert.equal(v.deal.phone4, ''); assert.ok(!('phone' in v)); assert.ok(!JSON.stringify(v).includes(key), 'המפתח של בעל העסק לא יוצא');
+  assert.equal((await biz({ action: 'one', d: id, k: key })).phone, '0501234821');
+  assert.equal((await biz({ action: 'one', w: 'q'.repeat(24) })).error, 'not_found'); assert.equal((await biz({ action: 'file', w: W1, n: 0 })).error, 'invalid_request');
+  await handleDealsFan({ idToken: F2, action: 'contact', bizId: PRO, via: 'wa', w: W1 }, env, d); assert.equal(docs.get('dealWa/' + W1).dealId, id, 'אסימון קיים לא נדרס');
+  await fan({ action: 'contact', bizId: PRO, via: 'wa', w: W2 }); assert.equal((await biz({ action: 'one', w: W2 })).deal.id, id, 'פנייה חוזרת = אותה עסקה');
+  const n0 = sent.push.length; assert.equal((await biz({ action: 'decide', w: W1, outcome: 'closed', amount: '' })).error, 'bad_amount');
+  const r = await biz({ action: 'decide', w: W1, outcome: 'closed', amount: 900 }); assert.equal(r.deal.status, 'fanSaid');
+  assert.equal(deal().coins, false); assert.equal((await fan({ action: 'mine' })).coins, 0); assert.equal(sent.push.length, n0 + 1); assert.match(sent.push.at(-1).title, /סומן בוואטסאפ.*900/); assert.ok(sent.push.at(-1).data.link.includes(key));
+  await biz({ action: 'decide', w: W1, outcome: 'later' }); assert.equal(sent.push.length, n0 + 1, 'בלי הודעה שנייה'); assert.equal(deal().fanSaid.amount, 900);
+  for (const o of ['amount', 'cancel', 'uncancel']) assert.equal((await biz({ action: 'decide', w: W1, outcome: o, amount: 5 })).error, 'not_allowed');
+  assert.equal((await biz({ action: 'decide', d: id, k: key, outcome: 'later' })).deal.status, 'later'); assert.equal((await fan({ action: 'mine' })).coins, 5);
+  assert.equal((await fan({ action: 'review', id, stars: 5, text: 'שירות מצוין ומהיר' })).error, 'wait_amount');
+  assert.equal((await biz({ action: 'decide', w: W1, outcome: 'no' })).error, 'not_allowed', 'אחרי אישור הקישור לא משנה כלום');
+  await biz({ action: 'decide', d: id, k: key, outcome: 'amount', amount: 900 }); assert.ok((await fan({ action: 'review', id, stars: 5, text: 'שירות מצוין ומהיר' })).ok);
+  // בעל העסק אומר שלא, כשרק הקישור סומן = לא נסגרה, לא בירור. כשהאוהד עצמו אמר = בירור
+  docs.set('deals/' + id, { ...deal(), status: 'fanSaid', coins: false, decidedBy: '' }); assert.equal((await biz({ action: 'decide', d: id, k: key, outcome: 'no' })).deal.status, 'no');
+  docs.set('deals/' + id, { ...deal(), status: 'lead', fanSaid: null, decidedBy: '' }); await fan({ action: 'fanSay', id, outcome: 'done', amount: 50, when: now.t }); assert.equal(deal().status, 'fanSaid');
+  assert.equal((await biz({ action: 'decide', d: id, k: key, outcome: 'no' })).deal.status, 'dispute');
+  assert.equal((await handleDealsAdmin({ idToken: 'admin', action: 'setRules', limStore: 5, limSale: 5 }, env, d)).cfg.limOk, 2);
+  assert.equal((await handleDealsAdmin({ idToken: 'admin', action: 'setRules', limStore: 5, limSale: 5, limOk: 3 }, env, d)).cfg.limOk, 3);
+  ok('קישור בוואטסאפ: דיווח בלבד, אישור רק של בעל העסק; ביקורת אחרי סכום; טלפון מלא רק בקישור הפרטי');
+}
 console.log(`\n${n} בדיקות עברו`);

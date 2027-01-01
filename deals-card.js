@@ -2,16 +2,16 @@
 // • "קוד לקנייה בקופה": קוד 4 ספרות, 15 דק', לקנייה אחת. מסך עם הקוד, שעון, ו"✓ ההטבה אושרה" כשהעובד מזין.
 //   אותו קוד נשמר בזמן תוקפו (פתיחה חוזרת לא מייצרת קוד חדש). "בעיה בקבלת ההטבה?" בכל מצב.
 // • פנייה לבעל מקצוע: וואטסאפ / חיוג של חבר מחובר מהכרטיס = הבקשה להטבה (רשומה + הודעה מיד לבעל העסק).
-// • "איך זה נגמר?" בכרטיס העסק - הפניות הפתוחות לעסק הזה (fan-deals.js במצב compact).
+// • §1089: בכרטיס העסק לא שואלים איך זה נגמר. מעדכנים ב"העסקאות שלי", ומהקישור שבהודעת הוואטסאפ (waTok).
 // הכול רק כשהמתג (settings/deals) פתוח לחבר הזה: window._yzDealsOn. אחרת הכרטיס נשאר כמו שהוא (תעודת החבר).
 // §1040: לפני הקוד שואלים "איפה אתה עכשיו?" ("רק רוצה לראות" = הסבר, בלי קוד ובלי עסקה). אחרי שהעובד הזין / כשהקוד פג - "קנית?"
 //   באותו מסך. חזרה מוואטסאפ = "נסגרה עסקה?". שאלה שנשארה פתוחה - פס בראש דף הבית. בלי קליטה בחנות - "קניתי בלי קוד",
 //   נשמר במכשיר ונשלח כשחוזרת הקליטה.
-import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1087';
+import { REASONS, mountDeals, needsAnswer, dtLocal } from './fan-deals.js?v=1089';
 
 let API = null, first = '';
 // §1087 - הנוסחים מגיעים מהשרת (מרכז הניהול > עסקאות > הגדרות). אלה רק למקרה שאין תשובה
-let TX = { wa: 'היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}', askT: 'איך זה נגמר?', askB: '', homeT: 'סגרת עם {עסק}?', homeB: 'עונים בלחיצה ומקבלים מטבעות למתנות' };
+let TX = { wa: 'היי, אני {אוהד} מ-Yellow Zone, לגבי ההטבה שלכם: {הטבה}\n\nסגרנו? מעדכנים כאן:\n{קישור}', askT: 'איך זה נגמר?', askB: '', homeT: 'סגרת עם {עסק}?', homeB: 'עונים בלחיצה ומקבלים מטבעות למתנות' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CSS = `
 #yzCodeOv{position:fixed;inset:0;z-index:10050;background:rgba(10,20,45,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -37,7 +37,6 @@ const CSS = `
 #yzCodeOv .cs-q{font-size:20px;font-weight:900;margin:0 0 12px}#yzCodeOv .cs-ol{margin:0 0 12px;padding-inline-start:22px;font-size:15px;line-height:1.7}
 #yzCodeOv label{display:block;font-size:14px;font-weight:800;margin:0 0 10px}#yzCodeOv label input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:600;border:1.5px solid #C9D3E6;border-radius:12px;padding:10px 12px;margin-top:4px;min-height:46px;color:#0A2A66;background:#fff}
 #yzCodeOv [data-deal]{margin:0 0 4px}
-.yz-deal-out{margin:0 0 12px}
 #yzDealAsk{display:flex;align-items:center;gap:4px;max-width:640px;margin:0 auto 14px;background:#FFD400;border-radius:16px;color:#0A2A66;width:calc(100% - 32px);direction:rtl}
 #yzDealAsk button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;min-height:44px}#yzDealAsk [data-go]{flex:1;text-align:right;padding:12px 16px}#yzDealAsk b{display:block;font-size:16px;font-weight:900}#yzDealAsk span{font-size:13.5px;font-weight:600}#yzDealAsk [data-no]{width:44px;font-size:16px;font-weight:800}
 `;
@@ -51,16 +50,19 @@ export async function init({ api, me }) {
   catch (e) { try { window._yzDealsOn = localStorage.getItem(ON) === '1'; } catch (x) { window._yzDealsOn = false; } }
   if (!window._yzDealsOn) return;
   try { const m = await me(); first = String((m && m.firstName) || '').trim(); } catch (e) { /* בלי שם - הנוסח בלי "אני X" */ }
-  window.YZDeals = { openCode, contact, outcome, waText };
+  window.YZDeals = { openCode, contact, waText };
   await flushBought(); window.addEventListener('online', flushBought);
   document.addEventListener('visibilitychange', onBack);
   askHome();
 }
 
 // ── פנייה ─────────────────────────────────────────────────────────────────────────────
+let waTok = '';   // הקישור שבוואטסאפ של הכרטיס הפתוח
 export function waText(benefit) {
   const biz = (document.getElementById('sheetName') || {}).textContent || '';
-  return TX.wa.replace(first ? /\{אוהד\}/g : / ?\{אוהד\}/g, () => first).replace(/\{עסק\}/g, () => biz.trim()).replace(/\{הטבה\}/g, () => String(benefit || '').replace(/<[^>]*>/g, '').trim());
+  waTok = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
+  const link = 'https://yellowzone.co.il/deal.html?w=' + waTok, s = TX.wa.includes('{קישור}') ? TX.wa : TX.wa + '\n\n{קישור}';
+  return s.replace(/\{קישור\}/g, link).replace(first ? /\{אוהד\}/g : / ?\{אוהד\}/g, () => first).replace(/\{עסק\}/g, () => biz.trim()).replace(/\{הטבה\}/g, () => String(benefit || '').replace(/<[^>]*>/g, '').trim());
 }
 let away = null;   // הפנייה האחרונה: כשחוזרים מוואטסאפ לאפליקציה שואלים עליה, פעם אחת
 function onBack() {
@@ -74,18 +76,7 @@ function contact(bizId, via) {
   if (!API) return;
   const a = away = { id: '', bizName: (document.getElementById('sheetName') || {}).textContent || '', left: document.visibilityState === 'hidden' ? Date.now() : 0 };
   // לא מחכים - הוואטסאפ / החיוג נפתחים מיד. keepalive בוורקר לא נדרש: הדף נשאר פתוח מאחור.
-  API({ action: 'contact', bizId, via }).then((j) => { if (j && j.ok) { a.id = j.id; if (document.visibilityState === 'visible') onBack(); refreshOutcome(bizId); } }).catch(() => {});
-}
-let outEl = null, outBiz = '';
-function outcome(area, bizId) {
-  if (!API || !area) return;
-  const el = document.createElement('div'); el.className = 'yz-deal-out';
-  area.prepend(el); outEl = el; outBiz = bizId;
-  mountDeals({ root: el, api: API, bizId, compact: true });
-}
-function refreshOutcome(bizId) {
-  if (!outEl || outBiz !== bizId || !outEl.isConnected) return;
-  const area = outEl.parentNode; outEl.remove(); setTimeout(() => outcome(area, bizId), 1500);
+  API({ action: 'contact', bizId, via, ...(via === 'wa' ? { w: waTok } : {}) }).then((j) => { if (j && j.ok) { a.id = j.id; if (document.visibilityState === 'visible') onBack(); } }).catch(() => {});
 }
 
 // שאלה על עסקה אחת, במסך משלה

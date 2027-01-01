@@ -62,11 +62,12 @@
   .how li::before{content:counter(s);position:absolute;right:0;top:0;width:24px;height:24px;border-radius:50%;background:#0A2A66;color:#FFD400;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
   .how li b{color:#0A2A66}
   .need{margin:16px;padding:12px 14px;border:2px solid #F2C200;background:#FFFCEB;border-radius:18px}
+  #exit{float:left;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:12px;background:#0A2A66;color:#FFD400;padding:0 16px;min-height:44px;cursor:pointer}#exit[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>קוד לקנייה בקופה · Yellow Zone</h1><small id="sub">טוען…</small></div>
+  <div class="top"><button type="button" id="exit" hidden>לאפליקציה</button><h1>קוד לקנייה בקופה · Yellow Zone</h1><small id="sub">טוען…</small></div>
   <div class="log need" id="laterWrap" hidden><h3>חסר סכום. שילם? כותבים כמה יצא</h3><div id="later"></div></div>
   <div id="main"></div>
   <details class="how" id="how" hidden>
@@ -84,6 +85,12 @@
 </div>
 <script>
 (function () {
+  // §1089 - ההתראה פותחת את הדף בתוך האפליקציה, ושם אין "חזרה" של דפדפן. כפתור יציאה, ואחרי 10 דקות ברקע - דף הבית
+  if (/YellowZoneApp/.test(navigator.userAgent)) {
+    var ex = document.getElementById('exit'), hid = 0, home = function () { location.replace('/home.html'); };
+    ex.hidden = false; ex.onclick = home;
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') hid = Date.now(); else if (hid && Date.now() - hid > 6e5) home(); });
+  }
   var HOSTS = location.hostname === 'localhost' && /[?&]localapi=1/.test(location.search) ? [location.origin] : ['https://api.yellowzone.co.il', 'https://habayit-hatsahov.web.app/api'];   // localapi - בדיקה מקומית בלבד
   var T = new URLSearchParams(location.search).get('t') || '';
   // מזהה אקראי של המכשיר (לנעילה)
